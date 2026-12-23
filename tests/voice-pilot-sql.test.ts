@@ -12,7 +12,7 @@ it("isolamento do laboratório, duplicidades e reimportação do Google", async 
  create table whatsapp_instances(id uuid primary key);
  create table leads(id uuid primary key default gen_random_uuid(),organization_id uuid,phone_number text,metadata jsonb,display_name text,channel text,source text);`);
     await db.exec(
-      readFileSync("supabase/migrations/0341_voice_pilot.sql", "utf8"),
+      readFileSync("supabase/migrations/0342_voice_pilot.sql", "utf8"),
     );
     const org = randomUUID(),
       user = randomUUID(),

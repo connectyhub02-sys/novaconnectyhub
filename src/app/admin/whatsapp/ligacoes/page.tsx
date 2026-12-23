@@ -6,16 +6,16 @@ import { VoicePilot } from "@/components/connectyhub-os/voice-pilot";
 export default async function InternalCalls() {
   await connection();
   const scope = await pilotScope();
-  if (!scope) notFound();
+  if (!scope?.profile.isPlatformAdmin) notFound();
   return (
     <ConnectyShell
-      activeHref="/admin/whatsapp/atendimento"
+      activeHref="/admin/whatsapp/ligacoes"
       isPlatformAdmin
       mode="admin"
       userAvatarUrl={scope.profile.avatarUrl}
       userLabel={scope.profile.email ?? "ConnectyHub"}
     >
-      <VoicePilot />
+      <VoicePilot admin company={scope.name} org={scope.org} />
     </ConnectyShell>
   );
 }

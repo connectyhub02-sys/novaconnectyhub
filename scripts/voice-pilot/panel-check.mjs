@@ -6,7 +6,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot/>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";createRoot(document.querySelector("main")).render(<VoicePilot org="test" company="Empresa de teste"/>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -37,10 +37,14 @@ try {
           ),
           contentType: path.endsWith("css") ? "text/css" : "text/javascript",
         });
-      if (path !== "/api/admin/voice-pilot") return route.abort();
+      if (path !== "/api/dashboard/voice-pilot") return route.abort();
       const { action } = route.request().postDataJSON();
       const fixture = {
         status: {
+          lines: [
+            { id: "one", label: "Linha 1" },
+            { id: "two", label: "Linha 2" },
+          ],
           connections: ["contacts", "meet", "drive"].map((product) => ({
             product,
             account: "teste@example.com",

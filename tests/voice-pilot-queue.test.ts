@@ -48,7 +48,7 @@ it("ensaia a segunda ligação, prioriza o retorno autorizado e pausa sem efeito
     lead?: string,
     consent = true,
   ) =>
-    rehearsal({ db, org: "org" } as never, {
+    rehearsal({ db, org: "org", user:"test" } as never, {
       kind,
       lead,
       consent,

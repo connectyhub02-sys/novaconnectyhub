@@ -68,22 +68,40 @@ const local = (date: string | number) =>
     dateStyle: "short",
     timeStyle: "short",
   });
-async function post<T>(body: object): Promise<T> {
-  const r = await fetch("/api/admin/voice-pilot", {
+type Line = { id: string; label: string };
+async function requestPilot<T>(org: string, body: object): Promise<T> {
+  const r = await fetch("/api/dashboard/voice-pilot", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-company": org },
     body: JSON.stringify(body),
   });
   const data = await r.json();
   if (!r.ok) throw Error(data.error ?? "Piloto indisponível.");
   return data;
 }
-export function VoicePilot() {
+export function VoicePilot({
+  admin = false,
+  company,
+  org,
+}: {
+  admin?: boolean;
+  company: string;
+  org: string;
+}) {
+  const post = useCallback(
+    <T,>(body: object) => requestPilot<T>(org, body),
+    [org],
+  );
+  const [lines, setLines] = useState<Line[] | null>(null),
+    [line, setLine] = useState("");
+  const [history, setHistory] = useState<{ id: string; calls: Call[] } | null>(
+    null,
+  );
   const [tab, setTab] = useState<Tab>("calls"),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
-  const [calls, setCalls] = useState<Call[]>([]),
-    [auto, setAuto] = useState(true),
+  const calls = history?.id === line ? history.calls : [];
+  const [auto, setAuto] = useState(true),
     [filter, setFilter] = useState("");
   const [links, setLinks] = useState<Connection[]>([]),
     [bookings, setBookings] = useState<Booking[]>([]);
@@ -121,12 +139,18 @@ export function VoicePilot() {
     }
   }, []);
   const load = useCallback(async () => {
-    const data = await post<{ connections: Connection[]; bookings: Booking[] }>(
-      { action: "status" },
-    );
+    const data = await post<{
+      connections: Connection[];
+      bookings: Booking[];
+      lines: Line[];
+    }>({ action: "status" });
     setLinks(data.connections);
     setBookings(data.bookings);
-  }, []);
+    setLines(data.lines);
+    setLine((old) =>
+      data.lines.some((l) => l.id === old) ? old : (data.lines[0]?.id ?? ""),
+    );
+  }, [post]);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("google");
     const id = setTimeout(() => {
@@ -142,11 +166,12 @@ export function VoicePilot() {
     return () => clearTimeout(id);
   }, [run, load]);
   const refresh = useCallback(async () => {
-    const r = await post<{ calls: Call[] }>({ action: "calls" });
-    setCalls(r.calls);
-  }, []);
+    if (!line) return;
+    const r = await post<{ calls: Call[] }>({ action: "calls", line });
+    setHistory({ calls: r.calls, id: line });
+  }, [post, line]);
   useEffect(() => {
-    if (tab !== "calls") return;
+    if (tab !== "calls" || !line) return;
     let pending = false;
     const tick = async () => {
       if (document.hidden || pending) return;
@@ -165,7 +190,7 @@ export function VoicePilot() {
       clearTimeout(id);
       clearInterval(timer);
     };
-  }, [auto, tab, refresh]);
+  }, [auto, tab, refresh, line]);
   const command = (action: string, extra: object = {}) =>
     run(async () => {
       setQueue(
@@ -291,14 +316,18 @@ export function VoicePilot() {
     <main className={styles.root}>
       <header className={styles.row}>
         <div className="mr-auto">
-          <small>Atendimento · ConnectyHub Interno</small>
+          <small>Atendimento · {company}</small>
           <h1>Ligações e Google</h1>
         </div>
-        <span className={styles.tag}>Piloto interno</span>
-        <a href="/admin/operacao/agenda">
+        <span className={styles.tag}>Beta</span>
+        <a href={admin ? "/admin/operacao/agenda" : "/dashboard/agenda"}>
           <GoogleCalendarIcon size={17} /> Agenda
         </a>
       </header>
+      <p>
+        Consulte ligações do WhatsApp e simule retornos. Esta versão não faz
+        ligações automáticas. As ações do Google usam a conta conectada.
+      </p>
       <div className={styles.grid}>
         <nav aria-label="Seções do piloto">
           {tabs.map(([id, label, Icon]) => (
@@ -326,57 +355,85 @@ export function VoicePilot() {
           )}
           {tab === "calls" && (
             <>
-              <div className={styles.row}>
-                <select
-                  aria-label="Filtrar chamadas"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="">Últimas 30 chamadas</option>
-                  {Object.entries(status).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <button onClick={() => setAuto(!auto)}>
-                  {auto ? "Pausar atualização" : "Atualizar a cada 15 s"}
-                </button>
-                <button aria-label="Atualizar" onClick={() => run(refresh)}>
-                  <RefreshCw size={16} />
-                </button>
-              </div>
-              <div className={styles.list}>
-                {visible.map((c) => (
-                  <div key={c.id} className={styles.item}>
-                    {c.inbound ? (
-                      <PhoneIncoming size={16} color="#048365" />
-                    ) : (
-                      <PhoneOutgoing size={16} color="#2563eb" />
-                    )}
-                    <span>
-                      {c.ending ? "•••• " + c.ending : "Número privado"} ·{" "}
-                      {c.video ? "Vídeo" : "Voz"}
-                    </span>
-                    <span>
-                      {status[c.result] ?? "A confirmar"} · {c.seconds}s
-                    </span>
-                    <small>{local(c.at)}</small>
+              {lines?.length === 0 && (
+                <p>
+                  Conecte uma linha do WhatsApp em Contas conectadas para ver o
+                  histórico. Você já pode testar a fila em Retornos e SDR.
+                </p>
+              )}
+              {line && (
+                <>
+                  {" "}
+                  <div className={styles.row}>
+                    <select
+                      aria-label="Linha do WhatsApp"
+                      value={line}
+                      onChange={(e) => {
+                        setLine(e.target.value);
+                        setNotice("");
+                        setFilter("");
+                      }}
+                    >
+                      {lines?.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Filtrar chamadas"
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                    >
+                      <option value="">Últimas 30 chamadas</option>
+                      {Object.entries(status).map(([id, label]) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <button onClick={() => setAuto(!auto)}>
+                      {auto ? "Pausar atualização" : "Atualizar a cada 15 s"}
+                    </button>
+                    <button aria-label="Atualizar" onClick={() => run(refresh)}>
+                      <RefreshCw size={16} />
+                    </button>
                   </div>
-                ))}
-                {!visible.length && <p>Nenhum registro para exibir.</p>}
-              </div>
-              <p>
-                Histórico da linha interna. A discagem de teste fica restrita ao
-                operador autorizado.
-              </p>
+                  <div className={styles.list}>
+                    {visible.map((c) => (
+                      <div key={c.id} className={styles.item}>
+                        {c.inbound ? (
+                          <PhoneIncoming size={16} color="#048365" />
+                        ) : (
+                          <PhoneOutgoing size={16} color="#2563eb" />
+                        )}
+                        <span>
+                          {c.ending ? "•••• " + c.ending : "Número privado"} ·{" "}
+                          {c.video ? "Vídeo" : "Voz"}
+                        </span>
+                        <span>
+                          {status[c.result] ?? "A confirmar"} · {c.seconds}s
+                        </span>
+                        <small>{local(c.at)}</small>
+                      </div>
+                    ))}
+                    {!visible.length && <p>Nenhum registro para exibir.</p>}
+                  </div>
+                  <p>
+                    Histórico da linha selecionada. Os números aparecem com os
+                    quatro últimos dígitos.
+                  </p>
+                </>
+              )}
             </>
           )}
           {tab === "queue" && (
             <>
               <p>
-                Ensaio sem discagem, mensagens ou débitos. Os limites abaixo são
-                simulados.
+                Simule um retorno ou uma ligação de prospecção (SDR). Escolha um
+                contato, marque a autorização simulada e clique em Incluir.
+                Libere o ensaio e simule a próxima chamada. A fila é sua e não
+                envia mensagens, liga ou desconta créditos.
               </p>
               <div className={styles.row}>
                 <button onClick={() => command("read")}>Atualizar fila</button>
@@ -828,9 +885,7 @@ export function VoicePilot() {
                                     presence,
                                     note,
                                   });
-                                  setNotice(
-                                    "Revisão salva junto ao contato no piloto.",
-                                  );
+                                  setNotice("Revisão salva para este contato.");
                                 })
                               }
                             >

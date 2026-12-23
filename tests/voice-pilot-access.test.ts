@@ -57,6 +57,26 @@ it("desligado por padrão, sem acesso para clientes, filiais ou contas inativas"
   });
   expect(await pilotScope()).toMatchObject({ org: "hq", user: "user" });
 });
+it("libera a empresa selecionada para o cliente e reserva os espaços internos à administração", async () => {
+  vi.stubEnv("CONNECTY_VOICE_PILOT", "all");
+  for (const [admin, planCode, status, expected] of [
+    [false, "pro", "active", true],
+    [false, "trial", "trial", true],
+    [false, "internal", "active", false],
+    [false, "pro", "archived", false],
+    [true, "internal", "active", true],
+    [true, "pro", "active", false],
+  ] as const) {
+    mocks.workspace.mockResolvedValueOnce({
+      profile: { isPlatformAdmin: admin },
+      organization: { id: "selected", slug: "selected", planCode, status },
+      user: { id: "one" },
+    });
+    const s = await pilotScope();
+    expect(!!s).toBe(expected);
+    if (s) expect(s.org).toEqual("selected");
+  }
+});
 it("recusa token de outras integrações antes de entregar ao Picker", async () => {
   const q = {
     select() {

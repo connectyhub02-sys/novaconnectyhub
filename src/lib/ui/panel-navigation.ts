@@ -232,6 +232,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Atendimento",
     "aliases": "Atendimento Vendas WhatsApp Instagram Direct Facebook Messenger"
   },
+  "/dashboard/ligacoes": { group: "Atendimento", label: "Ligações", aliases: "telefone voz chamadas retornos SDR WhatsApp Google Meet" },
   "/dashboard/agenda": {
     "group": "Atendimento",
     "label": "Agenda",

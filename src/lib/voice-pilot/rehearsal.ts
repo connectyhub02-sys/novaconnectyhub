@@ -33,17 +33,10 @@ export const command = z.object({
   due: z.number().int().optional(),
 });
 export async function rehearsal(
-  { org, db }: Scope,
+  { org, db, user }: Scope,
   c: z.infer<typeof command>,
 ) {
-  const line = await db
-    .from("whatsapp_instances")
-    .select("id")
-    .eq("organization_id", org)
-    .eq("status", "connected")
-    .single();
-  if (!line.data) throw Error("line");
-  const owner = { organization_id: org, instance_id: line.data.id };
+  const owner = { organization_id: org, user_id: user };
   const row = await db
     .from("pilot_operations")
     .select("state,revision")

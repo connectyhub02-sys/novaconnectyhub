@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import Link from "next/link";
-import { pilotScope } from "@/lib/voice-pilot/access";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { AdminWhatsappAtendimentoConsole } from "@/components/connectyhub-os/admin-whatsapp-atendimento-console";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
@@ -37,9 +35,6 @@ export default async function AdminWhatsappAtendimentoPage() {
       userAvatarUrl={workspace.profile.avatarUrl}
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     >
-      {process.env.CONNECTY_VOICE_PILOT === "internal" && await pilotScope() && (
-        <Link href="/admin/whatsapp/ligacoes" className="inline-flex mb-2 rounded-lg border px-3 py-1.5 text-sm text-blue-700">Ligações e Google · Piloto interno</Link>
-      )}
       <AdminWhatsappAtendimentoConsole leadWorkspace={leadWorkspace} />
     </ConnectyShell>
   );

@@ -61,7 +61,7 @@ export async function finishPilotGoogle(state: string, code: string | null) {
   const scope = await pilotScope();
   if (!scope) return new NextResponse(null, { status: 404 });
   const { db, org, user } = scope;
-  const back = new URL(pilotPath, getAppBaseUrl());
+  const back = new URL(pilotPath(scope.profile.isPlatformAdmin), getAppBaseUrl());
   try {
     const pending = await db
       .from("pilot_oauth_states")

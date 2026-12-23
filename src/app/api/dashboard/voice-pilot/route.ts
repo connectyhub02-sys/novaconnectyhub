@@ -37,6 +37,7 @@ const requestSchema = z
       "picker",
       "leads",
     ]),
+    line: z.string().uuid().optional(),
     product: z.enum(["contacts", "drive", "meet"]).optional(),
     page: z.string().max(2048).optional(),
     ids: z.array(z.string().max(110)).max(30).optional(),
@@ -70,14 +71,35 @@ async function execute(
       .order("starts_at", { ascending: false })
       .limit(20);
     if (error) throw Error("storage");
-    return { connections: connections.data, bookings: data };
+    const lines = await db
+      .from("whatsapp_instances")
+      .select("id,phone_number,display_name")
+      .eq("organization_id", org)
+      .eq("status", "connected")
+      .not("instance_token_encrypted", "is", null)
+      .order("connected_at", { ascending: false })
+      .limit(100);
+    if (lines.error) throw Error("storage");
+    return {
+      connections: connections.data,
+      bookings: data,
+      lines: lines.data.map((l) => ({
+        id: l.id,
+        label:
+          (l.display_name || "WhatsApp") +
+          " · " +
+          (l.phone_number?.slice(-4) || l.id.slice(-4)),
+      })),
+    };
   }
   if (p.action === "calls") {
+    if (!p.line) throw Error("line");
     const { data } = await db
       .from("whatsapp_instances")
       .select("id")
       .eq("organization_id", org)
       .eq("status", "connected")
+      .eq("id", p.line)
       .single();
     if (!data) throw Error("line");
     const inbox = await loadOrkesioInbox(db, data.id, org);
@@ -197,17 +219,15 @@ async function execute(
       .single();
     if (!lead.data) throw Error("selection");
     const [file] = (await drive(token, p.file)).files;
-    const save = await db
-      .from("pilot_lead_links")
-      .upsert({
-        ...owner,
-        account,
-        product,
-        external_id: file.id,
-        lead_id: lead.data.id,
-        details: { name: file.name, mime: file.mimeType },
-        updated_at: new Date().toISOString(),
-      });
+    const save = await db.from("pilot_lead_links").upsert({
+      ...owner,
+      account,
+      product,
+      external_id: file.id,
+      lead_id: lead.data.id,
+      details: { name: file.name, mime: file.mimeType },
+      updated_at: new Date().toISOString(),
+    });
     if (save.error) throw Error("storage");
     return { attached: file.name };
   }
@@ -242,17 +262,15 @@ async function execute(
       };
     }
     if (!p.presence || !data.lead_id) throw Error("selection");
-    const review = await db
-      .from("pilot_lead_links")
-      .upsert({
-        ...owner,
-        account,
-        product,
-        external_id: data.id,
-        lead_id: data.lead_id,
-        details: { presence: p.presence, note: p.note ?? "" },
-        updated_at: new Date().toISOString(),
-      });
+    const review = await db.from("pilot_lead_links").upsert({
+      ...owner,
+      account,
+      product,
+      external_id: data.id,
+      lead_id: data.lead_id,
+      details: { presence: p.presence, note: p.note ?? "" },
+      updated_at: new Date().toISOString(),
+    });
     if (review.error) throw Error("storage");
     return { ok: true };
   }
@@ -266,6 +284,11 @@ export async function POST(request: Request) {
     !request.headers.get("content-type")?.startsWith("application/json")
   )
     return response({}, 403);
+  if (request.headers.get("x-company") !== scope.org)
+    return response(
+      { error: "A empresa selecionada mudou. Recarregue a página." },
+      409,
+    );
   const data = await request.json().catch(() => null);
   if (data?.action === "rehearsal") {
     const c = command.safeParse(data.command);
@@ -295,7 +318,7 @@ export async function POST(request: Request) {
       selection: "Confira a seleção e tente novamente.",
       storage:
         "Confira o banco de dados do piloto e atualize a tela antes de repetir.",
-      line: "Selecione uma única linha interna ativa para o piloto.",
+      line: "Confira se a linha selecionada ainda está conectada.",
       picker:
         "Configure a chave restrita e o número do projeto do Google Picker.",
     };
