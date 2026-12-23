@@ -1,5 +1,10 @@
 # Estado operacional da ConnectyHub
 
+## 22/12/2026 — Voz da Eliane em ligação interna e piloto Google
+
+- Um teste real de saída pelo WhatsApp com Orkesio e ElevenLabs teve atendimento confirmado. O titular avaliou a voz como natural, sem atraso perceptível. O cadastro sem o nono dígito funcionou após confirmação. O outro cadastro falhou antes de tocar. Não repetir automaticamente.
+- O agente temporário foi removido. O valor final dos provedores ainda precisa de conciliação. Sem débito de cliente. A fila, a agenda pela voz, a recepção, o suporte visual e os novos escopos do Google seguem em homologação. Painel desativado por padrão e migração apenas local. [Relatório do piloto](piloto-ligacoes-google-2026-12-22.md).
+
 ## 22/12/2026 — Teste vencido aparece como "Teste encerrado" (publicado, commit 23530594, slot a)
 
 - Conferido em produção com login do titular, em Clientes: 18 contas como "Teste encerrado" e 2 como "Em teste". Retorno: slot b com 71206479.
