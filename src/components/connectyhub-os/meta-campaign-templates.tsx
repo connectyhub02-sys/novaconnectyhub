@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Archive, BadgePercent, CalendarDays, ClipboardList, Copy, HeartHandshake, Layers, LayoutTemplate, MapPin, MessageCircle, Pencil, Search, Sparkles, Star, Store, Target, Wallet, X } from "lucide-react";
 import { describeTemplate, templatesFor, themeFor, type CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { brl } from "@/lib/meta/ad-options";
@@ -7,6 +7,8 @@ import type { OwnTemplate } from "@/lib/meta/saved-campaign-templates";
 import { BrandAvatar, CustomQuestions, MoneyInput, adInput, type AdProduct } from "./meta-ad-parts";
 import { AiTemplateDialog } from "./meta-ai-templates";
 import { PanelTabs } from "./panel-tabs";
+import { ListPages } from "./list-pages";
+import { searchTemplates } from "@/lib/meta/template-search";
 
 const goal = { STORE: { label: "Vendas na loja", Icon: Store }, WHATSAPP: { label: "Conversas no WhatsApp", Icon: MessageCircle }, LEAD_FORM: { label: "Cadastros por formulário", Icon: ClipboardList } } as const;
 const ctaText: Record<string, string> = { WHATSAPP_MESSAGE: "Enviar mensagem", SIGN_UP: "Cadastre-se", SHOP_NOW: "Comprar agora", LEARN_MORE: "Saiba mais" };
@@ -16,7 +18,6 @@ const flow = (t: CampaignTemplate) => t.destination === "WHATSAPP" ? ["Anúncio"
 const formatName = { image: "Imagem única", video: "Vídeo", carousel: "Carrossel" } as const;
 const format = (t: CampaignTemplate) => formatName[t.format ?? "image"];
 const place = (t: CampaignTemplate) => t.again ? "Quem já conhece você" : t.scope === "country" ? "Todo o Brasil" : t.radiusKm ? `Até ${t.radiusKm} km de você` : "Na sua região";
-const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** A template opened for editing; without rowId it becomes a new template of the company. */
 type Draft = CampaignTemplate & { rowId?: string };
 const structure = (t: CampaignTemplate) => t.budgetMode === "CAMPAIGN" ? "CBO" : "ABO";
@@ -150,13 +151,14 @@ function Editor({ draft, onChange, onSave, onClose, busy, error }: { draft: Draf
   </div>;
 }
 
-const pageSize = 24;
+const pageSize = 10;
 type Filter = "all" | "niche" | "offer" | "WHATSAPP" | "LEAD_FORM" | "STORE" | "again" | "own";
 /** Ready-made campaigns for the company's own kind of business, plus its own templates; choosing one fills the manual creation. */
 export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUse }: { companyId?: string; activity: string | null; activityLabel: string | null; onUse: (t: CampaignTemplate) => void }) {
   const ready = templatesFor(activity), niche = activityLabel ?? themeFor(activity).label;
   const endpoint = `/api/dashboard/meta-campaign-templates${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`;
-  const [own, setOwn] = useState<OwnTemplate[]>([]), [filter, setFilter] = useState<Filter>("all"), [search, setSearch] = useState(""), [shown, setShown] = useState(pageSize);
+  const [own, setOwn] = useState<OwnTemplate[]>([]), [filter, setFilter] = useState<Filter>("all"), [search, setSearch] = useState(""), [page, setPage] = useState(1);
+  const top = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<CampaignTemplate | null>(null), [draft, setDraft] = useState<Draft | null>(null), [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
   const [products, setProducts] = useState<AdProduct[]>([]), [brand, setBrand] = useState("Sua empresa"), [brandImage, setBrandImage] = useState("");
@@ -197,8 +199,10 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
   }
   const all: (CampaignTemplate | OwnTemplate)[] = [...own, ...ready];
   const fits = (t: CampaignTemplate | OwnTemplate, f: Filter) => f === "all" || (f === "own" ? "rowId" in t : f === "again" ? t.again === true : f === "niche" ? t.special === true : f === "offer" ? t.offer === true : t.destination === f && !t.again);
-  const words = plain(search).split(/\s+/).filter(Boolean), list = all.filter(t => fits(t, filter) && words.every(w => plain(`${t.name} ${t.why} ${t.headline} ${t.message} ${t.bestFor ?? ""}`).includes(w)));
-  const tab = (id: Filter, label: string, icon: typeof Store, iconColor: string) => { const n = all.filter(t => fits(t, id)).length; return { id, label: `${label} (${n})`, icon, iconColor, hidden: !n && id !== "own" }; };
+  const found = searchTemplates(all, search), list = found.items.filter(t => fits(t, filter)), current = Math.min(page, Math.max(1, Math.ceil(list.length / pageSize)));
+  /** Changes the page and brings the top of the list back to view when it was left behind. */
+  const turn = (n: number) => { setPage(n); if ((top.current?.getBoundingClientRect().top ?? 0) < 0) top.current?.scrollIntoView({ block: "start" }); };
+  const tab = (id: Filter, label: string, icon: typeof Store, iconColor: string) => { const n = found.items.filter(t => fits(t, id)).length; return { id, label: `${label} (${n})`, icon, iconColor, hidden: id !== "own" && !all.some(t => fits(t, id)) }; };
   const small = "rounded-lg px-3 py-1.5 text-xs font-semibold";
   return <section aria-label="Modelos de campanha" className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <header className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-4">
@@ -206,20 +210,21 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
         <p className="mt-0.5 max-w-3xl text-sm text-slate-600">{niche}: {ready.length} campanhas prontas para o seu ramo. Escolha pelo objetivo, revise e publique. Tudo pode ser mudado.</p></div>
       <button type="button" onClick={() => setAi(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700"><Sparkles size={15}/>Gerar modelo para a minha empresa</button>
     </header>
-    <div className="flex flex-wrap items-center gap-3">
-      <PanelTabs variant="sub" className="flex-1 basis-96" label="Objetivo do modelo" value={filter} onChange={f => { setFilter(f); setShown(pageSize); }} items={[tab("all", "Todos", LayoutTemplate, "#334155"), tab("niche", "Só do seu ramo", Target, "#0F766E"), tab("WHATSAPP", "Conversas", MessageCircle, "#16A34A"),
+    <div ref={top} className="flex scroll-mt-24 flex-wrap items-center gap-3">
+      <PanelTabs variant="sub" className="flex-1 basis-96" label="Objetivo do modelo" value={filter} onChange={f => { setFilter(f); setPage(1); }} items={[tab("all", "Todos", LayoutTemplate, "#334155"), tab("niche", "Só do seu ramo", Target, "#0F766E"), tab("WHATSAPP", "Conversas", MessageCircle, "#16A34A"),
         tab("LEAD_FORM", "Cadastros", ClipboardList, "#2563EB"), tab("STORE", "Loja e página", Store, "#EA580C"), tab("offer", "Promoções", BadgePercent, "#B45309"), tab("again", "Já conhecem você", HeartHandshake, "#DB2777"), tab("own", "Meus modelos", Star, "#7C3AED")]}/>
-      <label className="relative w-full sm:w-64"><span className="sr-only">Pesquisar modelos</span><Search size={15} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/><input className={`${adInput} pl-9`} placeholder="Pesquisar modelos" value={search} onChange={e => { setSearch(e.target.value); setShown(pageSize); }}/></label>
+      <label className="relative w-full sm:w-64"><span className="sr-only">Pesquisar modelos</span><Search size={15} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/><input className={`${adInput} pl-9`} placeholder="Ex.: teste, vídeo, CBO" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/></label>
     </div>
     {note && <p role="status" className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">{note}</p>}
     {error && !draft && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{error}</p>}
-    {list.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600">{filter === "own" && !search ? "Você ainda não guardou modelos. Gere um com IA ou abra um modelo pronto e toque em Guardar do meu jeito." : "Nenhum modelo com essa pesquisa."}</p>
-      : <ul className="grid gap-2 lg:grid-cols-2">{list.slice(0, shown).map(t => { const { label, Icon } = goal[t.destination], mine = "rowId" in t ? t : null; return <li key={t.id} className="flex gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/30">
+    {found.partial && list.length > 0 && <p role="status" className="text-xs text-slate-600">Nenhum modelo tem todas essas palavras. Estes são os mais parecidos.</p>}
+    {list.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600">{filter === "own" && !search ? "Você ainda não guardou modelos. Gere um com IA ou abra um modelo pronto e toque em Guardar do meu jeito." : search && found.items.length ? `Nada nesta aba. A pesquisa encontrou ${found.items.length} em Todos.` : "Nenhum modelo com essa pesquisa. Tente uma palavra mais simples."}</p>
+      : <ul className="grid gap-2 lg:grid-cols-2">{list.slice((current - 1) * pageSize, current * pageSize).map(t => { const { label, Icon } = goal[t.destination], mine = "rowId" in t ? t : null; return <li key={t.id} className="flex gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/30">
         <span title={label} className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${t.again ? "bg-pink-50 text-pink-700" : t.destination === "WHATSAPP" ? "bg-emerald-50 text-emerald-700" : t.destination === "LEAD_FORM" ? "bg-blue-50 text-blue-700" : "bg-orange-50 text-orange-700"}`}>{t.again ? <HeartHandshake size={16}/> : <Icon size={16}/>}</span>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold leading-5 text-slate-900">{t.name}{mine && <span className="ml-1.5 rounded-full bg-violet-100 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-violet-800">{mine.source === "ai" ? "Feito com IA" : "Seu"}</span>}</h3>
           <p className="line-clamp-2 text-xs leading-[1.125rem] text-slate-600">{t.why}</p>
-          <p className="mt-1 text-[11px] text-slate-500">{brl(t.budget)} por dia · {t.days} dias · {place(t)} · {format(t)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{brl(t.budget)} por dia · {t.days} dias · {place(t)} · {format(t)} · {structure(t)}</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <button type="button" onClick={() => onUse(t)} className={`${small} bg-blue-600 text-white hover:bg-blue-700`}>Usar</button>
             <button type="button" onClick={() => setOpen(t)} className={`${small} text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50`}>Saiba mais</button>
@@ -227,12 +232,12 @@ export function MetaCampaignTemplates({ companyId, activity, activityLabel, onUs
               <button type="button" onClick={() => void archive(mine)} className={`${small} inline-flex items-center gap-1 text-slate-600 hover:bg-slate-100`}><Archive size={12}/>Arquivar</button></>}
           </div>
         </div></li>; })}</ul>}
-    {list.length > shown && <button type="button" onClick={() => setShown(v => v + pageSize)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">Mostrar mais {Math.min(pageSize, list.length - shown)} de {list.length - shown} modelos</button>}
+    <ListPages page={current} perPage={pageSize} count={list.length} noun="modelos" onChange={turn}/>
     <p className="text-xs text-slate-500">Deixe cada campanha rodar pelo menos 7 dias sem mexer: é o tempo de aprendizado da Meta.</p>
     {open && <Details t={open} brand={brand} brandImage={brandImage} products={products} onClose={() => setOpen(null)} onUse={() => { const t = open; setOpen(null); onUse(t); }}
       onCopy={() => { const copy: Draft & { source?: string } = { ...open }; delete copy.rowId; setOpen(null); setError(""); setDraft(copy); }}/>}
     {draft && <Editor draft={draft} onChange={setDraft} onSave={() => void save()} onClose={() => setDraft(null)} busy={busy} error={error}/>}
-    {ai && <AiTemplateDialog kind="campaign" companyId={companyId} onClose={() => setAi(false)} onDone={d => { const made = d.campaigns ?? []; setOwn(v => [...made, ...v]); setAi(false); setFilter("own"); setSearch("");
+    {ai && <AiTemplateDialog kind="campaign" companyId={companyId} onClose={() => setAi(false)} onDone={d => { const made = d.campaigns ?? []; setOwn(v => [...made, ...v]); setAi(false); setFilter("own"); setSearch(""); setPage(1);
       setNote(`${made.length} modelo(s) criados para a sua empresa. Consumo: ${d.chargeCredits.toLocaleString("pt-BR")} créditos. Leia com atenção antes de usar.`); }}/>}
   </section>;
 }
