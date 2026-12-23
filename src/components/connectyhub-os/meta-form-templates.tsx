@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Archive, CheckCircle2, ClipboardList, Copy, Pencil, Play, Plus, RotateCcw, X } from "lucide-react";
+import { Archive, CheckCircle2, ClipboardList, Copy, Pencil, Play, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { CustomQuestions, questionLabels, type CustomQuestion, type FormAfter, type Question } from "./meta-ad-parts";
+import { AiTemplateDialog } from "./meta-ai-templates";
 
 type Saved = { id: string; name: string; intro_headline: string | null; intro_text: string | null; questions: Question[]; custom_questions: CustomQuestion[];
   higher_intent: boolean; after_action: FormAfter; after_url: string | null; source_template: string | null };
@@ -94,32 +95,16 @@ export function FormTester({ t, brand = "Sua empresa", step: controlled, onStep 
   </div>;
 }
 
-/** Customer path for a form: numbered steps. */
-function FormFlow({ t }: { t: Draft }) {
-  const steps = ["Anúncio", "Formulário", afterLabel[t.after_action], "Lead no CRM"];
-  return <ol aria-label="Caminho do cliente" className="flex items-start">{steps.map((s, i) => <li key={s} className="relative flex flex-1 flex-col items-center text-center">
-    {i > 0 && <span aria-hidden className="absolute right-1/2 top-3 h-0.5 w-full -translate-y-1/2 bg-blue-200"/>}
-    <span className="relative z-10 flex size-6 items-center justify-center rounded-full bg-blue-600 text-[11px] font-semibold text-white ring-4 ring-white">{i + 1}</span>
-    <span className="mt-1 px-1 text-[11px] font-medium leading-tight text-slate-800">{s}</span></li>)}</ol>;
-}
-
-function Card({ t, why, primary, children }: { t: Draft; why?: string; primary: React.ReactNode; children?: React.ReactNode }) {
-  return <article className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-300 hover:shadow-md">
-    <div className="flex items-center justify-between gap-2">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-blue-700"><ClipboardList size={12}/>Formulário</span>
-      {t.higher_intent && <span className="text-[11px] font-medium text-slate-500">Mais qualidade</span>}
-    </div>
-    <div><h3 className="text-base font-semibold text-slate-900">{t.name}</h3>{why && <p className="mt-0.5 text-sm leading-5 text-slate-600">{why}</p>}</div>
-    <div className="rounded-lg border-l-4 border-blue-600 bg-slate-50 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Abertura do formulário</p>
-      <p className="text-sm font-semibold text-slate-900">“{t.intro_headline || t.name}”</p>
-      {t.intro_text && <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{t.intro_text}</p>}
-    </div>
-    <div><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">Perguntas</p>
-      <div className="flex flex-wrap gap-1">{[...t.questions.map(q => questionLabels[q]), ...t.custom_questions.map(c => c.label)].map(q => <span key={q} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700">{q}</span>)}</div></div>
-    <FormFlow t={t}/>
-    <div className="mt-auto space-y-2 pt-1">{primary}{children && <div className="flex flex-wrap gap-x-3 gap-y-1">{children}</div>}</div>
-  </article>;
+/** One form per line, so many suggestions fit on the screen; "Testar" shows the whole form. */
+function Row({ t, why, children }: { t: Draft; why?: string; children: React.ReactNode }) {
+  const asked = [...t.questions.map(q => questionLabels[q]), ...t.custom_questions.map(c => c.label)];
+  return <li className="flex gap-3 rounded-xl border border-slate-200 px-3 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/30">
+    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><ClipboardList size={16}/></span>
+    <div className="min-w-0 flex-1"><h4 className="text-sm font-semibold leading-5 text-slate-900">{t.name}</h4>
+      <p className="line-clamp-2 text-xs leading-[1.125rem] text-slate-600">{why ?? t.intro_text ?? t.intro_headline}</p>
+      <p className="mt-1 text-[11px] text-slate-500"><b className="font-semibold">Pergunta:</b> {asked.join(", ")} · <b className="font-semibold">Depois:</b> {afterLabel[t.after_action]}{t.higher_intent ? " · Com revisão antes de enviar" : ""}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">{children}</div></div>
+  </li>;
 }
 
 /** Lead-form templates of the company: create, edit, test like in the Meta, and use in a campaign. Never deleted, only archived. */
@@ -127,7 +112,7 @@ export function MetaFormTemplates({ companyId, onUse }: { companyId?: string; on
   const endpoint = `/api/dashboard/meta-form-templates${companyId ? `?companyId=${encodeURIComponent(companyId)}` : ""}`;
   const [data, setData] = useState<{ templates: Saved[]; suggestions: Suggestion[] } | null>(null), [error, setError] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null), [busy, setBusy] = useState(false), [screen, setScreen] = useState<Step>("intro");
-  const [testing, setTesting] = useState<Draft | null>(null);
+  const [testing, setTesting] = useState<Draft | null>(null), [ai, setAi] = useState(false), [note, setNote] = useState("");
   const load = useCallback(async (signal?: AbortSignal) => {
     const r = await fetch(endpoint, { cache: "no-store", signal }); const d = await r.json();
     if (!r.ok) throw Error(d.error || "Modelos indisponíveis."); return d as { templates: Saved[]; suggestions: Suggestion[] };
@@ -146,33 +131,39 @@ export function MetaFormTemplates({ companyId, onUse }: { companyId?: string; on
   const use = (t: Saved) => onUse({ id: "form_" + t.id, name: t.name, why: "Formulário do seu modelo salvo.", destination: "LEAD_FORM", objective: "OUTCOME_LEADS", budget: 40, days: 14, cta: "SIGN_UP",
     message: t.intro_text || "Deixe seu contato e receba as condições.", headline: t.intro_headline || t.name, questions: t.questions, custom: t.custom_questions, higherIntent: t.higher_intent, afterAction: t.after_action });
   const edit = (d: Draft) => { setDraft(d); setScreen("intro"); };
-  const link = "inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 disabled:opacity-40";
+  const main = "rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700", second = "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50";
+  const quiet = "inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40";
   const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-blue-600 text-white" : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"}`;
   return <section aria-label="Modelos de formulário" className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
     <header className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 pb-4">
       <div><h2 className="text-lg font-semibold text-slate-900">Modelos de formulário</h2>
         <p className="mt-0.5 max-w-3xl text-sm text-slate-600">Monte uma vez e use em qualquer campanha de cadastro. Teste como o cliente vai preencher, defina as perguntas e o que acontece depois: chamar no WhatsApp, abrir a página de vendas ou a sua equipe retornar.</p></div>
-      <button type="button" onClick={() => edit({ ...empty })} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Plus size={15}/>Novo modelo</button>
+      <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setAi(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700"><Sparkles size={15}/>Gerar formulário com IA</button>
+        <button type="button" onClick={() => edit({ ...empty })} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"><Plus size={15}/>Novo modelo</button></div>
     </header>
     {error && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
+    <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900"><b>Você não precisa criar nada na Meta.</b> Ao usar um modelo numa campanha, o formulário é criado lá automaticamente, com estas perguntas, e abre dentro do Instagram e do Facebook.</p>
+    {note && <p role="status" className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">{note}</p>}
     {!data && !error && <p role="status" className="text-sm text-slate-500">Carregando modelos…</p>}
     {data && <>
       <div className="space-y-2"><h3 className="text-sm font-semibold text-slate-900">Seus modelos</h3>
         {data.templates.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-600">Você ainda não tem modelos. Teste uma sugestão do seu ramo abaixo e salve com o seu jeito, ou crie um novo.</p>
-          : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{data.templates.map(t => <Card key={t.id} t={t} primary={<div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setTesting(t)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"><Play size={14}/>Testar</button>
-            <button type="button" onClick={() => use(t)} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Usar numa campanha</button></div>}>
-            <button type="button" className={link} onClick={() => edit({ ...t })}><Pencil size={12}/>Editar</button>
-            <button type="button" className={link} disabled={busy} onClick={() => post({ ...t, id: undefined, name: (t.name + " (cópia)").slice(0, 80) })}><Copy size={12}/>Duplicar</button>
-            <button type="button" className={link} disabled={busy} onClick={() => { if (window.confirm(`Arquivar o modelo "${t.name}"? Ele sai da lista, mas fica guardado.`)) post({ action: "archive", id: t.id }); }}><Archive size={12}/>Arquivar</button>
-          </Card>)}</div>}</div>
+          : <ul className="grid gap-2 lg:grid-cols-2">{data.templates.map(t => <Row key={t.id} t={t}>
+            <button type="button" onClick={() => use(t)} className={main}>Usar numa campanha</button>
+            <button type="button" onClick={() => setTesting(t)} className={second}><Play size={12}/>Testar</button>
+            <button type="button" className={quiet} onClick={() => edit({ ...t })}><Pencil size={12}/>Editar</button>
+            <button type="button" className={quiet} disabled={busy} onClick={() => post({ ...t, id: undefined, name: (t.name + " (cópia)").slice(0, 80) })}><Copy size={12}/>Duplicar</button>
+            <button type="button" className={quiet} disabled={busy} onClick={() => { if (window.confirm(`Arquivar o modelo "${t.name}"? Ele sai da lista, mas fica guardado.`)) post({ action: "archive", id: t.id }); }}><Archive size={12}/>Arquivar</button>
+          </Row>)}</ul>}</div>
       {data.suggestions.length > 0 && <div className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-900">Sugestões para o seu ramo</h3>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{data.suggestions.map(s => <Card key={s.source_template} t={{ ...s, after_url: null }} why={s.why} primary={<div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setTesting({ ...s, after_url: null })} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"><Play size={14}/>Testar</button>
-          <button type="button" onClick={() => edit({ ...s, after_url: null })} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Personalizar e salvar</button></div>}/>)}</div>
+        <ul className="grid gap-2 lg:grid-cols-2">{data.suggestions.map(s => <Row key={s.source_template} t={{ ...s, after_url: null }} why={s.why}>
+          <button type="button" onClick={() => edit({ ...s, after_url: null })} className={main}>Personalizar e salvar</button>
+          <button type="button" onClick={() => setTesting({ ...s, after_url: null })} className={second}><Play size={12}/>Testar</button></Row>)}</ul>
       </div>}
     </>}
+    {ai && <AiTemplateDialog kind="form" companyId={companyId} onClose={() => setAi(false)} onDone={d => { setAi(false); void load().then(setData).catch(() => {}); if (d.form) edit({ ...d.form });
+      setNote(`Formulário criado e salvo em Seus modelos. Consumo: ${d.chargeCredits.toLocaleString("pt-BR")} créditos.`); }}/>}
     {testing && <div role="dialog" aria-modal="true" aria-label={`Testar formulário: ${testing.name}`} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3" onClick={() => setTesting(null)}>
       <div className="max-h-[92vh] w-full max-w-md overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between text-white"><p className="text-sm font-semibold">Teste do formulário · {testing.name}</p><button type="button" aria-label="Fechar" onClick={() => setTesting(null)} className="rounded-full bg-white/15 p-1.5 hover:bg-white/25"><X size={16}/></button></div>

@@ -6,12 +6,14 @@ import { PostPicker, type PickedPost } from "./meta-post-picker";
 import { enhancementChoices, enhancementKeys, type Enhancement } from "@/lib/meta/creative-enhancements";
 import type { ExtendedOperation } from "@/lib/meta/expanded-contract";
 import { BASE_URL_TAGS, ctaAllowed, ctaOptions, parseExtraUrlTags } from "@/lib/meta/ad-options";
+import { GeoPicker } from "./meta-geo-picker";
+import { geoProblem, pinRadius, type GeoItem } from "@/lib/meta/geo-targets";
 import { DaypartEditor } from "./meta-daypart-editor";
 import { FormatIcon } from "./meta-ad-parts";
 import {
-  AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, CityMultiPicker, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
+  AdPhonePreview, AdTextFields, BudgetChips, BudgetTotal, DestinationPicker, MediaGallery, MoneyInput, ProductPicker,
   adDestination, adInput, destinationLink, destinationReady, leadFormFields, destinationTarget, initialDestination,
-  type AdProduct, type AdSetup, type AdTexts, type City, type DestinationState, type GalleryMedia, whatsappLink } from "./meta-ad-parts";
+  type AdProduct, type AdSetup, type AdTexts, type DestinationState, type GalleryMedia, whatsappLink } from "./meta-ad-parts";
 import { SpecialCategory } from "./meta-assisted-campaign";
 import type { CampaignTemplate } from "@/lib/meta/campaign-templates";
 import { VIDEO_VIEWS_GOAL, objectiveChoices, type DayPart } from "@/lib/meta/ad-structure";
@@ -31,14 +33,14 @@ const heading = "text-sm font-semibold text-slate-900";
 type AdDraft = { name: string; format: "image" | "video" | "carousel" | "post" | "flex"; media: GalleryMedia[]; texts: AdTexts; cardTitles?: string[]; enhancements?: Enhancement[];
   /** Existing post used as the ad; vertical image for stories and reels. */
   post?: PickedPost | null; storyMedia?: GalleryMedia[] };
-type SetDraft = { name: string; where: "country" | "cities"; cities: City[]; budget: number; audience: AudienceState; ads: AdDraft[]; dayparts?: DayPart[];
+type SetDraft = { name: string; budget: number; audience: AudienceState; ads: AdDraft[]; dayparts?: DayPart[];
   /** Frequency cap of reach and ThruPlay ad sets: at most `times` impressions per person every `days` days. */
   frequency?: { times: number; days: number } | null;
   /** Spend limits under a campaign budget (0 or absent = none). */
   minSpend?: number; maxSpend?: number };
 type Selection = { kind: "campaign" | "set" | "ad"; set: number; ad: number };
 const copyAd = (a: AdDraft): AdDraft => ({ ...a, name: a.name ? `${a.name} (cópia)` : "", media: [...a.media], storyMedia: [...(a.storyMedia ?? [])], cardTitles: [...(a.cardTitles ?? [])], enhancements: [...(a.enhancements ?? [])], texts: { ...a.texts, extraMessages: [...(a.texts.extraMessages ?? [])], extraHeadlines: [...(a.texts.extraHeadlines ?? [])] } });
-const copySet = (s: SetDraft): SetDraft => ({ ...s, name: s.name ? `${s.name} (cópia)` : "", cities: [...s.cities], audience: { ...s.audience }, ads: s.ads.map(copyAd) });
+const copySet = (s: SetDraft): SetDraft => ({ ...s, name: s.name ? `${s.name} (cópia)` : "", audience: { ...s.audience, geo: [...s.audience.geo] }, ads: s.ads.map(copyAd) });
 
 /**
  * Manual creation organized like Meta's editor: Campaign › Ad sets › Ads in a sidebar. Each ad set has its own
@@ -54,9 +56,9 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
   const presetDestination = preset ? (preset.destination === "STORE" ? "WEBSITE" : preset.destination) : "WEBSITE";
   const [structure, setStructure] = useState<Structure>(() => preset ? { ...initialStructure(presetDestination), objective: objectiveChoices[presetDestination].some(c => c.objective === preset.objective) ? preset.objective : objectiveChoices[presetDestination][0].objective, goalIndex: preset.goalIndex ?? 0, budgetMode: preset.budgetMode ?? "ADSET" } : initialStructure("WEBSITE"));
   const [schedule, setSchedule] = useState<ScheduleState>({ ...initialSchedule, ...(preset ? { days: preset.days } : {}) });
-  const [sets, setSets] = useState<SetDraft[]>(() => [{ name: "", where: "country", cities: [], budget: preset?.budget ?? 20,
-    audience: { ...initialAudience, ...(preset?.ageMin ? { ageMin: preset.ageMin } : {}), ...(preset?.ageMax ? { ageMax: preset.ageMax } : {}) },
-    ads: [{ name: "", format: "image", media: [], enhancements: [], texts: { message: preset?.message ?? "", headline: preset?.headline ?? "", description: preset?.description ?? "", cta: preset?.cta ?? "" } }] }]);
+  const [sets, setSets] = useState<SetDraft[]>(() => [{ name: "", budget: preset?.budget ?? 20,
+    audience: { ...initialAudience, ...(preset?.scope === "local" ? { where: "places" as const } : {}), ...(preset?.ageMin ? { ageMin: preset.ageMin } : {}), ...(preset?.ageMax ? { ageMax: preset.ageMax } : {}) },
+    ads: [{ name: "", format: preset?.format ?? "image", media: [], enhancements: [], texts: { message: preset?.message ?? "", headline: preset?.headline ?? "", description: preset?.description ?? "", cta: preset?.cta ?? "" } }] }]);
   const [sel, setSel] = useState<Selection>({ kind: "campaign", set: 0, ad: 0 });
   const [advantagePlus, setAdvantagePlus] = useState(false), [urlTags, setUrlTags] = useState("");
   const [mode, setMode] = useState<PublishMode>("draft");
@@ -72,6 +74,10 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
       setSetup(data); setDest(preset ? { ...start, questions: preset.questions ?? start.questions, custom: preset.custom, higherIntent: preset.higherIntent,
         after: preset.afterAction ?? "team", afterUrl: preset.afterAction === "whatsapp" ? whatsappLink(data) : data.store?.url ?? "" } : start);
     }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Confira a conexão Meta."); });
+    // A template for local businesses starts around the company's own address.
+    if (preset?.scope === "local") fetch(url + "&view=company_pin", { cache: "no-store", signal: abort.signal }).then(r => r.ok ? r.json() : null).then((d: { pin?: GeoItem | null } | null) => {
+      const pin = d?.pin; if (pin) setSets(v => v.map(s => s.audience.where === "places" && !s.audience.geo.length ? { ...s, audience: { ...s.audience, geo: [{ ...pin, radiusKm: pinRadius(preset.radiusKm ?? null, preset.category === "HOUSING") }] } } : s));
+    }).catch(() => {});
     const companyQuery = companyId ? `?companyId=${encodeURIComponent(companyId)}` : "";
     fetch(`/api/dashboard/meta-creative${companyQuery}`, { cache: "no-store", signal: abort.signal })
       .then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.products)) setProducts(d.products); }).catch(() => {});
@@ -91,7 +97,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
   try { if (destination === "WEBSITE") parseExtraUrlTags(urlTags); } catch (e) { tagProblem = e instanceof Error ? e.message : "Parâmetros inválidos."; }
   const partsOk = (s: SetDraft) => shape.budgetType === "total" || !(s.dayparts?.length);
   const limitsOk = (s: SetDraft) => !cbo || ((!s.minSpend || s.minSpend >= 1) && (!s.maxSpend || s.maxSpend >= 1) && (s.minSpend ?? 0) <= budget && (!s.maxSpend || (s.minSpend ?? 0) <= s.maxSpend));
-  const setOk = (s: SetDraft) => limitsOk(s) && (s.where === "country" || s.cities.length > 0) && (cbo || s.budget >= 1) && partsOk(s) && (s.dayparts ?? []).every(p => p.days.length > 0 && p.endHour - p.startHour >= 1);
+  const setOk = (s: SetDraft) => limitsOk(s) && (s.audience.where === "country" || !geoProblem(s.audience.geo, special)) && (cbo || s.budget >= 1) && partsOk(s) && (s.dayparts ?? []).every(p => p.days.length > 0 && p.endHour - p.startHour >= 1);
   const postOk = destination !== "LEAD_FORM" && destination !== "PHONE_CALL";
   const flexOk = destination === "WEBSITE";
   const capOk = ["REACH", "THRUPLAY"].includes(structureGoal(destination, shape).value);
@@ -101,7 +107,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
     (shape.bid === "LOWEST_COST_WITHOUT_CAP" || (shape.bid === MIN_ROAS ? Boolean(shape.minRoas && shape.minRoas >= 0.01 && shape.minRoas <= 1000) : shape.bidAmount > 0)) && (schedule.startMode === "now" || Boolean(schedule.startAt));
   const ready = campaignOk && sets.every(s => setOk(s) && s.ads.every(adOk));
   const total = cbo ? budget : sets.reduce((n, s) => n + s.budget, 0);
-  const missing = [!campaignOk && "campanha (nome, destino, verba, início)", ...sets.flatMap((s, i) => [!setOk(s) && `conjunto ${i + 1} (cidades, verba ou limites)`, ...s.ads.map((a, j) => !adOk(a) && `anúncio ${i + 1}.${j + 1} (material e texto)`)])].filter(Boolean);
+  const missing = [!campaignOk && "campanha (nome, destino, verba, início)", ...sets.flatMap((s, i) => [!setOk(s) && `conjunto ${i + 1} (lugares, verba ou limites)`, ...s.ads.map((a, j) => !adOk(a) && `anúncio ${i + 1}.${j + 1} (material e texto)`)])].filter(Boolean);
 
   async function submit(chosen: PublishMode = mode) {
     if (!setup || busy || uncertain || done.published || !ready) return;
@@ -133,7 +139,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
       const campaign = await step("campaign", "Criando a campanha", "create_campaign", { name: title, country: "BR", category, destination, ...campaignFields(shape, budget) });
       for (const [i, s] of sets.entries()) {
         const setName = (s.name.trim() || (sets.length > 1 ? `${title} · Conjunto ${i + 1}` : title)).slice(0, 150);
-        const set = await step(`set:${i}`, `Criando o conjunto ${i + 1}`, "create_adset", { name: setName, country: "BR", city_keys: s.where === "cities" ? s.cities.map(c => c.key) : undefined, destination,
+        const set = await step(`set:${i}`, `Criando o conjunto ${i + 1}`, "create_adset", { name: setName, country: "BR", destination,
           ...(destination === "WHATSAPP" ? target : {}), campaign_id: campaign.id, ...adsetFields(destination, shape, s.budget, schedule, s.audience, special),
           ...(cbo && s.minSpend ? { min_spend_brl: s.minSpend } : {}), ...(cbo && s.maxSpend ? { max_spend_brl: s.maxSpend } : {}),
           ...(salesPlus ? { advantage_plus: true } : {}), ...(shape.budgetType === "total" && s.dayparts?.length ? { dayparts: s.dayparts } : {}),
@@ -211,7 +217,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
           <p className="px-2 pt-1 text-[11px] text-slate-500">{sets.length} conjunto(s) · {adCount} anúncio(s)</p>
         </nav>
         <div className="min-w-0 space-y-4">
-          {preset && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">Modelo &quot;{preset.name}&quot; aplicado. {preset.why} Revise tudo antes de publicar.{preset.audienceHint ? ` ${preset.audienceHint}` : ""}</p>}
+          {preset && <p className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">Modelo &quot;{preset.name}&quot; aplicado. {preset.why} Revise tudo antes de publicar.{preset.audienceHint ? ` ${preset.audienceHint}` : ""}{preset.offer ? " O texto traz uma oferta de exemplo: troque pelo que a sua empresa realmente oferece." : ""}</p>}
           <fieldset disabled={locked} className="min-w-0 space-y-4">
             {sel.kind === "campaign" && <>
               <p className="text-sm text-slate-600">Como no Gerenciador da Meta: a campanha define o objetivo; cada conjunto, o público e a verba; cada anúncio, o material e os textos. Use a barra ao lado para criar vários conjuntos e anúncios.</p>
@@ -258,14 +264,15 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
                   {!limitsOk(cur) && <p className="text-xs text-rose-700">Confira os limites: a partir de R$ 1, mínimo até a verba da campanha e não maior que o máximo.</p>}</div>}
               </div>
               <div className={section}><p className={heading}>Públicos prontos</p>
-                <AudiencePresets companyId={companyId} current={{ where: cur.where, cities: cur.cities, audience: cur.audience } as AudiencePreset} onApply={p => patchSet({ where: p.where, cities: p.cities, audience: { ...p.audience } })}/>
+                <AudiencePresets companyId={companyId} current={{ audience: cur.audience } as AudiencePreset} onApply={p => patchSet({ audience: { ...p.audience } })}/>
               </div>
               <div className={section}><p className={heading}>Localização</p>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <button type="button" onClick={() => patchSet({ where: "country" })} className={card(cur.where === "country")}><span><b className="block text-sm">Brasil inteiro</b><span className="text-xs text-slate-500">Todo o país.</span></span></button>
-                  <button type="button" onClick={() => patchSet({ where: "cities" })} className={card(cur.where === "cities")}><span><b className="block text-sm">Cidades escolhidas</b><span className="text-xs text-slate-500">Até 25 cidades, 25 km ao redor de cada.</span></span></button>
+                  <button type="button" onClick={() => patchSet({ audience: { ...cur.audience, where: "country" } })} className={card(cur.audience.where === "country")}><span><b className="block text-sm">Brasil inteiro</b><span className="text-xs text-slate-500">Todo o país.</span></span></button>
+                  <button type="button" onClick={() => patchSet({ audience: { ...cur.audience, where: "places" } })} className={card(cur.audience.where === "places")}><span><b className="block text-sm">Lugares que eu escolher</b><span className="text-xs text-slate-500">Cidades, bairros, CEPs ou pontos no mapa com raio.</span></span></button>
                 </div>
-                {cur.where === "cities" && <CityMultiPicker url={url} value={cur.cities} onChange={cities => patchSet({ cities })}/>}
+                {cur.audience.where === "places" && <GeoPicker key={sel.set} url={url} value={cur.audience.geo} special={special} pinRadiusKm={preset?.radiusKm}
+                  onChange={geo => patchSet({ audience: { ...cur.audience, geo } })}/>}
               </div>
               {capOk && <div className={section}><p className={heading}>Limite de frequência (opcional)</p>
                 <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={Boolean(cur.frequency)} onChange={e => patchSet({ frequency: e.target.checked ? { times: 2, days: 7 } : null })}/>Limitar quantas vezes a mesma pessoa vê o anúncio</label>
@@ -335,7 +342,7 @@ export function MetaAdBuilder({ companyId, currency, pixelProblem, onOpenPixel, 
           {!busy && (started || uncertain) && <button type="button" className="text-sm text-blue-700" onClick={() => { setDone({}); setUncertain(false); setError(""); setSets(v => v.slice(0, 1).map(s => ({ ...s, ads: s.ads.slice(0, 1).map(a => ({ ...a, media: [] })) }))); setSel({ kind: "campaign", set: 0, ad: 0 }); setName(""); }}>Começar outra (o que já foi criado continua na Meta)</button>}
         </div>
         <aside className="space-y-3 lg:sticky lg:top-4 lg:self-start">
-          {sel.kind !== "ad" && <EstimatePanel companyId={companyId} audience={{ ...audienceBody(cur.audience, special), ...(salesPlus ? { advantageAudience: true, placements: { automatic: true } } : {}) }} cityKeys={cur.where === "cities" ? cur.cities.map(c => c.key) : []} needsCity={cur.where === "cities" && !cur.cities.length}
+          {sel.kind !== "ad" && <EstimatePanel companyId={companyId} audience={{ ...audienceBody(cur.audience, special), ...(salesPlus ? { advantageAudience: true, placements: { automatic: true } } : {}) }} missing={cur.audience.where === "places" ? geoProblem(cur.audience.geo, special) : ""}
             special={special} objective={shape.objective} goal={structureGoal(destination, shape).value} pixelEvent={structureGoal(destination, shape).pixelEvent} daily={(cbo ? budget : cur.budget) / (shape.budgetType === "total" ? Math.max(1, days) : 1)} sharedBudget={cbo && sets.length > 1}/>}
           <p className="mb-1 text-[11px] text-slate-500">Anúncio {sel.set + 1}.{Math.min(sel.ad, cur.ads.length - 1) + 1}</p>
           {curAd.format === "post" ? <div className="overflow-hidden rounded-xl border border-slate-200">

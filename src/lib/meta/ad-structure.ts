@@ -4,6 +4,7 @@
  */
 import { placementTargeting, type Placements } from "./placements";
 import type { AdDestination } from "./ad-options";
+import { CITY_RADIUS, MAX_ZIPS, SPECIAL_RADIUS, type GeoAudience } from "./geo-targets";
 
 export type Objective = "OUTCOME_AWARENESS" | "OUTCOME_TRAFFIC" | "OUTCOME_ENGAGEMENT" | "OUTCOME_LEADS" | "OUTCOME_SALES";
 type Goal = { value: string; label: string; pixelEvent?: "PURCHASE" | "LEAD" | "COMPLETE_REGISTRATION" | "ADD_TO_CART" | "INITIATE_CHECKOUT" | "CONTENT_VIEW" };
@@ -73,10 +74,49 @@ export type AudienceInput = {
   /** Addresses with a radius (pins on the map). */
   places?: { latitude: number; longitude: number; radiusKm: number; name?: string }[];
   zips?: string[];
+  /** Cities with their own radius (17 to 80 km; null = only the city), whole states, neighborhoods and districts. */
+  cities?: GeoAudience["cities"]; regions?: string[]; neighborhoods?: string[]; subcities?: string[];
+  /** Places left out of the audience, in the same shape. */
+  excluded?: GeoAudience["excluded"];
 };
 
 const fail = (message: string): never => { throw Error(message); };
 const id = (v: unknown) => typeof v === "string" && /^\d{1,30}$/.test(v) ? v : fail("Identificador inválido no público.");
+
+const pinOf = (p: unknown, special: boolean) => {
+  const r = p as Record<string, unknown>, lat = Number(r.latitude), lng = Number(r.longitude), km = Number(r.radiusKm);
+  if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) fail("Endereço com coordenadas inválidas.");
+  if (!(km >= (special ? SPECIAL_RADIUS : 1) && km <= 80)) fail(special ? "Nesta categoria o raio mínimo é 25 km." : "Use raio de 1 a 80 km.");
+  return { latitude: lat, longitude: lng, radius: Math.round(km), distance_unit: "kilometer" };
+};
+/** Meta keeps only the first 5 digits of a Brazilian CEP. */
+const zipKeys = (raw: unknown[]) => {
+  if (raw.length > 5000 || raw.some(z => typeof z !== "string" || !/^\d{5}-?\d{3}$|^\d{5}$/.test(z))) fail("CEP inválido. Use 8 números ou os 5 primeiros.");
+  const areas = [...new Set((raw as string[]).map(z => z.replace("-", "").slice(0, 5)))];
+  if (areas.length > MAX_ZIPS) fail(`Use até ${MAX_ZIPS} áreas de CEP.`);
+  return areas.map(z => ({ key: `BR:${z}` }));
+};
+/** Cities, states, neighborhoods, CEPs and pins in Meta's shape. */
+function geoFields(raw: unknown, special: boolean) {
+  const a = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>, out: Record<string, unknown> = {};
+  const list = (v: unknown) => Array.isArray(v) ? v : [];
+  const codes = (v: unknown, max: number) => { const keys = [...new Set(list(v).map(id))]; if (keys.length > max) fail("Lugares demais no mesmo público."); return keys.map(key => ({ key })); };
+  if (special && (list(a.zips).length || list(a.neighborhoods).length || list(a.subcities).length)) fail("Nesta categoria a Meta não permite segmentar por CEP nem bairro.");
+  if (list(a.cities).length) {
+    if (list(a.cities).length > 250) fail("Use até 250 cidades.");
+    out.cities = list(a.cities).map(c => {
+      const r = c as Record<string, unknown>, km = r.radiusKm === null || r.radiusKm === undefined ? (special ? SPECIAL_RADIUS : null) : Number(r.radiusKm);
+      if (km !== null && !(km >= (special ? SPECIAL_RADIUS : CITY_RADIUS.min) && km <= CITY_RADIUS.max)) fail(`Raio da cidade: de ${special ? SPECIAL_RADIUS : CITY_RADIUS.min} a ${CITY_RADIUS.max} km.`);
+      return { key: id(r.key), ...(km === null ? {} : { radius: Math.round(km), distance_unit: "kilometer" }) };
+    });
+  }
+  if (list(a.regions).length) out.regions = codes(a.regions, 27);
+  if (list(a.neighborhoods).length) out.neighborhoods = codes(a.neighborhoods, 200);
+  if (list(a.subcities).length) out.subcities = codes(a.subcities, 200);
+  if (list(a.zips).length) out.zips = zipKeys(list(a.zips));
+  if (list(a.places).length) { if (list(a.places).length > 50) fail("Use até 50 endereços."); out.custom_locations = list(a.places).map(p => pinOf(p, special)); }
+  return out;
+}
 
 /**
  * Meta targeting from the panel's choices. Special categories (housing, jobs, credit) keep the broad
@@ -86,22 +126,16 @@ export function buildTargeting(geo: Record<string, unknown>, raw: unknown, speci
   const a = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   const t: Record<string, unknown> = { geo_locations: { ...geo } };
   const geoTarget = t.geo_locations as Record<string, unknown>;
-  if (Array.isArray(a.places) && a.places.length) {
-    if (a.places.length > 50) fail("Use até 50 endereços.");
-    geoTarget.custom_locations = a.places.map(p => {
-      const r = p as Record<string, unknown>, lat = Number(r.latitude), lng = Number(r.longitude), km = Number(r.radiusKm);
-      if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) fail("Endereço com coordenadas inválidas.");
-      if (!(km >= (special ? 25 : 1) && km <= 80)) fail(special ? "Nesta categoria o raio mínimo é 25 km." : "Use raio de 1 a 80 km.");
-      return { latitude: lat, longitude: lng, radius: Math.round(km), distance_unit: "kilometer" };
-    });
+  const chosen = geoFields(a, special);
+  if (Object.keys(chosen).length) {
     delete geoTarget.countries;
+    // CEPs next to the old city_keys field keep replacing those cities; cities sent in the audience are added to them.
+    if (chosen.zips && !chosen.cities) delete geoTarget.cities;
+    if (chosen.cities && geoTarget.cities) chosen.cities = [...geoTarget.cities as unknown[], ...chosen.cities as unknown[]];
+    Object.assign(geoTarget, chosen);
   }
-  if (Array.isArray(a.zips) && a.zips.length) {
-    if (special) fail("Nesta categoria a Meta não permite segmentar por CEP.");
-    if (a.zips.length > 200 || a.zips.some(z => typeof z !== "string" || !/^\d{5}-?\d{3}$|^\d{5}$/.test(z))) fail("Use até 200 CEPs válidos.");
-    geoTarget.zips = (a.zips as string[]).map(z => ({ key: `BR:${z.replace("-", "").slice(0, 5)}` }));
-    delete geoTarget.countries; delete geoTarget.cities;
-  }
+  const excluded = geoFields(a.excluded, false);
+  if (Object.keys(excluded).length) { if (special) fail("Nesta categoria a Meta não permite excluir lugares."); t.excluded_geo_locations = excluded; }
   if (!special) {
     const min = a.ageMin === undefined ? 18 : Number(a.ageMin), max = a.ageMax === undefined ? 65 : Number(a.ageMax);
     if (!Number.isInteger(min) || !Number.isInteger(max) || min < 18 || max > 65 || min > max) fail("Idade de 18 a 65 anos.");

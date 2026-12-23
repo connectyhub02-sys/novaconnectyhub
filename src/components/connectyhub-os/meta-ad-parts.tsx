@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
-import { AlertTriangle, Check, ClipboardList, ExternalLink, Smartphone, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, MessagesSquare, Phone, Plus, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Check, ClipboardList, ExternalLink, Smartphone, Sparkles, Film, FolderOpen, Globe2, ImagePlus, Images, Loader2, MessageCircle, MessagesSquare, Phone, Plus, Search, Store, Upload, X, type LucideIcon } from "lucide-react";
 import { FacebookBrandIcon, InstagramBrandIcon } from "@/components/marketing/brand-icons";
 import { MAX_TEXT_OPTIONS, brl, ctaLabel, ctaOptions, moneyFromDigits, normalizeHttps, phoneE164, type AdDestination } from "@/lib/meta/ad-options";
 import { PanelTabs } from "./panel-tabs";
+import { AiAdImage } from "./meta-ai-image";
 
 /* Pieces shared by "Criar campanha com IA", "Campanha assistida" and "Criar manual". */
 
@@ -269,7 +270,8 @@ type SocialPost = { id: string; caption: string; timestamp: string; media: { typ
 /** "mixed": photos and videos together, for the flexible format. */
 export type GalleryMode = "image" | "video" | "carousel" | "mixed";
 const isVideoMedia = (m: GalleryMedia) => m.contentType.startsWith("video/");
-type GallerySource = "library" | "instagram" | "facebook" | "upload";
+type GallerySource = "library" | "instagram" | "facebook" | "upload" | "ai";
+const postsPerView = 15;
 
 /**
  * The company's whole media: library (uploads, AI images, imported posts), its Instagram and Facebook posts
@@ -279,29 +281,41 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
   const max = mode === "carousel" || mode === "mixed" ? 10 : 1;
   const query = (params: Record<string, string>) => `/api/dashboard/meta-ads-gallery?${new URLSearchParams({ ...(companyId ? { companyId } : {}), ...params })}`;
   const [source, setSource] = useState<GallerySource>("library");
-  const [library, setLibrary] = useState<GalleryMedia[]>([]), [page, setPage] = useState(0), [more, setMore] = useState(false);
-  const [posts, setPosts] = useState<Record<string, { items: SocialPost[]; after: string | null; notice?: string }>>({});
+  const [typed, setTyped] = useState(""), [search, setSearch] = useState("");
+  const [library, setLibrary] = useState<GalleryMedia[]>([]), [page, setPage] = useState(0), [more, setMore] = useState(false), [loadedPage, setLoadedPage] = useState("");
+  const [posts, setPosts] = useState<Record<string, { items: SocialPost[]; after: string | null; scanned: number; notice?: string }>>({});
   const [busy, setBusy] = useState(""), [error, setError] = useState("");
-  const [importing, setImporting] = useState(""), [showAll, setShowAll] = useState(false);
+  const [importing, setImporting] = useState(""), [showAll, setShowAll] = useState(false), [wanted, setWanted] = useState(postsPerView);
+  const type = mode === "mixed" ? "" : mode === "video" ? "video" : "image";
 
   useEffect(() => {
+    const t = setTimeout(() => { setSearch(typed.trim()); setPage(0); setWanted(postsPerView); }, 400);
+    return () => clearTimeout(t);
+  }, [typed]);
+  const pageKey = `${search}|${page}`, reading = loadedPage !== pageKey;
+  useEffect(() => {
     const abort = new AbortController();
-    fetch(query({ page: String(page) }), { cache: "no-store", signal: abort.signal }).then(async r => {
+    fetch(query({ page: String(page), ...(type ? { type } : {}), ...(search ? { q: search } : {}) }), { cache: "no-store", signal: abort.signal }).then(async r => {
       const d = await r.json(); if (!r.ok) throw Error(d.error || "Biblioteca indisponível.");
-      setLibrary(v => page === 0 ? d.media : [...v, ...d.media.filter((m: GalleryMedia) => !v.some(x => x.id === m.id))]); setMore(Boolean(d.more));
-    }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error ? e.message : "Biblioteca indisponível."); });
+      setLibrary(v => page === 0 ? d.media : [...v, ...d.media.filter((m: GalleryMedia) => !v.some(x => x.id === m.id))]); setMore(Boolean(d.more)); setLoadedPage(pageKey);
+    }).catch(e => { if (!abort.signal.aborted) { setError(e instanceof Error ? e.message : "Biblioteca indisponível."); setMore(false); setLoadedPage(pageKey); } });
     return () => abort.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- query only changes with the company.
-  }, [page, companyId]);
+  }, [pageKey, companyId, type]);
+  // Posts of the network that fit the format and the search. Keeps reading by itself until it fills the view or ends.
+  const network = source === "instagram" || source === "facebook" ? source : null;
+  const kind = showAll || mode === "mixed" ? "" : mode, feedKey = `${network}|${kind}|${search}`, feed = network ? posts[feedKey] : undefined;
+  const hunting = Boolean(network) && (!feed || (feed.after !== null && feed.items.length < wanted)), cursor = feed?.after ?? "", readSoFar = feed?.scanned ?? 0;
   useEffect(() => {
-    if ((source !== "instagram" && source !== "facebook") || posts[source]) return;
+    if (!hunting || !network) return;
     const abort = new AbortController();
-    fetch(query({ source }), { cache: "no-store", signal: abort.signal }).then(r => r.json())
-      .then(d => setPosts(p => ({ ...p, [source]: { items: Array.isArray(d.posts) ? d.posts : [], after: d.after ?? null, notice: d.notice ?? d.error } })))
-      .catch(() => {});
+    fetch(query({ source: network, ...(kind ? { kind } : {}), ...(search ? { q: search } : {}), ...(cursor ? { after: cursor } : {}) }), { cache: "no-store", signal: abort.signal }).then(r => r.json())
+      .then(d => setPosts(p => { const old = p[feedKey]?.items ?? [], fresh = (Array.isArray(d.posts) ? d.posts : []) as SocialPost[];
+        return { ...p, [feedKey]: { items: [...old, ...fresh.filter(x => !old.some(o => o.id === x.id))], after: d.after && d.after !== cursor ? d.after : null, scanned: readSoFar + (Number(d.scanned) || 0), notice: d.notice ?? d.error } }; }))
+      .catch(() => { if (!abort.signal.aborted) setPosts(p => ({ ...p, [feedKey]: { items: p[feedKey]?.items ?? [], after: null, scanned: readSoFar, notice: "Não foi possível ler as publicações agora." } })); });
     return () => abort.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- loads each network once.
-  }, [source, companyId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one request per page of the network.
+  }, [hunting, feedKey, cursor, companyId]);
 
   const fits = (m: GalleryMedia) => mode === "mixed" ? true : mode === "video" ? isVideoMedia(m) : !isVideoMedia(m);
   const shown = library.filter(fits);
@@ -323,14 +337,6 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
       choose(d.media);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível usar esta publicação."); } finally { setBusy(""); setImporting(""); }
   }
-  async function loadMorePosts(network: "instagram" | "facebook") {
-    const state = posts[network]; if (!state?.after) return;
-    setBusy("Carregando…");
-    try {
-      const d = await fetch(query({ source: network, after: state.after }), { cache: "no-store" }).then(r => r.json());
-      setPosts(p => ({ ...p, [network]: { items: [...state.items, ...(d.posts ?? [])], after: d.after ?? null } }));
-    } finally { setBusy(""); }
-  }
   async function upload(files: File[]) {
     if (!files.length) return;
     if (files.some(f => mode === "mixed" ? !/^(image\/(jpeg|png|webp)|video\/mp4)$/.test(f.type) : mode === "video" ? f.type !== "video/mp4" : !/^image\/(jpeg|png|webp)$/.test(f.type))) { setError(mode === "video" ? "Envie um vídeo MP4." : "Envie imagens JPG, PNG ou WEBP."); return; }
@@ -348,36 +354,37 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
   }
 
   const tile = (on: boolean) => `relative aspect-square overflow-hidden rounded-lg border-2 bg-slate-100 ${on ? "border-blue-600" : "border-transparent hover:border-blue-200"}`;
-  const network = source === "instagram" || source === "facebook" ? source : null;
   // Each format shows only the posts that fit it: carousels for a carousel, videos for a video, single photos for a photo.
   const postKind = (post: SocialPost) => post.media.length > 1 ? "carousel" : post.media[0]?.type === "video" ? "video" : "image";
   const kindName = { carousel: "carrosséis", video: "vídeos", image: "fotos", mixed: "fotos e vídeos" } as const;
-  const networkPosts = network && posts[network] ? posts[network].items.filter(post => showAll || postKind(post) === mode) : [];
   return <div className="space-y-2">
     <PanelTabs variant="sub" label="Origem do material" value={source} onChange={v => { setSource(v); setError(""); }} items={[
       { id: "library", label: "Biblioteca", icon: FolderOpen, iconColor: "#2563EB" }, { id: "instagram", label: "Instagram", icon: InstagramBrandIcon as unknown as LucideIcon },
-      { id: "facebook", label: "Facebook", icon: FacebookBrandIcon as unknown as LucideIcon }, { id: "upload", label: "Enviar do computador", icon: Upload, iconColor: "#059669" }]}/>
-    {source === "library" && (shown.length ? <>
-      <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{shown.map(m => { const on = picked.some(p => p.id === m.id); return <button key={m.id} type="button" onClick={() => toggle(m)} className={tile(on)} title={m.fileName}>
-        <Thumb url={m.storageUrl} video={isVideoMedia(m)} alt={m.fileName}/>
+      { id: "facebook", label: "Facebook", icon: FacebookBrandIcon as unknown as LucideIcon }, { id: "upload", label: "Enviar do computador", icon: Upload, iconColor: "#059669" }, { id: "ai", label: "Criar com IA", icon: Sparkles, iconColor: "#7C3AED", hidden: mode === "video" }]}/>
+    {source === "ai" && <AiAdImage companyId={companyId} onCreated={m => { setLibrary(v => [m, ...v]); choose([m]); setSource("library"); }}/>}
+    {(source === "library" || network) && <label className="relative block"><span className="sr-only">Pesquisar</span><Search size={15} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/>
+      <input className={`${adInput} pl-9`} placeholder={network ? "Pesquisar pela legenda da publicação" : "Pesquisar pelo nome do arquivo ou legenda"} value={typed} onChange={e => setTyped(e.target.value)}/></label>}
+    {source === "library" && (shown.length ? <div className="grid max-h-96 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{shown.map(m => { const on = picked.some(p => p.id === m.id); return <button key={m.id} type="button" onClick={() => toggle(m)} className={tile(on)} title={m.fileName}>
+        <Thumb url={m.storageUrl} video={isVideoMedia(m)} alt={m.fileName}/><Caption text={m.fileName}/>
         {m.source && <span className="absolute left-1 top-1 rounded bg-slate-900/70 px-1 text-[9px] font-semibold capitalize text-white">{m.source}</span>}
-        {on && <span className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">{max > 1 ? picked.findIndex(p => p.id === m.id) + 1 : <Check size={12}/>}</span>}</button>; })}</div>
-      {more && <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => setPage(page + 1)}>Carregar mais</button>}
-    </> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">A biblioteca ainda não tem {mode === "video" ? "vídeos" : "imagens"}. Use uma publicação do Instagram ou do Facebook, ou envie do computador.</p>)}
-    {network && (!posts[network] ? <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin"/>Carregando as publicações…</p>
-      : posts[network].items.length ? <>
-        <p className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">{showAll ? "Mostrando todas as publicações." : `Mostrando só ${kindName[mode]} de ${network === "instagram" ? "Instagram" : "Facebook"}.`}
-          <button type="button" className="font-semibold text-blue-700 underline" onClick={() => setShowAll(v => !v)}>{showAll ? `Só ${kindName[mode]}` : "Ver todas"}</button></p>
-        {!networkPosts.length && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Nenhum{mode === "image" ? "a foto" : mode === "video" ? " vídeo" : " carrossel"} entre as publicações carregadas.{posts[network].after ? " Carregue mais publicações abaixo." : ""}</p>}
-        <div className="grid max-h-80 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{networkPosts.map(post => { const first = post.media[0]; const kind = postKind(post);
-          return <button key={post.id} type="button" disabled={Boolean(busy)} onClick={() => importPost(network, post)} className={`${tile(importing === post.id)} disabled:cursor-wait`} title={post.caption || "Publicação"}>
-            <Thumb url={first?.thumbnail || first?.url || ""} video={first?.type === "video" && !first.thumbnail} alt={post.caption}/>
-            <span className="absolute left-1 top-1 flex items-center gap-0.5 rounded bg-slate-900/70 px-1 text-[9px] font-semibold text-white">{kind === "carousel" ? <><Images size={10}/>{post.media.length}</> : kind === "video" ? <><Film size={10}/>Vídeo</> : <><ImagePlus size={10}/>Foto</>}</span>
-            {importing === post.id && <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/80 text-[11px] font-semibold text-blue-800"><Loader2 size={18} className="animate-spin"/>Copiando…</span>}
-          </button>; })}</div>
-        {posts[network].after && <button type="button" className="text-xs font-semibold text-blue-700 underline" onClick={() => loadMorePosts(network)}>Carregar mais publicações</button>}
-        <p className="text-[11px] text-slate-500">Ao escolher, a publicação é copiada para a sua biblioteca{mode === "carousel" ? " e as fotos do carrossel entram todas de uma vez" : ""}.</p>
-      </> : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{posts[network].notice ?? "Nenhuma publicação com foto ou vídeo encontrada."}</p>)}
+        {on && <span className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">{max > 1 ? picked.findIndex(p => p.id === m.id) + 1 : <Check size={12}/>}</span>}</button>; })}
+        {more && !reading && <EndOfList key={page} onReach={() => setPage(page + 1)}/>}</div>
+      : reading ? <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin"/>Carregando a biblioteca…</p>
+      : <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{search ? `Nada com “${search}” na biblioteca. Tente outra palavra ou procure no Instagram e no Facebook.` : `A biblioteca ainda não tem ${mode === "video" ? "vídeos" : "imagens"}. Use uma publicação do Instagram ou do Facebook, ou envie do computador.`}</p>)}
+    {network && <>
+      <p className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">{showAll ? "Mostrando todas as publicações." : `Mostrando só ${kindName[mode]} do ${network === "instagram" ? "Instagram" : "Facebook"}.`}
+        {mode !== "mixed" && <button type="button" className="font-semibold text-blue-700 underline" onClick={() => { setShowAll(v => !v); setWanted(postsPerView); }}>{showAll ? `Só ${kindName[mode]}` : "Ver todas"}</button>}</p>
+      {feed && feed.items.length > 0 && <div className="grid max-h-96 grid-cols-3 gap-2 overflow-auto sm:grid-cols-5">{feed.items.map(post => { const first = post.media[0]; const shape = postKind(post);
+        return <button key={post.id} type="button" disabled={Boolean(busy)} onClick={() => importPost(network, post)} className={`${tile(importing === post.id)} disabled:cursor-wait`} title={post.caption || "Publicação"}>
+          <Thumb url={first?.thumbnail || first?.url || ""} video={first?.type === "video" && !first.thumbnail} alt={post.caption}/><Caption text={post.caption}/>
+          <span className="absolute left-1 top-1 flex items-center gap-0.5 rounded bg-slate-900/70 px-1 text-[9px] font-semibold text-white">{shape === "carousel" ? <><Images size={10}/>{post.media.length}</> : shape === "video" ? <><Film size={10}/>Vídeo</> : <><ImagePlus size={10}/>Foto</>}</span>
+          {importing === post.id && <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/80 text-[11px] font-semibold text-blue-800"><Loader2 size={18} className="animate-spin"/>Copiando…</span>}
+        </button>; })}
+        {feed.after !== null && !hunting && <EndOfList key={feed.items.length} onReach={() => setWanted(feed.items.length + postsPerView)}/>}</div>}
+      {hunting ? <p role="status" className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin"/>{readSoFar ? `Procurando… ${readSoFar} publicações vistas` : "Carregando as publicações…"}</p>
+        : !feed?.items.length ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{feed?.notice ?? (search ? `Nenhuma publicação com “${search}” na legenda.` : `Nenhuma publicação com ${kindName[mode]} neste perfil.`)}</p>
+        : <p className="text-[11px] text-slate-500">Ao escolher, a publicação é copiada para a sua biblioteca{mode === "carousel" ? " e as fotos do carrossel entram todas de uma vez" : ""}.</p>}
+    </>}
     {source === "upload" && <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 hover:border-blue-400"><Upload size={22}/>{mode === "video" ? "Um vídeo MP4" : mode === "mixed" ? "De 2 a 10 fotos ou vídeos MP4" : mode === "carousel" ? "De 2 a 10 imagens JPG ou PNG" : "Uma imagem JPG ou PNG, até 8 MB"}
       <input type="file" className="sr-only" multiple={mode === "carousel" || mode === "mixed"} accept={mode === "mixed" ? "image/jpeg,image/png,image/webp,video/mp4" : mode === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp"} onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ""; }}/></label>}
     {busy && <p role="status" className="flex items-center gap-2 text-xs text-blue-800"><Loader2 size={14} className="animate-spin"/>{busy}</p>}
@@ -385,40 +392,27 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
     <p className="text-xs text-slate-500">{mode === "mixed" ? `${picked.length} de até 10 fotos e vídeos escolhidos (mínimo 2).` : mode === "carousel" ? `${picked.length} de até 10 imagens escolhidas (mínimo 2). A ordem dos números é a ordem do carrossel.` : picked.length ? "Material escolhido." : "Escolha o material."}</p>
   </div>;
 }
+/** First words of the caption or the file name, to tell one tile from another. */
+function Caption({ text }: { text: string }) {
+  return text ? <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-slate-900/85 to-slate-900/20 px-1.5 pb-1 pt-3 text-left text-[10px] text-white">{text}</span> : null;
+}
+/** Loads the next part when the person reaches the end of the list. */
+function EndOfList({ onReach }: { onReach: () => void }) {
+  const spot = useRef<HTMLSpanElement>(null), reach = useRef(onReach);
+  useEffect(() => { reach.current = onReach; });
+  useEffect(() => {
+    if (!spot.current) return;
+    const seen = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { seen.disconnect(); reach.current(); } }, { rootMargin: "160px" });
+    seen.observe(spot.current);
+    return () => seen.disconnect();
+  }, []);
+  return <span ref={spot} role="status" className="col-span-full flex items-center gap-2 py-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin"/>Carregando mais…</span>;
+}
 function Thumb({ url, video, alt }: { url: string; video: boolean; alt: string }) {
   if (!url) return <span className="flex size-full items-center justify-center text-slate-400"><ImagePlus size={18}/></span>;
   if (video) return <video src={url} muted preload="metadata" className="size-full object-cover"/>;
   // eslint-disable-next-line @next/next/no-img-element -- company media from storage or the Meta CDN
   return <img src={url} alt={alt} loading="lazy" className="size-full object-cover"/>;
-}
-
-/* ---------- Location ---------- */
-
-export type City = { key: string; name: string; region: string };
-/** Several cities by name, each with 25 km around. */
-export function CityMultiPicker({ url, value, onChange, max = 25 }: { url: string; value: City[]; onChange: (v: City[]) => void; max?: number }) {
-  const [query, setQuery] = useState(""), [cities, setCities] = useState<City[]>([]), [searching, setSearching] = useState(false);
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    const abort = new AbortController();
-    const timer = setTimeout(() => {
-      setSearching(true);
-      fetch(`${url}&view=cities&q=${encodeURIComponent(q)}`, { cache: "no-store", signal: abort.signal }).then(r => r.json())
-        .then(d => setCities(Array.isArray(d.cities) ? d.cities : [])).catch(() => {}).finally(() => { if (!abort.signal.aborted) setSearching(false); });
-    }, 350);
-    return () => { clearTimeout(timer); abort.abort(); };
-  }, [query, url]);
-  return <div className="relative space-y-2">
-    <label className="block text-xs font-medium text-slate-600">Cidades (pode escolher várias)<span className="relative block"><Search size={14} className="absolute left-3 top-1/2 mt-0.5 -translate-y-1/2 text-slate-400"/>
-      <input className={`${adInput} pl-8`} disabled={value.length >= max} placeholder={value.length >= max ? `Limite de ${max} cidades` : "Digite o nome da cidade e escolha na lista"} value={query} onChange={e => { setQuery(e.target.value); if (e.target.value.trim().length < 2) setCities([]); }}/></span></label>
-    {query.trim().length >= 2 && (cities.length > 0 || searching) && <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg">
-      {searching && !cities.length ? <li className="px-3 py-2 text-xs text-slate-500">Procurando…</li> : cities.map(c => <li key={c.key}><button type="button" disabled={value.some(v => v.key === c.key)} className="w-full px-3 py-2 text-left text-sm hover:bg-blue-50 disabled:opacity-40" onClick={() => { onChange([...value, c].slice(0, max)); setQuery(""); setCities([]); }}>{c.name}<span className="text-xs text-slate-400">{c.region ? ` · ${c.region}` : ""}</span></button></li>)}
-    </ul>}
-    {value.length > 0 && <div className="flex flex-wrap gap-1.5">{value.map(c => <span key={c.key} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800 ring-1 ring-emerald-200">{c.name}{c.region ? ` · ${c.region}` : ""}
-      <button type="button" aria-label={`Tirar ${c.name}`} onClick={() => onChange(value.filter(v => v.key !== c.key))}><X size={12}/></button></span>)}</div>}
-    <p className="text-[11px] text-slate-400">Cada cidade inclui 25 km ao redor. Bairros, CEPs e endereços com raio chegam na próxima etapa do montador.</p>
-  </div>;
 }
 
 /* ---------- Phone preview ---------- */

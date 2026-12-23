@@ -7,6 +7,7 @@ import { bidStrategies, valueBidStrategies, describeStart, objectiveChoices, typ
 import { attributionChoices, type Attribution } from "@/lib/meta/ads-rules-model";
 import { initialPlacements, toPlacements, type PlacementState } from "./meta-placements";
 import { adInput, MoneyInput } from "./meta-ad-parts";
+import { geoAudience, type GeoItem } from "@/lib/meta/geo-targets";
 
 const option = (active: boolean) => `flex w-full items-start gap-3 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100" : "border-slate-200 bg-white hover:border-blue-300"}`;
 const label = "block text-xs font-medium text-slate-600";
@@ -80,15 +81,17 @@ export function StructureFields({ destination, value, onChange, pixelReady }: { 
 
 /* ---------- Audience: age, gender, interests, saved audiences and placements ---------- */
 
-export type AudienceState = { ageMin: number; ageMax: number; gender: "all" | "1" | "2"; interests: Interest[]; include: string[]; exclude: string[]; advantage: boolean; placements: PlacementState; zips: string };
-export const initialAudience: AudienceState = { ageMin: 18, ageMax: 65, gender: "all", interests: [], include: [], exclude: [], advantage: true, placements: initialPlacements, zips: "" };
+export type AudienceState = { ageMin: number; ageMax: number; gender: "all" | "1" | "2"; interests: Interest[]; include: string[]; exclude: string[]; advantage: boolean; placements: PlacementState;
+  /** Whole country, or the places chosen on the map. */
+  where: "country" | "places"; geo: GeoItem[] };
+export const initialAudience: AudienceState = { ageMin: 18, ageMax: 65, gender: "all", interests: [], include: [], exclude: [], advantage: true, placements: initialPlacements, where: "country", geo: [] };
 type SavedAudience = { id: string; name: string; subtype: string; size: number | null };
 
 /** What the API receives in "audience". Special categories send only saved audiences and placements. */
 export function audienceBody(a: AudienceState, special: boolean) {
-  const zips = a.zips.split(/[\s,;]+/).map(z => z.trim()).filter(Boolean);
   return {
-    ...(special ? {} : { ageMin: a.ageMin, ageMax: a.ageMax, ...(a.gender === "all" ? {} : { genders: [Number(a.gender)] }), interests: a.interests, advantageAudience: a.advantage, ...(zips.length ? { zips } : {}) }),
+    ...(special ? {} : { ageMin: a.ageMin, ageMax: a.ageMax, ...(a.gender === "all" ? {} : { genders: [Number(a.gender)] }), interests: a.interests, advantageAudience: a.advantage }),
+    ...(a.where === "places" ? geoAudience(a.geo, special) : {}),
     customAudiences: a.include, excludedAudiences: a.exclude,
     placements: toPlacements(a.placements),
   };
@@ -126,8 +129,6 @@ export function AudienceFields({ url, value, onChange, special }: { url: string;
             <span key={i.id} className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs text-blue-800">{i.name}
               <button type="button" aria-label={"Tirar " + i.name} onClick={() => onChange({ ...value, interests: value.interests.filter(x => x.id !== i.id) })}><X size={12}/></button></span>)}</div>}
         </div>
-        <label className={label}>CEPs (opcional, separados por vírgula)<textarea className={adInput} rows={2} placeholder="01310-100, 04538-132" value={value.zips} onChange={e => onChange({ ...value, zips: e.target.value })}/>
-          <span className="mt-1 block font-normal text-slate-400">Mostra o anúncio só para quem está nesses CEPs. Substitui cidades e país.</span></label>
         <label className="flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" className="mt-0.5" checked={value.advantage} onChange={e => onChange({ ...value, advantage: e.target.checked })}/>
           <span><b>Público Advantage+</b>: a Meta pode ir além das escolhas acima quando achar gente com mais chance de resultado.</span></label>
       </>}

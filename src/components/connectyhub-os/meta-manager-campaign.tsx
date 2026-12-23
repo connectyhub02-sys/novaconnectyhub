@@ -1,7 +1,7 @@
 "use client";
 import { PlacementPreview, initialPlacements } from "./meta-placements";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Film, Image as ImageIcon, Images, Loader2, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Film, Image as ImageIcon, Images, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import type { CreativeBrief, CreativeReport } from "@/lib/meta/creative-policy";
 import { brl } from "@/lib/meta/ad-options";
 import { MetaCampaignLaunch, type LaunchTarget } from "./meta-campaign-launch";
@@ -25,7 +25,7 @@ const card = (active: boolean) => `flex w-full items-start gap-3 rounded-xl bord
  * company's publications. Credits are shown before any AI step; the campaign is created paused and only
  * the owner activates it (MetaCampaignLaunch asks for an explicit spend approval).
  */
-export function MetaManagerCampaign({ companyId, organizationId, admin, manager, currency, pixelProblem, onOpenPixel }: { companyId?: string; organizationId: string; admin: boolean; manager: AssistedManager; currency?: string | null; pixelProblem?: string | null; onOpenPixel?: () => void }) {
+export function MetaManagerCampaign({ companyId, admin, manager, currency, pixelProblem, onOpenPixel }: { companyId?: string; admin: boolean; manager: AssistedManager; currency?: string | null; pixelProblem?: string | null; onOpenPixel?: () => void }) {
   const suffix = companyId ? `?companyId=${encodeURIComponent(companyId)}` : "";
   const toolsUrl = "/api/dashboard/meta-tools?" + new URLSearchParams(companyId ? { companyId } : {});
   const [step, setStep] = useState(0);
@@ -33,8 +33,7 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
   const [products, setProducts] = useState<AdProduct[]>([]);
   const [tariffs, setTariffs] = useState<Tariff[]>([]), [jobs, setJobs] = useState<Job[]>([]);
   const [productId, setProductId] = useState(""), [goal, setGoal] = useState("");
-  const [format, setFormat] = useState<Format>("photo"), [source, setSource] = useState<"gallery" | "ai">("gallery"), [picked, setPicked] = useState<GalleryMedia[]>([]);
-  const [aiPrompt, setAiPrompt] = useState(""), [aiQuote, setAiQuote] = useState<{ fingerprint: string; reservation: number; model: string } | null>(null);
+  const [format, setFormat] = useState<Format>("photo"), [picked, setPicked] = useState<GalleryMedia[]>([]);
   const [budget, setBudget] = useState(30);
   const [dest, setDest] = useState<DestinationState>({ kind: "", sender: "", site: "", questions: ["FULL_NAME", "PHONE"], privacy: "" });
   const [jobId, setJobId] = useState<string | null>(null), [approveCheck, setApproveCheck] = useState(false);
@@ -58,7 +57,6 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
   }, [toolsUrl]);
 
   const product = products.find(p => p.id === productId);
-  const max = format === "carousel" ? 10 : 1;
   const job = jobs.find(j => j.id === jobId);
   const report = job?.result;
   const tariff = tariffs.find(t => t.feature === "ai_traffic_manager");
@@ -74,32 +72,6 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
       : { questions: dest.questions, privacyUrl: dest.privacy.trim() }),
   } : undefined;
 
-  async function uploadFile(file: File) {
-    const form = new FormData(); form.set("file", file);
-    const r = await fetch(`/api/dashboard/meta-organic/media${suffix}`, { method: "POST", body: form });
-    const d = await r.json(); if (!r.ok) throw Error(d.error || "Envio falhou.");
-    return { id: String(d.media.id), fileName: d.media.fileName, contentType: d.media.contentType, storageUrl: d.media.storageUrl } as GalleryMedia;
-  }
-  const studioUrl = `/api/dashboard/office/image?shell=${admin ? "admin" : "client"}&companyId=${encodeURIComponent(organizationId)}`;
-  const studioBody = () => ({ prompt: [product?.title, aiPrompt].filter(Boolean).join(". ").slice(0, 900), format: format === "carousel" ? "carousel" : "post" });
-  async function quoteImage() {
-    setBusy("Calculando créditos…"); setError(""); setAiQuote(null);
-    try { const r = await fetch(studioUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...studioBody(), action: "quote" }) });
-      const d = await r.json(); if (!r.ok) throw Error(d.error || "Criação de imagem indisponível para esta empresa."); setAiQuote(d); }
-    catch (e) { setError(e instanceof Error ? e.message : "Criação de imagem indisponível."); } finally { setBusy(""); }
-  }
-  async function createImage() {
-    if (!aiQuote) return;
-    setBusy("A IA está criando a imagem…"); setError("");
-    try {
-      const r = await fetch(studioUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...studioBody(), action: "generate", id: crypto.randomUUID(), fingerprint: aiQuote.fingerprint, reservation: aiQuote.reservation }) });
-      const d = await r.json(); if (!r.ok || !d.image) throw Error(d.error || "A IA não devolveu a imagem. Confira o histórico de IA antes de repetir.");
-      const bytes = Uint8Array.from(atob(d.image.data), c => c.charCodeAt(0));
-      const ext = d.image.type === "image/png" ? "png" : d.image.type === "image/webp" ? "webp" : "jpg";
-      const media = await uploadFile(new File([bytes], `criado-com-ia.${ext}`, { type: d.image.type }));
-      setPicked(p => max === 1 ? [media] : [...p, media].slice(0, max)); setAiQuote(null); setSource("gallery");
-    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível criar a imagem."); } finally { setBusy(""); }
-  }
   async function propose() {
     const id = crypto.randomUUID(); setJobId(id); setBusy("A IA está montando a campanha…"); setError(""); setApproveCheck(false);
     try {
@@ -154,19 +126,8 @@ export function MetaManagerCampaign({ companyId, organizationId, admin, manager,
         {step === 1 && <fieldset disabled={Boolean(busy)} className="space-y-3">
           <legend className="text-base font-semibold text-slate-900">Qual formato de anúncio?</legend>
           <div className="grid gap-2 sm:grid-cols-3">{([["photo", ImageIcon, "Foto", "Uma imagem"], ["video", Film, "Vídeo", "Um vídeo MP4"], ["carousel", Images, "Carrossel", "De 2 a 10 imagens"]] as const).map(([id, Icon, label, hint]) =>
-            <button key={id} type="button" onClick={() => { setFormat(id); setPicked([]); if (id === "video") setSource("gallery"); }} className={card(format === id)}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
-          {format !== "video" && <div role="group" aria-label="Origem do material" className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs">
-            {([["gallery", "Minhas mídias e publicações"], ["ai", "Criar com IA"]] as const).map(([id, label]) =>
-              <button key={id} type="button" aria-pressed={source === id} onClick={() => setSource(id)} className={`flex-1 rounded-md px-2 py-1.5 font-medium ${source === id ? "bg-white text-blue-700 shadow-sm" : "text-slate-600"}`}>{label}</button>)}
-          </div>}
-          {source === "gallery" && <MediaGallery companyId={companyId} mode={galleryMode} picked={picked} onChange={setPicked}/>}
-          {source === "ai" && <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
-            <label className="block text-xs font-medium text-slate-600">Descreva a imagem que a IA deve criar<textarea className={input} rows={2} maxLength={800} placeholder="Ex.: pizza de calabresa saindo do forno, fundo escuro, luz quente" value={aiPrompt} onChange={e => { setAiPrompt(e.target.value); setAiQuote(null); }}/></label>
-            {!aiQuote ? <button type="button" disabled={(aiPrompt + (product?.title ?? "")).trim().length < 8} onClick={quoteImage} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40"><Wand2 size={14}/>Ver quantos créditos custa</button>
-              : <div className="flex flex-wrap items-center gap-2 text-xs"><span className="rounded-full bg-white px-2 py-1 ring-1 ring-violet-200">Reserva de <b>{aiQuote.reservation}</b> créditos · {aiQuote.model}</span>
-                <button type="button" onClick={createImage} className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 font-semibold text-white"><Sparkles size={14}/>Criar imagem</button></div>}
-            <p className="text-[11px] text-slate-500">A imagem criada vai para a sua biblioteca e já fica escolhida. Cobramos o consumo real uma única vez.</p>
-          </div>}
+            <button key={id} type="button" onClick={() => { setFormat(id); setPicked([]); }} className={card(format === id)}><FormatIcon id={id} icon={Icon}/><span><b className="block text-sm">{label}</b><span className="text-xs text-slate-500">{hint}</span></span></button>)}</div>
+          <MediaGallery key={galleryMode} companyId={companyId} mode={galleryMode} picked={picked} onChange={setPicked}/>
           <p className="text-[11px] text-slate-500">Quer ideias de conteúdo? Veja <a className="font-semibold text-blue-700 underline" href={admin ? "/admin/criativos" : "/dashboard/criativos"}>Tendências no Estúdio de criativos</a>.</p>
         </fieldset>}
 

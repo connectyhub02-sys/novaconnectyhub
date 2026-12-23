@@ -47,12 +47,15 @@ describe("forecast from the account's own history", () => {
 describe("reusable audiences", () => {
   it("keeps only valid values and summarizes", () => {
     const p = parsePreset({ where: "cities", cities: [{ key: "12", name: "Curitiba" }, { key: "x" }], audience: { ageMin: 25, ageMax: 45, gender: "2", interests: [{ id: "1", name: "Yoga" }], include: ["99", "abc"], placements: { automatic: true } }, extra: 1 });
-    expect(p.cities).toHaveLength(1);
+    expect(p.audience).toMatchObject({ where: "places", geo: [{ kind: "city", key: "12", radiusKm: 25 }] });
     expect(p.audience.include).toEqual(["99"]);
-    expect(presetSummary(p)).toBe("Curitiba · 25 a 45 anos · mulheres · 1 interesse(s) · 1 público(s) incluído(s)");
+    expect(presetSummary(p)).toBe("Curitiba + 25 km · 25 a 45 anos · mulheres · 1 interesse(s) · 1 público(s) incluído(s)");
     expect(parsePreset(p)).toEqual(p);
     expect(() => parsePreset({ where: "cities", cities: [] })).toThrow();
     expect(() => parsePreset({ audience: { ageMin: 13 } })).toThrow();
+    // Saved before the map: a text of CEPs replaced the cities.
+    expect(parsePreset({ where: "cities", cities: [{ key: "12", name: "Curitiba" }], audience: { zips: "88330-786, 88330-100" } }).audience.geo).toEqual([{ kind: "zip", key: "88330", name: "", region: "", radiusKm: null }]);
+    expect(parsePreset({ where: "country", audience: {} }).audience).toMatchObject({ where: "country", geo: [] });
   });
 });
 

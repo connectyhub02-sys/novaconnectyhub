@@ -11,6 +11,9 @@ export function phoneE164(raw: string) {
   return /^\d{12,15}$/.test(full) ? "+" + full : "";
 }
 
+/** WhatsApp button of an ad. No "link" here: Meta refuses it on videos ("Demasiados parâmetros"); the number comes from the link of the ad and the promoted Page. */
+export const whatsappButton = () => ({ type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } });
+
 /** Action buttons Meta accepts for each destination, with the label the person sees on the ad. */
 export const ctaOptions: Record<AdDestination, { value: string; label: string }[]> = {
   WEBSITE: [

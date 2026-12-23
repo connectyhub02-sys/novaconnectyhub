@@ -11,6 +11,9 @@ export const runtime = "nodejs";
 const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const failure = (e: unknown) => json({ error: e instanceof Error && e.message.length < 400 ? e.message : "Galeria indisponível." }, e instanceof AnalyticsAccessError ? e.status : 400);
 const pageSize = 60;
+/** Posts wanted per answer and pages of the network read at most to find them; the panel keeps asking while there is more. */
+const postsWanted = 18, postPages = 3;
+const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 type Row = { id: string; title: string | null; created_at: string; metadata: Record<string, unknown> | null };
 
 /**
@@ -24,19 +27,36 @@ export async function GET(request: Request) {
     const source = params.get("source") ?? "library";
     if (source === "instagram" || source === "facebook") {
       const ctx = await loadInboxContext(client, organizationId);
-      const after = (params.get("after") ?? "").slice(0, 400);
+      const kind = params.get("kind") ?? "", words = plain((params.get("q") ?? "").slice(0, 80)).split(/\s+/).filter(Boolean);
+      const kindOf = (p: { media: { type: string }[] }) => p.media.length > 1 ? "carousel" : p.media[0]?.type === "video" ? "video" : "image";
       try {
-        const { posts, after: next } = await readInboxPosts(ctx, source, after);
-        return json({ posts: posts.filter(p => p.media.length).map(p => ({ id: p.id, caption: p.caption.slice(0, 160), timestamp: p.timestamp, media: p.media.slice(0, 10) })), after: next });
+        const found: { id: string; caption: string; timestamp: string; media: unknown[] }[] = [];
+        let after: string | null = (params.get("after") ?? "").slice(0, 400), scanned = 0;
+        for (let i = 0; i < postPages && after !== null && found.length < postsWanted; i++) {
+          let page;
+          try { page = await readInboxPosts(ctx, source, after, 40); }
+          catch (e) { if (i === 0) throw e; break; }
+          scanned += page.posts.length;
+          for (const p of page.posts) if (p.media.length && (!["carousel", "video", "image"].includes(kind) || kindOf(p) === kind) && words.every(w => plain(p.caption).includes(w)))
+            found.push({ id: p.id, caption: p.caption.slice(0, 160), timestamp: p.timestamp, media: p.media.slice(0, 10) });
+          after = page.after || null;
+        }
+        return json({ posts: found, after, scanned });
       } catch {
+        if (params.get("after")) return json({ posts: [], after: null, notice: "A Meta parou de responder. Tente de novo em instantes." });
         return json({ posts: [], after: null, notice: source === "instagram" ? "Conecte o Instagram da empresa em Contas conectadas para ver as publicações." : "Conecte a Página do Facebook em Contas conectadas para ver as publicações." });
       }
     }
     const page = Math.max(0, Math.min(Number(params.get("page")) || 0, 200));
+    // Name typed by the person; characters with meaning in the filter are dropped.
+    const name = (params.get("q") ?? "").replace(/[%_,()"'\\*:.]/g, " ").trim().replace(/\s+/g, " ").slice(0, 60);
+    let library = client.from("content_pipeline_items").select("id,title,created_at,metadata").eq("scope", "organization").eq("organization_id", organizationId)
+      .eq("content_type", "meta_organic_media").contains("metadata", { meta_organic_media: true });
+    if (params.get("type") === "video") library = library.like("metadata->>content_type", "video/%");
+    if (params.get("type") === "image") library = library.like("metadata->>content_type", "image/%");
+    if (name) library = library.or(`title.ilike.%${name}%,metadata->>file_name.ilike.%${name}%,metadata->>caption.ilike.%${name}%`);
     const [rows, retention] = await Promise.all([
-      client.from("content_pipeline_items").select("id,title,created_at,metadata").eq("scope", "organization").eq("organization_id", organizationId)
-        .eq("content_type", "meta_organic_media").contains("metadata", { meta_organic_media: true })
-        .order("created_at", { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1),
+      library.order("created_at", { ascending: false }).range(page * pageSize, page * pageSize + pageSize - 1),
       client.from("social_media_retention").select("media_id").eq("organization_id", organizationId).neq("state", "available"),
     ]);
     if (rows.error || retention.error) throw Error("Não foi possível carregar a biblioteca.");
