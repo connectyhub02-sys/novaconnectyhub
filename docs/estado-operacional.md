@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Agenda interna conectada ao Google
+
+- Produção `f376cc57`. No painel administrativo, com a conta Google da ConnectyHub: Agenda conectada em "Reunião desenvolvimento" (Meet ligado) e "Ligação comercial" (sem Meet), e Meet conectado no Pós-reunião. A consulta de horários com o Google respondeu nas duas agendas.
+- O titular relatou que a conexão voltava como desconectada. Não foi reproduzido: funcionou nas 3 autorizações. Não havia registro do motivo; o código passa a anotar `google_connection_failed` (ainda **não publicado**).
+- **Não comprovado:** reserva real com Meet, avisos e lembrete no WhatsApp (nenhum aviso de agenda foi enviado até hoje), remarcação, cancelamento e pós-reunião de um encontro encerrado.
+- Feriados não estão bloqueados: a agenda oferece 25/12 às 9h.
+- Link de reunião do WhatsApp: a Orkesio não documenta a criação. A biblioteca meowcaller pública tem `CreateCallLink`; o motor do SDK não a expõe. Falta um teste real, que depende do titular.
+
 ## 24/12/2026 — Voz: despedida antes do limite, ligação em curso e barulho
 
 - App `05a1fdc5` no slot a (retorno em b com `e69b8603`). Motor `connectyhub-voice-receiver:c6ad824c`. Migração 0352 aplicada (`voice_line_controls.live_call`).
