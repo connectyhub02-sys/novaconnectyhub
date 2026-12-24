@@ -1,5 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Google Ads: edição sem duplicar, públicos, bloqueios e teste A/B
+
+- Release bfb697b4 ativa no slot b; retorno em a com 7067e323 (retirada de créditos pelo Max), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
+- Editar campanha no ar: textos, imagens, logotipo, vídeos e página de Performance Max, Display e Geração de demanda; horário; aparelhos; público da Pesquisa; recursos do anúncio (incluir, desligar e ligar, sem apagar).
+- Criar: preços, promoção e 248 públicos prontos do Google com nome em português (`src/lib/google-ads/interests.ts`, lidos em 24/12 e disponíveis no Brasil).
+- Detalhes: por que não aparece mais, textos e imagens, páginas, sites e aplicativos. Campanhas: Bloqueios (lista única de palavras; sites, canais, aplicativos e jogos) e Testes A/B em Pesquisa e Display.
+- Conferido no Google em validação, sem criar nada: as consultas novas, plano de Pesquisa com preços, promoção e públicos, lista de palavras e bloqueios. Telas conferidas em 390 e 1.280 px com dados simulados.
+- **Lista de clientes desligada:** depende do escopo Data Manager e de `GOOGLE_DATA_MANAGER_ENABLED=true`. Os contatos são transformados em códigos no navegador.
+- **Fotos na Pesquisa:** o Google recusou na conta atual; a tela permite tentar depois e explica a recusa.
+- **Impossível pela API:** relatório de concorrentes (sem permissão) e criação de campanhas de Vídeo.
+- **Falta homologar com campanha real:** alterar anúncio no ar, aparelhos (inclusive religar em Performance Max), relatórios com números e o ciclo completo do teste A/B.
+- Testes: 23 novos aprovados. Na bateria completa, as falhas são anteriores ou de sobrecarga e passaram isoladas; `companies.test.ts` e `agent-card-photos.test.ts` também falham isolados, em arquivos que esta versão não alterou.
+
 ## 24/12/2026 — Google Ads: recursos obrigatórios completos
 
 - Release b4075dfa ativa no slot a; retorno em b com fd844003 (voz), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
