@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Política de Privacidade"
       description="Esta política explica como a ConnectyHub coleta, usa, protege e permite a exclusão de dados em seus painéis, automações, integrações e agentes de atendimento."
-      updatedAt="22 de dezembro de 2026"
+      updatedAt="23 de dezembro de 2026"
       sections={[
         {
           title: "Estatísticas das páginas públicas",
@@ -121,6 +121,19 @@ export default function PrivacyPage() {
             "As configurações, identificadores de contas e recibos são vinculados à empresa. Relatórios são consultados para apresentação ao gestor, e os tokens permanecem criptografados no servidor. Desativar um serviço interrompe sua automação local e as tags instaladas por esse fluxo, mas preserva produtos e versões já existentes no Google e não remove códigos instalados em sites externos. O titular pode revogar o acesso na Conta do Google e solicitar a exclusão dos registros pelo contato desta política.",
           ],
           links: [{ label: "Gerenciar acesso na Conta do Google", href: "https://myaccount.google.com/connections" }],
+        },
+        {
+          title: "Painel do Google Ads",
+          paragraphs: [
+            "Quando o gestor autoriza o Google Ads e escolhe a conta de anúncios da empresa, consultamos a conta, as campanhas, os grupos, os anúncios, as palavras-chave, os termos pesquisados, os públicos, as conversões, as estratégias de lance, as recomendações, o histórico de mudanças e os resultados agregados, para mostrar tudo no painel dessa empresa. Os dados de uma conta não são mostrados a outras empresas nem usados para publicidade da ConnectyHub.",
+            "Criamos ou alteramos campanhas, verbas, lances, anúncios e recursos quando o gestor confirma a ação no painel. Regras automáticas só agem depois que o gestor as liga, e podem ser desligadas a qualquer momento. Registramos quem fez cada mudança. O valor dos anúncios é cobrado diretamente pelo Google.",
+            "Se o gestor ligar a importação de leads, recebemos as respostas que a pessoa enviou no formulário do anúncio, como nome, telefone, e-mail e cidade, e as guardamos no CRM da empresa responsável pelo anúncio.",
+            "Se o gestor ligar o envio de vendas, e somente para visitantes que aceitaram a medição, informamos ao Google o identificador do clique no anúncio, o código do pedido, o valor e a data da compra. Não enviamos nome, telefone, e-mail ou endereço do comprador nesse recurso.",
+            "Se o gestor enviar uma lista de clientes, os telefones e e-mails da planilha são transformados em códigos irreversíveis (SHA-256) no próprio navegador. Somente esses códigos passam pelo nosso servidor e seguem para o Google, pela API Data Manager, para a conta de anúncios escolhida. Não guardamos a planilha nem os códigos, e não os usamos para outra finalidade nem os repassamos a terceiros. O gestor declara antes que pode usar esses contatos em anúncios. A autorização para vendas e listas é pedida à parte e serve apenas para esses dois envios.",
+            "Quando o gestor pede uma análise ou um plano de campanha com inteligência artificial, enviamos ao Google Gemini os resultados das campanhas, as palavras-chave, os termos pesquisados e as informações da empresa e dos produtos necessários para a resposta. Isso só acontece a pedido, com o consumo de créditos informado antes. As respostas dos formulários não entram nesse envio.",
+            "O uso das informações recebidas das APIs do Google segue a Política de Dados do Usuário dos Serviços de API do Google, incluindo os requisitos de uso limitado. O gestor pode desconectar a conta na Central Google ou revogar o acesso na Conta do Google, e pedir a exclusão dos registros pelo contato desta política. As campanhas já criadas continuam no Google Ads.",
+          ],
+          links: [{ label: "Gerenciar acesso na Conta do Google", href: "https://myaccount.google.com/connections" }, { label: "Política de Dados do Usuário dos Serviços de API do Google", href: "https://developers.google.com/terms/api-services-user-data-policy" }],
         },
         {
           title: "8. Contato",

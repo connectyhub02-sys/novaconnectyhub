@@ -1,3 +1,4 @@
+import { dataManagerAvailable, dataManagerScope } from "@/lib/google/data-manager";
 import { businessAvailable, businessScope } from "@/lib/google/business-profile";
 import { randomUUID } from "node:crypto";
 import { isGoogleService, serviceScopes, serviceAvailable } from "@/lib/google/services-policy";
@@ -31,6 +32,9 @@ export async function GET(request: NextRequest) {
   if (workspace?.profile.isPlatformAdmin) returnUrl.pathname = "/admin/trafego/google-ads";
   if (request.nextUrl.searchParams.get("returnTo") === "google_hub") returnUrl.pathname = workspace?.profile.isPlatformAdmin ? "/admin/google" : "/dashboard/google";
 
+  const fromAds = request.nextUrl.searchParams.get("returnTo") === "google_ads";
+  if (fromAds) returnUrl.pathname = workspace?.profile.isPlatformAdmin ? "/admin/trafego/google-ads" : "/dashboard/trafego/google-ads";
+
   if (!workspace) {
     const loginUrl = new URL("/login", baseUrl);
     loginUrl.searchParams.set("next", "/dashboard/integracoes");
@@ -61,14 +65,16 @@ export async function GET(request: NextRequest) {
     if (previous.error) throw new Error("Não foi possível preservar as configurações da conexão.");
     const requestedService = request.nextUrl.searchParams.get("service");
     const business = requestedService === "business";
-    if (requestedService && !business && !isGoogleService(requestedService)) throw new Error("Serviço Google inválido.");
+    const dataManager = requestedService === "datamanager";
+    if (requestedService && !business && !dataManager && !isGoogleService(requestedService)) throw new Error("Serviço Google inválido.");
     const platform = company.slug === "connectyhub-platform-whatsapp" && company.planCode === "internal";
-    if ((business && !businessAvailable(platform)) || (isGoogleService(requestedService) && !serviceAvailable(requestedService, platform))) {
+    if ((business && !businessAvailable(platform)) || (dataManager && !dataManagerAvailable(platform)) || (isGoogleService(requestedService) && !serviceAvailable(requestedService, platform))) {
       returnUrl.searchParams.set("integration", "google_error");
       returnUrl.searchParams.set("reason", "google_service_review_pending");
       return NextResponse.redirect(returnUrl);
     }
     if (business) config.scopes = [...new Set([...(previous.data?.scopes ?? []), businessScope])];
+    if (dataManager) config.scopes = [...new Set([...(previous.data?.scopes ?? []), dataManagerScope])];
     if (isGoogleService(requestedService)) config.scopes = [...new Set([...(previous.data?.scopes ?? []), ...serviceScopes(requestedService)])];
 
     await upsertGuidedOAuthConnection({
@@ -89,7 +95,7 @@ export async function GET(request: NextRequest) {
         oauth_redirect_uri: config.redirectUri,
         oauth_requested_scopes: config.scopes,
         oauth_service: requestedService,
-        oauth_started_from: request.nextUrl.searchParams.get("returnTo") === "google_hub" ? "google_hub" : "integrations_hub",
+        oauth_started_from: request.nextUrl.searchParams.get("returnTo") === "google_hub" ? "google_hub" : fromAds ? "google_ads" : "integrations_hub",
       },
     });
 

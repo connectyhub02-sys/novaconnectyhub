@@ -1,10 +1,11 @@
 import "server-only";
+import { dataManagerGranted } from "@/lib/google/data-manager";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadGoogleAdsSettings } from "./automation";
 import { auditGoogleAds, loadGoogleAds, type GoogleAdsContext } from "./client";
 import { validId } from "./model";
 
-const s = (v: unknown) => v === undefined || v === null ? "" : String(v), scope = "https://www.googleapis.com/auth/datamanager";
+const s = (v: unknown) => v === undefined || v === null ? "" : String(v);
 export const conversionKinds = {
   lead: { label: "Contato pelo site", hint: "Conta quando a pessoa pede contato na sua página. Usa a tag do Google.", create: { type: "WEBPAGE", category: "SUBMIT_LEAD_FORM", countingType: "ONE_PER_CLICK" } },
   sale: { label: "Venda da loja", hint: "Recebe do painel o valor das vendas pagas que vieram do Google.", create: { type: "UPLOAD_CLICKS", category: "PURCHASE", countingType: "MANY_PER_CLICK" } },
@@ -36,7 +37,6 @@ export async function setPrimary(ctx: GoogleAdsContext, actorId: string, id: str
 }
 
 /* ---------- Sales back to Google ---------- */
-export const salesAvailable = (scopes: string[]) => process.env.GOOGLE_DATA_MANAGER_ENABLED === "true" && scopes.includes(scope);
 /** Google click id kept with the checkout; only called for visitors who allowed Google measurement. */
 export async function saveCheckoutClick(client: SupabaseClient, input: { organizationId: string; sessionId: string; kind: "gclid" | "gbraid" | "wbraid"; clickId: string }) {
   const session = await client.from("sales_catalog_payment_sessions").select("id").eq("organization_id", input.organizationId).eq("id", input.sessionId).maybeSingle(); if (!session.data) throw Error("Pedido não encontrado.");
@@ -55,11 +55,10 @@ export async function runGoogleSales(client: SupabaseClient) {
     if (!order?.data || !(Number(order.data.total) > 0)) { await client.from("google_ads_sales").update({ next_attempt_at: new Date().toISOString() }).eq("id", w.id); continue; }
     await client.from("google_ads_sales").update({ status: "ready", order_id: order.data.id, value: Number(order.data.total), currency: pay.data!.currency || "BRL", paid_at: pay.data!.paid_at ?? new Date().toISOString() }).eq("id", w.id).eq("status", "waiting"); ready++;
   }
-  if (process.env.GOOGLE_DATA_MANAGER_ENABLED !== "true") return { ready, sent, failed };
   const jobs = await client.from("google_ads_sales").select("*").in("status", ["ready", "failed"]).lt("attempts", 6).lte("next_attempt_at", new Date().toISOString()).order("created_at").limit(100), contexts = new Map<string, Promise<{ ctx: GoogleAdsContext; action: string } | null>>();
   for (const job of jobs.data ?? []) {
     const org = String(job.organization_id);
-    if (!contexts.has(org)) contexts.set(org, (async () => { const set = await loadGoogleAdsSettings(client, org); if (!set.sales || !set.salesAction) return null; const ctx = await loadGoogleAds(client, org); return salesAvailable(ctx.scopes) && set.salesAction.startsWith(`customers/${ctx.customerId}/`) ? { ctx, action: set.salesAction.split("/").pop()! } : null; })().catch(() => null));
+    if (!contexts.has(org)) contexts.set(org, (async () => { const set = await loadGoogleAdsSettings(client, org); if (!set.sales || !set.salesAction) return null; const ctx = await loadGoogleAds(client, org); return dataManagerGranted(ctx.scopes) && set.salesAction.startsWith(`customers/${ctx.customerId}/`) ? { ctx, action: set.salesAction.split("/").pop()! } : null; })().catch(() => null));
     const to = await contexts.get(org)!; if (!to) continue;
     const claim = await client.from("google_ads_sales").update({ status: "sending", attempts: job.attempts + 1 }).eq("id", job.id).eq("attempts", job.attempts).select("id").maybeSingle(); if (!claim.data) continue;
     try {

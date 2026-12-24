@@ -1,5 +1,45 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Google Ads: edição sem duplicar, públicos, bloqueios e teste A/B
+
+- Release bfb697b4 ativa no slot b; retorno em a com 7067e323 (retirada de créditos pelo Max), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
+- Editar campanha no ar: textos, imagens, logotipo, vídeos e página de Performance Max, Display e Geração de demanda; horário; aparelhos; público da Pesquisa; recursos do anúncio (incluir, desligar e ligar, sem apagar).
+- Criar: preços, promoção e 248 públicos prontos do Google com nome em português (`src/lib/google-ads/interests.ts`, lidos em 24/12 e disponíveis no Brasil).
+- Detalhes: por que não aparece mais, textos e imagens, páginas, sites e aplicativos. Campanhas: Bloqueios (lista única de palavras; sites, canais, aplicativos e jogos) e Testes A/B em Pesquisa e Display.
+- Conferido no Google em validação, sem criar nada: as consultas novas, plano de Pesquisa com preços, promoção e públicos, lista de palavras e bloqueios. Telas conferidas em 390 e 1.280 px com dados simulados.
+- **Lista de clientes desligada:** depende do escopo Data Manager e de `GOOGLE_DATA_MANAGER_ENABLED=true`. Os contatos são transformados em códigos no navegador.
+- **Fotos na Pesquisa:** o Google recusou na conta atual; a tela permite tentar depois e explica a recusa.
+- **Impossível pela API:** relatório de concorrentes (sem permissão) e criação de campanhas de Vídeo.
+- **Falta homologar com campanha real:** alterar anúncio no ar, aparelhos (inclusive religar em Performance Max), relatórios com números e o ciclo completo do teste A/B.
+- Testes: 23 novos aprovados. Na bateria completa, as falhas são anteriores ou de sobrecarga e passaram isoladas; `companies.test.ts` e `agent-card-photos.test.ts` também falham isolados, em arquivos que esta versão não alterou.
+
+## 24/12/2026 — Google Ads: recursos obrigatórios completos
+
+- Release b4075dfa ativa no slot a; retorno em b com fd844003 (voz), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
+- Entregue: todas as conversões na conta e nas campanhas; lance estimado para a 1ª página e a 1ª posição; correspondência de cada termo pesquisado; estratégias de lance compartilhadas com relatório; destaques da conta inteira; "Recomendações do Google Ads" só com as aplicáveis no painel; trecho do Google Ads na Política de Privacidade.
+- Conferido no Google em 24/12, em validação, sem criar nada: consultas do painel, destaque da conta, estratégias em Pesquisa e Display e os 20 modelos de psicologia e fotografia. A validação recusou a leitura dos recursos na tela de editar campanha; corrigida com outras três consultas de mesma regra e aceitas em seguida.
+- Pacote do pedido de acesso Padrão pronto em `docs/google-ads-acesso-padrao` do checkout Principal. **Não enviado**; pedir só perto de 15.000 operações por dia.
+- **Falta homologar:** campanha real, aplicação de recomendação real, botão de WhatsApp, lead real, Shopping e uso em sessão real de cliente.
+## 24/12/2026 — Retirada de créditos pelo Max
+
+- App `7067e323` no slot a; `3ed2cf36` no slot b para retorno. Migração 0351 aplicada e registrada; próxima livre 0352. Estrutura anterior em `/opt/connectyhub/backups/migrations/pre-0351-20261224T150314Z-max-remove-credits-schema.sql`.
+- Ação assinada `remove_credits`: quantidade exata ou `removeAll` explícito, com prévia e recibo. Vale para conta bloqueada ou vencida, com as regras do painel. Dispositivos sem acesso total precisam da nova permissão.
+- Painel conferido com login: 1 crédito retirado e devolvido na conta Revisão Meta; recusa por saldo exibida na janela. Max conferido com prévia assinada real, sem confirmar. **Não comprovado:** ordem por voz com confirmação real.
+
+## 24/12/2026 — Controles administrativos do cliente
+
+- App `3ed2cf36` no slot b; `b4075dfa` no slot a para retorno. Migração 0350 aplicada e registrada; próxima livre 0351. Cópias em `/opt/connectyhub/backups/migrations/pre-0350-20261224T142209Z-customer-controls-*` (estrutura e limites). Inngest com 86 funções.
+- Retirar créditos de IA funciona com conta bloqueada, vencida ou com teste expirado. Ensaio com ROLLBACK no banco real: nove carteiras com saldo, saldos idênticos depois. Os demais botões estão na [auditoria](controle-manual-contratos-2026-10-12.md).
+- Tela com login e retirada pelo Max: ver o registro acima.
+
+## 23/12/2026 — Painel do Google Ads
+
+- Release ce67d3ee ativa no slot b, retorno em a com cc8c5d17. Migração 0349 aplicada e registrada: oito tabelas `google_ads_*` e a função `import_google_ads_lead`, com RLS e acesso só do servidor. Cópia da estrutura em `/opt/connectyhub/backups/migrations/pre-0349-20261223T234658Z-google-ads-panel-schema.sql`. Saúde oficial, login, rotas protegidas (307) e API privada sem sessão (401) conferidos.
+- Entregue para cliente e administração: campanhas, criação (modelos por profissão, IA, do zero e rascunhos), termos pesquisados, públicos, leads, conversões, regras, avisos, relatórios, recomendações e histórico. Três rotinas novas no Inngest: avisos, regras com relatórios, leads com vendas.
+- **Limite diário do Google:** é um só para todos os clientes. O console, lido em 23/12 às 20h50, mostra nível **Básico**, com 15.000 operações por dia em contas de produção (o valor de 2.880 anotado antes estava desatualizado). O teste em massa dos modelos esgotou o limite em 23/12 por volta das 20h; a previsão de retorno é 5h de 24/12. Não repetir testes em massa. O nível Padrão só deve ser pedido perto desse limite (recursos exigidos completados em 24/12). Pedido não enviado.
+- Testes: 14 falhas e dois arquivos do piloto de voz que já falhavam na versão anterior; nenhuma nova. Conferência visual em 390 e 1.280 px com dados simulados, não em sessão real.
+- **Falta homologar:** campanha real, entrega do botão de WhatsApp, lead real e Shopping (sem Merchant Center vinculado utilizável). O envio de vendas ao Google depende da verificação do escopo Data Manager e de `GOOGLE_DATA_MANAGER_ENABLED=true`. Os termos do formulário de leads devem ser aceitos pelo titular em cada conta.
+
 ## 23/12/2026 — Aviso de gravação depois do cumprimento e player com ondas
 
 - App `fd844003` no slot b (`20f204f8` no slot a para retorno), com o painel do Google Ads (`ce67d3ee`) incorporado. Motor `connectyhub-voice-receiver:20f204f8`, linha pronta. Sem migração; próxima livre 0350. Inngest com 86 funções.

@@ -76,6 +76,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(returnUrl);
   }
 
+  if (integration.metadata?.oauth_started_from === "google_ads") returnUrl.pathname = workspace.profile.isPlatformAdmin ? "/admin/trafego/google-ads" : "/dashboard/trafego/google-ads";
   if (integration.metadata?.oauth_started_from === "google_hub") returnUrl.pathname = workspace.profile.isPlatformAdmin ? "/admin/google" : "/dashboard/google";
 
   try {
