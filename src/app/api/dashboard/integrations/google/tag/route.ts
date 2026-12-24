@@ -13,8 +13,13 @@ const json = (data: unknown, status = 200) => NextResponse.json(data, { status, 
 
 async function access(request: Request, write = false) {
   const requested = new URL(request.url).searchParams.get("companyId");
-  const workspace = requested ? await getCurrentWorkspace() : await getMetaWorkspace();
+  let workspace = requested ? await getCurrentWorkspace() : await getMetaWorkspace();
   if (!workspace) throw new Error("Sessão obrigatória.");
+  // In the admin panel the company is the platform's own unit, not the admin's client company.
+  if (requested && workspace.profile.isPlatformAdmin && requested !== workspace.organization?.id) {
+    const internal = await getMetaWorkspace();
+    if (internal?.organization?.id === requested) workspace = internal;
+  }
   const companyId = requested ? resolveDashboardCompanyId({ workspace, requestedCompanyId: requested }) : workspace.organization?.id;
   if (!companyId) throw new Error("Selecione a empresa.");
   const client = createServiceClient();
