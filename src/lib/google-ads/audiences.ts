@@ -19,6 +19,26 @@ export async function createVisitorAudience(ctx: GoogleAdsContext, actorId: stri
   await auditGoogleAds(ctx, actorId, "audience", { name }); return { ok: true, name };
 }
 
+/* ---------- Custom audience: people who searched some words or visit similar sites ---------- */
+export type CustomAudience = { id: string; name: string; words: string[]; sites: string[]; mode: CustomMode };
+export type CustomMode = "SEARCH" | "AUTO";
+type Member = { memberType?: string; keyword?: string; url?: string };
+export async function listCustomAudiences(ctx: GoogleAdsContext): Promise<CustomAudience[]> {
+  return (await ctx.search("SELECT custom_audience.id, custom_audience.name, custom_audience.type, custom_audience.members FROM custom_audience WHERE custom_audience.status = 'ENABLED' LIMIT 300")).map(r => { const a = r.customAudience ?? {}, members = (Array.isArray(a.members) ? a.members : []) as Member[]; return { id: s(a.id), name: s(a.name), mode: a.type === "SEARCH" ? "SEARCH" as const : "AUTO" as const, words: members.filter(m => m.keyword).map(m => s(m.keyword)), sites: members.filter(m => m.url).map(m => s(m.url)) }; });
+}
+export function cleanSite(raw: string): string { const t = raw.trim(); try { const u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`); return u.hostname.includes(".") && !/\s/.test(t) ? `https://${u.hostname}${u.pathname}` : ""; } catch { return ""; } }
+/** Every campaign that uses the audience follows the change. */
+export async function saveCustomAudience(ctx: GoogleAdsContext, actorId: string, raw: Record<string, unknown>) {
+  const strings = (v: unknown) => (Array.isArray(v) ? v : []).map(String), name = s(raw.name).replace(/\s+/g, " ").trim().slice(0, 100), words = [...new Set(strings(raw.words).map(w => w.replace(/\s+/g, " ").trim().toLowerCase()).filter(Boolean))], typed = strings(raw.sites).filter(x => x.trim()), sites = [...new Set(typed.map(cleanSite))];
+  if (name.length < 2) throw Error("Dê um nome para o público."); if (sites.includes("")) throw Error(`"${typed.find(x => !cleanSite(x))?.slice(0, 60)}" não parece um site.`); if (!words.length && !sites.length) throw Error("Inclua pelo menos uma busca ou um site."); if (words.length + sites.length > 200) throw Error("Use até 200 buscas e sites por público.");
+  const long = words.find(w => w.length > 80 || w.split(" ").length > 10); if (long) throw Error(`"${long.slice(0, 40)}": use no máximo 10 palavras.`);
+  const old = raw.id ? (await listCustomAudiences(ctx)).find(a => a.id === String(raw.id)) : null; if (raw.id && !old) throw Error("Público não encontrado. Atualize a tela.");
+  const members = [...words.map(keyword => ({ memberType: "KEYWORD", keyword })), ...sites.map(url => ({ memberType: "URL", url }))], type = raw.mode === "AUTO" ? "AUTO" : "SEARCH";
+  const operation = old ? { updateMask: "name,type,members", update: { resourceName: ctx.path(`customAudiences/${validId(old.id)}`), name, type, members } } : { create: { name, type, members } };
+  const d = await ctx.call(ctx.path("customAudiences:mutate"), { operations: [operation] }), id = old?.id ?? s((d.results as { resourceName?: string }[] | undefined)?.[0]?.resourceName).split("/").pop() ?? "";
+  await auditGoogleAds(ctx, actorId, "custom_audience", { name, audience_id: id, words, sites, ...(old ? { before: old } : {}) }); return { ok: true, id };
+}
+
 /* ---------- Customer list (Customer Match) ---------- */
 /** Only SHA-256 codes made in the browser get here; anything else is refused. */
 export function readHashedContacts(raw: unknown): { emailAddress?: string; phoneNumber?: string }[][] {

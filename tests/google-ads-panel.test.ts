@@ -7,7 +7,7 @@ import { saleEvent } from "@/lib/google-ads/conversions";
 import { parseAiBrief, planFromAi } from "@/lib/google-ads/ai-plan";
 import { planProblems } from "@/lib/google-ads/plan";
 
-const row = (p: Partial<ManagerRow> = {}): ManagerRow => ({ level: "campaign", id: "1", name: "Campanha", status: "ENABLED", state: { label: "Ativa", tone: "good" }, reasons: [], kind: "SEARCH", campaignId: "1", campaignName: "Campanha", adGroupId: null, adGroupName: null, daily: 50, budgetId: "9", sharedBudget: false, bidding: null, ended: false, metrics: emptyMetrics(), quality: null, strength: null, match: null, bid: null, bidOwn: false, firstPage: null, firstPosition: null, portfolio: null, ad: null, endDate: null, ...p });
+const row = (p: Partial<ManagerRow> = {}): ManagerRow => ({ level: "campaign", id: "1", name: "Campanha", status: "ENABLED", state: { label: "Ativa", tone: "good" }, reasons: [], kind: "SEARCH", campaignId: "1", campaignName: "Campanha", adGroupId: null, adGroupName: null, daily: 50, budgetId: "9", sharedBudget: false, bidding: null, ended: false, metrics: emptyMetrics(), quality: null, strength: null, match: null, bid: null, bidOwn: false, firstPage: null, firstPosition: null, portfolio: null, ad: null, endDate: null, startDate: null, labels: [], ...p });
 const m = (p: object) => ({ ...emptyMetrics(), ...p });
 
 describe("rules", () => {
