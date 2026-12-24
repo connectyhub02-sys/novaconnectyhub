@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Agenda: uma mensagem só para o cliente
+
+- Produção `d3ac33af` no slot b (retorno em a com `cf84261d`), migração `0353` aplicada.
+- O cliente recebe data, link do Meet e os botões Remarcar e Cancelar numa única mensagem, no agendamento e na remarcação. O cartão nativo de evento (`/send/event`) deixou de ser usado, porque não aceita esses botões.
+- O link do Meet fica no texto: o WhatsApp Web não exibe mensagens que misturam botão de link com botão de resposta. A exceção vale só para salas do Meet ao lado de botões de resposta; os demais links continuam em botão rastreado.
+- A mensagem espera até 3 minutos pela sala; se ela atrasar, vai sem o link e ele segue em mensagem separada.
+- "Sair da lista" saiu dessa mensagem e do aviso avulso do Meet; continua no lembrete.
+- Confirmar a presença não invalida mais os botões já enviados; mudar o horário invalida.
+- O teste real do dono (marcar, remarcar, cancelar e marcar de novo pela conversa) funcionou na versão anterior. O formato novo está coberto por testes automáticos, **ainda sem envio real**. Falta também provar o lembrete e o pós-reunião.
+
 ## 24/12/2026 — Agenda interna conectada ao Google
 
 - Produção `cf84261d` no slot a (retorno em b com `f376cc57`). No painel administrativo, com a conta Google da ConnectyHub: Agenda conectada em "Reunião desenvolvimento" (Meet ligado) e "Ligação comercial" (sem Meet), e Meet conectado no Pós-reunião. A consulta de horários com o Google respondeu nas duas agendas.
