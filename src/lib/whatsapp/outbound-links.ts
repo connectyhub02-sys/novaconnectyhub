@@ -20,12 +20,11 @@ const isNavigation = (choice: unknown) => typeof choice === "string" && /\|(http
  * WhatsApp Web hides a message that mixes reply and link buttons. A meeting room sent with reply
  * buttons stays written in the text, so date, room and buttons fit in a single message.
  */
-const roomField = (body: Body) => typeof body.startTime === "number" ? "description" // WhatsApp event card: no buttons at all
-  : body.type === "button" && Array.isArray(body.choices) && body.choices.some(choice => typeof choice === "string" && !isNavigation(choice)) ? "text" : null;
+const keepsRoomInText = (body: Body) => body.type === "button" && Array.isArray(body.choices) && body.choices.some(choice => typeof choice === "string" && !isNavigation(choice));
 
 export function collectOutboundLinks(body: Body, allowedOrigin?: string): Array<{target: string; label: string}> {
   const links = new Map<string, string>();
-  const keepRoomIn = allowedOrigin ? null : roomField(body);
+  const roomInText = !allowedOrigin && keepsRoomInText(body);
   const add = (target: string, label = "Abrir link") => {
     try {
       const url = new URL(target);
@@ -49,7 +48,7 @@ export function collectOutboundLinks(body: Body, allowedOrigin?: string): Array<
       if (allowedOrigin && ["url","buttonUrl","button_url","paymentLink"].includes(field) && value) add(value);
       for (const found of value.matchAll(urlPattern)) {
         const url = trimUrl(found[0]);
-        if (field === keepRoomIn && meetingRoom.test(url)) continue;
+        if (roomInText && field === "text" && meetingRoom.test(url)) continue;
         add(url, meetingRoom.test(url) ? "Entrar na reunião" : undefined);
       }
     } else if (Array.isArray(value)) value.forEach(item => walk(item, field));
@@ -80,12 +79,12 @@ export function rewriteOutboundBody(body: Body, links: OutboundLink[]): Body {
 /** Resource URLs and button actions are transport data; prose never carries links. */
 export function removeVisibleOutboundUrls(body: Body): Body {
   const prose = proseFields;
-  const keepRoomIn = roomField(body);
+  const roomInText = keepsRoomInText(body);
   const clean = (text: string, keepRoom = false) => text.replace(/\[([^\]]+)\]\(https?:\/\/[^\s]+\)/gi, "$1")
     .replace(urlPattern, url => keepRoom && meetingRoom.test(trimUrl(url)) ? url : "").replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").trim();
   const walk = (value: unknown, field = ""): unknown => {
     if (typeof value === "string") {
-      if (prose.has(field)) return clean(value, field === keepRoomIn);
+      if (prose.has(field)) return clean(value, roomInText && field === "text");
       if (field === "choices" && value.includes("|")) {
         const split = value.indexOf("|");
         return `${clean(value.slice(0, split)) || "Abrir"}${value.slice(split)}`;

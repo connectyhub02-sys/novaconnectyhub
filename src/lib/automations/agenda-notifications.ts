@@ -87,6 +87,8 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
   };
 }
 
+const changePrompt = "Precisa mudar o horário?";
+
 export async function prepareAgendaNotifications(client: SupabaseClient) {
   const events = await client
     .from("customer_agenda_events")
@@ -143,15 +145,15 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
           message_text: text,
         });
     };
-    // One message carries the date, the room and the buttons, so it waits a moment for the Meet link.
+    // The booking message carries the room button, so it waits a moment for the Meet link.
     const awaitingRoom = c.b.google_meet && !c.b.google_meet_url && c.b.google_sync_status === "pending";
     const tellLead = (eventType: string) => {
       const day = new Date(c.b.starts_at).toLocaleDateString("pt-BR", { timeZone: c.settings.timezone, weekday: "long", day: "2-digit", month: "2-digit" });
       const [from, to] = [c.b.starts_at, c.b.ends_at].map(at => new Date(at).toLocaleTimeString("pt-BR", { timeZone: c.settings.timezone, hour: "2-digit", minute: "2-digit" }));
       push("lead", c.lead.phone_number ?? "", "invite", new Date(Date.now() + (awaitingRoom ? 180000 : 0)),
         `${service}${c.resource.name && c.resource.name !== service ? ` · ${c.resource.name}` : ""}\n${eventType === "rescheduled"
-          ? `Remarcado para ${day}, das ${from} às ${to}. Desconsidere o horário anterior.`
-          : `${day}, das ${from} às ${to}.`}`);
+          ? `📅 Remarcado para ${day}, das ${from} às ${to}. Desconsidere o horário anterior.`
+          : `📅 ${day}, das ${from} às ${to}.`}`);
     };
     // A quick confirmation can arrive before the first sweep. Preserve the lead's
     // original invitation and let the current confirmation notify the responsible.
@@ -416,7 +418,11 @@ export async function dispatchAgendaNotifications(
         text+="\nO link do Meet ainda não está disponível. Verifique a agenda.";
       // Someone who has just booked is not on a contact list: the exit action stays on the reminders.
       const booking = n.kind === "invite" || n.kind === "meet";
-      const delivery = unsubscribeUrl && !booking ? leadContactMessage(text, unsubscribeUrl, choices) : { text, choices };
+      // WhatsApp Web hides a message that mixes link and reply buttons: the room goes in the booking
+      // message and Remarcar/Cancelar in a short one right after it.
+      const room = n.kind === "invite" ? text.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+$/i)?.[0] : undefined;
+      const delivery = room ? { text: n.message_text, choices: [`Entrar na reunião|${room}`] }
+        : unsubscribeUrl && !booking ? leadContactMessage(text, unsubscribeUrl, choices) : { text, choices };
       const start = await client.rpc("begin_customer_agenda_notice", { p_notice: n.id, p_claim: claimToken });
       if (start.error) throw new Error("delivery_claim_failed");
       if (!start.data) continue;
@@ -430,24 +436,17 @@ export async function dispatchAgendaNotifications(
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify(payload), signal: AbortSignal.timeout(25000),
       }, { instanceId: sender.whatsappInstanceId, client });
-      if (n.kind === "invite") {
-        // WhatsApp's own card opens the details and the phone calendar, but accepts no custom buttons.
-        // It is a complement: the message below is complete without it. A Meet room sent as joinLink is never displayed.
-        const room = text.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0];
-        await deliver("/send/event", {
-          number: n.recipient_phone,
-          name: (c.b.appointment_context?.item_title || c.resource.service_name || "Agendamento").slice(0, 100),
-          description: `${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}${room ? `\nEntrar na reunião: ${room}` : ""}`,
-          startTime: Date.parse(c.b.starts_at), endTime: Date.parse(c.b.ends_at), hasReminder: false,
-          track_source: "connectyhub", track_id: `agenda_card_${n.id}`,
-        }).catch(() => console.error("agenda_card_not_sent", n.id));
-      }
       const response = unsubscribeUrl && !booking
         ? await sendLeadContactMessage(deliver, body, async () => Boolean(await prepareLeadContact(client, n.organization_id, c.b.lead_id)))
-        : await deliver(choices.length ? "/send/menu" : "/send/text", { ...body, ...(choices.length ? { type: "button" } : { linkPreview: false }) });
+        : await deliver(delivery.choices.length ? "/send/menu" : "/send/text", { ...body, ...(delivery.choices.length ? { type: "button" } : { linkPreview: false }) });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result || result.error || result.success === false)
         throw new Error("delivery_unconfirmed");
+      if (room) {
+        // The booking message already arrived: a failure here must never send it again.
+        const actions = await deliver("/send/menu", { ...body, type: "button", text: changePrompt, choices, track_id: `agenda_change_${n.id}` }).catch(() => null);
+        if (!actions?.ok) console.error("agenda_change_buttons_not_sent", n.id);
+      }
       const saved = await client
         .from("customer_agenda_notices")
         .update({
@@ -469,7 +468,7 @@ export async function dispatchAgendaNotifications(
           provider: "uazapi",
           direction: "outbound",
           message_type: delivery.choices.length ? "interactive" : "text",
-          text_content: delivery.text,
+          text_content: room ? `${text}\n${changePrompt}` : delivery.text,
           occurred_at: new Date().toISOString(),
           payload: {
             delivery_source: "customer_agenda",
