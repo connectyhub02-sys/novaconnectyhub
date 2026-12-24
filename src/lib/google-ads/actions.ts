@@ -6,6 +6,8 @@ import { interestName } from "./interests";
 import { audienceCriteria, cleanKeyword, dayNames, micros, normalizePlan, placeCriteria, sharedStrategyType, textProblem, weekDays, type AdGroupPlan, type Bidding, type CampaignPlan, type MatchType } from "./plan";
 import { validId, type Level } from "./model";
 import { findStrategy } from "./strategies";
+import { cleanSuffix, suffixProblem } from "./tracking-model";
+import { todayIn } from "@/lib/meta/date-presets";
 
 const s = (v: unknown) => v === undefined || v === null ? "" : String(v), quote = (v: string) => v.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 const pair = (id: string) => { const [g, i, extra] = String(id).split("~"); if (extra !== undefined) throw Error("Item inválido."); return `${validId(g)}~${validId(i)}`; };
@@ -58,7 +60,7 @@ export async function renameItem(ctx: GoogleAdsContext, actorId: string, level: 
 }
 
 type Asset = { type: string; text: string; status: string; path: string; image: string | null };
-export type CampaignSettings = { id: string; name: string; kind: string; daily: number; bidding: Bidding | "OTHER"; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; strategy: { id: string; name: string } | null; endDate: string | null; country: boolean; places: { id: string; label: string; exclude: boolean }[]; negatives: { id: string; text: string }[]; schedule: string[]; hours: CampaignPlan["schedule"]; devices: Record<DeviceType, number>; audiences: { lists: string[]; interests: string[]; only: boolean }; assets: Asset[]; aiMax: boolean };
+export type CampaignSettings = { id: string; name: string; kind: string; daily: number; bidding: Bidding | "OTHER"; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; strategy: { id: string; name: string } | null; endDate: string | null; startDate: string | null; started: boolean; urlSuffix: string; country: boolean; places: { id: string; label: string; exclude: boolean }[]; negatives: { id: string; text: string }[]; schedule: string[]; hours: CampaignPlan["schedule"]; devices: Record<DeviceType, number>; audiences: { lists: string[]; interests: string[]; only: boolean }; assets: Asset[]; aiMax: boolean };
 /** Percent over the normal bid: 0 = normal, -100 = never shown there. */
 export const deviceTypes = ["MOBILE", "DESKTOP", "TABLET"] as const;
 export type DeviceType = typeof deviceTypes[number];
@@ -68,7 +70,7 @@ type Criterion = { criterionId?: string; negative?: boolean; type?: string; loca
 
 async function readCampaign(ctx: GoogleAdsContext, id: string) {
   const [head, criteria] = await Promise.all([
-    ctx.search(`SELECT campaign.id, campaign.name, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign.bidding_strategy, bidding_strategy.name, campaign.end_date_time, campaign.ai_max_setting.enable_ai_max, campaign.targeting_setting.target_restrictions, campaign.target_spend.cpc_bid_ceiling_micros, campaign.maximize_conversions.target_cpa_micros, campaign.maximize_conversion_value.target_roas, campaign_budget.amount_micros FROM campaign WHERE campaign.id = ${validId(id)} LIMIT 1`),
+    ctx.search(`SELECT campaign.id, campaign.name, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign.bidding_strategy, bidding_strategy.name, campaign.start_date_time, campaign.end_date_time, campaign.final_url_suffix, campaign.ai_max_setting.enable_ai_max, campaign.targeting_setting.target_restrictions, campaign.target_spend.cpc_bid_ceiling_micros, campaign.maximize_conversions.target_cpa_micros, campaign.maximize_conversion_value.target_roas, campaign_budget.amount_micros FROM campaign WHERE campaign.id = ${validId(id)} LIMIT 1`),
     ctx.search(`SELECT campaign_criterion.criterion_id, campaign_criterion.negative, campaign_criterion.type, campaign_criterion.location.geo_target_constant, campaign_criterion.proximity.radius, campaign_criterion.proximity.geo_point.latitude_in_micro_degrees, campaign_criterion.proximity.geo_point.longitude_in_micro_degrees, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type, campaign_criterion.ad_schedule.day_of_week, campaign_criterion.ad_schedule.start_hour, campaign_criterion.ad_schedule.end_hour, campaign_criterion.device.type, campaign_criterion.bid_modifier, campaign_criterion.user_list.user_list, campaign_criterion.user_interest.user_interest_category FROM campaign_criterion WHERE campaign.id = ${validId(id)} AND campaign_criterion.type IN ('LOCATION', 'PROXIMITY', 'KEYWORD', 'AD_SCHEDULE', 'DEVICE', 'USER_LIST', 'USER_INTEREST') AND campaign_criterion.status != 'REMOVED' LIMIT 1000`),
   ]);
   if (!head[0]) throw Error("Campanha não encontrada no Google.");
@@ -88,11 +90,12 @@ export function groupHours(list: { day: number; start: number; end: number }[]):
 }
 const scheduleOf = (list: Criterion[]) => groupHours(list.filter(c => c.adSchedule).map(c => ({ day: days.indexOf(s(c.adSchedule?.dayOfWeek)), start: c.adSchedule?.startHour ?? 0, end: c.adSchedule?.endHour ?? 24 })));
 const audiencesOf = (r: { c: Record<string, unknown>; list: Criterion[] }) => ({ audiences: r.list.filter(c => c.userList && !c.negative).map(c => last(c.userList?.userList)), interests: r.list.filter(c => c.userInterest && !c.negative).map(c => last(c.userInterest?.userInterestCategory)), audienceOnly: restrictions(r.c).some(x => x.targetingDimension === "AUDIENCE" && x.bidOnly !== true) });
+const startOf = (c: Record<string, unknown>) => c.startDateTime ? s(c.startDateTime).slice(0, 10) : null;
 export async function campaignSettings(ctx: GoogleAdsContext, id: string): Promise<CampaignSettings> {
   const [r, assets] = await Promise.all([readCampaign(ctx, id), ctx.search(`SELECT campaign.id, campaign_asset.resource_name, campaign_asset.field_type, campaign_asset.status, asset.sitelink_asset.link_text, asset.callout_asset.callout_text, asset.call_asset.phone_number, asset.business_message_asset.whatsapp_info.phone_number, asset.lead_form_asset.headline, asset.structured_snippet_asset.values, asset.promotion_asset.promotion_target, asset.price_asset.price_offerings, asset.image_asset.full_size.url FROM campaign_asset WHERE campaign.id = ${validId(id)} AND campaign_asset.status != 'REMOVED' LIMIT 200`)]);
   const names = await constants(ctx, r.list.map(c => c.location?.geoTargetConstant ?? "").filter(Boolean));
   const places = r.list.filter(c => c.location || c.proximity).map(c => ({ id: s(c.criterionId), exclude: c.negative === true, label: c.location ? names.get(s(c.location.geoTargetConstant)) ?? "Lugar" : `Raio de ${c.proximity?.radius} km no mapa` }));
-  return { id, name: s(r.c.name), kind: s(r.c.advertisingChannelType), daily: r.daily, bidding: r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, strategy: r.strategy, endDate: r.c.endDateTime ? s(r.c.endDateTime).slice(0, 10) : null, aiMax: (r.c.aiMaxSetting as { enableAiMax?: boolean })?.enableAiMax === true,
+  return { id, name: s(r.c.name), kind: s(r.c.advertisingChannelType), daily: r.daily, bidding: r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, strategy: r.strategy, endDate: r.c.endDateTime ? s(r.c.endDateTime).slice(0, 10) : null, startDate: startOf(r.c), started: (startOf(r.c) ?? "") <= todayIn(), urlSuffix: s(r.c.finalUrlSuffix), aiMax: (r.c.aiMaxSetting as { enableAiMax?: boolean })?.enableAiMax === true,
     country: r.list.some(c => c.location?.geoTargetConstant === "geoTargetConstants/2076" && !c.negative), places, negatives: r.list.filter(c => c.keyword && c.negative).map(c => ({ id: s(c.criterionId), text: s(c.keyword?.text) })),
     schedule: r.list.filter(c => c.adSchedule).map(c => `${weekDays[days.indexOf(s(c.adSchedule?.dayOfWeek))] ?? ""} ${c.adSchedule?.startHour ?? 0}h às ${c.adSchedule?.endHour ?? 24}h`),
     hours: scheduleOf(r.list),
@@ -118,6 +121,17 @@ export async function biddingOperation(ctx: GoogleAdsContext, path: string, kind
 export async function editCampaign(ctx: GoogleAdsContext, actorId: string, id: string, raw: Record<string, unknown>) {
   const path = ctx.path(`campaigns/${validId(id)}`), ops: MutateOperation[] = [], changed: string[] = [], current = await readCampaign(ctx, id), kind = s(current.c.advertisingChannelType);
   const bid = await biddingOperation(ctx, path, kind, raw); if (bid) { ops.push(bid); changed.push("lance"); }
+  if (typeof raw.startDate === "string") {
+    const today = todayIn(), end = typeof raw.endDate === "string" ? raw.endDate : raw.endDate === null ? "" : s(current.c.endDateTime).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raw.startDate) || raw.startDate < today) throw Error("Escolha uma data de início a partir de hoje.");
+    if ((startOf(current.c) ?? "") <= today) throw Error("Esta campanha já começou. Para parar por um tempo, use Pausar.");
+    if (end && end < raw.startDate) throw Error("O início precisa ser antes do término.");
+    ops.push(update("campaignOperation", path, { startDateTime: `${raw.startDate} 00:00:00` })); changed.push("início");
+  }
+  if (typeof raw.urlSuffix === "string") {
+    const suffix = cleanSuffix(raw.urlSuffix), problem = suffixProblem(suffix); if (problem) throw Error(problem);
+    ops.push(update("campaignOperation", path, suffix ? { finalUrlSuffix: suffix } : {}, "finalUrlSuffix")); changed.push("códigos nos links");
+  }
   if (typeof raw.endDate === "string" || raw.endDate === null) {
     if (raw.endDate && !/^\d{4}-\d{2}-\d{2}$/.test(raw.endDate)) throw Error("Data de término inválida.");
     ops.push(raw.endDate ? update("campaignOperation", path, { endDateTime: `${raw.endDate} 23:59:59` }) : update("campaignOperation", path, {}, "endDateTime")); changed.push("término");
@@ -216,7 +230,7 @@ export async function campaignAsPlan(ctx: GoogleAdsContext, id: string): Promise
     // The texts may have been edited after publishing: the copy starts from what is running today.
     const now = stored.data && kind !== "SHOPPING" ? (await listCreatives(ctx, id))[0] : null;
     if (now) notes.push("Textos, vídeos e página vieram do anúncio de hoje. As imagens são as da publicação original: confira na etapa Anúncio.");
-    if (stored.data) return { plan: normalizePlan({ ...(stored.data.plan as object), name, daily: r.daily, schedule: scheduleOf(r.list), ...(now ? { url: now.url, longHeadlines: now.longHeadlines, videos: now.videos.map(v => v.youtube), ...(now.businessName ? { businessName: now.businessName } : {}), groups: [{ name: "Grupo 1", keywords: [], headlines: now.headlines, descriptions: now.descriptions }] } : {}) }), notes };
+    if (stored.data) return { plan: normalizePlan({ ...(stored.data.plan as object), startDate: null, urlSuffix: s(r.c.finalUrlSuffix), name, daily: r.daily, schedule: scheduleOf(r.list), ...(now ? { url: now.url, longHeadlines: now.longHeadlines, videos: now.videos.map(v => v.youtube), ...(now.businessName ? { businessName: now.businessName } : {}), groups: [{ name: "Grupo 1", keywords: [], headlines: now.headlines, descriptions: now.descriptions }] } : {}) }), notes };
     throw Error("Esta campanha foi criada fora do painel. Por enquanto só dá para duplicar aqui as de Pesquisa.");
   }
   const [ads, words] = await Promise.all([
@@ -232,12 +246,12 @@ export async function campaignAsPlan(ctx: GoogleAdsContext, id: string): Promise
     if (p) return [{ kind: "pin", key: `ponto-${c.criterionId}`, name: "Ponto no mapa", region: "", radiusKm: c.proximity?.radius ?? 5, lat: Number(p.latitudeInMicroDegrees) / 1e6, lng: Number(p.longitudeInMicroDegrees) / 1e6 }];
     return constant && constant !== "2076" ? [{ kind: "city", key: constant, name: names.get(`geoTargetConstants/${constant}`) ?? "Lugar", region: "", radiusKm: null, ...(c.negative ? { exclude: true } : {}) }] : []; });
   const extra = (stored.data?.plan ?? {}) as Partial<CampaignPlan>; notes.push(stored.data ? "Confira a etapa Contato: o que foi incluído ou desligado depois de publicar não vem na cópia." : "Links extras, telefone e WhatsApp não vêm na cópia. Confira a etapa Contato."); if (r.list.some(c => c.device && percentOf(c) !== 0)) notes.push("O ajuste por aparelho não vem na cópia. Faça de novo em Editar, Aparelhos.");
-  return { notes: [...new Set(notes)].slice(0, 4), plan: normalizePlan({ ...extra, kind: "SEARCH", name, url, daily: r.daily, bidding: r.bidding === "OTHER" ? "CLICKS" : r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, strategyId: r.strategy?.id ?? "", country, geo, groups: [...groups.values()],
+  return { notes: [...new Set(notes)].slice(0, 4), plan: normalizePlan({ ...extra, startDate: null, urlSuffix: s(r.c.finalUrlSuffix), kind: "SEARCH", name, url, daily: r.daily, bidding: r.bidding === "OTHER" ? "CLICKS" : r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, strategyId: r.strategy?.id ?? "", country, geo, groups: [...groups.values()],
     negatives: r.list.filter(c => c.keyword && c.negative).map(c => c.keyword?.text), aiMax: (r.c.aiMaxSetting as { enableAiMax?: boolean })?.enableAiMax === true, schedule: scheduleOf(r.list), ...audiencesOf(r) }) };
 }
 export type HistoryItem = { at: string; who: string; what: string; where: string };
 const historyNames: Record<string, string> = { campaign_publish: "Campanha publicada", enable: "Ativado", pause: "Pausado", remove: "Removido", budget: "Verba alterada", rename: "Nome alterado", settings: "Configuração alterada", block_terms: "Termos bloqueados", unblock_terms: "Bloqueio retirado", add_keywords: "Palavras-chave adicionadas", bid: "Lance alterado", edit_ad: "Anúncio editado", add_ad: "Anúncio criado", add_group: "Grupo criado",
-  rule_run: "Regra automática", rule_save: "Regra salva", recommendation: "Recomendação do Google Ads", strategy_save: "Estratégia de lance", callouts: "Destaques da conta", audience: "Público criado", conversion: "Conversão criada", settings_save: "Avisos e leads", extras: "Recursos do anúncio", creative: "Anúncio editado", block_list: "Lista de bloqueio", block_places: "Sites e aplicativos bloqueados", customer_list: "Lista de clientes", test_start: "Teste A/B iniciado", test_end: "Teste A/B encerrado", test_apply: "Teste A/B aplicado" };
+  rule_run: "Regra automática", rule_save: "Regra salva", recommendation: "Recomendação do Google Ads", strategy_save: "Estratégia de lance", callouts: "Destaques da conta", audience: "Público criado", conversion: "Conversão criada", settings_save: "Avisos e leads", extras: "Recursos do anúncio", creative: "Anúncio editado", block_list: "Lista de bloqueio", block_places: "Sites e aplicativos bloqueados", customer_list: "Lista de clientes", test_start: "Teste A/B iniciado", test_end: "Teste A/B encerrado", test_apply: "Teste A/B aplicado", label: "Etiqueta", brand_list: "Marcas protegidas", custom_audience: "Público personalizado", season: "Aviso de promoção", season_cancel: "Aviso de promoção cancelado", tracking: "Códigos nos links", products_hide: "Produtos fora do anúncio", products_show: "Produtos de volta ao anúncio" };
 /** Changes made here, with the person who made them, plus the ones made directly at Google in the last 14 days. */
 export async function readHistory(ctx: GoogleAdsContext): Promise<HistoryItem[]> {
   const [ours, theirs] = await Promise.all([
@@ -245,7 +259,7 @@ export async function readHistory(ctx: GoogleAdsContext): Promise<HistoryItem[]>
     ctx.search("SELECT change_event.change_date_time, change_event.user_email, change_event.client_type, change_event.change_resource_type, change_event.resource_change_operation, campaign.name FROM change_event WHERE change_event.change_date_time DURING LAST_14_DAYS ORDER BY change_event.change_date_time DESC LIMIT 200").catch(() => []),
   ]);
   const ids = [...new Set((ours.data ?? []).map(r => r.actor_id).filter(Boolean))], people = ids.length ? await ctx.client.from("profiles").select("id,full_name").in("id", ids) : { data: [] as { id: string; full_name: string | null }[] }, who = new Map((people.data ?? []).map(p => [p.id, p.full_name]));
-  const detail = (m: Record<string, unknown>) => m.from !== undefined ? `De R$ ${Number(m.from).toFixed(2)} para R$ ${Number(m.to).toFixed(2)} por dia` : Array.isArray(m.words) ? m.words.slice(0, 5).join(", ") : s(m.name) || s(m.reason);
+  const detail = (m: Record<string, unknown>) => m.from !== undefined ? `De R$ ${Number(m.from).toFixed(2)} para R$ ${Number(m.to).toFixed(2)} por dia` : Array.isArray(m.words) ? m.words.slice(0, 5).join(", ") : [s(m.name), Array.isArray(m.items) ? `${m.items.length} produto(s)` : ""].filter(Boolean).join(" · ") || s(m.reason);
   const kinds: Record<string, string> = { CAMPAIGN: "campanha", CAMPAIGN_BUDGET: "verba", AD_GROUP: "grupo", AD: "anúncio", AD_GROUP_AD: "anúncio", AD_GROUP_CRITERION: "palavra-chave ou público", CAMPAIGN_CRITERION: "lugar ou bloqueio", ASSET: "material", CAMPAIGN_ASSET: "recurso" }, verbs: Record<string, string> = { CREATE: "Criou", UPDATE: "Alterou", REMOVE: "Removeu" };
   return [...(ours.data ?? []).map(r => { const m = (r.metadata ?? {}) as Record<string, unknown>; return { at: r.created_at as string, who: r.actor_id ? who.get(r.actor_id) || "Equipe" : "Automático", what: historyNames[String(r.event_type).replace("google_ads_", "")] ?? "Alteração", where: detail(m) }; }),
     // Changes that came through our own connection are already listed above.

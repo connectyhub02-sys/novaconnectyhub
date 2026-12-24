@@ -1,6 +1,7 @@
 /** A Google Ads campaign as the owner sees it, its checks and the exact operations sent to Google (pure code). */
 import { cleanGeoItems, type GeoItem } from "@/lib/meta/geo-targets";
 import { interestFits } from "./interests";
+import { cleanSuffix, suffixProblem } from "./tracking-model";
 
 export type CampaignKind = "SEARCH" | "PERFORMANCE_MAX" | "DEMAND_GEN" | "DISPLAY" | "SHOPPING";
 export type MatchType = "BROAD" | "PHRASE" | "EXACT";
@@ -14,13 +15,13 @@ export type PriceItem = { header: string; description: string; value: number; un
 export type Promotion = { target: string; kind: "percent" | "money"; amount: number; upTo: boolean; code: string; minimum: number | null; until: string | null; url: string };
 export type LeadField = "FULL_NAME" | "PHONE_NUMBER" | "EMAIL" | "CITY";
 export type CampaignPlan = {
-  kind: CampaignKind; name: string; url: string; daily: number; days: number | null; bidding: Bidding; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; /** Shared (portfolio) bidding strategy of the account, instead of a goal only for this campaign. */ strategyId: string;
+  kind: CampaignKind; name: string; url: string; daily: number; days: number | null; /** First day, when it is not today. */ startDate: string | null; /** Codes at the end of the links. */ urlSuffix: string; bidding: Bidding; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; /** Shared (portfolio) bidding strategy of the account, instead of a goal only for this campaign. */ strategyId: string;
   country: boolean; geo: GeoItem[]; schedule: Schedule[]; negatives: string[]; aiMax: boolean;
   groups: AdGroupPlan[];
   sitelinks: Sitelink[]; callouts: string[]; services: string[]; phone: string; whatsapp: { phone: string; message: string } | null;
   leadForm: { headline: string; description: string; fields: LeadField[]; privacyUrl: string } | null;
   /** Shown under a search ad. */ prices: PriceItem[]; pricesFrom: boolean; promotion: Promotion | null;
-  /** Google's ready-made audiences; in Search they only observe unless `audienceOnly`. */ interests: string[]; audienceOnly: boolean;
+  /** Google's ready-made audiences; in Search they only observe unless `audienceOnly`. */ interests: string[]; audienceOnly: boolean; /** Made by the owner from searched words and sites. */ customAudiences: string[];
   businessName: string; longHeadlines: string[]; images: string[]; logos: string[]; videos: string[]; searchThemes: string[]; audiences: string[]; ages: string[]; merchantId: string;
 };
 export const kindInfo: Record<CampaignKind, { label: string; short: string; where: string; when: string; minDaily: number }> = {
@@ -63,12 +64,14 @@ export const youtubeId = (raw: string) => /(?:v=|youtu\.be\/|shorts\/|embed\/|^)
 const safeUrl = (raw: unknown) => { try { const t = String(raw ?? "").trim(), u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`); return u.protocol === "https:" && u.hostname.includes(".") && !u.username ? u.toString() : ""; } catch { return ""; } };
 const money = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
 
+/** Search does not take them: there the keywords already do that job. */
+export const customAudienceKinds: CampaignKind[] = ["DISPLAY", "DEMAND_GEN", "PERFORMANCE_MAX"];
 /** Accepts what the screen, a template, the AI or Max sends and returns a complete plan, never throwing. */
 export function normalizePlan(raw: unknown): CampaignPlan {
   const p = rec(raw), kind = (Object.keys(kindInfo) as CampaignKind[]).find(k => k === p.kind) ?? "SEARCH", url = safeUrl(p.url), wa = rec(p.whatsapp), form = rec(p.leadForm), promo = rec(p.promotion);
   const lines = (v: unknown, max: number) => unique(list(v).map(t => cleanLine(t))).slice(0, max);
   return {
-    kind, name: cleanLine(p.name, 120), url, daily: money(p.daily) ?? kindInfo[kind].minDaily, days: Number(p.days) >= 1 ? Math.min(365, Math.round(Number(p.days))) : null,
+    kind, name: cleanLine(p.name, 120), url, daily: money(p.daily) ?? kindInfo[kind].minDaily, days: Number(p.days) >= 1 ? Math.min(365, Math.round(Number(p.days))) : null, startDate: /^\d{4}-\d{2}-\d{2}$/.test(String(p.startDate ?? "")) && !Number.isNaN(Date.parse(String(p.startDate))) ? String(p.startDate) : null, urlSuffix: cleanSuffix(p.urlSuffix),
     bidding: p.bidding === "CONVERSIONS" || p.bidding === "VALUE" ? p.bidding : "CLICKS", maxCpc: money(p.maxCpc), targetCpa: money(p.targetCpa), targetRoas: money(p.targetRoas), strategyId: /^\d{1,20}$/.test(String(p.strategyId ?? "")) && sharedStrategyType(kind, String(p.bidding)) ? String(p.strategyId) : "",
     country: p.country === true || (p.country === undefined && !list(p.geo).length), geo: cleanGeoItems(p.geo).slice(0, 60),
     schedule: list(p.schedule).map(rec).map(s => ({ days: [...new Set(list(s.days).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort(), start: Math.round(Number(s.start)), end: Math.round(Number(s.end)) }))
@@ -84,7 +87,7 @@ export function normalizePlan(raw: unknown): CampaignPlan {
       fields: [...new Set(["FULL_NAME", "PHONE_NUMBER", ...list(form.fields).map(String)])].filter((f): f is LeadField => f in leadFieldLabels) } : null,
     prices: list(p.prices).map(rec).map(i => ({ header: cleanLine(i.header), description: cleanLine(i.description), value: money(i.value) ?? 0, unit: (Object.hasOwn(priceUnits, String(i.unit ?? "")) ? String(i.unit ?? "") : "") as PriceUnit, url: safeUrl(i.url) || url })).filter(i => i.header || i.description || i.value).slice(0, 8), pricesFrom: p.pricesFrom === true,
     promotion: promo.target || promo.amount ? { target: cleanLine(promo.target), kind: promo.kind === "money" ? "money" : "percent", amount: money(promo.amount) ?? 0, upTo: promo.upTo === true, code: cleanLine(promo.code, 30), minimum: money(promo.minimum), until: /^\d{4}-\d{2}-\d{2}$/.test(String(promo.until ?? "")) ? String(promo.until) : null, url: safeUrl(promo.url) || url } : null,
-    interests: unique(list(p.interests).map(String)).filter(i => interestFits(i, kind)).slice(0, 30), audienceOnly: p.audienceOnly === true,
+    interests: unique(list(p.interests).map(String)).filter(i => interestFits(i, kind)).slice(0, 30), audienceOnly: p.audienceOnly === true, customAudiences: customAudienceKinds.includes(kind) ? unique(list(p.customAudiences).map(String)).filter(a => /^\d{1,20}$/.test(a)).slice(0, 10) : [],
     businessName: cleanLine(p.businessName), longHeadlines: lines(p.longHeadlines, 5), images: lines(p.images, 15), logos: lines(p.logos, 5), videos: unique(list(p.videos).map(v => youtubeId(String(v)) ?? "")).slice(0, 5),
     searchThemes: unique(list(p.searchThemes).map(cleanKeyword)).slice(0, 25), audiences: lines(p.audiences, 20).filter(a => /^\d{1,20}$/.test(a)), ages: lines(p.ages, 6).filter(a => a in ageRanges), merchantId: /^\d{4,15}$/.test(String(p.merchantId ?? "")) ? String(p.merchantId) : "",
   };
@@ -117,6 +120,7 @@ export function planProblems(p: CampaignPlan): string[] {
   add(!p.url && p.kind !== "SHOPPING" && "Informe a página para onde o anúncio leva.");
   add(/^https:\/\/([a-z0-9-]+\.)*(wa\.me|whatsapp\.com|bit\.ly|t\.me)\//i.test(p.url) && "O Google não aceita link direto do WhatsApp ou encurtado como página. Use a sua loja ou site e ligue o botão de WhatsApp.");
   add((p.daily < info.minDaily || p.daily > 100000) && `A verba por dia precisa ficar entre R$ ${info.minDaily} e R$ 100.000.`);
+  add(suffixProblem(p.urlSuffix));
   add(!p.country && !p.geo.some(g => !g.exclude) && "Escolha onde anunciar.");
   add(p.geo.some(g => g.exclude && (g.kind === "pin" || g.radiusKm)) && "O Google só exclui cidades, estados e bairros inteiros, não um raio no mapa.");
   add(p.kind === "DEMAND_GEN" && !p.country && p.geo.some(g => !g.exclude && (g.kind === "pin" || g.radiusKm)) && "Em Geração de demanda o Google aceita cidade, estado ou CEP, mas não um raio no mapa.");
@@ -191,7 +195,7 @@ export function placeCriteria(p: Pick<CampaignPlan, "country" | "geo">, geoTarge
   return out;
 }
 /** Saved lists and Google's ready-made audiences, in the shape shared by campaigns, groups and audiences. */
-export const audienceCriteria = (root: string, lists: string[], ready: string[]): Record<string, unknown>[] => [...lists.map(id => ({ userList: { userList: `${root}/userLists/${id}` } })), ...ready.map(id => ({ userInterest: { userInterestCategory: `${root}/userInterests/${id}` } }))];
+export const audienceCriteria = (root: string, lists: string[], ready: string[], custom: string[] = []): Record<string, unknown>[] => [...custom.map(id => ({ customAudience: { customAudience: `${root}/customAudiences/${id}` } })), ...lists.map(id => ({ userList: { userList: `${root}/userLists/${id}` } })), ...ready.map(id => ({ userInterest: { userInterestCategory: `${root}/userInterests/${id}` } }))];
 export type ExtraPlan = Pick<CampaignPlan, "sitelinks" | "callouts" | "services" | "phone" | "whatsapp" | "leadForm" | "prices" | "pricesFrom" | "promotion" | "businessName" | "name" | "url">;
 /** Everything that goes under the ad, as assets still to be created and the place each one is linked to. */
 export function extraAssets(p: ExtraPlan, name: string): { fieldType: string; create: Record<string, unknown> }[] {
@@ -211,22 +215,22 @@ export function extraAssets(p: ExtraPlan, name: string): { fieldType: string; cr
 /** One atomic request: Google creates the whole campaign or nothing. */
 export function buildOperations({ customerId, plan: p, status, stamp, media, today, geoTargets }: BuildInput): Op[] {
   let temp = 0; const root = `customers/${customerId}`, next = (type: string) => `${root}/${type}/${-(++temp)}`;
-  const budget = next("campaignBudgets"), campaign = next("campaigns"), ops: Op[] = [], assets: Op[] = [], name = `${p.name} · ${stamp}`;
+  const budget = next("campaignBudgets"), campaign = next("campaigns"), ops: Op[] = [], assets: Op[] = [], name = `${p.name} · ${stamp}`, /* a date that has passed means "now" */ first = p.startDate && p.startDate > today ? p.startDate : today;
   const op = (type: string, create: Record<string, unknown>) => ops.push({ [type]: { create } });
   const asset = (create: Record<string, unknown>) => { const resourceName = next("assets"); assets.push({ assetOperation: { create: { resourceName, ...create } } }); return resourceName; };
   const link = (id: string, fieldType: string) => op("campaignAssetOperation", { campaign, asset: id, fieldType });
   op("campaignBudgetOperation", { resourceName: budget, name, amountMicros: micros(p.daily), deliveryMethod: "STANDARD", explicitlyShared: false });
   op("campaignOperation", { resourceName: campaign, name, status, campaignBudget: budget, advertisingChannelType: p.kind, containsEuPoliticalAdvertising: "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING", ...bidding(p, root),
-    ...(p.days ? { endDateTime: `${addDays(today, p.days)} 23:59:59` } : {}),
+    ...(first !== today ? { startDateTime: `${first} 00:00:00` } : {}), ...(p.days ? { endDateTime: `${addDays(first, p.days)} 23:59:59` } : {}), ...(p.urlSuffix ? { finalUrlSuffix: p.urlSuffix } : {}),
     ...(p.kind === "SEARCH" ? { networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false, targetContentNetwork: false }, aiMaxSetting: { enableAiMax: p.aiMax }, ...(p.audiences.length || p.interests.length ? { targetingSetting: { targetRestrictions: [{ targetingDimension: "AUDIENCE", bidOnly: !p.audienceOnly }] } } : {}) } : {}),
     ...(p.kind === "SHOPPING" ? { shoppingSetting: { merchantId: p.merchantId, campaignPriority: 0 }, networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false } } : {}),
     ...(p.kind === "PERFORMANCE_MAX" ? { brandGuidelinesEnabled: false, ...(p.merchantId ? { shoppingSetting: { merchantId: p.merchantId } } : {}) } : {}),
     // People who are in the place, not only people interested in it: a local business does not pay for tourists' searches.
     ...(p.kind === "DEMAND_GEN" ? {} : { geoTargetTypeSetting: { positiveGeoTargetType: "PRESENCE", negativeGeoTargetType: "PRESENCE" } }) });
   // Demand Gen and Performance Max take lists and ages together, as one audience.
-  const segments = audienceCriteria(root, p.audiences, p.interests);
+  const segments = audienceCriteria(root, p.audiences, p.interests, p.customAudiences);
   const groupedAudience = () => {
-    if (!p.audiences.length && !p.ages.length && !p.interests.length) return null;
+    if (!p.ages.length && !segments.length) return null;
     const resourceName = next("audiences"), ages = p.ages.map(a => a.match(/\d+/g)!.map(Number)).map(([minAge, maxAge]) => ({ minAge, ...(maxAge ? { maxAge } : {}) }));
     assets.push({ audienceOperation: { create: { resourceName, name: `${name} · público`, dimensions: [...(ages.length ? [{ age: { ageRanges: ages, includeUndetermined: false } }] : []), ...(segments.length ? [{ audienceSegments: { segments } }] : [])] } } });
     return resourceName;

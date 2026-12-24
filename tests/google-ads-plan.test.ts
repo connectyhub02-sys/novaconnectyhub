@@ -41,6 +41,6 @@ describe("Google Ads: gerenciador", () => {
   });
   it("mostra a situação em português e protege a planilha", () => {
     expect(stateOf("PAUSED", "PAUSED").label).toBe("Pausada"); expect(stateOf("ENABLED", "LIMITED").label).toBe("Ativa com limite");
-    expect(managerCsv([{ name: "=1+1", campaignName: "a", kind: "SEARCH", state: { label: "Ativa" }, daily: 1, metrics: { cost: 1, impressions: 1, clicks: 1, conversions: 0, value: 0 } } as never])).toContain("\"'=1+1\"");
+    expect(managerCsv([{ name: "=1+1", campaignName: "a", kind: "SEARCH", state: { label: "Ativa" }, daily: 1, metrics: { cost: 1, impressions: 1, clicks: 1, conversions: 0, value: 0, all: 0 }, labels: [] } as never])).toContain("\"'=1+1\"");
   });
 });

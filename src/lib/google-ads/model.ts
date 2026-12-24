@@ -5,8 +5,11 @@ export type ManagerRow = {
   level: Level; id: string; name: string; status: "ENABLED" | "PAUSED"; state: { label: string; tone: "good" | "wait" | "bad" | "off" }; reasons: string[]; kind: string;
   campaignId: string; campaignName: string; adGroupId: string | null; adGroupName: string | null; daily: number | null; budgetId: string | null; sharedBudget: boolean; bidding: string | null; ended: boolean;
   metrics: Metrics; quality: number | null; strength: string | null; match: string | null; bid: number | null; bidOwn: boolean; firstPage: number | null; firstPosition: number | null; portfolio: string | null;
-  ad: { type: string; headlines: string[]; descriptions: string[]; url: string; path1: string; path2: string } | null; endDate: string | null;
+  ad: { type: string; headlines: string[]; descriptions: string[]; url: string; path1: string; path2: string } | null; endDate: string | null; startDate: string | null; labels: CampaignLabel[];
 };
+export type CampaignLabel = { id: string; name: string; color: string };
+/** Strong enough for white text on top. */
+export const labelColors = ["#2563EB", "#DC2626", "#047857", "#7C3AED", "#C2410C", "#DB2777", "#0E7490", "#475569"];
 export const emptyMetrics = (): Metrics => ({ cost: 0, impressions: 0, clicks: 0, conversions: 0, value: 0, all: 0 });
 export const readMetrics = (m: Record<string, unknown> | undefined): Metrics => ({ cost: (Number(m?.costMicros) || 0) / 1e6, impressions: Number(m?.impressions) || 0, clicks: Number(m?.clicks) || 0, conversions: Number(m?.conversions) || 0, value: Number(m?.conversionsValue) || 0, all: Number(m?.allConversions) || 0 });
 export const sumMetrics = (list: Metrics[]) => list.reduce((t, m) => ({ cost: t.cost + m.cost, impressions: t.impressions + m.impressions, clicks: t.clicks + m.clicks, conversions: t.conversions + m.conversions, value: t.value + m.value, all: t.all + m.all }), emptyMetrics());
@@ -40,16 +43,16 @@ export function stateOf(status: string, primary: string, servingEnded = false): 
   if (primary === "MISCONFIGURED" || primary === "NOT_ELIGIBLE") return { label: "Não está rodando", tone: "bad" };
   return { label: "Ativa", tone: "good" };
 }
-export type SortKey = "name" | "cost" | "impressions" | "clicks" | "conversions" | "ctr" | "cpc" | "cpa";
+export type SortKey = "name" | "cost" | "impressions" | "clicks" | "conversions" | "all" | "value" | "ctr" | "cpc" | "cpa" | "roas";
 export function sortRows(rows: ManagerRow[], key: SortKey, desc: boolean) {
-  const v = (r: ManagerRow): number | string => key === "name" ? r.name.toLowerCase() : key === "ctr" || key === "cpc" || key === "cpa" ? rates(r.metrics)[key] ?? -1 : r.metrics[key];
+  const v = (r: ManagerRow): number | string => key === "name" ? r.name.toLowerCase() : key === "ctr" || key === "cpc" || key === "cpa" || key === "roas" ? rates(r.metrics)[key] ?? -1 : r.metrics[key];
   return [...rows].sort((a, b) => { const x = v(a), y = v(b), n = typeof x === "string" ? x.localeCompare(String(y), "pt-BR") : x - Number(y); return desc ? -n : n; });
 }
 const cell = (v: unknown) => { const t = String(v ?? ""), safe = /^[=+\-@\t]/.test(t) && !/^-?[\d.,]+$/.test(t) ? `'${t}` : t; return `"${safe.replace(/"/g, '""')}"`; };
 export function managerCsv(rows: ManagerRow[]) {
   const n = (v: number | null | undefined, d = 2) => v === null || v === undefined ? "" : v.toFixed(d).replace(".", ",");
-  return "\uFEFF" + [["Nome", "Campanha", "Tipo", "Situação", "Verba por dia", "Gasto", "Exibições", "Cliques", "Taxa de cliques (%)", "Custo por clique", "Conversões", "Todas as conversões", "Custo por conversão", "Valor de vendas", "Lance para a 1ª página", "Lance para a 1ª posição"],
-    ...rows.map(r => { const x = rates(r.metrics); return [r.name, r.campaignName, kindLabels[r.kind] ?? r.kind, r.state.label, n(r.daily), n(r.metrics.cost), r.metrics.impressions, r.metrics.clicks, n(x.ctr), n(x.cpc), n(r.metrics.conversions, 1), n(r.metrics.all, 1), n(x.cpa), n(r.metrics.value), n(r.firstPage), n(r.firstPosition)]; })].map(l => l.map(cell).join(";")).join("\r\n");
+  return "\uFEFF" + [["Nome", "Campanha", "Tipo", "Situação", "Verba por dia", "Gasto", "Exibições", "Cliques", "Taxa de cliques (%)", "Custo por clique", "Conversões", "Todas as conversões", "Custo por conversão", "Valor de vendas", "Etiquetas", "Lance para a 1ª página", "Lance para a 1ª posição"],
+    ...rows.map(r => { const x = rates(r.metrics); return [r.name, r.campaignName, kindLabels[r.kind] ?? r.kind, r.state.label, n(r.daily), n(r.metrics.cost), r.metrics.impressions, r.metrics.clicks, n(x.ctr), n(x.cpc), n(r.metrics.conversions, 1), n(r.metrics.all, 1), n(x.cpa), n(r.metrics.value), r.labels.map(l => l.name).join(", "), n(r.firstPage), n(r.firstPosition)]; })].map(l => l.map(cell).join(";")).join("\r\n");
 }
 
 /** What people typed, and whether each term is worth keeping. */

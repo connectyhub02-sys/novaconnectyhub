@@ -19,6 +19,10 @@
 - A gravação da ligação real das 15:47 ficou pronta: a correção do agente atualizado (PATCH) está comprovada.
 - **Não comprovado em ligação real:** despedida, tela de ligação em curso e barulho.
 - **Próximo, em estudo:** central com vários números. O WhatsApp não encaminha ligação de um número para outro. O SDK aceita até 8 motores por número e diz que a segunda ligação toca nos outros; falta provar com duas ligações reais simultâneas. A conta ElevenLabs informa 10 pedidos de voz simultâneos; o limite de conversas de agentes não foi conferido. `VOICE_MAX_LINES` está no padrão 6.
+## 24/12/2026 — Tag do Google no admin
+
+- Release e69b8603 ativa no slot b; retorno em a com 1ee4125f. Sem migração. Saúde oficial, login, privacidade, rota protegida (307), API sem sessão (401) e registro do Inngest conferidos.
+- O quadro "Tag do Google na sua loja" passa a abrir a empresa interna no admin. Antes consultava a empresa de cliente do administrador e respondia "Empresa fora do workspace atual." Outras empresas continuam recusadas (403).
 
 ## 24/12/2026 — Gravação perdida quando o agente de voz era refeito
 
@@ -36,7 +40,7 @@
 - Política de Privacidade descreve o envio da lista de clientes. Data Manager API ativada no projeto `gen-lang-client-0089240657`.
 - **Verificação enviada em 24/12/2026 e em análise**, no mesmo pedido da Agenda (`calendar.events.owned`, 22/12), com texto e vídeo únicos: https://youtu.be/GJtS2QEZfrg (não listado). O Google informa de 4 a 6 semanas e o primeiro e-mail em 3 a 5 dias. Depois da aprovação, ligar `GOOGLE_DATA_MANAGER_ENABLED=true`.
 - Envio real de lista conferido: três contatos inventados aceitos pelo Google na conta 201-148-0762 ("Demo customers (test data)"). Conversão "ConnectyHub · Venda da loja" criada só para medir; envio de vendas desligado.
-- **Pendente:** primeiro envio real de venda. No admin, o quadro da tag do Google em Conversões mostra "Empresa fora do workspace atual."
+- **Pendente:** primeiro envio real de venda.
 
 ## 24/12/2026 — Google Ads: edição sem duplicar, públicos, bloqueios e teste A/B
 

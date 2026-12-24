@@ -1,12 +1,12 @@
 import "server-only";
 import type { GoogleAdsContext, Row } from "./client";
-import { adTypeLabels, emptyMetrics, matchLabel, metricFields, rates, readMetrics, reasonLabels, stateOf, sumMetrics, termAdvice, termMatchLabels, validDates, validId, type Level, type ManagerRow, type Metrics, type SearchTerm } from "./model";
+import { adTypeLabels, emptyMetrics, labelColors, type CampaignLabel, matchLabel, metricFields, rates, readMetrics, reasonLabels, stateOf, sumMetrics, termAdvice, termMatchLabels, validDates, validId, type Level, type ManagerRow, type Metrics, type SearchTerm } from "./model";
 
 const s = (v: unknown) => v === undefined || v === null ? "" : String(v), micro = (v: unknown) => Number(v) > 0 ? Number(v) / 1e6 : null;
 const texts = (v: unknown) => Array.isArray(v) ? v.map(x => s((x as { text?: string })?.text)).filter(Boolean) : [];
 const campaignFields = "campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type";
 const attributes: Record<Level, (where: string) => string> = {
-  campaign: w => `SELECT ${campaignFields}, campaign.primary_status, campaign.primary_status_reasons, campaign.serving_status, campaign.bidding_strategy_type, campaign.bidding_strategy, bidding_strategy.name, campaign.end_date_time, campaign_budget.id, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.status != 'REMOVED'${w} ORDER BY campaign.id DESC LIMIT 500`,
+  campaign: w => `SELECT ${campaignFields}, campaign.primary_status, campaign.primary_status_reasons, campaign.serving_status, campaign.bidding_strategy_type, campaign.bidding_strategy, bidding_strategy.name, campaign.start_date_time, campaign.end_date_time, campaign_budget.id, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.status != 'REMOVED'${w} ORDER BY campaign.id DESC LIMIT 500`,
   ad_group: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group.status, ad_group.primary_status, ad_group.primary_status_reasons, ad_group.effective_cpc_bid_micros FROM ad_group WHERE campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED'${w} LIMIT 1000`,
   ad: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group_ad.ad.id, ad_group_ad.ad.name, ad_group_ad.ad.type, ad_group_ad.status, ad_group_ad.ad_strength, ad_group_ad.primary_status, ad_group_ad.primary_status_reasons, ad_group_ad.policy_summary.policy_topic_entries, ad_group_ad.ad.final_urls, ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.responsive_search_ad.descriptions, ad_group_ad.ad.responsive_search_ad.path1, ad_group_ad.ad.responsive_search_ad.path2, ad_group_ad.ad.responsive_display_ad.headlines, ad_group_ad.ad.responsive_display_ad.descriptions, ad_group_ad.ad.demand_gen_multi_asset_ad.headlines, ad_group_ad.ad.demand_gen_multi_asset_ad.descriptions FROM ad_group_ad WHERE campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED' AND ad_group_ad.status != 'REMOVED'${w} LIMIT 1000`,
   keyword: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.status, ad_group_criterion.primary_status, ad_group_criterion.approval_status, ad_group_criterion.quality_info.quality_score, ad_group_criterion.effective_cpc_bid_micros, ad_group_criterion.cpc_bid_micros, ad_group_criterion.position_estimates.first_page_cpc_micros, ad_group_criterion.position_estimates.first_position_cpc_micros FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED' AND ad_group_criterion.status != 'REMOVED'${w} LIMIT 2000`,
@@ -21,7 +21,7 @@ function rowId(level: Level, r: Row) {
   if (level === "ad_group") return group;
   return `${group}~${level === "ad" ? s((r.adGroupAd?.ad as { id?: string })?.id) : s(r.adGroupCriterion?.criterionId)}`;
 }
-function toRow(level: Level, r: Row, metrics: Metrics): ManagerRow {
+function toRow(level: Level, r: Row, metrics: Metrics, labels: CampaignLabel[] = []): ManagerRow {
   const c = r.campaign ?? {}, g = r.adGroup, a = r.adGroupAd, k = r.adGroupCriterion, b = r.campaignBudget, places = (k?.positionEstimates ?? {}) as { firstPageCpcMicros?: string; firstPositionCpcMicros?: string }, ad = (a?.ad ?? {}) as Record<string, unknown>;
   const own = (level === "campaign" ? c : level === "ad_group" ? g : level === "ad" ? a : k) ?? {}, ended = c.servingStatus === "ENDED";
   const topics = level === "ad" ? ((a?.policySummary as { policyTopicEntries?: { topic?: string }[] })?.policyTopicEntries ?? []).map(t => s(t.topic).replace(/_/g, " ").toLowerCase()).filter(Boolean) : [];
@@ -35,15 +35,16 @@ function toRow(level: Level, r: Row, metrics: Metrics): ManagerRow {
     quality: level === "keyword" ? Number((k?.qualityInfo as { qualityScore?: number })?.qualityScore) || null : null, strength: level === "ad" ? s(a?.adStrength) || null : null, match: level === "keyword" ? matchLabel[s(kw.matchType)] ?? null : null,
     bid: level === "keyword" ? micro(k?.effectiveCpcBidMicros) : null, bidOwn: level === "keyword" && Number(k?.cpcBidMicros) > 0, firstPage: micro(places.firstPageCpcMicros), firstPosition: micro(places.firstPositionCpcMicros), portfolio: c.biddingStrategy ? s(r.biddingStrategy?.name) || "Compartilhada" : null,
     ad: level === "ad" ? { type: s(ad.type), headlines, descriptions: texts(body.descriptions), url: Array.isArray(ad.finalUrls) ? s(ad.finalUrls[0]) : "", path1: s(body.path1), path2: s(body.path2) } : null,
-    endDate: c.endDateTime ? s(c.endDateTime).slice(0, 10) : null,
+    endDate: c.endDateTime ? s(c.endDateTime).slice(0, 10) : null, startDate: c.startDateTime ? s(c.startDateTime).slice(0, 10) : null, labels,
   };
 }
 export type ManagerFilter = { level: Level; since: string; until: string; campaignId?: string; adGroupId?: string };
 export async function readManager(ctx: GoogleAdsContext, f: ManagerFilter): Promise<ManagerRow[]> {
   const date = validDates(f.since, f.until), where = (f.campaignId ? ` AND campaign.id = ${validId(f.campaignId)}` : "") + (f.adGroupId && f.level !== "campaign" ? ` AND ad_group.id = ${validId(f.adGroupId)}` : ""), src = sources[f.level];
-  const [items, numbers] = await Promise.all([ctx.search(attributes[f.level](where)), ctx.search(`SELECT ${src.id}, ${metricFields} FROM ${src.from} WHERE ${date} AND metrics.impressions > 0${where}`)]);
+  const [items, numbers, tags] = await Promise.all([ctx.search(attributes[f.level](where)), ctx.search(`SELECT ${src.id}, ${metricFields} FROM ${src.from} WHERE ${date} AND metrics.impressions > 0${where}`),
+    f.level === "campaign" ? ctx.search("SELECT campaign.id, label.id, label.name, label.text_label.background_color FROM campaign_label LIMIT 2000").catch(() => [] as Row[]) : []]);
   const by = new Map(numbers.map(r => [rowId(f.level, r), readMetrics(r.metrics)]));
-  return items.map(r => toRow(f.level, r, by.get(rowId(f.level, r)) ?? emptyMetrics()));
+  return items.map(r => toRow(f.level, r, by.get(rowId(f.level, r)) ?? emptyMetrics(), tags.filter(t => f.level === "campaign" && s(t.campaign?.id) === s(r.campaign?.id)).map(t => ({ id: s(t.label?.id), name: s(t.label?.name), color: s((t.label?.textLabel as { backgroundColor?: string })?.backgroundColor) || labelColors[0] }))));
 }
 export type Overview = {
   account: { id: string; name: string; status: string; currency: string; autoTagging: boolean; tracking: boolean; billing: "ready" | "missing" | "unknown"; optimization: number | null };
@@ -79,6 +80,14 @@ export async function readTerms(ctx: GoogleAdsContext, since: string, until: str
   }
   const all = [...by.values()], cpa = rates(sumMetrics(all.map(t => t.metrics))).cpa;
   return all.map(t => ({ ...t, advice: termAdvice(t.metrics, cpa, t.status) })).sort((a, b) => b.metrics.cost - a.metrics.cost);
+}
+/** Performance Max groups what people typed into subjects. Google does not tell the cost of each one. */
+export type TermGroup = { id: string; name: string; campaign: string; impressions: number; clicks: number; conversions: number };
+export async function readTermGroups(ctx: GoogleAdsContext, since: string, until: string): Promise<TermGroup[]> {
+  const date = validDates(since, until), campaigns = await ctx.search(`SELECT campaign.id, campaign.name, metrics.impressions FROM campaign WHERE ${date} AND campaign.advertising_channel_type = 'PERFORMANCE_MAX' AND metrics.impressions > 0 ORDER BY metrics.impressions DESC LIMIT 10`);
+  const lists = await Promise.all(campaigns.map(async c => (await ctx.search(`SELECT campaign_search_term_insight.id, campaign_search_term_insight.category_label, metrics.impressions, metrics.clicks, metrics.conversions FROM campaign_search_term_insight WHERE ${date} AND campaign_search_term_insight.campaign_id = ${validId(s(c.campaign?.id))} ORDER BY metrics.impressions DESC LIMIT 200`))
+    .map(r => ({ id: `${c.campaign?.id}~${r.campaignSearchTermInsight?.id}`, name: s(r.campaignSearchTermInsight?.categoryLabel) || "Outras buscas", campaign: s(c.campaign?.name), impressions: Number(r.metrics?.impressions) || 0, clicks: Number(r.metrics?.clicks) || 0, conversions: Number(r.metrics?.conversions) || 0 }))));
+  return lists.flat().sort((a, b) => b.impressions - a.impressions);
 }
 export type Breakdown = "device" | "hour" | "day" | "city" | "age" | "gender" | "network";
 const breakdowns: Record<Breakdown, { from: string; field: string; path: (r: Row) => string }> = {
