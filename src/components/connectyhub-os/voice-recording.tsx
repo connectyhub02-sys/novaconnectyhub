@@ -12,7 +12,8 @@ export function VoiceRecording({ id, post, close }: { id: string; post: <T>(body
   const [data, setData] = useState<Saved>(), [error, setError] = useState(""), [asking, setAsking] = useState(false), [gone, setGone] = useState(false);
   const box = useRef<HTMLElement>(null);
   // A lista é longa: quem toca em Ouvir lá embaixo precisa ver o player.
-  useEffect(() => box.current?.scrollIntoView({ block: "start", behavior: "smooth" }), [data]);
+  // As chaves importam: o Chrome novo devolve uma promessa aqui, e um efeito não pode retornar isso.
+  useEffect(() => { void box.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [data]);
   useEffect(() => {
     let alive = true;
     post<{ recording: Saved }>({ action: "recording", call: id }).then((r) => alive && setData(r.recording), () => alive && setError("Não foi possível abrir a gravação."));

@@ -44,6 +44,13 @@ let audioDown = false;
 try {
   for (const width of [390, 1366]) {
     const page = await browser.newPage({ viewport: { width, height: 820 } });
+    // O Chrome atual devolve uma promessa nas rolagens; o Chromium do teste ainda não.
+    await page.addInitScript(() => {
+      for (const name of ["scrollIntoView", "scrollTo", "scrollBy", "scroll"]) {
+        const real = Element.prototype[name];
+        Element.prototype[name] = function (...args) { real.apply(this, args); return Promise.resolve({ interrupted: false }); };
+      }
+    });
     const errors = [];
     page.on("pageerror", (e) => { errors.push(e.message); console.error(e.message); });
     const receiver = {

@@ -5,7 +5,7 @@
 - App `20f204f8` no slot a, com o painel do Google Ads (`ce67d3ee`, slot b para retorno) incorporado. Motor `connectyhub-voice-receiver:20f204f8`, linha pronta. Sem migração; próxima livre 0350. Inngest com 86 funções.
 - Decisão do titular: avisar em **todas** as ligações gravadas, mas só depois que a pessoa responde ao cumprimento. Vale para recebidas e realizadas. Se a transcrição não tiver o aviso, a gravação é descartada.
 - Primeira ligação real gravada: 164 s, transcrição dos dois lados e resumo. O arquivo guardado abre e toca em Chromium de teste.
-- No Chrome do titular o player anterior não tocou: resposta 206 correta, transferência interrompida no início, **causa não provada**. O novo player (`voice-player.tsx`) baixa o áudio inteiro, desenha as ondas, toca em 1x, 1,5x e 2x e mostra erro com nova tentativa.
+- No Chrome do titular o player anterior não tocou: resposta 206 correta, transferência interrompida no início. **Causa provada depois:** no Chrome atual `scrollIntoView` devolve uma promessa; o efeito a retornava e o React derrubava a página inteira ao abrir a gravação. Corrigido e coberto em `panel-check.mjs`. O novo player (`voice-player.tsx`) baixa o áudio inteiro, desenha as ondas, toca em 1x, 1,5x e 2x e mostra erro com nova tentativa.
 - 15/15 conversas de teste por texto com a voz real. Suíte: 6933 aprovados e as mesmas 14 falhas anteriores.
 - **Não comprovado:** o novo player no navegador do titular; a nova ordem do aviso em ligação real.
 
