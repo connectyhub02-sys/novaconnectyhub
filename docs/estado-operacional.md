@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Google Ads: simulador, produtos, marcas e organização
+
+- Release f376cc57 ativa no slot b; retorno em a com 05a1fdc5 (voz), já incluída. Sem migração própria. Saúde oficial, login, privacidade, rota protegida (307), API sem sessão (401) e registro do Inngest conferidos.
+- Campanhas: simular verba e lance, escolher colunas (guardadas no navegador), etiquetas, data de início, avisos de promoção (até 14 dias, com confirmação) e códigos nos links.
+- Públicos personalizados por buscas e sites; listas de marcas em Performance Max e Pesquisa com IA (Pesquisa comum usa lista de palavras); assuntos buscados na Performance Max; produtos da loja com opção de tirar e devolver ao anúncio.
+- Comandos conferidos no Google só em modo de validação, sem criar nada. Telas conferidas em 390 px com dados simulados; em 1280 px, só o gerenciador.
+- **Não comprovado com campanha real:** simulação do próprio Google, tirar produto do Shopping, lista de marcas no Shopping e aviso de promoção restrito a campanhas escolhidas.
+
 ## 24/12/2026 — Tag do Google no admin
 
 - Release e69b8603 ativa no slot b; retorno em a com 1ee4125f. Sem migração. Saúde oficial, login, privacidade, rota protegida (307), API sem sessão (401) e registro do Inngest conferidos.
