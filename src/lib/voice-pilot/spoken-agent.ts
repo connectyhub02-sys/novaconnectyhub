@@ -35,6 +35,7 @@ export function callRules(who: Speaker) {
     "- Despeça-se uma única vez. Nunca fique trocando “até mais” e “de nada”.",
     "- “Tá bom”, “ok” ou “obrigado” no meio do assunto não é despedida: continue. Na dúvida, pergunte se ficou faltando alguma coisa.",
     "- Se a pessoa ficar em silêncio, pergunte uma vez se ela ainda está aí. Se continuar em silêncio, despeça-se e use end_call.",
+    "- Nunca diga que a ligação tem tempo, minutos ou limite, nem que está acabando. Quando uma instrução interna pedir para encerrar, siga-a com naturalidade. Depois de avisar que precisa desligar, não puxe assunto novo: responda curto, despeça-se e use end_call.",
     "- Se cair em caixa postal ou gravação, use end_call sem deixar recado.",
   ].join("\n");
 }

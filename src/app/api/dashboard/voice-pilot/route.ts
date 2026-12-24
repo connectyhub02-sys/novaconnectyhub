@@ -1,5 +1,6 @@
 import {isVoiceService} from "@/lib/voice-pilot/brief";
 import {defaults,policyFor,policySchema,sessionCap} from "@/lib/voice-pilot/policy";
+import {liveCalls} from "@/lib/voice-pilot/live";
 import {removeRecording} from "@/lib/voice-pilot/recordings";
 import {receiverView} from "@/lib/voice-pilot/receiver-view";
 import { NextResponse } from "next/server";
@@ -32,6 +33,7 @@ const requestSchema = z
     action: z.enum([
       "status",
       "receiver",
+      "live",
       "prospects",
       "connections",
       "connect",
@@ -125,6 +127,7 @@ async function execute(
     const next=await readVoiceControl(db,org,p.line);
     return {receiver:next?await view(next):null};
   }
+  if (p.action === "live") return { live: await liveCalls(db, org, await managesVoice(scope)) };
   const links = () => db.from("pilot_google_links");
   const owner = { organization_id: org, user_id: user };
   if (p.action === "status" || p.action === "connections") {

@@ -63,6 +63,7 @@ try {
     window.received = [];
     window.control = { stop: false, muted: false };
     window.report = async () => {};
+    window.callLine = async (who, text) => { (window.said ??= []).push([who, text]); };
     window.claimIncoming = async (phone, id, from) => {
       window.received.push(phone);
       return phone === "authorized" && id === "abc" && from === "test@lid"
@@ -163,6 +164,32 @@ try {
   assert.equal(goodbye.r.reason,"voz encerrada");
   assert.ok(goodbye.ms>2000&&goodbye.ms<4500,"desligou em "+goodbye.ms);
   console.log("Despedida: a última frase de 2 s tocou inteira e a ligação caiu em "+(goodbye.ms/1000).toFixed(1)+" s.");
+  // Fim do tempo: contexto, depois o pedido (só se ele ainda não avisou) e a despedida, sempre antes do corte.
+  for (const already of [false, true]) {
+    await p.evaluate((already)=>{
+      window.control={stop:false,muted:false};window.live=false;window.answers=[];window.steps=[];window.said=[];const t0=performance.now();
+      window.claimIncoming=async()=>({url:"wss://local.invalid",seconds:62,warn:31});
+      const real=window.setTimeout;window.realTimeout??=real;
+      window.setTimeout=(f,ms,...a)=>window.realTimeout(f,ms>9000?ms/20:ms,...a);
+      window.WebSocket=class{static OPEN=1;readyState=1;bufferedAmount=0;constructor(){queueMicrotask(()=>this.onopen())}
+        send(d){const m=JSON.parse(d);
+          if(m.type==="conversation_initiation_client_data"){for(const o of [{type:"conversation_initiation_metadata",conversation_initiation_metadata_event:{agent_output_audio_format:"pcm_16000",user_input_audio_format:"pcm_16000"}},{type:"user_transcript",user_transcription_event:{user_transcript:"Oi"}}])this.onmessage({data:JSON.stringify(o)});return}
+          if(!m.text)return;window.steps.push([m.type,performance.now()-t0,m.text]);
+          if(already&&m.type==="contextual_update")this.onmessage({data:JSON.stringify({type:"agent_response",agent_response_event:{agent_response:"Vou precisar desligar, tenho outra ligação."}})})}
+        close(){}};
+      window.done=window.runPilot("receiver","",62);
+    }, already);
+    await p.waitForFunction(()=>window.statusNow==="ready");
+    await p.evaluate(()=>window.offer("authorized"));
+    const end=await p.evaluate(()=>window.done), steps=await p.evaluate(()=>window.steps), said=await p.evaluate(()=>window.said);
+    assert.equal(end.reason,"tempo");
+    assert.deepEqual(steps.map((s)=>s[0]),already?["contextual_update","user_message"]:["contextual_update","user_message","user_message"]);
+    assert.match(steps.at(-1)[2],/end_call/);
+    assert.deepEqual(said[0],["contact","Oi"]);
+    assert.equal(said.length,already?2:1);
+    await p.evaluate(()=>{window.setTimeout=window.realTimeout});
+  }
+  console.log("Fim do tempo: aviso, pedido e despedida na ordem, antes do corte.");
   console.log("Sem recibo não há discagem. Uma autorização gerou uma tentativa simulada.");
   console.log(
     "Recepção simulada OK, outro contato e vídeo ignorados, voz, pausa, retomada e desligamento OK.",

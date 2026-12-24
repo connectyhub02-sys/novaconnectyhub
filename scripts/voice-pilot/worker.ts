@@ -5,6 +5,7 @@ import {
 } from "@orkesio-labs/sdk-calls";
 import { audioBridge } from "../../src/lib/voice-pilot/audio";
 import type { RemoteTool } from "../../src/lib/voice-pilot/appointments";
+import { closingPlan, closingText, saidLeaving } from "../../src/lib/voice-pilot/closing";
 import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
 type MediaGrant={url:string;seconds:number;warn:number;variables?:Record<string,string>};
@@ -23,6 +24,7 @@ declare global {
     endpoint: () => Promise<string>;
     signed: () => Promise<string>;
     callStarted: (conversation: string) => Promise<void>;
+    callLine: (who: "agent" | "contact", text: string) => Promise<void>;
     pilotAction: (t: RemoteTool) => Promise<unknown>;
     pilotVision: (jpeg: string) => Promise<string>;
     inCall: (active: boolean) => Promise<void>;
@@ -79,12 +81,13 @@ async function runPilot(mode: string, number: string, seconds: number) {
     interrupted = 0,
     asked = 0;
   let ringTimer: number | undefined, durationTimer: number | undefined;
-  let pulse: number | undefined, closingTimer:number|undefined;
+  let pulse: number | undefined, leaving = false;
+  const closing: number[] = [];
   let warn=0,dialing=false,variables:Record<string,string>|undefined;
   const applyGrant=(grant:MediaGrant)=>{
     variables=grant.variables;
     seconds=Math.min(seconds,grant.seconds);
-    warn=Math.min(grant.warn,Math.floor(seconds/2));
+    warn=grant.warn;
     return grant.url;
   };
   let muted = false,
@@ -143,11 +146,19 @@ async function runPilot(mode: string, number: string, seconds: number) {
               return stop("formato de audio");
             rate = Number(format[1]);
             ready = true;
-            if(warn>0){
-              const remind=(text:string)=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"contextual_update",text}))};
-              remind("Esta conversa tem até "+seconds+" segundos. Seja breve e reserve tempo para concluir.");
-              // Só o contexto não faz o agente falar: a mensagem abaixo pede a despedida, para a ligação nunca cair do nada.
-              closingTimer=window.setTimeout(()=>{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"user_message",text:"[Aviso do sistema, não é a pessoa falando] O tempo desta ligação termina em "+warn+" segundos. Em uma ou duas frases curtas, avise que o tempo está acabando, diga que pode continuar por mensagem no WhatsApp e se despeça usando end_call. Não invente compromissos."}))},Math.max(0,(seconds-warn)*1000-(performance.now()-started)));
+            const plan = closingPlan(seconds, warn);
+            if (plan) {
+              const say = (type: string, text: string) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type, text })); };
+              const at = (second: number, run: () => void) => closing.push(window.setTimeout(run, Math.max(0, second * 1000 - (performance.now() - started))));
+              if (plan.hint !== null) at(plan.hint, () => { leaving = false; say("contextual_update", closingText.hint); });
+              // Mensagem direta corta a fala em andamento: espera o agente terminar a frase, sem passar da hora da despedida.
+              const ask = () => {
+                if (leaving) return;
+                if (bridge.pending() > 0.2 && (performance.now() - started) / 1000 < plan.end - 8) { closing.push(window.setTimeout(ask, 400)); return; }
+                say("user_message", closingText.ask);
+              };
+              if (plan.ask !== null) at(plan.ask, ask);
+              at(plan.end, () => say("user_message", closingText.end));
             }
             if (visual && call?.video)
               closeVideo = watchVideo(canvas, window.pilotVision, (report) => {
@@ -184,6 +195,13 @@ async function runPilot(mode: string, number: string, seconds: number) {
             turns++;
             asked = performance.now();
             void window.report("Turno de voz recebido");
+            const said = m.user_transcription_event?.user_transcript;
+            if (receiver && said) void window.callLine("contact", said);
+          }
+          if (m.type === "agent_response") {
+            const said = m.agent_response_event?.agent_response ?? "";
+            if (saidLeaving(said)) leaving = true;
+            if (receiver && said) void window.callLine("agent", said);
           }
           if (m.type === "interruption") {
             bridge.interrupt();
@@ -346,7 +364,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
   } finally {
     clearTimeout(ringTimer);
     clearTimeout(durationTimer);
-    clearTimeout(closingTimer);
+    closing.forEach(clearTimeout);
     clearInterval(pulse);
     closeVideo?.();
     socket?.close();

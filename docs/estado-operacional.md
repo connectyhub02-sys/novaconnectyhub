@@ -5,6 +5,15 @@
 - Release e69b8603 ativa no slot b; retorno em a com 1ee4125f. Sem migração. Saúde oficial, login, privacidade, rota protegida (307), API sem sessão (401) e registro do Inngest conferidos.
 - O quadro "Tag do Google na sua loja" passa a abrir a empresa interna no admin. Antes consultava a empresa de cliente do administrador e respondia "Empresa fora do workspace atual." Outras empresas continuam recusadas (403).
 
+## 24/12/2026 — Gravação perdida quando o agente de voz era refeito
+
+- Chamada recebida de outro número às 12:39 (108 s, atendida) ficou com a gravação `failed`. Áudio não recuperável.
+- **Causa provada:** depois da ligação as orientações mudaram, o motor apagou o agente na ElevenLabs e criou outro. Apagar o agente faz as conversas dele responderem 404, antes de a rotina copiar o áudio.
+- **Correção:** o motor atualiza o mesmo agente (PATCH), e não o apaga enquanto houver gravação `pending` ou `refused`. A ordem da base e das ofertas ficou fixa, para não gerar mudança à toa.
+- Só o motor foi trocado: `connectyhub-voice-receiver:26491e07`, linha pronta. App em produção segue `1ee4125f`, que já contém esta frente até `fd844003`.
+- Provas: conversa e áudio continuaram abrindo após três atualizações do agente de teste. Em produção, duas mudanças de limite mantiveram o mesmo agente; limite devolvido a 600 s.
+- **Não comprovado:** gravação de uma nova ligação real com o motor corrigido.
+
 ## 24/12/2026 — Google Data Manager: permissão separada
 
 - Release 1ee4125f ativa no slot a; retorno em b com bfb697b4. Sem migração. Saúde oficial, login, privacidade e rota protegida (307) conferidos.
@@ -56,12 +65,13 @@
 
 ## 23/12/2026 — Aviso de gravação depois do cumprimento e player com ondas
 
-- App `20f204f8` no slot a, com o painel do Google Ads (`ce67d3ee`, slot b para retorno) incorporado. Motor `connectyhub-voice-receiver:20f204f8`, linha pronta. Sem migração; próxima livre 0350. Inngest com 86 funções.
+- App `fd844003` no slot b (`20f204f8` no slot a para retorno), com o painel do Google Ads (`ce67d3ee`) incorporado. Motor `connectyhub-voice-receiver:20f204f8`, linha pronta. Sem migração; próxima livre 0350. Inngest com 86 funções.
 - Decisão do titular: avisar em **todas** as ligações gravadas, mas só depois que a pessoa responde ao cumprimento. Vale para recebidas e realizadas. Se a transcrição não tiver o aviso, a gravação é descartada.
 - Primeira ligação real gravada: 164 s, transcrição dos dois lados e resumo. O arquivo guardado abre e toca em Chromium de teste.
 - No Chrome do titular o player anterior não tocou: resposta 206 correta, transferência interrompida no início. **Causa provada depois:** no Chrome atual `scrollIntoView` devolve uma promessa; o efeito a retornava e o React derrubava a página inteira ao abrir a gravação. Corrigido e coberto em `panel-check.mjs`. O novo player (`voice-player.tsx`) baixa o áudio inteiro, desenha as ondas, toca em 1x, 1,5x e 2x e mostra erro com nova tentativa.
 - 15/15 conversas de teste por texto com a voz real. Suíte: 6933 aprovados e as mesmas 14 falhas anteriores.
-- **Não comprovado:** o novo player no navegador do titular; a nova ordem do aviso em ligação real.
+- Conferido em produção com login (Chromium 156, que reproduzia a queda): a gravação real abre, toca, avança e muda de velocidade, com ondas, resumo e conversa.
+- **Não comprovado:** a nova ordem do aviso em ligação real.
 
 ## 23/12/2026 — Gravação das ligações e correção da ligação perdida antiga
 

@@ -1,4 +1,5 @@
 // Motor de uma linha. Cada número roda em um processo próprio, aberto por lines.ts.
+import { addLine, type LiveCall } from "@/lib/voice-pilot/live";
 import {getContractAccess} from "@/lib/billing/contract-access";
 import {resolveConversationSender} from "@/lib/whatsapp/conversation-sender";
 import {offerMissed} from "./missed";
@@ -115,7 +116,7 @@ async function run(orgId: string, lineId: string) {
   }
   const name = "ConnectyHub • linha " + line.id;
   let agent = "",
-    // O agente remoto só é refeito quando voz, limite ou orientações mudam de verdade.
+    // O agente remoto só é atualizado quando voz, limite ou orientações mudam de verdade.
     signature = "",
     prompt = "",
     maxSeconds = config.max_seconds,
@@ -132,10 +133,14 @@ async function run(orgId: string, lineId: string) {
     return callRules(speaker) + spokenStyle(row.metadata) +
       (row.metadata ? "\n\n" + agentVoicePrompt(normalizeAgentPromptBuilderConfig(row.metadata[promptBuilderMetadataKey])) : "") + spokenKnowledge(row.prompt, base);
   };
+  const toolIds = (a: { conversation_config?: { agent?: { prompt?: { tool_ids?: string[] } } } }) => a.conversation_config?.agent?.prompt?.tool_ids ?? [];
   async function remove() {
     if (!agent) return;
+    // Apagar o agente leva junto as conversas dele. Enquanto houver gravação a copiar, ele fica, e a próxima abertura reaproveita.
+    const waiting = await db.from("voice_call_recordings").select("id", { count: "exact", head: true }).match(key).in("status", ["pending", "refused"]);
+    if (waiting.error || waiting.count) return report("Agente mantido: há gravação para copiar");
     const path = "convai/agents/" + encodeURIComponent(agent);
-    const tools = await xi(path).then((a) => a.conversation_config?.agent?.prompt?.tool_ids ?? [], () => []);
+    const tools = await xi(path).then(toolIds, () => []);
     await xi(path, "DELETE");
     // As ferramentas são criadas junto com o agente e não saem sozinhas com ele.
     for (const id of tools) await xi("convai/tools/" + encodeURIComponent(id), "DELETE").catch(() => {});
@@ -146,21 +151,23 @@ async function run(orgId: string, lineId: string) {
   const register = async () => {
     const wanted = JSON.stringify([voiceId, cloned, maxSeconds, prompt, recorded]);
     if (agent && signature === wanted) return;
-    if (agent) await remove();
     const catalog = await xi("voices/" + encodeURIComponent(voiceId));
     // Uma voz da conta que não é pública nem da própria empresa nunca fala por ela.
     if (!cloned && catalog.category !== "premade") return fail("voice not allowed");
-    if (existsSync(agentFile)){
-      const previous=readFileSync(agentFile,"utf8").trim();
-      const remote=await xi("convai/agents/"+encodeURIComponent(previous)).catch(()=>null);
-      if(remote&&remote.name!==name) return fail("unknown agent");
-      if(remote){agent=previous;await remove();}else unlinkSync(agentFile);
-    }
-    const result = await xi("convai/agents/create", "POST", spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded }));
-    if (!result.agent_id) return fail("missing agent");
-    agent = result.agent_id;
-    writeFileSync(agentFile, agent, { mode: 0o600 });
+    const wish = spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded });
+    const previous = agent || (existsSync(agentFile) ? readFileSync(agentFile, "utf8").trim() : "");
+    // Só um "não existe" do serviço autoriza criar outro. Falha de rede tenta de novo depois, sem perder o agente.
+    const remote = previous ? await xi("convai/agents/" + encodeURIComponent(previous)).catch((e) => { if (safe(e) === "receiver:voice 404") return null; throw e; }) : null;
+    if (remote && remote.name !== name) return fail("unknown agent");
+    agent = ""; signature = "";
+    if (remote) await xi("convai/agents/" + encodeURIComponent(previous), "PATCH", wish);
+    const id = remote ? previous : (await xi("convai/agents/create", "POST", wish)).agent_id;
+    if (!id) return fail("missing agent");
+    writeFileSync(agentFile, id, { mode: 0o600 });
+    agent = id;
     const check = await xi("convai/agents/" + encodeURIComponent(agent));
+    // Ferramenta trocada na atualização não sai sozinha da conta.
+    for (const old of remote ? toolIds(remote).filter((t: string) => !toolIds(check).includes(t)) : []) await xi("convai/tools/" + encodeURIComponent(old), "DELETE").catch(() => {});
     if (
       check.name !== name ||
       !check.platform_settings?.auth?.enable_auth ||
@@ -230,6 +237,15 @@ async function run(orgId: string, lineId: string) {
     // Número desta ligação. Em produção muda a cada chamada.
     let peer="";
     let outgoing=false,closed=false,eventId="";
+    // Ligação em curso para o painel. A conversa só é acompanhada quando a pessoa é avisada da gravação, e some ao desligar.
+    let liveCall: LiveCall | null = null, liveSave = Promise.resolve();
+    const startLive=(event:string)=>(liveCall={event,...(recorded&&{lines:[]})});
+    const showLive=(next:LiveCall|null)=>{
+      if(!next||!session||closed)return;
+      liveCall=next;
+      const own=session;
+      liveSave=liveSave.then(async()=>{if(!closed)await table().update({live_call:liveCall}).match({...key,session_id:own})}).catch(()=>{});
+    };
     const available=()=>!shutdown&&!session&&!closed&&!outgoing;
     const service=scheduler(db,key,phone,speaker,line!.metadata.agent_id,read,available,()=>offerMissed(db,inbox,key,phone,line!.metadata.agent_id,read,available,since));
     let monitor: ReturnType<typeof setInterval> | undefined;
@@ -319,6 +335,7 @@ async function run(orgId: string, lineId: string) {
         .update({
           remaining: isLive(current) ? current.remaining : current.remaining - 1,
           session_id: unique,
+          live_call: startLive(unique),
           stop_session: null,
           worker_status: "connecting",
           heartbeat_at: now(),
@@ -394,7 +411,7 @@ async function run(orgId: string, lineId: string) {
           if(closed||shutdown)return fail("inactive");
           const id=randomUUID();
           const claimed=await table().update({
-            session_id:id,stop_session:null,remaining:isLive(latest)?latest.remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
+            session_id:id,live_call:startLive(eventId),stop_session:null,remaining:isLive(latest)?latest.remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
           }).match({...key,enabled:true,muted:false,outbound:true,remaining:latest.remaining,changed_at:latest.changed_at,...(ticket.kind==="callback"?{callbacks:true}:{})})
             .is("session_id",null).select("line_id").single();
           if(!claimed.data)return fail("reservation");
@@ -418,6 +435,10 @@ async function run(orgId: string, lineId: string) {
       await page.exposeFunction("inCall", (v: boolean) => {
         live = v;
         if (v) report("Chamada ativa");
+        if (v && liveCall && !liveCall.since) showLive({ ...liveCall, since: now() });
+      });
+      await page.exposeFunction("callLine", (who: "agent" | "contact", text: string) => {
+        if (liveCall && live) showLive(addLine(liveCall, who === "agent" ? "agent" : "contact", String(text)));
       });
       // O registro nasce no início: se o motor cair no meio, a rotina do sistema ainda busca ou apaga a gravação.
       let spoken = "";
@@ -433,6 +454,7 @@ async function run(orgId: string, lineId: string) {
         const row = { ...key, id: eventId, provider_conversation_id: spoken, status: "refused" };
         const refused = spoken ? await db.from("voice_call_recordings").upsert(row, { onConflict: "id" }).select("id").maybeSingle() : null;
         report("Contato não quer gravação");
+        if (liveCall) showLive({ event: liveCall.event, since: liveCall.since });
         if (!refused?.data) throw Error("refusal");
         return { ok: true };
       });
@@ -508,6 +530,7 @@ async function run(orgId: string, lineId: string) {
       }
     } finally {
       closed=true;
+      await liveSave;
       await service.close();
       clearInterval(monitor);
       clearTimeout(protect);
@@ -518,6 +541,7 @@ async function run(orgId: string, lineId: string) {
         const saved = await table()
           .update({
             session_id: null,
+            live_call: null,
             stop_session: null,
             heartbeat_at: now(),
             worker_status: "connecting",
@@ -539,6 +563,7 @@ async function run(orgId: string, lineId: string) {
           await table()
             .update({
               session_id: null,
+              live_call: null,
               stop_session: null,
               worker_status: "offline",
               last_result: "Sessão interrompida",
