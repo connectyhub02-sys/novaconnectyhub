@@ -7,6 +7,17 @@
 - Conferido no Google em 24/12, em validação, sem criar nada: consultas do painel, destaque da conta, estratégias em Pesquisa e Display e os 20 modelos de psicologia e fotografia. A validação recusou a leitura dos recursos na tela de editar campanha; corrigida com outras três consultas de mesma regra e aceitas em seguida.
 - Pacote do pedido de acesso Padrão pronto em `docs/google-ads-acesso-padrao` do checkout Principal. **Não enviado**; pedir só perto de 15.000 operações por dia.
 - **Falta homologar:** campanha real, aplicação de recomendação real, botão de WhatsApp, lead real, Shopping e uso em sessão real de cliente.
+## 24/12/2026 — Retirada de créditos pelo Max
+
+- App `7067e323` no slot a; `3ed2cf36` no slot b para retorno. Migração 0351 aplicada e registrada; próxima livre 0352. Estrutura anterior em `/opt/connectyhub/backups/migrations/pre-0351-20261224T150314Z-max-remove-credits-schema.sql`.
+- Ação assinada `remove_credits`: quantidade exata ou `removeAll` explícito, com prévia e recibo. Vale para conta bloqueada ou vencida, com as regras do painel. Dispositivos sem acesso total precisam da nova permissão.
+- Painel conferido com login: 1 crédito retirado e devolvido na conta Revisão Meta; recusa por saldo exibida na janela. Max conferido com prévia assinada real, sem confirmar. **Não comprovado:** ordem por voz com confirmação real.
+
+## 24/12/2026 — Controles administrativos do cliente
+
+- App `3ed2cf36` no slot b; `b4075dfa` no slot a para retorno. Migração 0350 aplicada e registrada; próxima livre 0351. Cópias em `/opt/connectyhub/backups/migrations/pre-0350-20261224T142209Z-customer-controls-*` (estrutura e limites). Inngest com 86 funções.
+- Retirar créditos de IA funciona com conta bloqueada, vencida ou com teste expirado. Ensaio com ROLLBACK no banco real: nove carteiras com saldo, saldos idênticos depois. Os demais botões estão na [auditoria](controle-manual-contratos-2026-10-12.md).
+- Tela com login e retirada pelo Max: ver o registro acima.
 
 ## 23/12/2026 — Painel do Google Ads
 

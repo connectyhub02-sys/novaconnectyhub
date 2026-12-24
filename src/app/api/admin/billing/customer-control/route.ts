@@ -2,7 +2,7 @@ import { billingPeriodEnd, readCommercialTerms, snapshotPlanCommercialTerms } fr
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { debitCredits, grantCredits } from "@/lib/billing/cost-center";
+import { grantCredits } from "@/lib/billing/cost-center";
 import type { BillingPlanRow } from "@/lib/billing/plans";
 import { sendPlatformBillingLifecycleNotification } from "@/lib/billing/platform-billing-webhook";
 import { getAppBaseUrl } from "@/lib/sales-catalog/mercado-pago";
@@ -29,6 +29,7 @@ type ParsedControlPayload = {
   organizationId: string;
   planCode: string | null;
   amountCredits: number;
+  removeAllCredits: boolean;
   days: number;
   grantIncludedCredits: boolean;
   reason: string;
@@ -50,6 +51,7 @@ type OrganizationRow = {
   name: string;
   plan_code: string | null;
   status: string | null;
+  billing_organization_id: string | null;
 };
 
 type SubscriptionRow = {
@@ -126,7 +128,8 @@ export async function POST(request: NextRequest) {
       payload: parsed.payload,
     });
 
-    await client.from("maintenance_audit_logs").insert({
+    // Removal, block and unblock record their audit in the same database transaction.
+    if (!["remove_credits", "block_access", "unblock_access"].includes(parsed.payload.action)) await client.from("maintenance_audit_logs").insert({
       actor_id: auth.userId,
       event_type: `billing.customer_control.${parsed.payload.action}`,
       target_table: "organizations",
@@ -150,6 +153,7 @@ export async function POST(request: NextRequest) {
       ok: true,
       action: parsed.payload.action,
       message: result.message,
+      warning: "warning" in result && result.warning === true,
       metadata: result.publicMetadata,
     });
   } catch (error) {
@@ -169,6 +173,10 @@ async function applyControlAction(
   },
 ) {
   const { action } = input.payload;
+
+  if (action === "activate_plan" || action === "renew_plan" || action === "extend_trial") {
+    assertPlanCanChange(input.organization, input.payload);
+  }
 
   if (action === "activate_plan" || action === "renew_plan") {
     const custom = await client.from("organization_custom_contracts").select("id").eq("organization_id", input.organization.id).limit(1);
@@ -208,14 +216,39 @@ async function applyControlAction(
   }
 
   if (action === "block_access") {
-    return blockCustomerAccess(client, input);
+    return setCustomerAccess(client, input, true);
   }
 
   if (action === "unblock_access") {
-    return unblockCustomerAccess(client, input);
+    return setCustomerAccess(client, input, false);
   }
 
   return updateCustomerLimits(client, input);
+}
+
+const CATALOG_PLANS = ["starter", "pro", "scale"];
+const BLOCKED_STATUSES = ["suspended", "blocked", "paused", "inactive"];
+
+function assertPlanCanChange(organization: OrganizationRow, payload: ParsedControlPayload) {
+  if (organization.status === "archived") {
+    throw new Error("Esta conta está arquivada. Nenhuma alteração foi feita.");
+  }
+  if (organization.plan_code === "internal") {
+    throw new Error("Esta é uma conta interna da ConnectyHub. O plano dela não é alterado por aqui.");
+  }
+  if (organization.billing_organization_id && organization.billing_organization_id !== organization.id) {
+    throw new Error("Esta empresa usa o plano de outra conta. Faça a alteração na conta responsável pela cobrança.");
+  }
+  if (BLOCKED_STATUSES.includes(organization.status ?? "")) {
+    throw new Error("Desbloqueie o cliente antes de alterar o plano ou dar dias grátis.");
+  }
+  if (payload.action === "extend_trial") {
+    if (organization.plan_code && organization.plan_code !== "trial") {
+      throw new Error("Este cliente tem plano pago. Dar dias grátis trocaria o plano dele por um teste. Use Renovar ou libere o contrato personalizado.");
+    }
+  } else if (!CATALOG_PLANS.includes(payload.planCode ?? "")) {
+    throw new Error("Escolha o plano Start, Pro ou Scale.");
+  }
 }
 
 async function activateOrRenewPlan(
@@ -424,8 +457,12 @@ async function extendTrial(
     status: "trial",
   });
 
+  const wallet = await loadWalletSnapshot(client, input.organization.id).catch(() => undefined);
+  const withoutCredits = wallet !== undefined && toNumber(wallet?.balance_credits) <= 0;
+
   return {
-    message: `${input.payload.days} dia${input.payload.days === 1 ? "" : "s"} gratis adicionados ao teste.`,
+    message: `${input.payload.days} dia${input.payload.days === 1 ? "" : "s"} grátis adicionado${input.payload.days === 1 ? "" : "s"} ao teste.${withoutCredits ? " O cliente está sem créditos de IA: use Enviar créditos de IA para ele poder usar." : ""}`,
+    warning: withoutCredits,
     publicMetadata: {
       trialEndsAt: nextEnd,
     },
@@ -448,11 +485,22 @@ async function grantManualCredits(
     throw new Error("Informe uma quantidade de creditos maior que zero.");
   }
 
-  const transactionId = await grantCredits(client, {
-    organizationId: input.organization.id,
+  if (input.organization.status === "archived") {
+    throw new Error("Esta conta está arquivada. Nenhum crédito foi enviado.");
+  }
+
+  // The payer's wallet is the one consumption uses.
+  const walletOrganizationId = input.organization.billing_organization_id ?? input.organization.id;
+  const externalReference = `admin-grant:${input.organization.id}:${input.payload.requestId ?? Date.now()}`;
+  const { data: previous, error: previousError } = await client.from("credit_transactions").select("id")
+    .eq("organization_id", walletOrganizationId).eq("external_reference", externalReference).limit(1);
+  if (previousError) throw new Error("Não foi possível conferir se este envio já foi feito. Tente novamente.");
+
+  const transactionId = previous?.[0]?.id ?? await grantCredits(client, {
+    organizationId: walletOrganizationId,
     amountCredits: input.payload.amountCredits,
     description: input.payload.reason,
-    externalReference: `admin-grant:${input.organization.id}:${Date.now()}`,
+    externalReference,
     metadata: {
       source: "admin_customer_control",
       actor_id: input.actorId,
@@ -474,119 +522,64 @@ async function grantManualCredits(
   };
 }
 
-async function removeManualCredits(
-  client: SupabaseClient,
-  input: {
-    actorId: string;
-    organization: OrganizationRow;
-    payload: ParsedControlPayload;
-  },
-) {
-  if (input.payload.amountCredits <= 0) {
-    throw new Error("Informe uma quantidade de creditos maior que zero.");
-  }
+type ControlInput = { actorId: string; organization: OrganizationRow; payload: ParsedControlPayload };
 
-  const transactionId = await debitCredits(client, {
-    organizationId: input.organization.id,
-    amountCredits: input.payload.amountCredits,
-    provider: "custom",
-    description: input.payload.reason,
-    metadata: {
-      source: "admin_customer_control",
-      actor_id: input.actorId,
-      reason: input.payload.reason,
-      manual_credit_removal: true,
-    },
+const REMOVAL_ERRORS: Record<string, string> = {
+  INVALID_REMOVAL: "Informe uma quantidade maior que zero e um motivo com pelo menos 3 letras.",
+  NO_CREDITS: "Este cliente não tem créditos disponíveis para retirar.",
+  INSUFFICIENT_CREDITS: "A quantidade é maior que o saldo disponível. Use a opção de retirar todo o saldo.",
+  AUTOMATIC_TOPUP_ACTIVE: "Este cliente tem recarga automática ativa e a retirada geraria uma cobrança no cartão dele. Desative a recarga automática antes.",
+};
+
+async function removeManualCredits(client: SupabaseClient, input: ControlInput) {
+  const { removeAllCredits, amountCredits, requestId, reason } = input.payload;
+  if (!requestId) throw new Error("Reabra o controle do cliente antes de confirmar.");
+  if (!removeAllCredits && amountCredits <= 0) throw new Error(REMOVAL_ERRORS.INVALID_REMOVAL);
+
+  const { data, error } = await client.rpc("admin_remove_credits", {
+    p_org: input.organization.id,
+    p_actor: input.actorId,
+    p_amount: removeAllCredits ? null : amountCredits,
+    p_request: requestId,
+    p_reason: reason,
   });
+  if (error) throw new Error(REMOVAL_ERRORS[error.message] ?? "Não foi possível retirar os créditos. O saldo não foi alterado.");
 
+  const result = data as JsonRecord;
   return {
-    message: `${formatCredits(input.payload.amountCredits)} creditos removidos do cliente.`,
-    publicMetadata: {
-      transactionId,
-      amountCredits: input.payload.amountCredits,
-    },
-    auditMetadata: {
-      transactionId,
-      amountCredits: input.payload.amountCredits,
-    },
+    message: `${formatCredits(toNumber(result.amountCredits))} créditos retirados. Saldo atual: ${formatCredits(toNumber(result.balanceAfterCredits))}.`,
+    publicMetadata: result,
+    auditMetadata: result,
   };
 }
 
-async function blockCustomerAccess(
-  client: SupabaseClient,
-  input: {
-    actorId: string;
-    organization: OrganizationRow;
-    payload: ParsedControlPayload;
-  },
-) {
-  const now = new Date().toISOString();
+const ACCESS_ERRORS: Record<string, string> = {
+  ACCOUNT_ARCHIVED: "Esta conta está arquivada. Nenhuma alteração foi feita.",
+  INTERNAL_ACCOUNT: "Esta é uma conta interna da ConnectyHub e não pode ser bloqueada por aqui.",
+  ALREADY_BLOCKED: "Este cliente já está bloqueado.",
+  NOT_BLOCKED: "Este cliente não está bloqueado. Se o acesso parou, o plano ou o teste venceu: use Renovar ou Dar dias grátis.",
+};
 
-  await updateOrganizationPlanState(client, input.organization.id, {
-    planCode: input.organization.plan_code,
-    status: "suspended",
+async function setCustomerAccess(client: SupabaseClient, input: ControlInput, block: boolean) {
+  const { data, error } = await client.rpc("admin_set_customer_access", {
+    p_org: input.organization.id,
+    p_actor: input.actorId,
+    p_block: block,
+    p_reason: input.payload.reason,
   });
+  if (error) throw new Error(ACCESS_ERRORS[error.message] ?? "Não foi possível alterar o acesso. Nada foi modificado.");
 
-  await client
-    .from("organization_subscriptions")
-    .update({ status: "paused" })
-    .eq("organization_id", input.organization.id)
-    .eq("subscription_kind", "plan")
-    .in("status", ["pending", "active", "past_due", "incomplete"]);
-
-  await client
-    .from("credit_wallets")
-    .update({ status: "blocked" })
-    .eq("organization_id", input.organization.id);
-
+  const result = data as JsonRecord;
+  const stillStopped = !block && result.accessAllowed !== true;
+  const nextStep = result.accessReason === "trial_expired" ? "o teste venceu. Use Dar dias grátis ou Ativar plano"
+    : result.accessReason === "paid_expired" ? "o plano venceu. Use Renovar ou libere o contrato personalizado"
+      : "falta um plano válido. Use Ativar plano";
   return {
-    message: "Cliente bloqueado. O painel abre, mas recursos com custo ficam travados.",
-    publicMetadata: {
-      status: "suspended",
-    },
-    auditMetadata: {
-      status: "suspended",
-      blockedAt: now,
-    },
-  };
-}
-
-async function unblockCustomerAccess(
-  client: SupabaseClient,
-  input: {
-    actorId: string;
-    organization: OrganizationRow;
-    payload: ParsedControlPayload;
-  },
-) {
-  const nextStatus = input.organization.plan_code === "trial" ? "trial" : "active";
-  const now = new Date().toISOString();
-
-  await updateOrganizationPlanState(client, input.organization.id, {
-    planCode: input.organization.plan_code,
-    status: nextStatus,
-  });
-
-  await client
-    .from("organization_subscriptions")
-    .update({ status: "active" })
-    .eq("organization_id", input.organization.id)
-    .in("status", ["paused", "past_due", "incomplete"]);
-
-  await client
-    .from("credit_wallets")
-    .update({ status: "active" })
-    .eq("organization_id", input.organization.id);
-
-  return {
-    message: "Cliente desbloqueado.",
-    publicMetadata: {
-      status: nextStatus,
-    },
-    auditMetadata: {
-      status: nextStatus,
-      unblockedAt: now,
-    },
+    message: block ? "Cliente bloqueado. O painel abre, mas recursos com custo ficam travados."
+      : stillStopped ? `Bloqueio retirado, mas o acesso continua parado: ${nextStep}.` : "Cliente desbloqueado e com acesso ativo.",
+    warning: stillStopped,
+    publicMetadata: result,
+    auditMetadata: result,
   };
 }
 
@@ -598,11 +591,14 @@ async function updateCustomerLimits(
     payload: ParsedControlPayload;
   },
 ) {
-  const { data: existing } = await client
+  const { data: existing, error: existingError } = await client
     .from("organization_billing_limits")
     .select("metadata")
     .eq("organization_id", input.organization.id)
     .maybeSingle<BillingLimitsRow>();
+
+  // Saving without the current metadata would erase other settings.
+  if (existingError) throw new Error("Não foi possível conferir os limites atuais. Nada foi alterado.");
 
   const metadata = {
     ...(existing?.metadata ?? {}),
@@ -648,7 +644,7 @@ async function updateCustomerLimits(
 async function loadOrganization(client: SupabaseClient, organizationId: string) {
   const { data, error } = await client
     .from("organizations")
-    .select("id, name, plan_code, status")
+    .select("id, name, plan_code, status, billing_organization_id")
     .eq("id", organizationId)
     .maybeSingle<OrganizationRow>();
 
@@ -704,6 +700,7 @@ async function upsertManualSubscription(
     .from("organization_subscriptions")
     .select("id, metadata")
     .eq("organization_id", input.organization.id)
+    .eq("subscription_kind", "plan")
     .in("status", ["pending", "active", "past_due", "incomplete"])
     .order("created_at", { ascending: false })
     .limit(1)
@@ -967,6 +964,7 @@ function parseControlPayload(body: unknown):
       organizationId,
       planCode: readPlanCode(record.planCode),
       amountCredits,
+      removeAllCredits: record.removeAllCredits === true,
       days,
       grantIncludedCredits: record.grantIncludedCredits !== false,
       reason,
