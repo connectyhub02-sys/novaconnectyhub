@@ -7,7 +7,7 @@ import { saleEvent } from "@/lib/google-ads/conversions";
 import { parseAiBrief, planFromAi } from "@/lib/google-ads/ai-plan";
 import { planProblems } from "@/lib/google-ads/plan";
 
-const row = (p: Partial<ManagerRow> = {}): ManagerRow => ({ level: "campaign", id: "1", name: "Campanha", status: "ENABLED", state: { label: "Ativa", tone: "good" }, reasons: [], kind: "SEARCH", campaignId: "1", campaignName: "Campanha", adGroupId: null, adGroupName: null, daily: 50, budgetId: "9", sharedBudget: false, bidding: null, ended: false, metrics: emptyMetrics(), quality: null, strength: null, match: null, bid: null, bidOwn: false, ad: null, endDate: null, ...p });
+const row = (p: Partial<ManagerRow> = {}): ManagerRow => ({ level: "campaign", id: "1", name: "Campanha", status: "ENABLED", state: { label: "Ativa", tone: "good" }, reasons: [], kind: "SEARCH", campaignId: "1", campaignName: "Campanha", adGroupId: null, adGroupName: null, daily: 50, budgetId: "9", sharedBudget: false, bidding: null, ended: false, metrics: emptyMetrics(), quality: null, strength: null, match: null, bid: null, bidOwn: false, firstPage: null, firstPosition: null, portfolio: null, ad: null, endDate: null, ...p });
 const m = (p: object) => ({ ...emptyMetrics(), ...p });
 
 describe("rules", () => {
@@ -56,6 +56,39 @@ describe("AI plan", () => {
     expect(plan.groups[0].headlines.every(h => h.length <= 30 && !h.includes("!"))).toBe(true); expect(planProblems(plan)).toEqual([]);
   });
   it("needs a request and never accepts Shopping", () => { expect(() => parseAiBrief({ goal: "" })).toThrow(); expect(parseAiBrief({ goal: "vender", kind: "SHOPPING" }).kind).toBe("SEARCH"); });
+});
+describe("shared strategies and recommendations", () => {
+  it("uses a shared strategy instead of the campaign goal, only where Google accepts it", async () => {
+    const { buildOperations, normalizePlan } = await import("@/lib/google-ads/plan"), make = (p: object) => normalizePlan({ kind: "SEARCH", name: "Teste", url: "loja.com.br", daily: 20, country: true, bidding: "CONVERSIONS", targetCpa: 30, strategyId: "77", groups: [{ name: "A", keywords: [{ text: "dentista" }], headlines: ["Um", "Dois", "Três"], descriptions: ["Primeira", "Segunda"] }], ...p });
+    const campaign = buildOperations({ customerId: "1234567890", plan: make({}), status: "PAUSED", stamp: "abc", today: "2026-12-23", geoTargets: {} }).find(o => o.campaignOperation)!.campaignOperation.create as Record<string, unknown>;
+    expect(campaign.biddingStrategy).toBe("customers/1234567890/biddingStrategies/77"); expect(campaign.maximizeConversions).toBeUndefined();
+    for (const p of [{ bidding: "CLICKS" }, { kind: "PERFORMANCE_MAX" }, { kind: "DEMAND_GEN" }, { strategyId: "7 OR 1=1" }]) expect(make(p).strategyId).toBe("");
+  });
+  it("creates and edits a strategy, asking to confirm when campaigns already use it", async () => {
+    const { saveStrategy } = await import("@/lib/google-ads/strategies"), sent: unknown[] = [], used = { biddingStrategy: { id: "5", name: "A", type: "TARGET_CPA", status: "ENABLED", nonRemovedCampaignCount: "2", targetCpa: { targetCpaMicros: "30000000" } } };
+    const ctx = { customerId: "1", organizationId: "o", client: { from: () => ({ insert: async () => ({}) }) }, path: (p: string) => `customers/1/${p}`, search: async () => [used], mutate: async (o: unknown[]) => { sent.push(...o); return ["customers/1/biddingStrategies/9"]; } } as unknown as Parameters<typeof saveStrategy>[0];
+    expect(await saveStrategy(ctx, "u", { type: "TARGET_ROAS", name: "Vendas", target: 4 })).toEqual({ ok: true, id: "9" }); expect(sent[0]).toEqual({ biddingStrategyOperation: { create: { name: "Vendas", targetRoas: { targetRoas: 4 } } } });
+    await expect(saveStrategy(ctx, "u", { id: "5", name: "Contato", target: 25 })).rejects.toThrow("2 campanha(s)");
+    await saveStrategy(ctx, "u", { id: "5", name: "Contato", target: 25, agree: true }); expect(sent[1]).toEqual({ biddingStrategyOperation: { updateMask: "name,targetCpa.targetCpaMicros", update: { resourceName: "customers/1/biddingStrategies/5", name: "Contato", targetCpa: { targetCpaMicros: "25000000" } } } });
+    await expect(saveStrategy(ctx, "u", { type: "TARGET_CPA", name: "Zero", target: 0 })).rejects.toThrow("quanto pode pagar");
+  });
+  it("lists only the recommendations that can be applied and sends what Google asks", async () => {
+    const { applyRecommendation, listRecommendations } = await import("@/lib/google-ads/recommendations"), sent: unknown[] = [], r = (type: string, x: object = {}) => ({ recommendation: { resourceName: `r/${type}`, type, ...x } });
+    const rows = [r("CALL_ASSET"), r("PERFORMANCE_MAX_OPT_IN"), r("CAMPAIGN_BUDGET"), r("SEARCH_PARTNERS_OPT_IN", { dismissed: true }), r("TARGET_CPA_OPT_IN", { targetCpaOptInRecommendation: { recommendedTargetCpaMicros: "25000000" } }), r("RAISE_TARGET_CPA_BID_TOO_LOW", { raiseTargetCpaBidTooLowRecommendation: { recommendedTargetMultiplier: 1.2 } }), r("CALLOUT_ASSET", {}), r("FORECASTING_CAMPAIGN_BUDGET", { forecastingCampaignBudgetRecommendation: { currentBudgetAmountMicros: "20000000", recommendedBudgetAmountMicros: "35000000" } })];
+    const ctx = { customerId: "1", organizationId: "o", client: { from: () => ({ insert: async () => ({}) }) }, search: async () => rows, call: async (_: string, b: { operations: unknown[] }) => { sent.push(...b.operations); return {}; } } as unknown as Parameters<typeof listRecommendations>[0], list = await listRecommendations(ctx);
+    expect(list.map(x => x.resource)).toEqual(["r/TARGET_CPA_OPT_IN", "r/RAISE_TARGET_CPA_BID_TOO_LOW", "r/CALLOUT_ASSET", "r/FORECASTING_CAMPAIGN_BUDGET"]); expect(list[1].change).toContain("sobe 20%");
+    await expect(applyRecommendation(ctx, "u", "r/TARGET_CPA_OPT_IN", "apply", null)).rejects.toThrow("mudou"); await applyRecommendation(ctx, "u", "r/TARGET_CPA_OPT_IN", "apply", null, [], list[0].change);
+    expect(sent[0]).toEqual({ resourceName: "r/TARGET_CPA_OPT_IN", targetCpaOptIn: { targetCpaMicros: "25000000" } });
+    await expect(applyRecommendation(ctx, "u", "r/CALLOUT_ASSET", "apply", null)).rejects.toThrow("destaque"); await applyRecommendation(ctx, "u", "r/CALLOUT_ASSET", "apply", null, ["Aberto aos sábados"]);
+    expect(sent[1]).toEqual({ resourceName: "r/CALLOUT_ASSET", calloutAsset: { adAssetApplyParameters: { newAssets: [{ calloutAsset: { calloutText: "Aberto aos sábados" } }], scope: "CAMPAIGN" } } });
+    await expect(applyRecommendation(ctx, "u", "r/FORECASTING_CAMPAIGN_BUDGET", "apply", 20)).rejects.toThrow("verba"); await applyRecommendation(ctx, "u", "r/CALL_ASSET", "dismiss", null).catch(e => expect(String(e)).toContain("disponível"));
+  });
+  it("adds only new account callouts", async () => {
+    const { addAccountCallouts } = await import("@/lib/google-ads/strategies"), sent: Record<string, unknown>[] = [];
+    const ctx = { customerId: "1", organizationId: "o", client: { from: () => ({ insert: async () => ({}) }) }, path: (p: string) => `customers/1/${p}`, search: async () => [{ customerAsset: { status: "ENABLED", source: "ADVERTISER" }, asset: { id: "3", calloutAsset: { calloutText: "Frete grátis" } } }], mutate: async (o: Record<string, unknown>[]) => { sent.push(...o); return []; } } as unknown as Parameters<typeof addAccountCallouts>[0];
+    expect((await addAccountCallouts(ctx, "u", ["frete grátis", "Loja física"])).added).toBe(1); expect(sent.map(o => Object.keys(o)[0])).toEqual(["assetOperation", "customerAssetOperation"]);
+    await expect(addAccountCallouts(ctx, "u", ["Frete grátis"])).rejects.toThrow("já estão"); await expect(addAccountCallouts(ctx, "u", ["Um destaque comprido demais para caber"])).rejects.toThrow("25");
+  });
 });
 describe("place", () => {
   it("never turns a local campaign without a chosen place into the whole country", async () => {

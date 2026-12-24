@@ -1,8 +1,9 @@
 import "server-only";
 import { auditGoogleAds, type GoogleAdsContext, type MutateOperation } from "./client";
 import { resolvePlaces } from "./places";
-import { cleanKeyword, micros, normalizePlan, placeCriteria, textProblem, weekDays, type AdGroupPlan, type Bidding, type CampaignPlan, type MatchType } from "./plan";
+import { cleanKeyword, micros, normalizePlan, placeCriteria, sharedStrategyType, textProblem, weekDays, type AdGroupPlan, type Bidding, type CampaignPlan, type MatchType } from "./plan";
 import { validId, type Level } from "./model";
+import { findStrategy } from "./strategies";
 
 const s = (v: unknown) => v === undefined || v === null ? "" : String(v), quote = (v: string) => v.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 const pair = (id: string) => { const [g, i, extra] = String(id).split("~"); if (extra !== undefined) throw Error("Item inválido."); return `${validId(g)}~${validId(i)}`; };
@@ -55,27 +56,27 @@ export async function renameItem(ctx: GoogleAdsContext, actorId: string, level: 
 }
 
 type Asset = { type: string; text: string; status: string; path: string };
-export type CampaignSettings = { id: string; name: string; kind: string; daily: number; bidding: Bidding | "OTHER"; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; endDate: string | null; country: boolean; places: { id: string; label: string; exclude: boolean }[]; negatives: { id: string; text: string }[]; schedule: string[]; assets: Asset[]; aiMax: boolean };
+export type CampaignSettings = { id: string; name: string; kind: string; daily: number; bidding: Bidding | "OTHER"; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; strategy: { id: string; name: string } | null; endDate: string | null; country: boolean; places: { id: string; label: string; exclude: boolean }[]; negatives: { id: string; text: string }[]; schedule: string[]; assets: Asset[]; aiMax: boolean };
 const constants = async (ctx: GoogleAdsContext, ids: string[]) => ids.length ? new Map((await ctx.search(`SELECT geo_target_constant.resource_name, geo_target_constant.name, geo_target_constant.target_type FROM geo_target_constant WHERE geo_target_constant.resource_name IN (${ids.map(i => `'${quote(i)}'`).join(", ")})`)).map(r => [s(r.geoTargetConstant?.resourceName), s(r.geoTargetConstant?.name)])) : new Map<string, string>();
 const days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 type Criterion = { criterionId?: string; negative?: boolean; type?: string; location?: { geoTargetConstant?: string }; proximity?: { radius?: number; geoPoint?: { latitudeInMicroDegrees?: number; longitudeInMicroDegrees?: number } }; keyword?: { text?: string; matchType?: string }; adSchedule?: { dayOfWeek?: string; startHour?: number; endHour?: number } };
 
 async function readCampaign(ctx: GoogleAdsContext, id: string) {
   const [head, criteria] = await Promise.all([
-    ctx.search(`SELECT campaign.id, campaign.name, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign.end_date_time, campaign.ai_max_setting.enable_ai_max, campaign.target_spend.cpc_bid_ceiling_micros, campaign.maximize_conversions.target_cpa_micros, campaign.maximize_conversion_value.target_roas, campaign_budget.amount_micros FROM campaign WHERE campaign.id = ${validId(id)} LIMIT 1`),
+    ctx.search(`SELECT campaign.id, campaign.name, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign.bidding_strategy, bidding_strategy.name, campaign.end_date_time, campaign.ai_max_setting.enable_ai_max, campaign.target_spend.cpc_bid_ceiling_micros, campaign.maximize_conversions.target_cpa_micros, campaign.maximize_conversion_value.target_roas, campaign_budget.amount_micros FROM campaign WHERE campaign.id = ${validId(id)} LIMIT 1`),
     ctx.search(`SELECT campaign_criterion.criterion_id, campaign_criterion.negative, campaign_criterion.type, campaign_criterion.location.geo_target_constant, campaign_criterion.proximity.radius, campaign_criterion.proximity.geo_point.latitude_in_micro_degrees, campaign_criterion.proximity.geo_point.longitude_in_micro_degrees, campaign_criterion.keyword.text, campaign_criterion.keyword.match_type, campaign_criterion.ad_schedule.day_of_week, campaign_criterion.ad_schedule.start_hour, campaign_criterion.ad_schedule.end_hour FROM campaign_criterion WHERE campaign.id = ${validId(id)} AND campaign_criterion.type IN ('LOCATION', 'PROXIMITY', 'KEYWORD', 'AD_SCHEDULE') AND campaign_criterion.status != 'REMOVED' LIMIT 1000`),
   ]);
   if (!head[0]) throw Error("Campanha não encontrada no Google.");
-  const c = head[0].campaign, list = criteria.map(r => r.campaignCriterion as unknown as Criterion), type = s(c.biddingStrategyType);
+  const c = head[0].campaign, list = criteria.map(r => r.campaignCriterion as unknown as Criterion), type = s(c.biddingStrategyType), shared = c.biddingStrategy ? { id: s(c.biddingStrategy).split("/").pop() ?? "", name: s(head[0].biddingStrategy?.name) || "Estratégia compartilhada" } : null;
   const spend = c.targetSpend as { cpcBidCeilingMicros?: string } | undefined, conv = c.maximizeConversions as { targetCpaMicros?: string } | undefined, value = c.maximizeConversionValue as { targetRoas?: number } | undefined;
-  return { c, list, daily: (Number(head[0].campaignBudget?.amountMicros) || 0) / 1e6, bidding: (type === "TARGET_SPEND" ? "CLICKS" : type === "MAXIMIZE_CONVERSIONS" ? "CONVERSIONS" : type === "MAXIMIZE_CONVERSION_VALUE" ? "VALUE" : "OTHER") as Bidding | "OTHER",
+  return { c, list, strategy: shared, daily: (Number(head[0].campaignBudget?.amountMicros) || 0) / 1e6, bidding: (type === "TARGET_SPEND" ? "CLICKS" : type === "MAXIMIZE_CONVERSIONS" || (shared && type === "TARGET_CPA") ? "CONVERSIONS" : type === "MAXIMIZE_CONVERSION_VALUE" || (shared && type === "TARGET_ROAS") ? "VALUE" : "OTHER") as Bidding | "OTHER",
     maxCpc: Number(spend?.cpcBidCeilingMicros) / 1e6 || null, targetCpa: Number(conv?.targetCpaMicros) / 1e6 || null, targetRoas: Number(value?.targetRoas) || null };
 }
 export async function campaignSettings(ctx: GoogleAdsContext, id: string): Promise<CampaignSettings> {
   const [r, assets] = await Promise.all([readCampaign(ctx, id), ctx.search(`SELECT campaign_asset.resource_name, campaign_asset.field_type, campaign_asset.status, asset.sitelink_asset.link_text, asset.callout_asset.callout_text, asset.call_asset.phone_number, asset.business_message_asset.whatsapp_info.phone_number, asset.lead_form_asset.headline, asset.structured_snippet_asset.values FROM campaign_asset WHERE campaign.id = ${validId(id)} AND campaign_asset.status != 'REMOVED' LIMIT 200`)]);
   const names = await constants(ctx, r.list.map(c => c.location?.geoTargetConstant ?? "").filter(Boolean));
   const places = r.list.filter(c => c.location || c.proximity).map(c => ({ id: s(c.criterionId), exclude: c.negative === true, label: c.location ? names.get(s(c.location.geoTargetConstant)) ?? "Lugar" : `Raio de ${c.proximity?.radius} km no mapa` }));
-  return { id, name: s(r.c.name), kind: s(r.c.advertisingChannelType), daily: r.daily, bidding: r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, endDate: r.c.endDateTime ? s(r.c.endDateTime).slice(0, 10) : null, aiMax: (r.c.aiMaxSetting as { enableAiMax?: boolean })?.enableAiMax === true,
+  return { id, name: s(r.c.name), kind: s(r.c.advertisingChannelType), daily: r.daily, bidding: r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, strategy: r.strategy, endDate: r.c.endDateTime ? s(r.c.endDateTime).slice(0, 10) : null, aiMax: (r.c.aiMaxSetting as { enableAiMax?: boolean })?.enableAiMax === true,
     country: r.list.some(c => c.location?.geoTargetConstant === "geoTargetConstants/2076" && !c.negative), places, negatives: r.list.filter(c => c.keyword && c.negative).map(c => ({ id: s(c.criterionId), text: s(c.keyword?.text) })),
     schedule: r.list.filter(c => c.adSchedule).map(c => `${weekDays[days.indexOf(s(c.adSchedule?.dayOfWeek))] ?? ""} ${c.adSchedule?.startHour ?? 0}h às ${c.adSchedule?.endHour ?? 24}h`),
     assets: assets.map(a => { const x = a.asset ?? {}, t = (k: string, f: string) => s((x[k] as Record<string, unknown>)?.[f]); return { type: s(a.campaignAsset?.fieldType), status: s(a.campaignAsset?.status), path: s(a.campaignAsset?.resourceName),
@@ -87,7 +88,11 @@ export async function editCampaign(ctx: GoogleAdsContext, actorId: string, id: s
   if (raw.bidding === "CLICKS" || raw.bidding === "CONVERSIONS" || raw.bidding === "VALUE") {
     if (raw.bidding === "CLICKS" && kind === "PERFORMANCE_MAX") throw Error("Performance Max só trabalha por conversões ou valor de vendas.");
     const n = (v: unknown) => Number(v) > 0 ? Number(v) : null, cpc = n(raw.maxCpc), cpa = n(raw.targetCpa), roas = n(raw.targetRoas);
-    ops.push(raw.bidding === "CLICKS" ? update("campaignOperation", path, { targetSpend: cpc ? { cpcBidCeilingMicros: micros(cpc) } : {} }, "targetSpend.cpcBidCeilingMicros")
+    if (raw.strategyId) {
+      const type = sharedStrategyType(kind, raw.bidding), shared = await findStrategy(ctx, s(raw.strategyId));
+      if (!type) throw Error("Este tipo de campanha não aceita estratégia compartilhada."); if (shared.type !== type) throw Error("Esta estratégia é de outro objetivo.");
+      ops.push(update("campaignOperation", path, { biddingStrategy: ctx.path(`biddingStrategies/${shared.id}`) }));
+    } else ops.push(raw.bidding === "CLICKS" ? update("campaignOperation", path, { targetSpend: cpc ? { cpcBidCeilingMicros: micros(cpc) } : {} }, "targetSpend.cpcBidCeilingMicros")
       : raw.bidding === "CONVERSIONS" ? update("campaignOperation", path, { maximizeConversions: cpa ? { targetCpaMicros: micros(cpa) } : {} }, "maximizeConversions.targetCpaMicros") : update("campaignOperation", path, { maximizeConversionValue: roas ? { targetRoas: roas } : {} }, "maximizeConversionValue.targetRoas"));
     changed.push("lance");
   }
@@ -173,12 +178,12 @@ export async function campaignAsPlan(ctx: GoogleAdsContext, id: string): Promise
     if (p) return [{ kind: "pin", key: `ponto-${c.criterionId}`, name: "Ponto no mapa", region: "", radiusKm: c.proximity?.radius ?? 5, lat: Number(p.latitudeInMicroDegrees) / 1e6, lng: Number(p.longitudeInMicroDegrees) / 1e6 }];
     return constant && constant !== "2076" ? [{ kind: "city", key: constant, name: names.get(`geoTargetConstants/${constant}`) ?? "Lugar", region: "", radiusKm: null, ...(c.negative ? { exclude: true } : {}) }] : []; });
   const extra = (stored.data?.plan ?? {}) as Partial<CampaignPlan>; if (!stored.data) notes.push("Links extras, telefone e WhatsApp não vêm na cópia. Confira a etapa Contato.");
-  return { notes: [...new Set(notes)].slice(0, 4), plan: normalizePlan({ ...extra, kind: "SEARCH", name, url, daily: r.daily, bidding: r.bidding === "OTHER" ? "CLICKS" : r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, country, geo, groups: [...groups.values()],
+  return { notes: [...new Set(notes)].slice(0, 4), plan: normalizePlan({ ...extra, kind: "SEARCH", name, url, daily: r.daily, bidding: r.bidding === "OTHER" ? "CLICKS" : r.bidding, maxCpc: r.maxCpc, targetCpa: r.targetCpa, targetRoas: r.targetRoas, strategyId: r.strategy?.id ?? "", country, geo, groups: [...groups.values()],
     negatives: r.list.filter(c => c.keyword && c.negative).map(c => c.keyword?.text), aiMax: (r.c.aiMaxSetting as { enableAiMax?: boolean })?.enableAiMax === true, schedule: r.list.filter(c => c.adSchedule).map(c => ({ days: [days.indexOf(s(c.adSchedule?.dayOfWeek))], start: c.adSchedule?.startHour ?? 0, end: c.adSchedule?.endHour ?? 24 })) }) };
 }
 export type HistoryItem = { at: string; who: string; what: string; where: string };
 const historyNames: Record<string, string> = { campaign_publish: "Campanha publicada", enable: "Ativado", pause: "Pausado", remove: "Removido", budget: "Verba alterada", rename: "Nome alterado", settings: "Configuração alterada", block_terms: "Termos bloqueados", unblock_terms: "Bloqueio retirado", add_keywords: "Palavras-chave adicionadas", bid: "Lance alterado", edit_ad: "Anúncio editado", add_ad: "Anúncio criado", add_group: "Grupo criado",
-  rule_run: "Regra automática", rule_save: "Regra salva", recommendation: "Recomendação aplicada", audience: "Público criado", conversion: "Conversão criada", settings_save: "Avisos e leads" };
+  rule_run: "Regra automática", rule_save: "Regra salva", recommendation: "Recomendação do Google Ads", strategy_save: "Estratégia de lance", callouts: "Destaques da conta", audience: "Público criado", conversion: "Conversão criada", settings_save: "Avisos e leads" };
 /** Changes made here, with the person who made them, plus the ones made directly at Google in the last 14 days. */
 export async function readHistory(ctx: GoogleAdsContext): Promise<HistoryItem[]> {
   const [ours, theirs] = await Promise.all([

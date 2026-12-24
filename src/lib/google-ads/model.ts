@@ -1,21 +1,23 @@
 /** Names, numbers and queries of the Google Ads manager (pure code). */
 export type Level = "campaign" | "ad_group" | "ad" | "keyword";
-export type Metrics = { cost: number; impressions: number; clicks: number; conversions: number; value: number };
+export type Metrics = { cost: number; impressions: number; clicks: number; conversions: number; value: number; /** Every conversion, also the ones the campaigns do not aim at. */ all: number };
 export type ManagerRow = {
   level: Level; id: string; name: string; status: "ENABLED" | "PAUSED"; state: { label: string; tone: "good" | "wait" | "bad" | "off" }; reasons: string[]; kind: string;
   campaignId: string; campaignName: string; adGroupId: string | null; adGroupName: string | null; daily: number | null; budgetId: string | null; sharedBudget: boolean; bidding: string | null; ended: boolean;
-  metrics: Metrics; quality: number | null; strength: string | null; match: string | null; bid: number | null; bidOwn: boolean;
+  metrics: Metrics; quality: number | null; strength: string | null; match: string | null; bid: number | null; bidOwn: boolean; firstPage: number | null; firstPosition: number | null; portfolio: string | null;
   ad: { type: string; headlines: string[]; descriptions: string[]; url: string; path1: string; path2: string } | null; endDate: string | null;
 };
-export const emptyMetrics = (): Metrics => ({ cost: 0, impressions: 0, clicks: 0, conversions: 0, value: 0 });
-export const readMetrics = (m: Record<string, unknown> | undefined): Metrics => ({ cost: (Number(m?.costMicros) || 0) / 1e6, impressions: Number(m?.impressions) || 0, clicks: Number(m?.clicks) || 0, conversions: Number(m?.conversions) || 0, value: Number(m?.conversionsValue) || 0 });
-export const sumMetrics = (list: Metrics[]) => list.reduce((t, m) => ({ cost: t.cost + m.cost, impressions: t.impressions + m.impressions, clicks: t.clicks + m.clicks, conversions: t.conversions + m.conversions, value: t.value + m.value }), emptyMetrics());
+export const emptyMetrics = (): Metrics => ({ cost: 0, impressions: 0, clicks: 0, conversions: 0, value: 0, all: 0 });
+export const readMetrics = (m: Record<string, unknown> | undefined): Metrics => ({ cost: (Number(m?.costMicros) || 0) / 1e6, impressions: Number(m?.impressions) || 0, clicks: Number(m?.clicks) || 0, conversions: Number(m?.conversions) || 0, value: Number(m?.conversionsValue) || 0, all: Number(m?.allConversions) || 0 });
+export const sumMetrics = (list: Metrics[]) => list.reduce((t, m) => ({ cost: t.cost + m.cost, impressions: t.impressions + m.impressions, clicks: t.clicks + m.clicks, conversions: t.conversions + m.conversions, value: t.value + m.value, all: t.all + m.all }), emptyMetrics());
 export const rates = (m: Metrics) => ({ ctr: m.impressions ? m.clicks / m.impressions * 100 : null, cpc: m.clicks ? m.cost / m.clicks : null, cpa: m.conversions ? m.cost / m.conversions : null, roas: m.cost && m.value ? m.value / m.cost : null });
-export const metricFields = "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value";
+export const metricFields = "metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value, metrics.all_conversions";
 export const kindLabels: Record<string, string> = { SEARCH: "Pesquisa", PERFORMANCE_MAX: "Performance Max", DEMAND_GEN: "Geração de demanda", DISPLAY: "Display", SHOPPING: "Shopping", VIDEO: "Vídeo", MULTI_CHANNEL: "Aplicativo", SMART: "Inteligente", LOCAL_SERVICES: "Serviços locais" };
 export const biddingLabels: Record<string, string> = { TARGET_SPEND: "Mais cliques", MAXIMIZE_CONVERSIONS: "Mais conversões", TARGET_CPA: "Custo por conversão", MAXIMIZE_CONVERSION_VALUE: "Mais valor de vendas", TARGET_ROAS: "Retorno desejado", MANUAL_CPC: "Lance manual", TARGET_IMPRESSION_SHARE: "Posição na página", MANUAL_CPM: "Por mil exibições", TARGET_CPM: "Por mil exibições" };
 export const strengthLabels: Record<string, { label: string; tone: "good" | "wait" | "bad" }> = { EXCELLENT: { label: "Excelente", tone: "good" }, GOOD: { label: "Boa", tone: "good" }, AVERAGE: { label: "Média", tone: "wait" }, POOR: { label: "Fraca", tone: "bad" }, PENDING: { label: "Em análise", tone: "wait" }, NO_ADS: { label: "Sem anúncio", tone: "bad" } };
 export const matchLabel: Record<string, string> = { BROAD: "Ampla", PHRASE: "Frase", EXACT: "Exata" };
+/** How the search matched the keyword, as Google reports it. */
+export const termMatchLabels: Record<string, string> = { BROAD: "Ampla", PHRASE: "Frase", EXACT: "Exata", NEAR_PHRASE: "Frase, variação próxima", NEAR_EXACT: "Exata, variação próxima", AI_MAX: "Ampliada pela IA do Google", PERFORMANCE_MAX: "Performance Max" };
 export const adTypeLabels: Record<string, string> = { RESPONSIVE_SEARCH_AD: "Anúncio de pesquisa", RESPONSIVE_DISPLAY_AD: "Anúncio de display", DEMAND_GEN_MULTI_ASSET_AD: "Anúncio com imagem", DEMAND_GEN_VIDEO_RESPONSIVE_AD: "Anúncio em vídeo", SHOPPING_PRODUCT_AD: "Produtos da loja" };
 
 const reasons: Record<string, string> = {
@@ -45,13 +47,13 @@ export function sortRows(rows: ManagerRow[], key: SortKey, desc: boolean) {
 }
 const cell = (v: unknown) => { const t = String(v ?? ""), safe = /^[=+\-@\t]/.test(t) && !/^-?[\d.,]+$/.test(t) ? `'${t}` : t; return `"${safe.replace(/"/g, '""')}"`; };
 export function managerCsv(rows: ManagerRow[]) {
-  const n = (v: number | null, d = 2) => v === null ? "" : v.toFixed(d).replace(".", ",");
-  return "\uFEFF" + [["Nome", "Campanha", "Tipo", "Situação", "Verba por dia", "Gasto", "Exibições", "Cliques", "Taxa de cliques (%)", "Custo por clique", "Conversões", "Custo por conversão", "Valor de vendas"],
-    ...rows.map(r => { const x = rates(r.metrics); return [r.name, r.campaignName, kindLabels[r.kind] ?? r.kind, r.state.label, n(r.daily), n(r.metrics.cost), r.metrics.impressions, r.metrics.clicks, n(x.ctr), n(x.cpc), n(r.metrics.conversions, 1), n(x.cpa), n(r.metrics.value)]; })].map(l => l.map(cell).join(";")).join("\r\n");
+  const n = (v: number | null | undefined, d = 2) => v === null || v === undefined ? "" : v.toFixed(d).replace(".", ",");
+  return "\uFEFF" + [["Nome", "Campanha", "Tipo", "Situação", "Verba por dia", "Gasto", "Exibições", "Cliques", "Taxa de cliques (%)", "Custo por clique", "Conversões", "Todas as conversões", "Custo por conversão", "Valor de vendas", "Lance para a 1ª página", "Lance para a 1ª posição"],
+    ...rows.map(r => { const x = rates(r.metrics); return [r.name, r.campaignName, kindLabels[r.kind] ?? r.kind, r.state.label, n(r.daily), n(r.metrics.cost), r.metrics.impressions, r.metrics.clicks, n(x.ctr), n(x.cpc), n(r.metrics.conversions, 1), n(r.metrics.all, 1), n(x.cpa), n(r.metrics.value), n(r.firstPage), n(r.firstPosition)]; })].map(l => l.map(cell).join(";")).join("\r\n");
 }
 
 /** What people typed, and whether each term is worth keeping. */
-export type SearchTerm = { term: string; campaignId: string; campaignName: string; adGroupId: string | null; status: string; keyword: string | null; metrics: Metrics; advice: "block" | "add" | "watch" };
+export type SearchTerm = { term: string; campaignId: string; campaignName: string; adGroupId: string | null; status: string; keyword: string | null; matches: string[]; metrics: Metrics; advice: "block" | "add" | "watch" };
 export function termAdvice(m: Metrics, averageCpa: number | null, status: string): SearchTerm["advice"] {
   if (status === "ADDED" || status === "EXCLUDED") return "watch";
   if (m.conversions >= 1) return "add";

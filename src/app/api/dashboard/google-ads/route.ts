@@ -15,6 +15,7 @@ import { checkGoogleZips, searchGooglePlaces } from "@/lib/google-ads/places";
 import { normalizePlan } from "@/lib/google-ads/plan";
 import { archiveDraft, checkCampaign, listDrafts, publishCampaign, saveDraft } from "@/lib/google-ads/publish";
 import { applyRecommendation, listRecommendations } from "@/lib/google-ads/recommendations";
+import { addAccountCallouts, listAccountCallouts, listStrategies, saveStrategy, toggleAccountCallout } from "@/lib/google-ads/strategies";
 import { adsWorkspace, archiveOwnTemplate, linkedMerchants, listOwnTemplates, planImages, saveOwnTemplate } from "@/lib/google-ads/workspace";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,8 @@ export async function GET(request: Request) {
       case "merchants": return privateJson({ merchants: await linkedMerchants(ctx) });
       case "audiences": return privateJson({ audiences: await listAudiences(ctx) });
       case "recommendations": return privateJson({ items: await listRecommendations(ctx) });
+      case "strategies": return privateJson({ strategies: await listStrategies(ctx, since, until) });
+      case "callouts": return privateJson({ callouts: await listAccountCallouts(ctx) });
       case "conversions": { const [conversions, settings, sales] = await Promise.all([listConversions(ctx), loadGoogleAdsSettings(client, organizationId), salesSummary(client, organizationId)]); return privateJson({ conversions, sales, salesEnabled: settings.sales, salesReady: Boolean(settings.salesAction), salesAvailable: salesAvailable(ctx.scopes) }); }
       default: throw Error("Consulta inválida.");
     }
@@ -97,7 +100,10 @@ export async function POST(request: Request) {
       case "rule_preview": return privateJson(await previewRule(ctx, b));
       case "rule_save": return privateJson(await saveRule(ctx, userId, b));
       case "rule_toggle": return privateJson(await toggleRule(ctx, userId, id, { enabled: b.enabled === true, archive: b.archive === true, agree: b.agree === true }));
-      case "recommendation": return privateJson(await applyRecommendation(ctx, userId, text(b.resource), b.dismiss === true ? "dismiss" : "apply", b.confirmedDaily === undefined ? null : Number(b.confirmedDaily)));
+      case "recommendation": return privateJson(await applyRecommendation(ctx, userId, text(b.resource), b.dismiss === true ? "dismiss" : "apply", b.confirmedDaily === undefined ? null : Number(b.confirmedDaily), strings(b.callouts), text(b.change) || null));
+      case "strategy_save": return privateJson(await saveStrategy(ctx, userId, b));
+      case "callouts_add": return privateJson(await addAccountCallouts(ctx, userId, strings(b.texts)));
+      case "callout_toggle": return privateJson(await toggleAccountCallout(ctx, userId, id, b.enabled === true));
       case "audience_create": return privateJson(await createVisitorAudience(ctx, userId, b));
       case "conversion_create": if (!Object.hasOwn(conversionKinds, text(b.kind))) throw Error("Conversão inválida."); return privateJson(await createConversion(ctx, userId, b.kind as ConversionKind, b.primary === true));
       case "conversion_primary": return privateJson(await setPrimary(ctx, userId, id, b.primary === true));

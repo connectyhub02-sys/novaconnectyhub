@@ -36,7 +36,7 @@ describe("Google Ads: plano", () => {
 });
 describe("Google Ads: gerenciador", () => {
   it("aconselha bloquear só o que gastou sem retorno", () => {
-    const m = { cost: 30, clicks: 9, impressions: 100, conversions: 0, value: 0 };
+    const m = { cost: 30, clicks: 9, impressions: 100, conversions: 0, value: 0, all: 0 };
     expect(termAdvice(m, 20, "NONE")).toBe("block"); expect(termAdvice({ ...m, conversions: 1 }, 20, "NONE")).toBe("add"); expect(termAdvice(m, 20, "EXCLUDED")).toBe("watch"); expect(termAdvice({ ...m, clicks: 1, cost: 2 }, 20, "NONE")).toBe("watch");
   });
   it("mostra a situação em português e protege a planilha", () => {

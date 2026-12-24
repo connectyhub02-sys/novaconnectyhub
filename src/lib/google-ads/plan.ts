@@ -10,7 +10,7 @@ export type Schedule = { days: number[]; start: number; end: number };
 export type Bidding = "CLICKS" | "CONVERSIONS" | "VALUE";
 export type LeadField = "FULL_NAME" | "PHONE_NUMBER" | "EMAIL" | "CITY";
 export type CampaignPlan = {
-  kind: CampaignKind; name: string; url: string; daily: number; days: number | null; bidding: Bidding; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null;
+  kind: CampaignKind; name: string; url: string; daily: number; days: number | null; bidding: Bidding; maxCpc: number | null; targetCpa: number | null; targetRoas: number | null; /** Shared (portfolio) bidding strategy of the account, instead of a goal only for this campaign. */ strategyId: string;
   country: boolean; geo: GeoItem[]; schedule: Schedule[]; negatives: string[]; aiMax: boolean;
   groups: AdGroupPlan[];
   sitelinks: Sitelink[]; callouts: string[]; services: string[]; phone: string; whatsapp: { phone: string; message: string } | null;
@@ -24,6 +24,8 @@ export const kindInfo: Record<CampaignKind, { label: string; short: string; wher
   DISPLAY: { label: "Rede de Display", short: "Display", where: "Sites e aplicativos parceiros", when: "Bom para lembrar quem já visitou você.", minDaily: 5 },
   SHOPPING: { label: "Shopping", short: "Shopping", where: "Vitrine de produtos do Google", when: "Mostra foto e preço dos produtos da loja.", minDaily: 5 },
 };
+/** Where Google accepts a shared strategy: target cost per conversion or target return. */
+export const sharedStrategyType = (kind: string, bidding: string) => bidding === "CONVERSIONS" && (kind === "SEARCH" || kind === "DISPLAY") ? "TARGET_CPA" as const : bidding === "VALUE" && (kind === "SEARCH" || kind === "SHOPPING") ? "TARGET_ROAS" as const : null;
 export const matchLabels: Record<MatchType, { label: string; hint: string }> = {
   PHRASE: { label: "Frase", hint: "Buscas com o mesmo sentido da frase" }, EXACT: { label: "Exata", hint: "Só buscas com o mesmo significado" }, BROAD: { label: "Ampla", hint: "Buscas relacionadas, alcance maior" },
 };
@@ -60,7 +62,7 @@ export function normalizePlan(raw: unknown): CampaignPlan {
   const lines = (v: unknown, max: number) => unique(list(v).map(t => cleanLine(t))).slice(0, max);
   return {
     kind, name: cleanLine(p.name, 120), url, daily: money(p.daily) ?? kindInfo[kind].minDaily, days: Number(p.days) >= 1 ? Math.min(365, Math.round(Number(p.days))) : null,
-    bidding: p.bidding === "CONVERSIONS" || p.bidding === "VALUE" ? p.bidding : "CLICKS", maxCpc: money(p.maxCpc), targetCpa: money(p.targetCpa), targetRoas: money(p.targetRoas),
+    bidding: p.bidding === "CONVERSIONS" || p.bidding === "VALUE" ? p.bidding : "CLICKS", maxCpc: money(p.maxCpc), targetCpa: money(p.targetCpa), targetRoas: money(p.targetRoas), strategyId: /^\d{1,20}$/.test(String(p.strategyId ?? "")) && sharedStrategyType(kind, String(p.bidding)) ? String(p.strategyId) : "",
     country: p.country === true || (p.country === undefined && !list(p.geo).length), geo: cleanGeoItems(p.geo).slice(0, 60),
     schedule: list(p.schedule).map(rec).map(s => ({ days: [...new Set(list(s.days).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort(), start: Math.round(Number(s.start)), end: Math.round(Number(s.end)) }))
       .filter(s => s.days.length && s.start >= 0 && s.end <= 24 && s.start < s.end).slice(0, 6),
@@ -142,7 +144,8 @@ export type BuildInput = { customerId: string; plan: CampaignPlan; status: "PAUS
 type Op = Record<string, Record<string, unknown>>;
 export const micros = (v: number) => String(Math.round(v * 100) * 10000);
 
-const bidding = (p: CampaignPlan): Record<string, unknown> => {
+const bidding = (p: CampaignPlan, root: string): Record<string, unknown> => {
+  if (p.strategyId) return { biddingStrategy: `${root}/biddingStrategies/${p.strategyId}` };
   if (p.bidding === "CONVERSIONS") return { maximizeConversions: p.targetCpa ? { targetCpaMicros: micros(p.targetCpa) } : {} };
   if (p.bidding === "VALUE") return { maximizeConversionValue: p.targetRoas ? { targetRoas: p.targetRoas } : {} };
   // Performance Max only accepts conversion goals.
@@ -173,7 +176,7 @@ export function buildOperations({ customerId, plan: p, status, stamp, media, tod
   const asset = (create: Record<string, unknown>) => { const resourceName = next("assets"); assets.push({ assetOperation: { create: { resourceName, ...create } } }); return resourceName; };
   const link = (id: string, fieldType: string) => op("campaignAssetOperation", { campaign, asset: id, fieldType });
   op("campaignBudgetOperation", { resourceName: budget, name, amountMicros: micros(p.daily), deliveryMethod: "STANDARD", explicitlyShared: false });
-  op("campaignOperation", { resourceName: campaign, name, status, campaignBudget: budget, advertisingChannelType: p.kind, containsEuPoliticalAdvertising: "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING", ...bidding(p),
+  op("campaignOperation", { resourceName: campaign, name, status, campaignBudget: budget, advertisingChannelType: p.kind, containsEuPoliticalAdvertising: "DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING", ...bidding(p, root),
     ...(p.days ? { endDateTime: `${addDays(today, p.days)} 23:59:59` } : {}),
     ...(p.kind === "SEARCH" ? { networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false, targetContentNetwork: false }, aiMaxSetting: { enableAiMax: p.aiMax } } : {}),
     ...(p.kind === "SHOPPING" ? { shoppingSetting: { merchantId: p.merchantId, campaignPriority: 0 }, networkSettings: { targetGoogleSearch: true, targetSearchNetwork: false } } : {}),

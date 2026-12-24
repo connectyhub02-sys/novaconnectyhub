@@ -1,15 +1,15 @@
 import "server-only";
 import type { GoogleAdsContext, Row } from "./client";
-import { adTypeLabels, emptyMetrics, matchLabel, metricFields, rates, readMetrics, reasonLabels, stateOf, sumMetrics, termAdvice, validDates, validId, type Level, type ManagerRow, type Metrics, type SearchTerm } from "./model";
+import { adTypeLabels, emptyMetrics, matchLabel, metricFields, rates, readMetrics, reasonLabels, stateOf, sumMetrics, termAdvice, termMatchLabels, validDates, validId, type Level, type ManagerRow, type Metrics, type SearchTerm } from "./model";
 
 const s = (v: unknown) => v === undefined || v === null ? "" : String(v), micro = (v: unknown) => Number(v) > 0 ? Number(v) / 1e6 : null;
 const texts = (v: unknown) => Array.isArray(v) ? v.map(x => s((x as { text?: string })?.text)).filter(Boolean) : [];
 const campaignFields = "campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type";
 const attributes: Record<Level, (where: string) => string> = {
-  campaign: w => `SELECT ${campaignFields}, campaign.primary_status, campaign.primary_status_reasons, campaign.serving_status, campaign.bidding_strategy_type, campaign.end_date_time, campaign_budget.id, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.status != 'REMOVED'${w} ORDER BY campaign.id DESC LIMIT 500`,
+  campaign: w => `SELECT ${campaignFields}, campaign.primary_status, campaign.primary_status_reasons, campaign.serving_status, campaign.bidding_strategy_type, campaign.bidding_strategy, bidding_strategy.name, campaign.end_date_time, campaign_budget.id, campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign WHERE campaign.status != 'REMOVED'${w} ORDER BY campaign.id DESC LIMIT 500`,
   ad_group: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group.status, ad_group.primary_status, ad_group.primary_status_reasons, ad_group.effective_cpc_bid_micros FROM ad_group WHERE campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED'${w} LIMIT 1000`,
   ad: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group_ad.ad.id, ad_group_ad.ad.name, ad_group_ad.ad.type, ad_group_ad.status, ad_group_ad.ad_strength, ad_group_ad.primary_status, ad_group_ad.primary_status_reasons, ad_group_ad.policy_summary.policy_topic_entries, ad_group_ad.ad.final_urls, ad_group_ad.ad.responsive_search_ad.headlines, ad_group_ad.ad.responsive_search_ad.descriptions, ad_group_ad.ad.responsive_search_ad.path1, ad_group_ad.ad.responsive_search_ad.path2, ad_group_ad.ad.responsive_display_ad.headlines, ad_group_ad.ad.responsive_display_ad.descriptions, ad_group_ad.ad.demand_gen_multi_asset_ad.headlines, ad_group_ad.ad.demand_gen_multi_asset_ad.descriptions FROM ad_group_ad WHERE campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED' AND ad_group_ad.status != 'REMOVED'${w} LIMIT 1000`,
-  keyword: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.status, ad_group_criterion.primary_status, ad_group_criterion.approval_status, ad_group_criterion.quality_info.quality_score, ad_group_criterion.effective_cpc_bid_micros, ad_group_criterion.cpc_bid_micros FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED' AND ad_group_criterion.status != 'REMOVED'${w} LIMIT 2000`,
+  keyword: w => `SELECT ${campaignFields}, ad_group.id, ad_group.name, ad_group_criterion.criterion_id, ad_group_criterion.keyword.text, ad_group_criterion.keyword.match_type, ad_group_criterion.status, ad_group_criterion.primary_status, ad_group_criterion.approval_status, ad_group_criterion.quality_info.quality_score, ad_group_criterion.effective_cpc_bid_micros, ad_group_criterion.cpc_bid_micros, ad_group_criterion.position_estimates.first_page_cpc_micros, ad_group_criterion.position_estimates.first_position_cpc_micros FROM ad_group_criterion WHERE ad_group_criterion.type = 'KEYWORD' AND ad_group_criterion.negative = FALSE AND campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED' AND ad_group_criterion.status != 'REMOVED'${w} LIMIT 2000`,
 };
 const sources: Record<Level, { from: string; id: string }> = {
   campaign: { from: "campaign", id: "campaign.id" }, ad_group: { from: "ad_group", id: "ad_group.id" }, ad: { from: "ad_group_ad", id: "ad_group.id, ad_group_ad.ad.id" }, keyword: { from: "keyword_view", id: "ad_group.id, ad_group_criterion.criterion_id" },
@@ -22,7 +22,7 @@ function rowId(level: Level, r: Row) {
   return `${group}~${level === "ad" ? s((r.adGroupAd?.ad as { id?: string })?.id) : s(r.adGroupCriterion?.criterionId)}`;
 }
 function toRow(level: Level, r: Row, metrics: Metrics): ManagerRow {
-  const c = r.campaign ?? {}, g = r.adGroup, a = r.adGroupAd, k = r.adGroupCriterion, b = r.campaignBudget, ad = (a?.ad ?? {}) as Record<string, unknown>;
+  const c = r.campaign ?? {}, g = r.adGroup, a = r.adGroupAd, k = r.adGroupCriterion, b = r.campaignBudget, places = (k?.positionEstimates ?? {}) as { firstPageCpcMicros?: string; firstPositionCpcMicros?: string }, ad = (a?.ad ?? {}) as Record<string, unknown>;
   const own = (level === "campaign" ? c : level === "ad_group" ? g : level === "ad" ? a : k) ?? {}, ended = c.servingStatus === "ENDED";
   const topics = level === "ad" ? ((a?.policySummary as { policyTopicEntries?: { topic?: string }[] })?.policyTopicEntries ?? []).map(t => s(t.topic).replace(/_/g, " ").toLowerCase()).filter(Boolean) : [];
   const body = (ad.responsiveSearchAd ?? ad.responsiveDisplayAd ?? ad.demandGenMultiAssetAd ?? {}) as Record<string, unknown>, headlines = texts(body.headlines), kw = (k?.keyword ?? {}) as { text?: string; matchType?: string };
@@ -33,7 +33,7 @@ function toRow(level: Level, r: Row, metrics: Metrics): ManagerRow {
     name: level === "campaign" ? s(c.name) : level === "ad_group" ? s(g?.name) : level === "ad" ? headlines[0] || s(ad.name) || adTypeLabels[s(ad.type)] || "Anúncio" : s(kw.text),
     daily: level === "campaign" ? micro(b?.amountMicros) : null, budgetId: b?.id ? s(b.id) : null, sharedBudget: b?.explicitlyShared === true, bidding: c.biddingStrategyType ? s(c.biddingStrategyType) : null, ended, metrics,
     quality: level === "keyword" ? Number((k?.qualityInfo as { qualityScore?: number })?.qualityScore) || null : null, strength: level === "ad" ? s(a?.adStrength) || null : null, match: level === "keyword" ? matchLabel[s(kw.matchType)] ?? null : null,
-    bid: level === "keyword" ? micro(k?.effectiveCpcBidMicros) : null, bidOwn: level === "keyword" && Number(k?.cpcBidMicros) > 0,
+    bid: level === "keyword" ? micro(k?.effectiveCpcBidMicros) : null, bidOwn: level === "keyword" && Number(k?.cpcBidMicros) > 0, firstPage: micro(places.firstPageCpcMicros), firstPosition: micro(places.firstPositionCpcMicros), portfolio: c.biddingStrategy ? s(r.biddingStrategy?.name) || "Compartilhada" : null,
     ad: level === "ad" ? { type: s(ad.type), headlines, descriptions: texts(body.descriptions), url: Array.isArray(ad.finalUrls) ? s(ad.finalUrls[0]) : "", path1: s(body.path1), path2: s(body.path2) } : null,
     endDate: c.endDateTime ? s(c.endDateTime).slice(0, 10) : null,
   };
@@ -67,15 +67,15 @@ export async function readOverview(ctx: GoogleAdsContext, since: string, until: 
 export async function readTerms(ctx: GoogleAdsContext, since: string, until: string, campaignId?: string): Promise<SearchTerm[]> {
   const date = validDates(since, until), where = campaignId ? ` AND campaign.id = ${validId(campaignId)}` : "";
   const [search, pmax] = await Promise.all([
-    ctx.search(`SELECT search_term_view.search_term, search_term_view.status, campaign.id, campaign.name, ad_group.id, segments.keyword.info.text, ${metricFields} FROM search_term_view WHERE ${date}${where} ORDER BY metrics.cost_micros DESC LIMIT 1000`),
+    ctx.search(`SELECT search_term_view.search_term, search_term_view.status, campaign.id, campaign.name, ad_group.id, segments.keyword.info.text, segments.search_term_match_type, ${metricFields} FROM search_term_view WHERE ${date}${where} ORDER BY metrics.cost_micros DESC LIMIT 1000`),
     ctx.search(`SELECT campaign_search_term_view.search_term, campaign.id, campaign.name, ${metricFields} FROM campaign_search_term_view WHERE ${date} AND campaign.advertising_channel_type = 'PERFORMANCE_MAX'${where} ORDER BY metrics.cost_micros DESC LIMIT 500`).catch(() => [] as Row[]),
   ]);
   const by = new Map<string, SearchTerm>();
   for (const r of [...search, ...pmax]) {
     const term = s(r.searchTermView?.searchTerm ?? r.campaignSearchTermView?.searchTerm); if (!term) continue;
-    const key = `${r.campaign?.id}|${term}`, old = by.get(key), m = readMetrics(r.metrics), info = (r.segments?.keyword as { info?: { text?: string } })?.info;
-    if (old) { old.metrics = sumMetrics([old.metrics, m]); if (r.searchTermView?.status && old.status === "NONE") old.status = s(r.searchTermView.status); }
-    else by.set(key, { term, campaignId: s(r.campaign?.id), campaignName: s(r.campaign?.name), adGroupId: r.adGroup?.id ? s(r.adGroup.id) : null, status: s(r.searchTermView?.status) || "NONE", keyword: info?.text ?? null, metrics: m, advice: "watch" });
+    const key = `${r.campaign?.id}|${term}`, old = by.get(key), m = readMetrics(r.metrics), match = r.searchTermView ? termMatchLabels[s(r.segments?.searchTermMatchType)] : termMatchLabels.PERFORMANCE_MAX, info = (r.segments?.keyword as { info?: { text?: string } })?.info;
+    if (old) { if (match && !old.matches.includes(match)) old.matches.push(match); old.metrics = sumMetrics([old.metrics, m]); if (r.searchTermView?.status && old.status === "NONE") old.status = s(r.searchTermView.status); }
+    else by.set(key, { term, campaignId: s(r.campaign?.id), campaignName: s(r.campaign?.name), adGroupId: r.adGroup?.id ? s(r.adGroup.id) : null, status: s(r.searchTermView?.status) || "NONE", keyword: info?.text ?? null, matches: match ? [match] : [], metrics: m, advice: "watch" });
   }
   const all = [...by.values()], cpa = rates(sumMetrics(all.map(t => t.metrics))).cpa;
   return all.map(t => ({ ...t, advice: termAdvice(t.metrics, cpa, t.status) })).sort((a, b) => b.metrics.cost - a.metrics.cost);
