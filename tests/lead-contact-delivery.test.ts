@@ -56,33 +56,56 @@ it("preserves the invitation when the customer confirms before the next sweep",a
   await f.prepareNotices();
   expect(f.db.tables.customer_agenda_notices.map(n=>n.kind)).toEqual(["invite","event:confirm","reminder","reminder","outcome"]);
 });
-it("tells the customer the meeting moved, with the new time, instead of sending a second invite",async()=>{
-  for(const events of [["rescheduled"],["rescheduled","confirm"]]){
-    const f=agenda("lead","5511888888888");
-    const start="2099-12-28T14:00:00.000Z";
-    f.db.tables.customer_agenda_settings[0].timezone="America/Sao_Paulo";
-    f.db.tables.customer_agenda_resources[0].service_name="Reunião";
-    Object.assign(f.db.tables.customer_agenda_bookings[0],{version:1+events.length,scheduled_at:new Date().toISOString(),starts_at:start,ends_at:"2099-12-28T15:00:00.000Z"});
-    f.db.tables.customer_agenda_events=events.map((type,i)=>({id:"event"+i,organization_id:"org",booking_id:"booking",version:i+2,event_type:type,notices_prepared_at:null}));
-    f.db.tables.customer_agenda_notices=[];
+const room="https://meet.google.com/abc-defg-hij";
+function online(type:string,booking:Record<string,unknown>={}) {
+  const f=agenda("lead","5511888888888");
+  f.db.tables.customer_agenda_settings[0].timezone="America/Sao_Paulo";
+  f.db.tables.customer_agenda_resources[0].service_name="Reunião";
+  Object.assign(f.db.tables.customer_agenda_bookings[0],{google_meet:true,google_sync_status:"pending",scheduled_at:new Date().toISOString(),starts_at:"2099-12-28T14:00:00.000Z",ends_at:"2099-12-28T15:00:00.000Z",...booking});
+  f.db.tables.customer_agenda_events=[{id:"event",organization_id:"org",booking_id:"booking",version:1,event_type:type,notices_prepared_at:null}];
+  f.db.tables.customer_agenda_notices=[];
+  f.db.tables.customer_agenda_actions=[];
+  const from=f.db.client.from.bind(f.db.client);
+  f.db.client.from=((table:string)=>{const q=from(table);
+    if(table==="customer_agenda_actions") q.upsert=((row:Record<string,unknown>)=>q.insert({token:randomUUID(),...row})) as never;
+    return q;}) as never;
+  const lead=(kind:string)=>f.db.tables.customer_agenda_notices.filter(n=>n.audience==="lead"&&n.kind===kind);
+  return {...f,lead,ready:async()=>{
+    Object.assign(f.db.tables.customer_agenda_bookings[0],{google_meet_url:room,google_sync_status:"synced"});
+    f.db.tables.customer_agenda_events.push({id:"ready",organization_id:"org",booking_id:"booking",version:1,event_type:"meet_ready",notices_prepared_at:null});
     await f.prepareNotices();
-    const lead=f.db.tables.customer_agenda_notices.filter(n=>n.audience==="lead");
-    expect(lead.map(n=>n.kind)).toEqual(["event:rescheduled","reminder"]);
-    expect(lead[0].message_text).toBe("Seu agendamento de Reunião foi remarcado. O novo horário é 28/12, 11:00. Desconsidere o convite anterior.");
-  }
+  }};
+}
+it("holds the booking message for the room and sends date, link and buttons together",async()=>{
+  const f=online("booked");
+  await f.prepareNotices();
+  expect(Date.parse(String(f.lead("invite")[0].due_at))).toBeGreaterThan(Date.now()+120000);
+  Object.assign(f.lead("invite")[0],{id:"invite",status:"pending"});
+  await f.ready();
+  expect(Date.parse(String(f.lead("invite")[0].due_at))).toBeLessThanOrEqual(Date.now());
+  expect(f.lead("meet")).toHaveLength(0);
+  f.db.tables.customer_agenda_notices=f.lead("invite").map(n=>({...n,attempts:0}));
+  expect(await f.run()).toEqual({sent:1});
+  expect(f.fetch).toHaveBeenCalledTimes(1);
+  expect(String(f.fetch.mock.calls[0][0])).toMatch(/\/send\/menu$/);
+  const body=JSON.parse(String(f.fetch.mock.calls[0][1].body));
+  expect(body.text).toBe(`Reunião\nsegunda-feira, 28/12, das 11:00 às 12:00.\nEntrar na reunião: ${room}`);
+  expect(body.choices.map((c:string)=>c.split("|")[0])).toEqual(["Remarcar","Cancelar"]);
+  expect(JSON.stringify(body)).not.toContain("Sair da lista");
+  expect(f.db.tables.customer_agenda_notices[0].message_text).toContain(room);
 });
-it("sends the reschedule text without buttons and drops it when the time has passed",async()=>{
-  for(const past of [false,true]){
-    const f=agenda("lead","5511888888888");
-    Object.assign(f.db.tables.customer_agenda_notices[0],{kind:"event:rescheduled",message_text:"Seu agendamento foi remarcado."});
-    if(past) f.db.tables.customer_agenda_bookings[0].starts_at=new Date(Date.now()-60000).toISOString();
-    expect(await f.run()).toEqual({sent:past?0:1});
-    if(past) expect(f.fetch).not.toHaveBeenCalled();
-    else {
-      expect(String(f.fetch.mock.calls[0][0])).not.toContain("/send/event");
-      expect(String(f.fetch.mock.calls[0][1].body)).not.toContain("agenda-action:");
-    }
-  }
+it("sends the room separately only when the booking message already left without it",async()=>{
+  const f=online("booked");
+  await f.prepareNotices();
+  Object.assign(f.lead("invite")[0],{status:"sent"});
+  await f.ready();
+  expect(f.lead("meet")).toHaveLength(1);
+});
+it("says the meeting moved, and does not wait when there is no room to create",async()=>{
+  const f=online("rescheduled",{google_meet:false,google_sync_status:null});
+  await f.prepareNotices();
+  expect(f.lead("invite")[0].message_text).toBe("Reunião\nRemarcado para segunda-feira, 28/12, das 11:00 às 12:00. Desconsidere o horário anterior.");
+  expect(Date.parse(String(f.lead("invite")[0].due_at))).toBeLessThanOrEqual(Date.now());
 });
 it("does not schedule a delayed reminder when booking at the last minute",async()=>{
   const f=agenda("lead","5511888888888");
