@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Controles administrativos do cliente
+
+- App `3ed2cf36` no slot b; `b4075dfa` no slot a para retorno. Migração 0350 aplicada e registrada; próxima livre 0351. Cópias em `/opt/connectyhub/backups/migrations/pre-0350-20261224T142209Z-customer-controls-*` (estrutura e limites). Inngest com 86 funções.
+- Retirar créditos de IA funciona com conta bloqueada, vencida ou com teste expirado. Ensaio com ROLLBACK no banco real: nove carteiras com saldo, saldos idênticos depois. Os demais botões estão na [auditoria](controle-manual-contratos-2026-10-12.md).
+- **Não comprovado:** uso da tela com login e retirada real pelo titular. **Pendente:** o Max só envia créditos, não retira.
+
 ## 23/12/2026 — Painel do Google Ads
 
 - Release ce67d3ee ativa no slot b, retorno em a com cc8c5d17. Migração 0349 aplicada e registrada: oito tabelas `google_ads_*` e a função `import_google_ads_lead`, com RLS e acesso só do servidor. Cópia da estrutura em `/opt/connectyhub/backups/migrations/pre-0349-20261223T234658Z-google-ads-panel-schema.sql`. Saúde oficial, login, rotas protegidas (307) e API privada sem sessão (401) conferidos.

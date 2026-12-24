@@ -21,9 +21,9 @@ Ativação real autorizada aplicada pelo RPC auditado em 12/10/2026 às 22h21 BR
 
 Código e produção: `0fb345fe`, slot b/3131, fallback `5e61d212` no slot a/3130. Build completo, health 200, Inngest assinado 200/58 funções, endpoints administrativos anônimos 401. UI de produção no Chrome confirmou Vision como Ativo/Personalizado, saldo 127.001, prazo 11/11/2026, botão de liberação habilitado e Start/Pro/Scale selecionáveis. Não houve troca efetiva de plano da Vision.
 
-## Auditoria dos nove botões — 24/12/2026 (preparada, não publicada)
+## Auditoria dos nove botões — 24/12/2026 (publicada)
 
-Base: versão em produção `b4075dfa`. Migration `0350_admin_customer_controls` ainda não aplicada. Nenhum dado real foi alterado; os cadastros foram apenas lidos.
+Base: versão em produção `b4075dfa`. Migration `0350_admin_customer_controls` aplicada e registrada. Release `3ed2cf36` no slot b. Único dado real alterado: o teto mensal de 1.000 saiu de Vision, Buffalo Mass, Guilherme Pilger e Pizzaria Macedo&Dias.
 
 | Botão | Problema encontrado | Correção preparada |
 |---|---|---|
@@ -37,4 +37,4 @@ Base: versão em produção `b4075dfa`. Migration `0350_admin_customer_controls`
 
 O erro agora aparece dentro da janela. A retirada é recusada se fosse disparar a recarga automática no cartão do cliente.
 
-Pendências: Max não possui ação de retirar créditos (só enviar); os limites mensal e diário não se aplicam ao atendimento no WhatsApp. Conferir a tela com login após publicar.
+Pendências: Max não possui ação de retirar créditos (só enviar); os limites mensal e diário não se aplicam ao atendimento no WhatsApp. A tela com login ainda não foi conferida.
