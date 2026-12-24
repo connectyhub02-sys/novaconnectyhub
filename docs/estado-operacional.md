@@ -2,11 +2,11 @@
 
 ## 24/12/2026 — Agenda interna conectada ao Google
 
-- Produção `f376cc57`. No painel administrativo, com a conta Google da ConnectyHub: Agenda conectada em "Reunião desenvolvimento" (Meet ligado) e "Ligação comercial" (sem Meet), e Meet conectado no Pós-reunião. A consulta de horários com o Google respondeu nas duas agendas.
-- O titular relatou que a conexão voltava como desconectada. Não foi reproduzido: funcionou nas 3 autorizações. Não havia registro do motivo; o código passa a anotar `google_connection_failed` (ainda **não publicado**).
+- Produção `cf84261d` no slot a (retorno em b com `f376cc57`). No painel administrativo, com a conta Google da ConnectyHub: Agenda conectada em "Reunião desenvolvimento" (Meet ligado) e "Ligação comercial" (sem Meet), e Meet conectado no Pós-reunião. A consulta de horários com o Google respondeu nas duas agendas.
+- O titular relatou que a conexão voltava como desconectada. Não foi reproduzido: funcionou nas 3 autorizações. Não havia registro do motivo; o código passa a anotar `google_connection_failed`.
 - **Teste real com o contato do titular (17h37 às 17h42):** reserva pelo painel, sala do Meet, remarcação (mesmo link), cancelamento e 10 avisos aceitos pelo WhatsApp para contato e responsável. Lembretes antigos descartados. Reserva de teste cancelada também no Google.
 - **Não comprovado:** marcação pela conversa com a Eliane, chegada do lembrete de 30 min e pós-reunião de um encontro encerrado.
-- **A melhorar:** na remarcação o contato recebe outro convite, sem a palavra "remarcado", e o convite antigo fica no chat.
+- **Remarcação:** o contato recebe um texto com o novo horário e o pedido para desconsiderar o convite anterior, em vez de um segundo convite. Publicado, coberto por teste automático, ainda sem envio real.
 - Feriados não estão bloqueados: a agenda oferece 25/12 às 9h.
 - Link de reunião do WhatsApp: a Orkesio não documenta a criação. A biblioteca meowcaller pública tem `CreateCallLink`; o motor do SDK não a expõe. Falta um teste real, que depende do titular.
 
