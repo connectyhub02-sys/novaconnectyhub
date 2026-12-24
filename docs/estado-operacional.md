@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Google Data Manager: permissão separada
+
+- Release 1ee4125f ativa no slot a; retorno em b com bfb697b4. Sem migração. Saúde oficial, login, privacidade e rota protegida (307) conferidos.
+- A permissão `datamanager` é pedida à parte, em Públicos (lista de clientes) e Conversões (vendas). Antes da verificação, só a empresa interna da ConnectyHub pode pedir; clientes dependem de `GOOGLE_DATA_MANAGER_ENABLED=true`. Ter a permissão concedida basta para os envios.
+- Política de Privacidade descreve o envio da lista de clientes. Data Manager API ativada no projeto `gen-lang-client-0089240657`.
+- **Verificação ainda não enviada.** O pedido da Agenda (`calendar.events.owned`, 22/12) está em análise e o Google usa um só texto e um só vídeo para todos os escopos.
+- **Pendente:** autorização real, primeiro envio de lista e de venda. No admin, o quadro da tag do Google em Conversões mostra "Empresa fora do workspace atual."
+
 ## 24/12/2026 — Google Ads: edição sem duplicar, públicos, bloqueios e teste A/B
 
 - Release bfb697b4 ativa no slot b; retorno em a com 7067e323 (retirada de créditos pelo Max), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
