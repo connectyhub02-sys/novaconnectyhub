@@ -34,7 +34,7 @@ export const maxActions: Record<string,string> = {
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
   marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · prontidão, campanhas e resultados',
   voice_sdr:'SDR interno · preparar público e consultar ligações sem discar',agents_watch:'Agentes dos clientes · funcionamento e falhas',meta_campaign:'Meta Ads · preparar e criar campanha pausada',google_ads:'Google Ads · contas e resultados',
-  grant:'Adicionar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
+  grant:'Adicionar créditos de IA',remove_credits:'Retirar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
 };
 export const maxResources:Record<string,string>={
@@ -79,7 +79,7 @@ export function maxContext(device:string,now:Date,operations=false){
     panels,
     controls:operations?maxControlActions.filter(action=>!['confirm_control','control_receipt'].includes(action)):[],
     operations,
-    policy:operations?'Empresas, carteiras, financeiro, atividade, auditoria, falhas, agentes, prompts, recursos, divulgação, Analytics, busca orgânica e compliance de produtos. O Max pode suspender e reativar os recursos pagos de um cliente, ligar ou desligar o atendimento de um agente, adicionar créditos e ajustar tarifas, prompts e regras. Para ordens diretas do titular, siga o resultado verificado do Max. Pendências exigem revisão. As demais operações seguem a sessão e as permissões do painel.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
+    policy:operations?'Empresas, carteiras, financeiro, atividade, auditoria, falhas, agentes, prompts, recursos, divulgação, Analytics, busca orgânica e compliance de produtos. O Max pode suspender e reativar os recursos pagos de um cliente, ligar ou desligar o atendimento de um agente, adicionar e retirar créditos e ajustar tarifas, prompts e regras. Para ordens diretas do titular, siga o resultado verificado do Max. Pendências exigem revisão. As demais operações seguem a sessão e as permissões do painel.':'Catálogo de navegação. A visibilidade depende do plano, das permissões e dos recursos habilitados. Sem acesso aos dados de clientes ou a alterações.'
   };
 }
 
@@ -88,7 +88,7 @@ export function parseMaxOperation(body:string,digest:string){
   try{
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
-      'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','edit_rule','confirm','receipt','operations',
+      'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','remove_credits','edit_rule','confirm','receipt','operations',
       'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
@@ -99,7 +99,10 @@ export function parseMaxOperation(body:string,digest:string){
         typeof input.query!=='string'||!/^[a-z]{2,24}$/.test(input.query)))return null;
     }
     if(input.organizationId&&['dashboard','analytics','seo','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','pricing','edit_price','confirm_price','price_receipt','compliance','edit_rule','operations'].includes(input.action))return null;
-    if(['block_access','unblock_access','customer_state'].includes(input.action)&&!input.organizationId)return null;
+    if(['block_access','unblock_access','customer_state','remove_credits'].includes(input.action)&&!input.organizationId)return null;
+    // Either an exact amount or an explicit order for the whole balance, never both.
+    if(input.action==='remove_credits'&&(input.removeAll===true ? input.amount!==undefined :
+      input.removeAll!==undefined&&input.removeAll!==false||typeof input.amount!=='number'||!(input.amount>0)))return null;
     if(input.action==='meta_ads'&&input.query!==undefined&&!['readiness','campaigns','insights','history','opportunities'].includes(input.query))return null;
     if(input.action==='meta_campaign'&&(!['prepare','create_paused','pause'].includes(input.op)||
       (input.op==='prepare'?!/^[0-9a-f-]{36}$/.test(input.proposalId??''):!/^[0-9a-f-]{36}$/.test(input.executionId??''))))return null;

@@ -108,3 +108,17 @@ describe('escopo privado do Max',()=>{
    }
  });
 });
+describe('retirada de créditos pelo Max',()=>{
+ const parse=(input:object)=>{const body=JSON.stringify(input);return api.parseMaxOperation(body,createHash('sha256').update(body).digest('base64url'));};
+ it('exige empresa e quantidade exata ou ordem explícita para todo o saldo',()=>{
+   const organizationId=randomUUID(),action='remove_credits';
+   expect(parse({action,organizationId,amount:10.5})).toBeTruthy();
+   expect(parse({action,organizationId,removeAll:true})).toBeTruthy();
+   for(const bad of [{amount:10},{organizationId},{organizationId,amount:0},{organizationId,amount:-1},{organizationId,amount:'10'},{organizationId,amount:1,removeAll:true},{organizationId,removeAll:'true'}])
+     expect(parse({action,...bad})).toBeNull();
+ });
+ it('respeita a permissão do dispositivo',()=>{
+   expect(api.maxAllows({operations_enabled:true,allowed_actions:['grant']},'remove_credits')).toBe(false);
+   expect(api.maxAllows({operations_enabled:true,allowed_actions:['remove_credits']},'remove_credits')).toBe(true);
+ });
+});

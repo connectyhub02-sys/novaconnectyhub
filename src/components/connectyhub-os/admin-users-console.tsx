@@ -2,7 +2,7 @@
 import {consultationMoney} from '@/lib/intelligence/money';
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
-import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Ban,
@@ -106,6 +106,8 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
       ? { tone: "warning", message: initialSnapshot.warnings.slice(0, 3).join(" / ") }
       : null
   ));
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (notice) noticeRef.current?.scrollIntoView({ block: "center" }); }, [notice]);
   const [actionUserId, setActionUserId] = useState<string | null>(null);
   const [linkUserId, setLinkUserId] = useState<string | null>(null);
   const [avatarUserId, setAvatarUserId] = useState<string | null>(null);
@@ -464,6 +466,8 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
 
       {notice && (
         <div
+          ref={noticeRef}
+          role="status"
           className={cn(
             "mb-5 rounded-xl border px-4 py-3 text-[13px] leading-5",
             notice.tone === "success" && "border-emerald-400/25 bg-emerald-400/10 text-emerald-200",
