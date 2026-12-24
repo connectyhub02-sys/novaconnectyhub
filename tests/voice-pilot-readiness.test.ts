@@ -78,9 +78,9 @@ describe("a reserva não habilita uma discagem", () => {
     const [a, b] = config.questions;
     const saved = { lead_qualification: { answered_question_ids: [a.id] } };
     const sales = callBrief("Ligação comercial", config, saved, { persona: "Bia", company: "Loja A" });
-    expect(sales.first).not.toContain(a.question);
-    expect(sales.first).toContain(b.question);
-    expect(callBrief("Ligação de suporte", config, saved, { persona: "Bia", company: "Loja A" }).first).not.toContain(
+    expect(sales.prompt).not.toContain(a.question);
+    expect(sales.prompt).toContain(b.question);
+    expect(callBrief("Ligação de suporte", config, saved, { persona: "Bia", company: "Loja A" }).prompt).not.toContain(
       b.question,
     );
     expect(isVoiceService("Reserva de mesa")).toBe(false);

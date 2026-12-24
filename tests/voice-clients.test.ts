@@ -55,7 +55,7 @@ it("cobra só o tempo falado, uma vez por ligação, e não cobra ligação sem 
 it("cumprimenta pelo nome confiável e não se apresenta para quem ligou", () => {
   expect(incomingGreeting(callName("Magno Macedo"))).toBe("Oi, Magno! Tudo bem?");
   expect(incomingGreeting(callName("🔥🔥"))).toBe("Oi! Tudo bem?");
-  expect(outgoingGreeting({ persona: "Bia", company: "Loja A" }, "Magno", "Pode falar?")).toBe("Oi, Magno! Aqui é Bia, da Loja A. Pode falar?");
+  expect(outgoingGreeting({ persona: "Bia", company: "Loja A" }, "Magno")).toBe("Oi, Magno! Aqui é Bia, da Loja A. Tudo bem?");
 });
 it("cada empresa fala com a própria identidade e a IA pode desligar", () => {
   const prompt = callRules({ persona: "Bia", company: "Loja A" }) + " Oi {{nome}}";

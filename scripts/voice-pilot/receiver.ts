@@ -23,7 +23,7 @@ import {
 } from "@/lib/voice-pilot/line-control";
 import { isHumanInterventionActive } from "@/lib/whatsapp/human-intervention";
 import {agentVoicePrompt,callContext,loadVoiceKnowledge,spokenKnowledge,spokenStyle} from "@/lib/voice-pilot/brief";
-import {callRules,incomingGreeting,spokenAgent,dontRecordTool,matchNotice,type Speaker} from "@/lib/voice-pilot/spoken-agent";
+import {callRules,incomingGreeting,spokenAgent,dontRecordTool,type Speaker} from "@/lib/voice-pilot/spoken-agent";
 import {callVoice} from "@/lib/voice-pilot/call-voice";
 import {voiceCredit} from "@/lib/voice-pilot/billing";
 import {keepLines} from "./lines";
@@ -346,7 +346,7 @@ async function run(orgId: string, lineId: string) {
       eventId=unique;
       report("Chamada autorizada, atendendo");
       const who=await callContext(db,org!.id,chat.data.lead_id,chatId).catch(()=>({name:"",text:""}));
-      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,variables:{saudacao:incomingGreeting(who.name,recorded),roteiro:"A pessoa ligou para você. "+who.text}};
+      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,variables:{saudacao:incomingGreeting(who.name),roteiro:"A pessoa ligou para você. "+who.text}};
     };
     try {
       browser = await chromium.launch({
@@ -404,7 +404,7 @@ async function run(orgId: string, lineId: string) {
           const current=await read();
           if(!updated.data||!current||current.session_id!==id||current.changed_at!==latest.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
           const brief=ticket.permission.brief;
-          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:matchNotice(brief.first,recorded),roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt}}
+          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:brief.first,roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt}}
         }catch{
           await service.finish(ticket.event,"Saída bloqueada antes da discagem",0);
           eventId="";

@@ -26,7 +26,7 @@ async function main() {
       const ws = new WebSocket(signed_url);
       let quiet: ReturnType<typeof setTimeout>;
       const mic = setInterval(() => ws.readyState === 1 && ws.send(JSON.stringify({ user_audio_chunk: Buffer.alloc(3200).toString("base64") })), 100);
-      ws.onopen = () => ws.send(JSON.stringify({ type: "conversation_initiation_client_data", dynamic_variables: { saudacao: incomingGreeting("Magno", true), roteiro: "" } }));
+      ws.onopen = () => ws.send(JSON.stringify({ type: "conversation_initiation_client_data", dynamic_variables: { saudacao: incomingGreeting("Magno"), roteiro: "" } }));
       ws.onmessage = ({ data }) => {
         const e = JSON.parse(String(data));
         if (e.type === "ping") ws.send(JSON.stringify({ type: "pong", event_id: e.ping_event.event_id }));
