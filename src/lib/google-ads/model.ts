@@ -62,3 +62,14 @@ export function termAdvice(m: Metrics, averageCpa: number | null, status: string
 }
 export const validId = (v: unknown): string => { const t = String(v ?? ""); if (!/^\d{1,20}$/.test(t)) throw Error("Item inválido."); return t; };
 export const validDates = (since: string, until: string) => { if (![since, until].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) || since > until) throw Error("Período inválido."); return `segments.date BETWEEN '${since}' AND '${until}'`; };
+/* ---------- Labels shared by the reports and their screens ---------- */
+export const assetFieldLabels: Record<string, string> = { HEADLINE: "Título", LONG_HEADLINE: "Título longo", DESCRIPTION: "Descrição", MARKETING_IMAGE: "Imagem deitada", SQUARE_MARKETING_IMAGE: "Imagem quadrada", PORTRAIT_MARKETING_IMAGE: "Imagem em pé", TALL_PORTRAIT_MARKETING_IMAGE: "Imagem vertical", LOGO: "Logotipo", LANDSCAPE_LOGO: "Logotipo", YOUTUBE_VIDEO: "Vídeo", BUSINESS_NAME: "Nome da empresa" };
+/** Google never tells below 10% nor above 90%: 9.99 and 90.01 mean "less than" and "more than". */
+export const shareText = (v: number | null) => v === null ? "—" : v > 0 && v < 10 && Math.abs(v - 9.99) < 0.02 ? "menos de 10%" : Math.abs(v - 90.01) < 0.02 ? "mais de 90%" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
+/** The main reason why the ads stop appearing, and what to do about it. */
+export function lossAdvice(l: { budget: number | null; rank: number | null }): { tone: "good" | "wait" | "bad"; text: string } | null {
+  const b = l.budget ?? 0, r = l.rank ?? 0; if (l.budget === null && l.rank === null) return null;
+  if (b < 10 && r < 10) return { tone: "good", text: "Aparece quase sempre que pode." };
+  if (b >= r) return { tone: b >= 30 ? "bad" : "wait", text: "Falta verba. Aumente a verba por dia ou corte lugares e palavras que rendem pouco." };
+  return { tone: r >= 30 ? "bad" : "wait", text: "Posição baixa. Melhore os textos e a página para subir a nota, ou aumente o lance." };
+}

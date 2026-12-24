@@ -12,7 +12,7 @@ export async function shape(bytes: Buffer, width: number, height: number) {
     : sharp(await sharp(data).resize(width, height, { fit: "cover" }).blur(40).modulate({ brightness: 0.85 }).toBuffer()).composite([{ input: await sharp(data).resize(width, height, { fit: "inside" }).toBuffer(), gravity: "center" }]);
   return (await output.jpeg({ quality: 88 }).toBuffer()).toString("base64");
 }
-export async function preparePlanMedia(client: SupabaseClient, organizationId: string, plan: CampaignPlan): Promise<PlanMedia> {
+export async function preparePlanMedia(client: SupabaseClient, organizationId: string, plan: Pick<CampaignPlan, "kind" | "images" | "logos">): Promise<PlanMedia> {
   const media: PlanMedia = { landscape: [], square: [], portrait: [], logos: [] };
   if (plan.kind === "SEARCH" || plan.kind === "SHOPPING") return media;
   const open = async (id: string) => {
