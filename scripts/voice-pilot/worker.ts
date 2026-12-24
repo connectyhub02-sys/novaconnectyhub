@@ -6,6 +6,7 @@ import {
 import { audioBridge } from "../../src/lib/voice-pilot/audio";
 import type { RemoteTool } from "../../src/lib/voice-pilot/appointments";
 import { closingPlan, closingText, saidLeaving } from "../../src/lib/voice-pilot/closing";
+import { noiseGate } from "../../src/lib/voice-pilot/noise";
 import { watchVideo } from "../../src/lib/voice-pilot/vision";
 
 type MediaGrant={url:string;seconds:number;warn:number;variables?:Record<string,string>};
@@ -83,6 +84,8 @@ async function runPilot(mode: string, number: string, seconds: number) {
   let ringTimer: number | undefined, durationTimer: number | undefined;
   let pulse: number | undefined, leaving = false;
   const closing: number[] = [];
+  const gate = noiseGate();
+  let answered = false;
   let warn=0,dialing=false,variables:Record<string,string>|undefined;
   const applyGrant=(grant:MediaGrant)=>{
     variables=grant.variables;
@@ -115,7 +118,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
             socket.send(JSON.stringify({ user_audio_chunk: chunk }));
             sent++;
           }
-        });
+        }, (samples) => gate.pass(samples, ready && !answered && bridge.pending() === 0));
       }
       if (call && call.state !== "active") return;
       await window.inCall(!!call);
@@ -194,6 +197,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
           if (m.type === "user_transcript") {
             turns++;
             asked = performance.now();
+            answered = true;
             void window.report("Turno de voz recebido");
             const said = m.user_transcription_event?.user_transcript;
             if (receiver && said) void window.callLine("contact", said);
@@ -210,6 +214,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
           if (m.type === "audio") {
             if (!ready) return stop("sem formato");
             if (muted) return;
+            answered = false;
             bridge.play(m.audio_event.audio_base_64, rate);
             if (asked) {
               void window.report("Resposta em " + Math.round(performance.now() - asked) + " ms");
@@ -358,6 +363,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
       received,
       turns,
       interrupted,
+      noise: gate.used(),
       ...bridge.health(),
       duration: started ? Math.ceil((performance.now() - started) / 1000) : 0,
     };

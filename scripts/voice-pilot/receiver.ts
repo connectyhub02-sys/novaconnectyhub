@@ -523,6 +523,7 @@ async function run(orgId: string, lineId: string) {
             received: outcome.received,
             sent: outcome.sent,
             interrompida: outcome.interrupted,
+            barulho: outcome.noise,
             relogio: outcome.clock,
             buracos: outcome.gaps,
           }),
