@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Gravação perdida quando o agente de voz era refeito
+
+- Chamada recebida de outro número às 12:39 (108 s, atendida) ficou com a gravação `failed`. Áudio não recuperável.
+- **Causa provada:** depois da ligação as orientações mudaram, o motor apagou o agente na ElevenLabs e criou outro. Apagar o agente faz as conversas dele responderem 404, antes de a rotina copiar o áudio.
+- **Correção:** o motor atualiza o mesmo agente (PATCH), e não o apaga enquanto houver gravação `pending` ou `refused`. A ordem da base e das ofertas ficou fixa, para não gerar mudança à toa.
+- Só o motor foi trocado: `connectyhub-voice-receiver:26491e07`, linha pronta. App em produção segue `1ee4125f`, que já contém esta frente até `fd844003`.
+- Provas: conversa e áudio continuaram abrindo após três atualizações do agente de teste. Em produção, duas mudanças de limite mantiveram o mesmo agente; limite devolvido a 600 s.
+- **Não comprovado:** gravação de uma nova ligação real com o motor corrigido.
+
 ## 24/12/2026 — Google Ads: edição sem duplicar, públicos, bloqueios e teste A/B
 
 - Release bfb697b4 ativa no slot b; retorno em a com 7067e323 (retirada de créditos pelo Max), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
