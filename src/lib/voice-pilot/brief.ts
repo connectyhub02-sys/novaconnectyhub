@@ -36,10 +36,10 @@ export async function loadVoiceKnowledge(db: SupabaseClient, org: string, line: 
     (platform
       ? base.eq("scope", "platform").is("organization_id", null).eq("memory_type", "knowledge_file").contains("metadata", { admin_whatsapp: true, sector_id: line.sector_id })
       : base.eq("scope", "organization").eq("organization_id", org).contains("tags", ["knowledge_base"])
-    ).order("importance", { ascending: false }).order("created_at", { ascending: false }).limit(6),
+    ).order("importance", { ascending: false }).order("created_at", { ascending: false }).order("id").limit(6),
     platform
       ? db.from("platform_products").select("name,price,billing_cycle").eq("owner_type", "connectyhub").eq("sales_channel_type", "direct").eq("status", "active")
-          .not("product_code", "in", "(VIDEO_EDIT,VIDEO_CLONE,SOCIAL_PUBLISHING)").order("price").limit(20)
+          .not("product_code", "in", "(VIDEO_EDIT,VIDEO_CLONE,SOCIAL_PUBLISHING)").order("price").order("name").limit(20)
       : null,
   ]);
   if (files.error) throw Error("knowledge");

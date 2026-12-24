@@ -115,7 +115,7 @@ async function run(orgId: string, lineId: string) {
   }
   const name = "ConnectyHub • linha " + line.id;
   let agent = "",
-    // O agente remoto só é refeito quando voz, limite ou orientações mudam de verdade.
+    // O agente remoto só é atualizado quando voz, limite ou orientações mudam de verdade.
     signature = "",
     prompt = "",
     maxSeconds = config.max_seconds,
@@ -132,10 +132,14 @@ async function run(orgId: string, lineId: string) {
     return callRules(speaker) + spokenStyle(row.metadata) +
       (row.metadata ? "\n\n" + agentVoicePrompt(normalizeAgentPromptBuilderConfig(row.metadata[promptBuilderMetadataKey])) : "") + spokenKnowledge(row.prompt, base);
   };
+  const toolIds = (a: { conversation_config?: { agent?: { prompt?: { tool_ids?: string[] } } } }) => a.conversation_config?.agent?.prompt?.tool_ids ?? [];
   async function remove() {
     if (!agent) return;
+    // Apagar o agente leva junto as conversas dele. Enquanto houver gravação a copiar, ele fica, e a próxima abertura reaproveita.
+    const waiting = await db.from("voice_call_recordings").select("id", { count: "exact", head: true }).match(key).in("status", ["pending", "refused"]);
+    if (waiting.error || waiting.count) return report("Agente mantido: há gravação para copiar");
     const path = "convai/agents/" + encodeURIComponent(agent);
-    const tools = await xi(path).then((a) => a.conversation_config?.agent?.prompt?.tool_ids ?? [], () => []);
+    const tools = await xi(path).then(toolIds, () => []);
     await xi(path, "DELETE");
     // As ferramentas são criadas junto com o agente e não saem sozinhas com ele.
     for (const id of tools) await xi("convai/tools/" + encodeURIComponent(id), "DELETE").catch(() => {});
@@ -146,21 +150,23 @@ async function run(orgId: string, lineId: string) {
   const register = async () => {
     const wanted = JSON.stringify([voiceId, cloned, maxSeconds, prompt, recorded]);
     if (agent && signature === wanted) return;
-    if (agent) await remove();
     const catalog = await xi("voices/" + encodeURIComponent(voiceId));
     // Uma voz da conta que não é pública nem da própria empresa nunca fala por ela.
     if (!cloned && catalog.category !== "premade") return fail("voice not allowed");
-    if (existsSync(agentFile)){
-      const previous=readFileSync(agentFile,"utf8").trim();
-      const remote=await xi("convai/agents/"+encodeURIComponent(previous)).catch(()=>null);
-      if(remote&&remote.name!==name) return fail("unknown agent");
-      if(remote){agent=previous;await remove();}else unlinkSync(agentFile);
-    }
-    const result = await xi("convai/agents/create", "POST", spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded }));
-    if (!result.agent_id) return fail("missing agent");
-    agent = result.agent_id;
-    writeFileSync(agentFile, agent, { mode: 0o600 });
+    const wish = spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded });
+    const previous = agent || (existsSync(agentFile) ? readFileSync(agentFile, "utf8").trim() : "");
+    // Só um "não existe" do serviço autoriza criar outro. Falha de rede tenta de novo depois, sem perder o agente.
+    const remote = previous ? await xi("convai/agents/" + encodeURIComponent(previous)).catch((e) => { if (safe(e) === "receiver:voice 404") return null; throw e; }) : null;
+    if (remote && remote.name !== name) return fail("unknown agent");
+    agent = ""; signature = "";
+    if (remote) await xi("convai/agents/" + encodeURIComponent(previous), "PATCH", wish);
+    const id = remote ? previous : (await xi("convai/agents/create", "POST", wish)).agent_id;
+    if (!id) return fail("missing agent");
+    writeFileSync(agentFile, id, { mode: 0o600 });
+    agent = id;
     const check = await xi("convai/agents/" + encodeURIComponent(agent));
+    // Ferramenta trocada na atualização não sai sozinha da conta.
+    for (const old of remote ? toolIds(remote).filter((t: string) => !toolIds(check).includes(t)) : []) await xi("convai/tools/" + encodeURIComponent(old), "DELETE").catch(() => {});
     if (
       check.name !== name ||
       !check.platform_settings?.auth?.enable_auth ||
