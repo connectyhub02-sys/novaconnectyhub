@@ -1,4 +1,5 @@
 import "server-only";
+import { dataManagerGranted } from "@/lib/google/data-manager";
 import { auditGoogleAds, type GoogleAdsContext } from "./client";
 import { validId } from "./model";
 
@@ -19,9 +20,6 @@ export async function createVisitorAudience(ctx: GoogleAdsContext, actorId: stri
 }
 
 /* ---------- Customer list (Customer Match) ---------- */
-const scope = "https://www.googleapis.com/auth/datamanager";
-/** Google only takes customer lists through its Data Manager, which still has to be released for ConnectyHub. */
-export const customerListAvailable = (scopes: string[]) => process.env.GOOGLE_DATA_MANAGER_ENABLED === "true" && scopes.includes(scope);
 /** Only SHA-256 codes made in the browser get here; anything else is refused. */
 export function readHashedContacts(raw: unknown): { emailAddress?: string; phoneNumber?: string }[][] {
   const ok = (v: unknown) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v), out: { emailAddress?: string; phoneNumber?: string }[][] = [];
@@ -29,7 +27,7 @@ export function readHashedContacts(raw: unknown): { emailAddress?: string; phone
   return out;
 }
 export async function sendCustomerList(ctx: GoogleAdsContext, actorId: string, raw: Record<string, unknown>) {
-  if (!customerListAvailable(ctx.scopes)) throw Error("O envio de lista de clientes ainda depende da liberação do Google para a ConnectyHub."); if (raw.consent !== true) throw Error("Confirme que você pode usar esses contatos em anúncios (LGPD).");
+  if (!dataManagerGranted(ctx.scopes)) throw Error("O envio de lista de clientes precisa da sua autorização no Google."); if (raw.consent !== true) throw Error("Confirme que você pode usar esses contatos em anúncios (LGPD).");
   const people = readHashedContacts(raw.rows); if (people.length < 1 || people.length > 10000) throw Error("Envie de 1 a 10.000 contatos por vez.");
   let id = raw.id ? validId(raw.id) : ""; const name = s(raw.name).replace(/\s+/g, " ").trim().slice(0, 100);
   if (id && (await listAudiences(ctx)).find(a => a.id === id)?.type !== types.CRM_BASED) throw Error("Lista não encontrada.");
