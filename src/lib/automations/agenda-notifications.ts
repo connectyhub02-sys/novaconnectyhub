@@ -143,20 +143,22 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
           message_text: text,
         });
     };
+    // A second native invite would leave two cards in the chat with no hint of which one is valid.
+    const tellLead = (eventType: string) => eventType === "rescheduled"
+      ? push("lead", c.lead.phone_number ?? "", "event:rescheduled", new Date(),
+          `Seu agendamento de ${service} foi remarcado. O novo horário é ${when}. Desconsidere o convite anterior.`)
+      : push("lead", c.lead.phone_number ?? "", "invite", new Date(), `${service} · ${c.resource.name}`);
     // A quick confirmation can arrive before the first sweep. Preserve the lead's
     // original invitation and let the current confirmation notify the responsible.
-    if (c.b.status==="booked" && c.b.confirmed_at && Date.parse(c.b.starts_at)>Date.now() &&
-        events.data?.some(e=>e.booking_id===id && e.version===c.b.version-1 && ["booked","rescheduled"].includes(e.event_type))) {
-      push("lead",c.lead.phone_number ?? "","invite",new Date(),`${service} · ${c.resource.name}`);
-    }
+    const missed = events.data?.find(e=>e.booking_id===id && e.version===c.b.version-1 && ["booked","rescheduled"].includes(e.event_type));
+    if (missed && c.b.status==="booked" && c.b.confirmed_at && Date.parse(c.b.starts_at)>Date.now()) tellLead(missed.event_type);
     for (const e of (events.data ?? []).filter(
       (e) => e.booking_id === id && e.version === c.b.version,
     )) {
       if(e.event_type==="meet_ready") continue;
       if ((e.event_type === "booked" || e.event_type === "rescheduled") && Date.parse(c.b.starts_at) > Date.now()) {
         // The scheduled reminder replaces the separate native one-hour alert.
-        push("lead", c.lead.phone_number ?? "", "invite", new Date(),
-          `${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}`);
+        tellLead(e.event_type);
       }
       if (e.event_type === "cancel") {
         push("lead", c.lead.phone_number ?? "", "event:cancel", new Date(),
@@ -302,7 +304,7 @@ export async function dispatchAgendaNotifications(
           (c.b.status !== "booked" ||
             Date.parse(c.b.starts_at) <= Date.now())) ||
         (n.kind === "outcome" && c.b.status !== "booked") ||
-        (n.kind === "invite" && (c.b.status !== "booked" || Date.parse(c.b.starts_at) <= Date.now()))
+        ((n.kind === "invite" || (n.kind === "event:rescheduled" && n.audience === "lead")) && (c.b.status !== "booked" || Date.parse(c.b.starts_at) <= Date.now()))
       ) {
         await client
           .from("customer_agenda_notices")

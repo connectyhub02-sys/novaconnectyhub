@@ -56,6 +56,34 @@ it("preserves the invitation when the customer confirms before the next sweep",a
   await f.prepareNotices();
   expect(f.db.tables.customer_agenda_notices.map(n=>n.kind)).toEqual(["invite","event:confirm","reminder","reminder","outcome"]);
 });
+it("tells the customer the meeting moved, with the new time, instead of sending a second invite",async()=>{
+  for(const events of [["rescheduled"],["rescheduled","confirm"]]){
+    const f=agenda("lead","5511888888888");
+    const start="2099-12-28T14:00:00.000Z";
+    f.db.tables.customer_agenda_settings[0].timezone="America/Sao_Paulo";
+    f.db.tables.customer_agenda_resources[0].service_name="Reunião";
+    Object.assign(f.db.tables.customer_agenda_bookings[0],{version:1+events.length,scheduled_at:new Date().toISOString(),starts_at:start,ends_at:"2099-12-28T15:00:00.000Z"});
+    f.db.tables.customer_agenda_events=events.map((type,i)=>({id:"event"+i,organization_id:"org",booking_id:"booking",version:i+2,event_type:type,notices_prepared_at:null}));
+    f.db.tables.customer_agenda_notices=[];
+    await f.prepareNotices();
+    const lead=f.db.tables.customer_agenda_notices.filter(n=>n.audience==="lead");
+    expect(lead.map(n=>n.kind)).toEqual(["event:rescheduled","reminder"]);
+    expect(lead[0].message_text).toBe("Seu agendamento de Reunião foi remarcado. O novo horário é 28/12, 11:00. Desconsidere o convite anterior.");
+  }
+});
+it("sends the reschedule text without buttons and drops it when the time has passed",async()=>{
+  for(const past of [false,true]){
+    const f=agenda("lead","5511888888888");
+    Object.assign(f.db.tables.customer_agenda_notices[0],{kind:"event:rescheduled",message_text:"Seu agendamento foi remarcado."});
+    if(past) f.db.tables.customer_agenda_bookings[0].starts_at=new Date(Date.now()-60000).toISOString();
+    expect(await f.run()).toEqual({sent:past?0:1});
+    if(past) expect(f.fetch).not.toHaveBeenCalled();
+    else {
+      expect(String(f.fetch.mock.calls[0][0])).not.toContain("/send/event");
+      expect(String(f.fetch.mock.calls[0][1].body)).not.toContain("agenda-action:");
+    }
+  }
+});
 it("does not schedule a delayed reminder when booking at the last minute",async()=>{
   const f=agenda("lead","5511888888888");
   Object.assign(f.db.tables.customer_agenda_bookings[0],{scheduled_at:new Date().toISOString(),ends_at:new Date(Date.now()+3600000).toISOString(),starts_at:new Date(Date.now()+600000).toISOString()});

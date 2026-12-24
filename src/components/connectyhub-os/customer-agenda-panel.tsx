@@ -493,7 +493,7 @@ export function CustomerAgendaPanel({
                 className="rounded border border-slate-100 p-2 text-xs"
               >
                 <span className="font-medium">
-                  {notice.kind==="reminder"?"Lembrete · ":notice.kind==="meet"?"Google Meet · ":notice.kind==="invite"?"Convite · ":""}{notice.audience === "lead" ? "Cliente" : "Responsável"} ·{" "}
+                  {notice.kind==="reminder"?"Lembrete · ":notice.kind==="meet"?"Google Meet · ":notice.kind==="invite"?"Convite · ":notice.kind==="event:rescheduled"?"Remarcação · ":""}{notice.audience === "lead" ? "Cliente" : "Responsável"} ·{" "}
                   {
                     (
                       {
