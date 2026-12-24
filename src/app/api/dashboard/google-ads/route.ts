@@ -1,0 +1,110 @@
+import { geocode, companyPin, reverseGeocode } from "@/lib/meta/geo-search";
+import { parseZips } from "@/lib/meta/geo-targets";
+import { googleAdsAccess, googleAdsFailure, privateJson, readWrite } from "@/lib/google-ads/access";
+import { addGroup, addKeywords, addNegatives, campaignAsPlan, campaignSettings, campaignSpend, changeBudget, editCampaign, isLevel, keywordBid, readHistory, removeItems, removeNegatives, renameItem, saveSearchAd, setStatus } from "@/lib/google-ads/actions";
+import { analyzeAccount, generateAiPlan, parseAiBrief, quoteAiPlan } from "@/lib/google-ads/ai-plan";
+import { createVisitorAudience, listAudiences } from "@/lib/google-ads/audiences";
+import { listGoogleAlerts, listGoogleReports, listRules, loadGoogleAdsSettings, markGoogleAlertsRead, previewRule, saveGoogleAdsSettings, saveGoogleReport, saveRule, toggleRule } from "@/lib/google-ads/automation";
+import { readAlertSettings } from "@/lib/google-ads/automation-model";
+import { cachedReads, forgetReads, loadGoogleAds } from "@/lib/google-ads/client";
+import { conversionKinds, createConversion, listConversions, salesAvailable, salesSummary, setPrimary, type ConversionKind } from "@/lib/google-ads/conversions";
+import { keywordForecast, keywordIdeas } from "@/lib/google-ads/keywords";
+import { importGoogleLeads, listGoogleLeads } from "@/lib/google-ads/leads";
+import { readBreakdown, readManager, readOverview, readTerms, type Breakdown } from "@/lib/google-ads/manager";
+import { checkGoogleZips, searchGooglePlaces } from "@/lib/google-ads/places";
+import { normalizePlan } from "@/lib/google-ads/plan";
+import { archiveDraft, checkCampaign, listDrafts, publishCampaign, saveDraft } from "@/lib/google-ads/publish";
+import { applyRecommendation, listRecommendations } from "@/lib/google-ads/recommendations";
+import { adsWorkspace, archiveOwnTemplate, linkedMerchants, listOwnTemplates, planImages, saveOwnTemplate } from "@/lib/google-ads/workspace";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+/** Reads of the Google Ads panel. Nothing here changes the account. */
+export async function GET(request: Request) {
+  try {
+    const { client, organizationId, siteUrl } = await googleAdsAccess(request), q = new URL(request.url).searchParams, view = q.get("view") ?? "overview", since = q.get("since") ?? "", until = q.get("until") ?? "", campaign = q.get("campaign") ?? undefined;
+    // These work even before an advertiser account is chosen.
+    if (view === "workspace") return privateJson(await adsWorkspace(client, organizationId, siteUrl));
+    if (view === "drafts") return privateJson({ drafts: await listDrafts(client, organizationId) });
+    if (view === "templates") return privateJson({ templates: await listOwnTemplates(client, organizationId) });
+    if (view === "images") return privateJson({ images: await planImages(client, organizationId, (q.get("ids") ?? "").split(",")) });
+    if (view === "alerts") { const [alerts, settings] = await Promise.all([listGoogleAlerts(client, organizationId), loadGoogleAdsSettings(client, organizationId)]); return privateJson({ alerts, settings: settings.alerts }); }
+    if (view === "rules") return privateJson({ rules: await listRules(client, organizationId) });
+    if (view === "reports") return privateJson(await listGoogleReports(client, organizationId));
+    if (view === "leads") { const [leads, settings] = await Promise.all([listGoogleLeads(client, organizationId), loadGoogleAdsSettings(client, organizationId)]); return privateJson({ leads, enabled: settings.leads }); }
+    if (view === "geocode") return privateJson({ point: q.has("lat") ? await reverseGeocode(client, Number(q.get("lat")), Number(q.get("lng"))) : await geocode(client, q.get("q") ?? "") });
+    if (view === "company_pin") return privateJson({ pin: await companyPin(client, organizationId) });
+    const ctx = cachedReads(await loadGoogleAds(client, organizationId), q.has("fresh"));
+    switch (view) {
+      case "overview": return privateJson(await readOverview(ctx, since, until));
+      case "manager": { const level = q.get("level"); if (!isLevel(level)) throw Error("Lista inválida."); return privateJson({ rows: await readManager(ctx, { level, since, until, campaignId: campaign, adGroupId: q.get("group") ?? undefined }) }); }
+      case "terms": return privateJson({ terms: await readTerms(ctx, since, until, campaign) });
+      case "breakdown": return privateJson({ rows: await readBreakdown(ctx, q.get("by") as Breakdown, since, until, campaign) });
+      case "settings": return privateJson(await campaignSettings(ctx, campaign ?? ""));
+      case "spend": return privateJson(await campaignSpend(ctx, campaign ?? ""));
+      case "history": return privateJson({ items: await readHistory(ctx) });
+      case "places": return privateJson(await searchGooglePlaces(ctx, q.get("q") ?? ""));
+      case "zips": return privateJson(await checkGoogleZips(ctx, parseZips((q.get("list") ?? "").slice(0, 4000)).areas));
+      case "merchants": return privateJson({ merchants: await linkedMerchants(ctx) });
+      case "audiences": return privateJson({ audiences: await listAudiences(ctx) });
+      case "recommendations": return privateJson({ items: await listRecommendations(ctx) });
+      case "conversions": { const [conversions, settings, sales] = await Promise.all([listConversions(ctx), loadGoogleAdsSettings(client, organizationId), salesSummary(client, organizationId)]); return privateJson({ conversions, sales, salesEnabled: settings.sales, salesReady: Boolean(settings.salesAction), salesAvailable: salesAvailable(ctx.scopes) }); }
+      default: throw Error("Consulta inválida.");
+    }
+  } catch (e) { return googleAdsFailure(e); }
+}
+const strings = (v: unknown) => (Array.isArray(v) ? v : []).map(String), text = (v: unknown) => typeof v === "string" ? v : "", object = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+
+/** Changes. Whatever starts or raises spending only happens with the exact amount confirmed by a person. */
+export async function POST(request: Request) {
+  const read = await readWrite(request, "google-ads", 220000, 60);
+  if ("refused" in read) return read.refused;
+  try {
+    const { client, organizationId, userId } = await googleAdsAccess(request), b = read.body, action = text(b.action), id = text(b.id);
+    switch (action) {
+      case "draft_archive": return privateJson(await archiveDraft(client, organizationId, id));
+      case "template_save": return privateJson(await saveOwnTemplate(client, organizationId, userId, b));
+      case "template_archive": return privateJson(await archiveOwnTemplate(client, organizationId, id));
+      case "alerts_read": return privateJson(await markGoogleAlertsRead(client, organizationId));
+      case "alerts_save": await saveGoogleAdsSettings(client, organizationId, userId, { alerts: readAlertSettings(b.settings) }); return privateJson({ ok: true });
+      case "report_save": return privateJson(await saveGoogleReport(client, organizationId, userId, b));
+    }
+    const ctx = await loadGoogleAds(client, organizationId); forgetReads(organizationId);
+    switch (action) {
+      case "ideas": return privateJson(await keywordIdeas(ctx, { seeds: strings(b.seeds), url: text(b.url), places: b.places ? normalizePlan(b.places) : undefined }));
+      case "forecast": return privateJson({ forecast: await keywordForecast(ctx, normalizePlan(b.plan)) });
+      case "ai_quote": return privateJson(await quoteAiPlan(client, ctx, parseAiBrief(b)));
+      case "ai_generate": if (b.agree !== true || !/^[0-9a-f-]{36}$/i.test(id)) throw Error("Confirme o consumo de créditos."); return privateJson(await generateAiPlan(client, ctx, userId, id, parseAiBrief(b)));
+      case "analysis_quote": return privateJson(await analyzeAccount(client, ctx, userId, { id, since: text(b.since), until: text(b.until), quote: true }));
+      case "analysis": if (b.agree !== true || !/^[0-9a-f-]{36}$/i.test(id)) throw Error("Confirme o consumo de créditos."); return privateJson(await analyzeAccount(client, ctx, userId, { id, since: text(b.since), until: text(b.until), quote: false }));
+      case "draft_save": return privateJson(await saveDraft(ctx, userId, id, b.plan));
+      case "check": return privateJson(await checkCampaign(ctx, id, b.plan));
+      case "publish": return privateJson(await publishCampaign(ctx, userId, id, b.plan, Number(b.confirmedDaily)));
+      case "duplicate": return privateJson(await campaignAsPlan(ctx, id));
+      case "status": if (!isLevel(b.level) || (b.status !== "ENABLED" && b.status !== "PAUSED")) throw Error("Ação inválida."); return privateJson(await setStatus(ctx, userId, b.level, strings(b.ids), b.status, object(b.confirmed) as Record<string, number>));
+      case "remove": if (!isLevel(b.level)) throw Error("Ação inválida."); return privateJson(await removeItems(ctx, userId, b.level, strings(b.ids), b.agree === true));
+      case "budget": return privateJson(await changeBudget(ctx, userId, id, Number(b.daily), Number(b.confirmedDaily)));
+      case "rename": return privateJson(await renameItem(ctx, userId, b.level === "ad_group" ? "ad_group" : "campaign", id, text(b.name)));
+      case "edit_campaign": return privateJson(await editCampaign(ctx, userId, id, object(b.changes)));
+      case "block": return privateJson(await addNegatives(ctx, userId, id, strings(b.words), b.exact === true ? "EXACT" : "PHRASE"));
+      case "unblock": return privateJson(await removeNegatives(ctx, userId, id, strings(b.ids)));
+      case "add_keywords": return privateJson(await addKeywords(ctx, userId, id, (Array.isArray(b.keywords) ? b.keywords : []).map(object).map(k => ({ text: text(k.text), match: k.match as "PHRASE" }))));
+      case "bid": return privateJson(await keywordBid(ctx, userId, id, Number(b.bid)));
+      case "save_ad": return privateJson(await saveSearchAd(ctx, userId, { adId: text(b.adId) || undefined, adGroupId: text(b.adGroupId) || undefined }, object(b.ad)));
+      case "add_group": return privateJson(await addGroup(ctx, userId, id, object(b.group)));
+      case "rule_preview": return privateJson(await previewRule(ctx, b));
+      case "rule_save": return privateJson(await saveRule(ctx, userId, b));
+      case "rule_toggle": return privateJson(await toggleRule(ctx, userId, id, { enabled: b.enabled === true, archive: b.archive === true, agree: b.agree === true }));
+      case "recommendation": return privateJson(await applyRecommendation(ctx, userId, text(b.resource), b.dismiss === true ? "dismiss" : "apply", b.confirmedDaily === undefined ? null : Number(b.confirmedDaily)));
+      case "audience_create": return privateJson(await createVisitorAudience(ctx, userId, b));
+      case "conversion_create": if (!Object.hasOwn(conversionKinds, text(b.kind))) throw Error("Conversão inválida."); return privateJson(await createConversion(ctx, userId, b.kind as ConversionKind, b.primary === true));
+      case "conversion_primary": return privateJson(await setPrimary(ctx, userId, id, b.primary === true));
+      case "sales_enable": if (b.enabled === true && !salesAvailable(ctx.scopes)) throw Error("O envio de vendas ainda depende da liberação do Google para a ConnectyHub."); await saveGoogleAdsSettings(client, organizationId, userId, { sales_enabled: b.enabled === true }); return privateJson({ ok: true });
+      case "leads_enable": await saveGoogleAdsSettings(client, organizationId, userId, { leads_enabled: b.enabled === true }); return privateJson(b.enabled === true ? await importGoogleLeads(ctx) : { ok: true });
+      case "leads_import": return privateJson(await importGoogleLeads(ctx));
+      default: throw Error("Ação inválida.");
+    }
+  } catch (e) { return googleAdsFailure(e); }
+}

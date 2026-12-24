@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { AdminAdsPlatformDashboard } from "@/components/connectyhub-os/admin-ads-platform-dashboard";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
+import { GoogleAdsPanel } from "@/components/connectyhub-os/google-ads-panel";
 import { FeatureUpgradePanel } from "@/components/connectyhub-os/feature-upgrade-panel";
 import { resolvePlanFeatureEntitlement } from "@/lib/billing/plan-entitlements";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
-import { getClientTrafficOverview } from "@/lib/traffic/admin-traffic";
+import { googleAdsConnection } from "@/lib/google-ads/connection";
 
 export const metadata: Metadata = {
   title: "Google Ads | ConnectyHub",
-  description: "Dashboard de campanhas, conversoes, tags e trafego Google Ads da empresa.",
+  description: "Criação e gestão de campanhas do Google Ads da empresa.",
 };
 
 export default async function ClientGoogleAdsPage() {
@@ -51,22 +51,9 @@ export default async function ClientGoogleAdsPage() {
     );
   }
 
-  const overview = await getClientTrafficOverview(workspace.organization.id);
+  const google = await googleAdsConnection(workspace.organization.id);
 
   return (
-    <AdminAdsPlatformDashboard
-      activeHref={shellProps.activeHref}
-      credentialHref="/dashboard/google"
-      credentialPrimaryLabel="Central Google"
-      credentialSecondaryLabel="Configurar serviços"
-      isPlatformAdmin={shellProps.isPlatformAdmin}
-      organizationId={workspace.organization.id}
-      overview={overview}
-      platform="google"
-      shellMode="client"
-      userAvatarUrl={shellProps.userAvatarUrl}
-      userLabel={shellProps.userLabel}
-      workspaceName={shellProps.workspaceName}
-    />
+    <ConnectyShell {...shellProps}><GoogleAdsPanel companyId={workspace.organization.id} {...google}/></ConnectyShell>
   );
 }

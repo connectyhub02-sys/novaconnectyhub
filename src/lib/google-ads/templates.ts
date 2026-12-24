@@ -1,0 +1,44 @@
+/** Ready campaigns for Google, per profession: complete plans the owner only reviews (pure code). */
+import { profileFor } from "@/lib/meta/campaign-niches";
+import { commonBlocks, searchProfileFor, searchProfiles } from "./professions";
+import { fit, normalizePlan, type CampaignKind, type CampaignPlan } from "./plan";
+
+export type GoogleTemplate = { id: string; name: string; why: string; bestFor: string; kind: CampaignKind; needs: string[]; profession: string; plan: CampaignPlan };
+export type TemplateCompany = { name: string; url: string; phone?: string; whatsapp?: string; hasProducts?: boolean; city?: string };
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Distinct lines that fit entire: a cut sentence never becomes a headline. */
+const pick = (items: string[], max: number, count: number) => items.map(i => i.replace(/!/g, "").trim()).filter((t, i, a) => t && t.length <= max && a.findIndex(o => o.toLowerCase() === t.toLowerCase()) === i).slice(0, count);
+const kw = (words: string[], match: "PHRASE" | "EXACT" = "PHRASE") => words.map(text => ({ text, match }));
+
+export function buildTemplates(niche: string | null, company: TemplateCompany): GoogleTemplate[] {
+  const search = searchProfileFor(niche), profile = profileFor(niche ?? "generic_sales"), calm = profile.calm === true, local = profile.scope === "local", city = company.city?.trim() ?? "";
+  const contact = { phone: company.phone ?? "", whatsapp: company.whatsapp ? { phone: company.whatsapp, message: "Olá! Vi o anúncio no Google e quero saber mais." } : null };
+  const perks = search.perks, blocks = [...search.block, ...commonBlocks.filter(b => !search.main.some(m => m.includes(b)))];
+  const lines = (topic: string, extra: string[] = []) => pick([cap(topic), ...(city ? [`${cap(topic)} em ${city}`] : []), ...extra, profile.act, company.name, ...perks, "Fale com a gente pelo WhatsApp", ...(local ? ["Perto de você"] : ["Atendemos todo o Brasil"]), cap(search.who), "Tire suas dúvidas agora", "Veja como funciona"], 30, 12);
+  const texts = (first: string) => pick([first, profile.solve, `${profile.why.slice(0, 2).join(". ")}. ${profile.act}.`, `${company.name}: ${perks.slice(0, 2).join(" e ").toLowerCase()}. ${profile.act}.`, `${perks[2]}. ${perks[3] ?? profile.act}.`], 90, 4);
+  const base = { url: company.url, days: 30, country: !local, geo: [], daily: profile.budget, negatives: blocks, callouts: pick(perks, 25, 6), services: pick(search.services.map(s => s.name), 25, 6), businessName: fit(company.name, 25), ...contact,
+    sitelinks: pick(["Fale com a gente", ...search.services.map(s => s.name)], 25, 5).map(text => ({ text, url: company.url })) };
+  const make = (id: string, name: string, kind: CampaignKind, why: string, bestFor: string, plan: Record<string, unknown>, needs: string[] = []): GoogleTemplate =>
+    ({ id: `${search.niches[0]}:${id}`, name, why, bestFor, kind, needs, profession: search.label, plan: normalizePlan({ ...base, kind, name, ...plan }) });
+  const group = (name: string, words: string[], topic: string, first: string, extra: string[] = [], match: "PHRASE" | "EXACT" = "PHRASE") => ({ name, keywords: kw(words, match), headlines: lines(topic, extra), descriptions: texts(first) });
+  const out: GoogleTemplate[] = [
+    make("agora", `Quem procura ${search.who} agora`, "SEARCH", "Aparece para quem já digitou o que você vende. É o cliente mais perto de comprar.", "Primeira campanha no Google", { groups: [group("Busca principal", search.main, search.who, `Procurando ${search.who}? ${profile.act}.`)] }),
+    make("completa", "Campanha completa por serviço", "SEARCH", "Um grupo para cada serviço, com anúncio próprio. O Google mostra o texto certo para cada busca.", "Quem tem mais de um serviço para vender", { daily: Math.round(profile.budget * 1.5), groups: search.services.map(s => group(s.name, s.words, s.name, `${s.name} com ${company.name}. ${profile.act}.`)) }),
+    ...search.services.map((s, i) => make(`servico-${i + 1}`, s.name, "SEARCH", `Só para quem busca ${s.name.toLowerCase()}. Menos desperdício e texto direto ao ponto.`, "Vender um serviço específico", { groups: [group(s.name, s.words, s.name, `${s.name} com ${company.name}. ${profile.act}.`)] })),
+    make("preco", "Quem quer saber o preço", "SEARCH", "Pega quem pesquisa valor e orçamento, já comparando para decidir.", "Quem atende rápido e fecha no orçamento", { groups: [group("Preço e orçamento", [...search.services.slice(0, 3).map(s => `preço ${s.words[0]}`), `quanto custa ${search.services[0].words[0]}`, `orçamento ${search.services[1].words[0]}`], calm ? "Consulte valores" : "Peça o seu orçamento", "Conte o que você precisa e receba o valor pelo WhatsApp.", ["Valores pelo WhatsApp", "Resposta sem compromisso"])] }),
+    make("marca", "Proteger o nome da empresa", "SEARCH", "Quem digita o nome da sua empresa encontra você em primeiro, e não o concorrente.", "Empresa já conhecida na região", { daily: 6, groups: [group("Nome da empresa", [company.name], company.name, `Fale direto com ${company.name}. ${profile.act}.`, ["Site oficial"], "EXACT")] }),
+    make("exata", "Verba pequena, busca certeira", "SEARCH", "Só as buscas iguais às escolhidas. Aparece menos, mas gasta melhor.", "Quem quer testar com pouco", { daily: 10, groups: [group("Busca exata", [...search.main.slice(0, 3), ...search.services.map(s => s.words[0])], search.who, `${profile.solve}`, [], "EXACT")] }),
+    make("formulario", "Pedidos pelo formulário do Google", "SEARCH", "A pessoa deixa nome e telefone sem sair do Google. O contato cai no seu CRM.", "Quem liga ou chama o cliente depois", { groups: [group("Pedidos de contato", [...search.main, ...search.services.slice(0, 2).map(s => s.words[0])], search.who, `Deixe o seu contato e ${company.name} fala com você.`)],
+      leadForm: { headline: "Receba nosso contato", description: "Deixe o seu nome e telefone. Nossa equipe fala com você.", fields: ["FULL_NAME", "PHONE_NUMBER"], privacyUrl: "https://www.connectyhub.com.br/privacidade" } }, ["Aceitar uma vez os termos de formulário no Google"]),
+    make("pmax", "Google inteiro em uma campanha", "PERFORMANCE_MAX", "O Google mostra em Pesquisa, YouTube, Maps, Gmail e sites, e procura quem tem mais chance de virar cliente.", "Quem já tem conversões medidas", { daily: Math.max(20, profile.budget), bidding: "CONVERSIONS", searchThemes: [...search.main, ...search.services.map(s => s.words[0])],
+      longHeadlines: pick([profile.solve, `${company.name}: ${profile.act}`], 90, 2), groups: [{ name: "Materiais", headlines: lines(search.who), descriptions: texts(`${profile.solve}`) }] }, ["Imagens", "Logotipo"]),
+    make("youtube", "Ser visto no YouTube e no Gmail", "DEMAND_GEN", "Mostra a sua imagem ou vídeo para quem ainda não procurou, no YouTube, Discover e Gmail.", "Ficar conhecido na região", { daily: 30, groups: [{ name: "Público amplo", headlines: lines(search.who).slice(0, 5), descriptions: texts(profile.solve) }], longHeadlines: pick([profile.solve], 90, 1) }, ["Imagens ou vídeo do YouTube", "Logotipo"]),
+  ];
+  // Google does not allow following visitors of health and similar pages with ads.
+  if (!calm) out.push(make("volta", "Lembrar quem já visitou", "DISPLAY", "Mostra a sua marca em sites e aplicativos para quem entrou na sua página e não chamou.", "Site ou loja com visitas", { daily: 10, longHeadlines: pick([profile.back, profile.solve], 90, 1), groups: [{ name: "Visitantes", headlines: lines(search.who).slice(0, 5), descriptions: texts(profile.back) }] }, ["Imagens", "Público de visitantes"]));
+  if (local) out.splice(2, 0, make("perto", "Clientes perto de você", "SEARCH", "Mostra só para quem está na sua região e procura algo por perto.", "Negócio com endereço", { groups: [group("Perto de mim", [...search.main.filter(w => w.includes("perto")), `${search.main[0]} perto de mim`, `${search.main[0]} aqui perto`, ...(city ? [`${search.main[0]} em ${city}`] : [])], `${search.main[0]} perto de você`, `Estamos na sua região. ${profile.act}.`)] }));
+  if (search.urgent && !calm) out.push(make("urgente", "Quem precisa para hoje", "SEARCH", "Pega a busca com pressa, quando a pessoa chama o primeiro que responde.", "Quem atende na hora", { groups: [group("Para hoje", [search.urgent, `${search.main[0]} hoje`, `${search.main[0]} agora`], "Precisa para hoje?", "Chame no WhatsApp e confirme o horário.", ["Chame agora no WhatsApp"])] }));
+  if (search.store || company.hasProducts) out.push(make("shopping", "Vitrine de produtos no Google", "SHOPPING", "Foto e preço dos produtos da loja direto na busca do Google.", "Loja com produtos cadastrados", { daily: Math.max(15, profile.budget), maxCpc: 1 }, ["Merchant Center ligado ao Google Ads", "Produtos com foto e preço"]));
+  return out;
+}
+export const professionOptions = searchProfiles.map(s => ({ id: s.niches[0], label: s.label, niches: s.niches }));

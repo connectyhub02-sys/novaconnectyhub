@@ -50,6 +50,15 @@
 - Publicado d09842c0 em B, mantendo A em d3b8f177. Saúde oficial e 83 funções Inngest autenticadas antes e depois. Sessão administrativa conferida no Chrome às 12h10. Ordem Voz → Ligações de WhatsApp → Conversa, seis opções ativas, três chamadas no gráfico (duas recebidas e uma realizada, sem duração fornecida), nove contatos disponíveis e nenhum selecionado, histórico SDR sem reserva.
 
 
+## 23/12/2026 — Modelos com páginas, pesquisa ampla e nova tela de concorrentes (d9a0ac76, slot a)
+
+- Modelos de campanha: 10 por página com números; a pesquisa lê nome, descrição, texto, passos, perguntas, formato, verba e estrutura (CBO/ABO). Três modelos novos em CBO.
+- Concorrentes e nicho: a API da Biblioteca de Anúncios recusou o aplicativo (código 10, subcódigo 2332002: pede autorização em facebook.com/ads/library/api). Botões abrem a Biblioteca oficial com filtros; nada é copiado dela.
+- Público por ramo com assuntos que a Meta reconhece e tamanho no Brasil (`reachestimate`); sem conta de anúncios fica o número mundial, identificado.
+- Análise com IA: filtros, data enviada à pesquisa do Google (`timeRangeFilter`), créditos antes de gastar e resultado em cartões. Análises antigas abrem no formato novo.
+- Conferido: 999 testes Meta/API/MCP, telas em prévia local com análise real, rotas privadas 401, Inngest 83. Sem migração. Inclui d09842c0 (voz).
+- Pendente: pesquisa nova com a IA em produção (consome créditos) e conferência no painel logado.
+
 ## 23/12/2026 — Botões com letra branca e modelos próprios de cada ramo (publicado dentro de d3b8f177, slot a)
 
 - O tema do painel trocava texto branco por preto. Uma regra única em `globals.css` mantém branco o texto sobre cor forte ou fundo escuro. Medidas 411 combinações de classes; corrigidos também textos claros em fundo claro.

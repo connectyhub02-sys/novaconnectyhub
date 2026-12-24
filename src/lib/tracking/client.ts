@@ -7,7 +7,7 @@ const lastTouchCookieName = "connecty_last_touch";
 const utmCookieName = "connecty_utm";
 const cookieDays = 365;
 const sessionCookieDays = 1;
-const attributionKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid", "msclkid", "ttclid"];
+const attributionKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "gbraid", "wbraid", "fbclid", "msclkid", "ttclid"];
 
 export type TrackingTouch = {
   captured_at: string;

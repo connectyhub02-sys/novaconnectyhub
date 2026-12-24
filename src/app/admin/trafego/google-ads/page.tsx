@@ -1,52 +1,28 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
-import { AdminAdsPlatformDashboard } from "@/components/connectyhub-os/admin-ads-platform-dashboard";
-import { getCurrentWorkspace } from "@/lib/supabase/profile";
-import { getAdminTrafficOverview } from "@/lib/traffic/admin-traffic";
+import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
+import { GoogleAdsPanel } from "@/components/connectyhub-os/google-ads-panel";
+import { googleAdsConnection } from "@/lib/google-ads/connection";
 import { getMetaWorkspace } from "@/lib/meta/company-access";
-import { GoogleAccountPicker } from "@/components/connectyhub-os/google-account-picker";
-import { createServiceClient } from "@/lib/supabase/service";
+import { getCurrentWorkspace } from "@/lib/supabase/profile";
 
 export const metadata: Metadata = {
-  title: "Google Ads | Trafego IA",
-  description: "Dashboard administrativo de campanhas, rastreamento e leads Google Ads.",
+  title: "Google Ads | ConnectyHub",
+  description: "Campanhas do Google Ads da própria ConnectyHub.",
 };
 
 export default async function AdminGoogleAdsPage() {
   await connection();
   const workspace = await getCurrentWorkspace();
-
-  if (!workspace?.profile.isPlatformAdmin) {
-    return <AccessDenied />;
-  }
+  if (!workspace?.profile.isPlatformAdmin) return <AccessDenied />;
 
   // ConnectyHub's internal company (same one the admin Meta connection uses).
-  const ownOrganizationId = await getMetaWorkspace().then(w => w?.organization?.id ?? null, () => null);
-  const overview = await getAdminTrafficOverview(ownOrganizationId);
-  const googleConnection = ownOrganizationId
-    ? (await createServiceClient().from("organization_integrations").select("metadata")
-      .eq("organization_id", ownOrganizationId).eq("provider_id", "google-growth").maybeSingle()).data
-    : null;
-  const googleMetadata = (googleConnection?.metadata ?? {}) as Record<string, unknown>;
-  const accessibleCustomers = Array.isArray(googleMetadata.accessible_customers)
-    ? googleMetadata.accessible_customers.filter((id): id is string => typeof id === "string")
-    : [];
-  const selectedCustomer = typeof googleMetadata.selected_customer_id === "string" ? googleMetadata.selected_customer_id : null;
-
+  const companyId = await getMetaWorkspace().then(w => w?.organization?.id ?? null, () => null);
+  if (!companyId) return <AccessDenied />;
   return (
-    <AdminAdsPlatformDashboard
-      overview={overview}
-      platform="google"
-      organizationId={ownOrganizationId}
-      accountPicker={ownOrganizationId ? <GoogleAccountPicker companyId={ownOrganizationId} accessible={accessibleCustomers} selected={selectedCustomer} /> : null}
-      {...(ownOrganizationId ? {
-        credentialHref: "/admin/google",
-        credentialPrimaryLabel: "Central Google",
-        credentialSecondaryHref: "/admin/google",
-        credentialSecondaryLabel: "Configurar serviços",
-      } : {})}
-      userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
-    />
+    <ConnectyShell activeHref="/admin/trafego/google-ads" mode="admin" isPlatformAdmin userLabel={workspace.profile.email ?? undefined} userAvatarUrl={workspace.profile.avatarUrl}>
+      <GoogleAdsPanel companyId={companyId} admin {...await googleAdsConnection(companyId)}/>
+    </ConnectyShell>
   );
 }
