@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
 import { loadElevenLabsCredentials } from "@/lib/elevenlabs/credentials";
 import { loadGeminiCredentials } from "@/lib/gemini/credentials";
+import { saidRecordingNotice } from "./spoken-agent";
 import { decryptBytes, encryptBytes } from "@/lib/security/credentials-crypto";
 import { deleteR2Object, loadR2Config, putR2Object } from "@/lib/storage/r2";
 import { r2Request } from "@/lib/storage/r2-multipart";
@@ -79,6 +80,11 @@ export async function processRecordings(db: SupabaseClient, now = Date.now()) {
         const ended = (Number(call.metadata?.start_time_unix_secs) || 0) + (Number(call.metadata?.call_duration_secs) || 0);
         if (ended * 1000 > now - 45000) continue;
         const transcript = readTranscript(call.transcript);
+        // Quem desligou antes do aviso, ou não foi avisado, não fica gravado.
+        if (!saidRecordingNotice(transcript.filter((t) => t.who === "agent").map((t) => t.text))) {
+          await set({ status: "refused" });
+          continue;
+        }
         const audio = await remote(id + "/audio");
         if (!audio.ok) throw Error("audio");
         const key = `voice-calls/${row.organization_id}/${row.id}.bin`;

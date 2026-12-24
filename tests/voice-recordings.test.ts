@@ -14,7 +14,8 @@ vi.mock("@/lib/billing/gemini-metering", () => ({ meterGeminiGenerationUsage: as
 vi.mock("@/lib/voice-pilot/access", () => ({ pilotScope: s.scope, managesVoice: s.manages }));
 import { GET } from "@/app/api/dashboard/voice-pilot/recording/route";
 import { callMemory, processRecordings, readTranscript, removeRecording } from "@/lib/voice-pilot/recordings";
-import { incomingGreeting, matchNotice, outgoingGreeting, recordingNotice, spokenAgent } from "@/lib/voice-pilot/spoken-agent";
+import { incomingGreeting, outgoingGreeting, saidRecordingNotice, spokenAgent } from "@/lib/voice-pilot/spoken-agent";
+import { peaks } from "@/lib/voice-pilot/peaks";
 import { commerceDatabase } from "./helpers/commerce-database";
 
 const now = Date.parse("2026-12-23T22:00:00Z"), ago = (minutes: number) => new Date(now - minutes * 60000).toISOString();
@@ -24,15 +25,15 @@ const open = (over: object = {}) => commerceDatabase({
   voice_call_recordings: [row(over)],
   intelligence_events: [{ id, source_type: "voice_sdr", summary: "Ligação recebida · 1 min", payload: {} }],
 }) as never as { client: never; tables: Record<string, Array<Record<string, unknown>>> };
-let remote: { status: string; deleted: number };
+let remote: { status: string; deleted: number; notice: string };
 beforeEach(() => {
   s.files.clear();
-  remote = { status: "done", deleted: 0 };
+  remote = { status: "done", deleted: 0, notice: "Tudo ótimo! Essa ligação está sendo gravada." };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: { method?: string }) => {
     if (url.includes("generativelanguage")) return Response.json({ candidates: [{ content: { parts: [{ text: "Quer o plano Pro e vai pagar amanhã." }] } }] });
     if (init?.method === "DELETE") { remote.deleted++; return new Response(null, { status: 204 }); }
     if (url.endsWith("/audio")) return new Response("voz da pessoa");
-    return Response.json({ status: remote.status, metadata: { start_time_unix_secs: now / 1000 - 280, call_duration_secs: 90 }, transcript: [{ role: "agent", message: "Oi!", time_in_call_secs: 0 }, { role: "user", message: "Quero o Pro", time_in_call_secs: 4 }] });
+    return Response.json({ status: remote.status, metadata: { start_time_unix_secs: now / 1000 - 280, call_duration_secs: 90 }, transcript: [{ role: "agent", message: remote.notice, time_in_call_secs: 0 }, { role: "user", message: "Quero o Pro", time_in_call_secs: 4 }] });
   }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -41,7 +42,7 @@ it("guarda o áudio criptografado, com conversa e resumo, e apaga a cópia do se
   const { client, tables } = open();
   await processRecordings(client, now);
   const saved = tables.voice_call_recordings[0];
-  expect(saved).toMatchObject({ status: "ready", summary: "Quer o plano Pro e vai pagar amanhã.", transcript: [{ who: "agent", text: "Oi!", at: 0 }, { who: "contact", text: "Quero o Pro", at: 4 }] });
+  expect(saved).toMatchObject({ status: "ready", summary: "Quer o plano Pro e vai pagar amanhã.", transcript: [{ who: "agent", text: "Tudo ótimo! Essa ligação está sendo gravada.", at: 0 }, { who: "contact", text: "Quero o Pro", at: 4 }] });
   expect(Buffer.from([...s.files.values()][0]).toString()).not.toContain("voz da pessoa");
   expect(remote.deleted).toBe(1);
   expect(tables.intelligence_events[0].summary).toBe("Ligação recebida · 1 min · Quer o plano Pro e vai pagar amanhã.");
@@ -56,6 +57,14 @@ it.each([["recusada", { status: "refused" }], ["contato apagado", { lead_id: nul
   expect(tables.voice_call_recordings[0]).toMatchObject({ status: "discarded", transcript: null });
   expect(s.files.size).toBe(0);
   expect(remote.deleted).toBe(1);
+});
+it("quem desligou antes do aviso não fica gravado", async () => {
+  const { client, tables } = open();
+  remote.notice = "Oi, Magno! Tudo bem?";
+  await processRecordings(client, now);
+  await processRecordings(client, now);
+  expect(tables.voice_call_recordings[0]).toMatchObject({ status: "discarded", transcript: null });
+  expect([s.files.size, remote.deleted]).toEqual([0, 1]);
 });
 it("ligação em andamento espera, e falha repetida desiste sem travar", async () => {
   const { client, tables } = open();
@@ -92,14 +101,14 @@ it("só quem administra a empresa dona ouve, inteiro ou por trecho", async () =>
   await removeRecording(client, id, "discarded");
   expect((await get()).status).toBe(404);
 });
-it("nunca grava sem avisar, mesmo se a opção mudar depois de a saudação ficar pronta", () => {
-  const who = { persona: "Bia", company: "Dr. João" };
-  expect(incomingGreeting("Magno", true)).toBe("Oi, Magno! Tudo bem? " + recordingNotice);
-  const plain = outgoingGreeting(who, "Magno", "Pode falar?"), told = outgoingGreeting(who, "Magno", "Pode falar?", true);
-  expect(matchNotice(told, true)).toBe(told);
-  expect(matchNotice(told, false)).toBe(plain);
-  expect(matchNotice(plain, true)).toBe("Oi, Magno! " + recordingNotice + " Aqui é Bia, da Dr. João. Pode falar?");
+it("cumprimenta primeiro: o aviso só vem depois que a pessoa responde", () => {
+  expect(incomingGreeting("Magno")).toBe("Oi, Magno! Tudo bem?");
+  expect(outgoingGreeting({ persona: "Bia", company: "Loja A" }, "Magno")).not.toMatch(/grava/i);
+  expect(saidRecordingNotice(["Tudo ótimo! Magno, só pra te avisar: para sua segurança, essa ligação está sendo gravada."])).toBe(true);
+  expect(saidRecordingNotice(["Oi, Magno! Tudo bem?", "Na gravadora?"])).toBe(false);
   const agent = (recorded: boolean) => JSON.parse(JSON.stringify(spokenAgent({ name: "n", voiceId: "v", cloned: false, maxSeconds: 60, prompt: "p", recorded })));
+  expect(agent(false).conversation_config.agent.prompt.prompt).not.toContain("AVISO DE GRAVAÇÃO");
+  expect(agent(true).conversation_config.agent.prompt.prompt).toContain("AVISO DE GRAVAÇÃO");
   expect(agent(false).platform_settings.privacy).toMatchObject({ record_voice: false, delete_audio: true });
   const tools = (recorded: boolean) => agent(recorded).conversation_config.agent.prompt.tools.map((tool: { name: string }) => tool.name);
   expect(tools(false)).toEqual(["end_call"]);
@@ -108,4 +117,9 @@ it("nunca grava sem avisar, mesmo se a opção mudar depois de a saudação fica
 });
 it("o aviso interno de fim de tempo não aparece como fala do contato", () => {
   expect(readTranscript([{ role: "user", message: "[Aviso do sistema, não é a pessoa falando] O tempo" }, { role: "user", message: "..." }, { role: "agent", message: null }])).toEqual([]);
+});
+it("as ondas mostram onde há fala e onde há silêncio", () => {
+  const samples = new Float32Array(400).fill(0.5, 0, 200);
+  expect(peaks(samples, 4)).toEqual([1, 1, 0, 0]);
+  expect(peaks(new Float32Array(0), 2)).toEqual([0, 0]);
 });

@@ -179,7 +179,6 @@ export async function requestPermission(
     lead.metadata ?? {},
     who,
     lead.display_name,
-    (await readVoiceControl(db, org, line))?.record,
   );
   const { data: notice } = await db
     .from("customer_agenda_notices")

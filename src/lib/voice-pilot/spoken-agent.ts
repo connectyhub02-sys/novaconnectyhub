@@ -8,18 +8,11 @@ export function callName(displayName?: string | null, metadata?: Record<string, 
   const first = resolveLeadPersonalName({ displayName, metadata })?.split(/\s+/)[0]?.replace(/[^\p{L}'-]/gu, "") ?? "";
   return first.length > 1 && first.length <= 20 ? first.charAt(0).toLocaleUpperCase("pt-BR") + first.slice(1).toLocaleLowerCase("pt-BR") : "";
 }
-export const recordingNotice = "Só te aviso que a ligação é gravada, tá?";
-/** A saudação pode ter sido preparada horas antes. O aviso segue o que vale agora: nunca se grava sem avisar. */
-export function matchNotice(greeting: string, recorded: boolean) {
-  const plain = greeting.replace(recordingNotice, "").replace(/\s{2,}/g, " ").trim();
-  if (!recorded) return plain;
-  return greeting.includes(recordingNotice) ? greeting : plain.replace(/^(Oi[^!]*!)?\s*/, (hello) => (hello.trim() ? hello.trim() + " " : "") + recordingNotice + " ");
-}
 /** Quem ligou já sabe para quem ligou: cumprimenta e deixa a pessoa falar. */
-export const incomingGreeting = (name: string, recorded = false) => (name ? `Oi, ${name}! Tudo bem?` : "Oi! Tudo bem?") + (recorded ? " " + recordingNotice : "");
-/** Quem recebe a ligação precisa saber quem é. */
-export const outgoingGreeting = (who: Speaker, name: string, reason: string, recorded = false) =>
-  `Oi${name ? ", " + name : ""}! Aqui é ${who.persona}, da ${who.company}. ${recorded ? recordingNotice + " " : ""}${reason}`;
+export const incomingGreeting = (name: string) => (name ? `Oi, ${name}! Tudo bem?` : "Oi! Tudo bem?");
+/** Quem recebe a ligação precisa saber quem é. O motivo vem depois que a pessoa responde. */
+export const outgoingGreeting = (who: Speaker, name: string) => `Oi${name ? ", " + name : ""}! Aqui é ${who.persona}, da ${who.company}. Tudo bem?`;
+export const callReason = (reason: string) => `Você só cumprimentou. Espere a pessoa responder e então diga o motivo da ligação, com naturalidade: “${reason}” `;
 
 export function callRules(who: Speaker) {
   return [
@@ -47,7 +40,16 @@ export function callRules(who: Speaker) {
 }
 
 export const dontRecordTool = "nao_gravar";
-export const recordingRules = "\n\nGRAVAÇÃO\n- A pessoa já foi avisada na saudação de que a ligação é gravada. Não repita o aviso. Se ela disser que não quer ser gravada, use " + dontRecordTool + ", confirme em uma frase que esta ligação não será guardada e continue a conversa normalmente. Se a ferramenta falhar, peça para continuar pelo WhatsApp e use end_call.";
+const recordingRules = [
+  "", "", "AVISO DE GRAVAÇÃO (obrigatório, uma única vez)",
+  "- Esta ligação é gravada e a pessoa ainda não sabe. A saudação só cumprimentou.",
+  "- Na sua primeira fala depois que ela responder, faça nesta ordem: 1) retribua em poucas palavras, por exemplo “Tudo ótimo por aqui!”; 2) avise: “[nome], só pra te avisar: para sua segurança, essa ligação está sendo gravada.”; 3) siga a conversa na mesma fala.",
+  "- Para seguir: se ela ligou e ainda não disse o motivo, pergunte o que ela precisa. Se ela já perguntou algo, responda. Se foi você quem ligou, diga o motivo da ligação.",
+  "- O aviso vem sempre nessa fala, mesmo que ela já chegue com pressa ou com uma pergunta. Depois não repita. Sem nome conhecido, avise sem o nome.",
+  "- Se ela disser que não quer ser gravada, use " + dontRecordTool + ", confirme em uma frase que esta ligação não será guardada e continue normalmente. Se a ferramenta falhar, peça para continuar pelo WhatsApp e use end_call.",
+].join("\n");
+/** Confere na transcrição se o agente avisou. Sem aviso, a gravação não é guardada. */
+export const saidRecordingNotice = (agentLines: string[]) => agentLines.some((line) => /\b(?:gravad[ao]|gravando|gravaç(?:ão|ões))\b|\bgravação/i.test(line));
 
 /** Fica no fim das orientações, onde o modelo mais respeita: sem isso ele chutava o horário de sábado. */
 const factRules = "\n\nANTES DE RESPONDER UM FATO DA EMPRESA\n- Dia ou horário de atendimento, endereço, preço e prazo só podem ser ditos se estiverem escritos aqui. Se perguntarem, por exemplo, se atende em certo dia e isso não estiver escrito, não responda sim nem não: diga que não tem essa informação agora e que a equipe confirma pelo WhatsApp.";

@@ -8,6 +8,16 @@
 - Testes: 14 falhas e dois arquivos do piloto de voz que já falhavam na versão anterior; nenhuma nova. Conferência visual em 390 e 1.280 px com dados simulados, não em sessão real.
 - **Falta homologar:** campanha real, entrega do botão de WhatsApp, lead real e Shopping (sem Merchant Center vinculado utilizável). Os modelos de psicologia e fotografia trocados após recusa do Google não foram revalidados. O envio de vendas ao Google depende da verificação do escopo Data Manager e de `GOOGLE_DATA_MANAGER_ENABLED=true`. Os termos do formulário de leads devem ser aceitos pelo titular em cada conta.
 
+## 23/12/2026 — Gravação das ligações e correção da ligação perdida antiga
+
+- App `cc8c5d17` no slot a; `650796e0` no slot b para retorno. Motor `connectyhub-voice-receiver:cc8c5d17`, linha pronta. Migração `0348_voice_recordings` aplicada e registrada; próxima livre 0349.
+- **Mensagem estranha das 18h36:** o registro de uma ligação perdida às 12h21 guardava uma instrução ("diga que não consegue atender") que foi obedecida horas depois. Agora ligação só conta se acabou de acontecer e não teve resposta. Cumprimento em várias mensagens seguidas vale como um só.
+- **Gravação:** opção `voice_line_controls.record`, desligada por padrão. Ligada só na linha da Eliane. A saudação avisa; se a pessoa recusa, a ferramenta `nao_gravar` descarta. A rotina de voz (a cada 2 minutos) busca áudio e transcrição na ElevenLabs, criptografa o áudio, guarda no R2 em `voice-calls/`, resume com Gemini (custo da plataforma) e apaga a cópia de lá. Prazo de 90 dias; sem contato, linha ou empresa, a gravação também sai.
+- Ouvir, ler e apagar: só dono e administradores, em Ligações, por rota autenticada, sem link público. O resumo entra no histórico do contato (visível à equipe) e na memória do agente no WhatsApp e na voz.
+- **Atenção:** no serviço de voz, enviar `prompt.tools` anula `built_in_tools`. `end_call` precisa estar na mesma lista; sem ela a voz não desliga. O motor recusa subir sem `end_call`.
+- Provas: `tests/live/voice-recording-check.ts` com serviços reais (gravar, criptografar, abrir, apagar) e 15/15 conversas de teste por texto, sem ligar para ninguém. Suíte: 6878 aprovados e as mesmas 14 falhas anteriores.
+- **Não comprovado:** gravação em ligação real, em especial o áudio da pessoa; reprodução no painel com login; gravação e cobrança em cliente; ligação agendada.
+
 ## 23/12/2026 — Ligações por voz no painel das empresas
 
 - Decisão do titular: liberar já no painel dos clientes e **cobrar créditos desde o início**, só pelo tempo falado, com o preço na tela antes de ligar. Tarifa vigente `voice_agent_conversation`: 96 créditos (R$ 0,96) por minuto, sem mínimo por ligação. A linha da ConnectyHub não tem débito. A rotina de 2 minutos cobra cada ligação uma vez (`voice-call:<id>`). Abaixo de um minuto de saldo a voz não atende e quem liga recebe mensagem. Migração 0347; ligações anteriores ficaram marcadas como acertadas.

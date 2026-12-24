@@ -31,7 +31,16 @@ const bundle = await build({
   write: false,
   define: { "process.env.NODE_ENV": '"production"' },
 });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+// Seis segundos de "fala" com pausas, em WAV: o navegador precisa decodificar e tocar de verdade.
+const wav = (() => {
+  const rate = 8000, n = rate * 6, b = Buffer.alloc(44 + n * 2);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin(i / 6) * 12000 * Math.abs(Math.sin(i / 2600)) * (i % 16000 < 12500 ? 1 : 0.03)), 44 + i * 2);
+  return b;
+})();
+let audioDown = false;
 try {
   for (const width of [390, 1366]) {
     const page = await browser.newPage({ viewport: { width, height: 820 } });
@@ -90,7 +99,7 @@ try {
         }
         return route.fulfill({json:{contacts:[{phone:"5511999990000",name:"Contato Demo"}],next:null}});
       }
-      if (path === "/api/dashboard/voice-pilot/recording") return route.fulfill({ contentType: "audio/mpeg", body: Buffer.alloc(0) });
+      if (path === "/api/dashboard/voice-pilot/recording") return route.fulfill(audioDown ? { status: 503 } : { contentType: "audio/mpeg", body: wav });
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
       const { action, command, control, value,policy } = route
         .request()
@@ -138,7 +147,7 @@ try {
           })),
         },
         recording: { recording: { id: "gravada", expires_at: "2027-03-22T15:00:00Z", summary: "Quer conhecer o plano Pro. Ficou de responder amanhã pelo WhatsApp.",
-          transcript: [{ who: "agent", at: 0, text: "Oi, Pessoa! Tudo bem? Só te aviso que a ligação é gravada, tá?" }, { who: "contact", at: 6, text: "Tudo! Quero saber do plano Pro." }] } },
+          transcript: [{ who: "agent", at: 0, text: "Oi, Pessoa! Tudo bem?" }, { who: "contact", at: 6, text: "Tudo! Quero saber do plano Pro." }] } },
         "recording-delete": { ok: true },
         rehearsal: {
           state: {
@@ -194,10 +203,25 @@ try {
     await page.getByRole("button", { name: "Ouvir" }).click();
     await page.getByText("Ficou de responder amanhã", { exact: false }).waitFor();
     await page.getByText("Quero saber do plano Pro", { exact: false }).waitFor();
-    assert.equal(await page.locator("audio").count(), 1);
+    await page.locator('[data-wave="ready"]').waitFor();
+    await page.getByText("0:06", { exact: true }).last().waitFor();
+    await page.getByRole("button", { name: "Tocar gravação" }).click();
+    await page.waitForFunction(() => document.querySelector("audio").currentTime > 1.5);
+    await page.getByRole("button", { name: "Velocidade 1x" }).click();
+    assert.equal(await page.evaluate(() => document.querySelector("audio").playbackRate), 1.5);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     await page.waitForTimeout(600);
     await page.screenshot({ path: "tmp/voice-pilot/gravacao-" + width + ".png" });
+    await page.getByRole("button", { name: "Pausar gravação" }).click();
+    await page.getByLabel("Posição da gravação").fill("4");
+    assert.ok(Math.abs(await page.evaluate(() => document.querySelector("audio").currentTime) - 4) < 0.2);
+    await page.getByRole("button", { name: "Fechar gravação" }).click();
+    audioDown = true;
+    await page.getByRole("button", { name: "Ouvir" }).click();
+    await page.getByText("Não foi possível carregar o áudio.").waitFor();
+    audioDown = false;
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await page.locator('[data-wave="ready"]').waitFor();
     await page.getByRole("button", { name: "Apagar" }).click();
     await page.getByRole("button", { name: "Sim, apagar" }).click();
     await page.getByText("Gravação apagada.").waitFor();

@@ -7,7 +7,7 @@ import {isConversationPausedForHuman} from "@/lib/whatsapp/human-intervention";
 import {getContractAccess} from "@/lib/billing/contract-access";
 import {randomUUID} from "node:crypto";
 import {callContext} from "@/lib/voice-pilot/brief";
-import {outgoingGreeting,type Speaker} from "@/lib/voice-pilot/spoken-agent";
+import {callReason,outgoingGreeting,type Speaker} from "@/lib/voice-pilot/spoken-agent";
 type Binding={organization_id:string;line_id:string};
 type Ticket={phone:string;lead:string;end:number;kind:"callback"|"commercial"|"requested";event:string;permission:Awaited<ReturnType<typeof requestPermission>>};
 const titles:Record<string,string>={incoming:"Ligação recebida",callback:"Retorno por voz",commercial:"Ligação comercial",requested:"Ligação pedida pelo contato"};
@@ -59,7 +59,7 @@ export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Spe
   if(entry.error)return;
   if(prepared){await finish(event,"Linha ocupada");return}
   prepared={phone,event,lead:r.lead_id,kind:"requested",end:Infinity,permission:{
-   brief:{first:outgoingGreeting(who,about.name,"Você pediu pra eu te ligar. Pode falar agora?",c.record),prompt:"A pessoa acabou de pedir esta ligação pelo WhatsApp. Ouça o motivo antes de sugerir qualquer coisa. "+about.text},
+   brief:{first:outgoingGreeting(who,about.name),prompt:callReason("Você pediu pra eu te ligar. Pode falar agora?")+"A pessoa acabou de pedir esta ligação pelo WhatsApp. Ouça o motivo antes de sugerir qualquer coisa. "+about.text},
    async claim(){
     const done=await requests().update({status:"claimed"}).match({...key,id:r.id,status:"confirmed"}).gte("confirmed_at",recent()).select("id").maybeSingle();
     if(!done.data)throw Error("Confirmação expirada ou já utilizada.");
