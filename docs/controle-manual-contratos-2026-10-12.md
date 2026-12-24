@@ -37,4 +37,4 @@ Base: versão em produção `b4075dfa`. Migration `0350_admin_customer_controls`
 
 O erro agora aparece dentro da janela. A retirada é recusada se fosse disparar a recarga automática no cartão do cliente.
 
-Pendências: Max não possui ação de retirar créditos (só enviar); os limites mensal e diário não se aplicam ao atendimento no WhatsApp. A tela com login ainda não foi conferida.
+O Max passou a retirar créditos em 24/12 (migration 0351). Os limites mensal e diário não se aplicam ao atendimento no WhatsApp. A retirada foi conferida na tela com login.
