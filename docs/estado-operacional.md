@@ -9,6 +9,15 @@
 - Provas: conversa e áudio continuaram abrindo após três atualizações do agente de teste. Em produção, duas mudanças de limite mantiveram o mesmo agente; limite devolvido a 600 s.
 - **Não comprovado:** gravação de uma nova ligação real com o motor corrigido.
 
+## 24/12/2026 — Google Data Manager: permissão separada
+
+- Release 1ee4125f ativa no slot a; retorno em b com bfb697b4. Sem migração. Saúde oficial, login, privacidade e rota protegida (307) conferidos.
+- A permissão `datamanager` é pedida à parte, em Públicos (lista de clientes) e Conversões (vendas). Antes da verificação, só a empresa interna da ConnectyHub pode pedir; clientes dependem de `GOOGLE_DATA_MANAGER_ENABLED=true`. Ter a permissão concedida basta para os envios.
+- Política de Privacidade descreve o envio da lista de clientes. Data Manager API ativada no projeto `gen-lang-client-0089240657`.
+- **Verificação enviada em 24/12/2026 e em análise**, no mesmo pedido da Agenda (`calendar.events.owned`, 22/12), com texto e vídeo únicos: https://youtu.be/GJtS2QEZfrg (não listado). O Google informa de 4 a 6 semanas e o primeiro e-mail em 3 a 5 dias. Depois da aprovação, ligar `GOOGLE_DATA_MANAGER_ENABLED=true`.
+- Envio real de lista conferido: três contatos inventados aceitos pelo Google na conta 201-148-0762 ("Demo customers (test data)"). Conversão "ConnectyHub · Venda da loja" criada só para medir; envio de vendas desligado.
+- **Pendente:** primeiro envio real de venda. No admin, o quadro da tag do Google em Conversões mostra "Empresa fora do workspace atual."
+
 ## 24/12/2026 — Google Ads: edição sem duplicar, públicos, bloqueios e teste A/B
 
 - Release bfb697b4 ativa no slot b; retorno em a com 7067e323 (retirada de créditos pelo Max), já incluída nesta versão. Sem migração e sem rotina nova. Saúde oficial, login, privacidade, rota protegida (307), API privada sem sessão (401) e registro do Inngest conferidos.
