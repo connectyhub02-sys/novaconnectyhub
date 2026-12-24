@@ -7,7 +7,7 @@ export const policySchema = z.object({
   voice:z.string().uuid().nullable()
 }).strict().refine(p=>p.always||p.start<p.end);
 export type VoicePolicy=z.infer<typeof policySchema>;
-export const defaults:VoicePolicy={scheduled:false,sdr:false,always:true,start:"09:00",end:"18:00",incoming:15,commercial:30,callback:10,daily:3,warn:20,voice:null};
+export const defaults:VoicePolicy={scheduled:false,sdr:false,always:true,start:"09:00",end:"18:00",incoming:15,commercial:30,callback:10,daily:3,warn:60,voice:null};
 /** requested: o próprio contato escreveu "me liga" e confirmou em seguida. */
 export type Kind="incoming"|"commercial"|"callback"|"requested";
 /** Teto técnico de cada ligação nesta fase, em minutos. A tela e o motor usam o mesmo número. */

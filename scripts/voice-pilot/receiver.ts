@@ -1,4 +1,5 @@
 // Motor de uma linha. Cada número roda em um processo próprio, aberto por lines.ts.
+import { addLine, type LiveCall } from "@/lib/voice-pilot/live";
 import {getContractAccess} from "@/lib/billing/contract-access";
 import {resolveConversationSender} from "@/lib/whatsapp/conversation-sender";
 import {offerMissed} from "./missed";
@@ -236,6 +237,15 @@ async function run(orgId: string, lineId: string) {
     // Número desta ligação. Em produção muda a cada chamada.
     let peer="";
     let outgoing=false,closed=false,eventId="";
+    // Ligação em curso para o painel. A conversa só é acompanhada quando a pessoa é avisada da gravação, e some ao desligar.
+    let liveCall: LiveCall | null = null, liveSave = Promise.resolve();
+    const startLive=(event:string)=>(liveCall={event,...(recorded&&{lines:[]})});
+    const showLive=(next:LiveCall|null)=>{
+      if(!next||!session||closed)return;
+      liveCall=next;
+      const own=session;
+      liveSave=liveSave.then(async()=>{if(!closed)await table().update({live_call:liveCall}).match({...key,session_id:own})}).catch(()=>{});
+    };
     const available=()=>!shutdown&&!session&&!closed&&!outgoing;
     const service=scheduler(db,key,phone,speaker,line!.metadata.agent_id,read,available,()=>offerMissed(db,inbox,key,phone,line!.metadata.agent_id,read,available,since));
     let monitor: ReturnType<typeof setInterval> | undefined;
@@ -325,6 +335,7 @@ async function run(orgId: string, lineId: string) {
         .update({
           remaining: isLive(current) ? current.remaining : current.remaining - 1,
           session_id: unique,
+          live_call: startLive(unique),
           stop_session: null,
           worker_status: "connecting",
           heartbeat_at: now(),
@@ -400,7 +411,7 @@ async function run(orgId: string, lineId: string) {
           if(closed||shutdown)return fail("inactive");
           const id=randomUUID();
           const claimed=await table().update({
-            session_id:id,stop_session:null,remaining:isLive(latest)?latest.remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
+            session_id:id,live_call:startLive(eventId),stop_session:null,remaining:isLive(latest)?latest.remaining:latest.remaining-1,worker_status:"connecting",heartbeat_at:now(),last_attempt_at:now()
           }).match({...key,enabled:true,muted:false,outbound:true,remaining:latest.remaining,changed_at:latest.changed_at,...(ticket.kind==="callback"?{callbacks:true}:{})})
             .is("session_id",null).select("line_id").single();
           if(!claimed.data)return fail("reservation");
@@ -424,6 +435,10 @@ async function run(orgId: string, lineId: string) {
       await page.exposeFunction("inCall", (v: boolean) => {
         live = v;
         if (v) report("Chamada ativa");
+        if (v && liveCall && !liveCall.since) showLive({ ...liveCall, since: now() });
+      });
+      await page.exposeFunction("callLine", (who: "agent" | "contact", text: string) => {
+        if (liveCall && live) showLive(addLine(liveCall, who === "agent" ? "agent" : "contact", String(text)));
       });
       // O registro nasce no início: se o motor cair no meio, a rotina do sistema ainda busca ou apaga a gravação.
       let spoken = "";
@@ -439,6 +454,7 @@ async function run(orgId: string, lineId: string) {
         const row = { ...key, id: eventId, provider_conversation_id: spoken, status: "refused" };
         const refused = spoken ? await db.from("voice_call_recordings").upsert(row, { onConflict: "id" }).select("id").maybeSingle() : null;
         report("Contato não quer gravação");
+        if (liveCall) showLive({ event: liveCall.event, since: liveCall.since });
         if (!refused?.data) throw Error("refusal");
         return { ok: true };
       });
@@ -514,6 +530,7 @@ async function run(orgId: string, lineId: string) {
       }
     } finally {
       closed=true;
+      await liveSave;
       await service.close();
       clearInterval(monitor);
       clearTimeout(protect);
@@ -524,6 +541,7 @@ async function run(orgId: string, lineId: string) {
         const saved = await table()
           .update({
             session_id: null,
+            live_call: null,
             stop_session: null,
             heartbeat_at: now(),
             worker_status: "connecting",
@@ -545,6 +563,7 @@ async function run(orgId: string, lineId: string) {
           await table()
             .update({
               session_id: null,
+              live_call: null,
               stop_session: null,
               worker_status: "offline",
               last_result: "Sessão interrompida",

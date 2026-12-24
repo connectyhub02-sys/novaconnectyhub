@@ -51,6 +51,7 @@ try {
         Element.prototype[name] = function (...args) { real.apply(this, args); return Promise.resolve({ interrupted: false }); };
       }
     });
+    let liveNow = [], hungUp = null;
     const errors = [];
     page.on("pageerror", (e) => { errors.push(e.message); console.error(e.message); });
     const receiver = {
@@ -108,10 +109,12 @@ try {
       }
       if (path === "/api/dashboard/voice-pilot/recording") return route.fulfill(audioDown ? { status: 503 } : { contentType: "audio/mpeg", body: wav });
       if (path !== "/api/dashboard/voice-pilot") return route.abort();
+      if (route.request().postDataJSON().action === "live") return route.fulfill({ json: { live: liveNow } });
       const { action, command, control, value,policy } = route
         .request()
         .postDataJSON();
       if (action === "receiver") {
+        if (control === "hangup") { hungUp = route.request().postDataJSON().session; liveNow = []; return route.fulfill({ json: { receiver: view() } }); }
         if (control && control !== "renew") receiver[control] = value;
         if(policy) receiver.policy = policy;
         return route.fulfill({ json: { receiver: view(), queue:[],events:[] } });
@@ -233,6 +236,17 @@ try {
     await page.getByRole("button", { name: "Sim, apagar" }).click();
     await page.getByText("Gravação apagada.").waitFor();
     await page.getByRole("button", { name: "Fechar gravação" }).click();
+    await page.getByText("Nenhuma ligação em curso agora").waitFor();
+    liveNow = [{ session: "a130e16c-f705-46ee-8818-21f9718aa9ac", line: "one", revision: "r", number: "Linha 1", name: "Pessoa de teste", ending: "0000", inbound: true, status: "active", seconds: 65, limit: 600, manages: true,
+      lines: [{ who: "agent", at: 0, text: "Oi, Pessoa! Tudo bem?" }, { who: "contact", at: 5, text: "Tudo! Quero saber do plano Pro." }] }];
+    await page.getByLabel("Conversa ao vivo").waitFor({ timeout: 8000 });
+    await page.getByText("00:01:07").waitFor();
+    await page.getByLabel("Ligações em curso").scrollIntoViewIfNeeded();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    await page.screenshot({ path: "tmp/voice-pilot/ao-vivo-" + width + ".png" });
+    await page.getByRole("button", { name: "Encerrar" }).click();
+    await page.getByText("Nenhuma ligação em curso agora").waitFor();
+    assert.equal(hungUp, "a130e16c-f705-46ee-8818-21f9718aa9ac");
     await page.getByLabel("Direção").selectOption("out");
     await page.getByText("15 chamadas no filtro").waitFor();
     await page.screenshot({path:"tmp/voice-pilot/dashboard-"+width+".png"});

@@ -176,9 +176,9 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
           ) : null}
         </FieldCard>
 
-        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Escolha quantos minutos cada ligação pode durar, até ${maxCallMinutes}. Perto do fim, o agente avisa e se despede.`}>
+        <FieldCard icon={Hourglass} tone="tempo" title="Tempo de cada ligação" help={`Escolha quantos minutos cada ligação pode durar, até ${maxCallMinutes}. Antes do fim, o agente diz que precisa desligar para outra ligação, oferece continuar por mensagem e se despede. Ele nunca fala em limite de tempo.`}>
           {limits.map(([key, label]) => <div key={key}>{number(key, label, "min", 1, maxCallMinutes)}</div>)}
-          {number("warn", "Avisar antes do fim", "s", 5, 300)}
+          {number("warn", "Começar a despedida", "s", 30, 300)}
           {state.live ? <p className="text-xs text-slate-500">Hoje: {minutesUsed} min em ligações. Uma ligação por vez; quem ligar durante outra recebe mensagem.</p> : null}
         </FieldCard>
 
