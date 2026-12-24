@@ -69,6 +69,7 @@ type ControlDraft = {
   action: ControlAction;
   planCode: string;
   amountCredits: string;
+  removeAllCredits: boolean;
   days: string;
   grantIncludedCredits: boolean;
   reason: string;
@@ -112,6 +113,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
   const [controlUser, setControlUser] = useState<PlatformUser | null>(null);
   const [controlDraft, setControlDraft] = useState<ControlDraft | null>(null);
   const [controlLoading, setControlLoading] = useState(false);
+  const [controlError, setControlError] = useState<string | null>(null);
   const [deleteUser, setDeleteUser] = useState<PlatformUser | null>(null);
   const [deleteDraft, setDeleteDraft] = useState<DeleteDraft | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -298,16 +300,18 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
   }
 
   function openCustomerControl(user: PlatformUser) {
-    const defaultPlan = user.customPlan ? `custom:${user.customPlan.id}` : user.planCode && plans.some((plan) => plan.planCode === user.planCode)
+    const defaultPlan = user.customPlan ? `custom:${user.customPlan.id}` : user.planCode && CATALOG_PLANS.includes(user.planCode)
       ? user.planCode
-      : plans.find((plan) => plan.planCode !== "trial")?.planCode ?? plans[0]?.planCode ?? "";
+      : plans.find((plan) => CATALOG_PLANS.includes(plan.planCode))?.planCode ?? "";
 
+    setControlError(null);
     setControlUser(user);
     setControlDraft({
       requestId: crypto.randomUUID(),
       action: "activate_plan",
       planCode: defaultPlan,
       amountCredits: "1000",
+      removeAllCredits: false,
       days: user.customPlan ? "30" : "7",
       grantIncludedCredits: !user.customPlan && !user.customContracts?.length,
       reason: "Ajuste comercial manual",
@@ -380,6 +384,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
     }
 
     setControlLoading(true);
+    setControlError(null);
     setNotice(null);
 
     try {
@@ -398,6 +403,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
           organizationId: controlUser.organizationId,
           planCode: controlDraft.planCode,
           amountCredits: controlDraft.action === "grant_consultation_credits" ? Math.round(Number(controlDraft.amountCredits)*100) : Number(controlDraft.amountCredits || 0),
+          removeAllCredits: controlDraft.action === "remove_credits" && controlDraft.removeAllCredits,
           days: Number(controlDraft.days || 0),
           grantIncludedCredits: controlDraft.grantIncludedCredits,
           reason: controlDraft.reason,
@@ -414,18 +420,18 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
           },
         }),
       });
-      const data = (await response.json().catch(() => null)) as { message?: string; error?: string } | null;
+      const data = (await response.json().catch(() => null)) as { message?: string; error?: string; warning?: boolean } | null;
 
       if (!response.ok || !data) {
         throw new Error(data?.error ?? "Nao foi possivel aplicar o controle.");
       }
 
       await refreshUsers();
-      setNotice({ tone: "success", message: data.message ?? (activateCustom ? "Plano personalizado ativado. Condições aplicadas à conta, sem débito automático." : "Controle aplicado.") });
+      setNotice({ tone: data.warning ? "warning" : "success", message: data.message ?? (activateCustom ? "Plano personalizado ativado. Condições aplicadas à conta, sem débito automático." : "Controle aplicado.") });
       setControlUser(null);
       setControlDraft(null);
     } catch (error) {
-      setNotice({ tone: "error", message: error instanceof Error ? error.message : "Falha ao aplicar controle." });
+      setControlError(error instanceof Error ? error.message : "Falha ao aplicar controle.");
     } finally {
       setControlLoading(false);
     }
@@ -539,7 +545,8 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
           plans={plans}
           draft={controlDraft}
           loading={controlLoading}
-          onChange={(nextDraft) => setControlDraft(nextDraft)}
+          error={controlError}
+          onChange={(nextDraft) => { setControlError(null); setControlDraft(nextDraft); }}
           onClose={() => {
             if (!controlLoading) {
               setControlUser(null);
@@ -568,6 +575,8 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
     </>
   );
 }
+
+const CATALOG_PLANS = ["starter", "pro", "scale"];
 
 const CONTROL_ACTIONS: Array<{ action: ControlAction; label: string; description: string; icon: typeof Settings2 }> = [
   { action: "activate_plan", label: "Ativar plano", description: "Libera um plano manualmente.", icon: CheckCircle2 },
@@ -827,6 +836,7 @@ function CustomerControlModal({
   plans,
   draft,
   loading,
+  error,
   onChange,
   onClose,
   onSubmit,
@@ -835,6 +845,7 @@ function CustomerControlModal({
   plans: BillingPlanOption[];
   draft: ControlDraft;
   loading: boolean;
+  error: string | null;
   onChange: (draft: ControlDraft) => void;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -900,7 +911,7 @@ function CustomerControlModal({
             <div className="grid gap-2 sm:grid-cols-3">
               <ControlStat label="Saldo de IA" value={formatCredits(user.balanceCredits)} />
               <ControlStat label="Recebidos no histórico" value={formatCredits(user.lifetimePurchasedCredits)} />
-              <ControlStat label="Consumos e retiradas" value={formatCredits(user.lifetimeUsedCredits)} />
+              <ControlStat label="Consumos no histórico" value={formatCredits(user.lifetimeUsedCredits)} />
             </div>
 
             <div className="rounded-xl border border-blue-500/25 p-3 text-sm"><strong>Saldo de consultas: {consultationBalance === null ? '—' : consultationMoney(consultationBalance)}</strong><p className="mt-1 text-xs text-slate-500">Saldo separado de IA, disponível para a empresa deste usuário.</p></div>
@@ -950,8 +961,8 @@ function CustomerControlModal({
                       Personalizado · {contract.name} · v{contract.version} / {formatMoney(Number(contract.monthly_price_brl))} / {formatCredits(Number(contract.included_credits))} créditos{contract.id === user.customPlan?.id ? " · vigente na conta" : " · condições cadastradas"}
                     </option>)}
                     {user.customPlan && !availableContracts.some(c => c.id === user.customPlan?.id) && <option value={`custom:${user.customPlan.id}`}>Personalizado · {user.customPlan.name} · vigente na conta</option>}
-                    {plans.map((plan) => (
-                      <option key={plan.id} value={plan.planCode} disabled={(availableContracts.length > 0 || Boolean(user.customPlan)) && !["starter", "pro", "scale"].includes(plan.planCode)}>
+                    {plans.filter((plan) => CATALOG_PLANS.includes(plan.planCode)).map((plan) => (
+                      <option key={plan.id} value={plan.planCode}>
                         {plan.name} / {formatMoney(plan.monthlyPriceBrl)} / {formatCredits(plan.includedCredits)} creditos
                       </option>
                     ))}
@@ -1002,12 +1013,17 @@ function CustomerControlModal({
               </div>
             )}
 
-            {(draft.action === "grant_credits" || draft.action === "grant_consultation_credits" || draft.action === "remove_credits") && (
+            {draft.action === "remove_credits" && <>
+              <ControlToggle label={`Retirar todo o saldo disponível (${formatCredits(user.balanceCredits)})`} checked={draft.removeAllCredits} onChange={(checked) => update({ removeAllCredits: checked })} />
+              <p className="text-xs text-slate-500">Funciona também com cliente bloqueado ou com plano vencido. Créditos reservados para um uso em andamento não são retirados.</p>
+            </>}
+
+            {(draft.action === "grant_credits" || draft.action === "grant_consultation_credits" || (draft.action === "remove_credits" && !draft.removeAllCredits)) && (
               <ControlField label={draft.action === "grant_consultation_credits" ? "Valor para consultas (R$)" : draft.action === "grant_credits" ? "Créditos de IA para adicionar" : "Créditos de IA para retirar"}>
                 <input
                   type="number"
                   min="0"
-                  step={draft.action === "grant_consultation_credits" ? "0.01" : "1"}
+                  step={draft.action === "grant_consultation_credits" ? "0.01" : draft.action === "remove_credits" ? "any" : "1"}
                   value={draft.amountCredits}
                   onChange={(event) => update({ amountCredits: event.target.value })}
                   className={controlInputClass}
@@ -1016,6 +1032,7 @@ function CustomerControlModal({
             )}
 
             {draft.action === "grant_consultation_credits" && <p className="rounded-lg bg-blue-500/10 p-3 text-sm">Concessão manual de saldo para consultas. Libera o produto sem gerar cobrança ou assinatura, sem alterar créditos de IA nem ativar verificações nos agentes. Valor e motivo ficam registrados no extrato e na auditoria.</p>}
+            {draft.action === "update_limits" && <p className="text-xs text-slate-500">Os limites mensal e diário valem para a API de IA e a IA da Meta. O atendimento dos agentes no WhatsApp é limitado pelo saldo de créditos.</p>}
             {draft.action === "update_limits" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <ControlField label="Agentes">
@@ -1055,7 +1072,7 @@ function CustomerControlModal({
               )}>
                 {draft.action === "block_access"
                   ? "O cliente continuara logando, mas agentes, IA, voz, WhatsApp automatico e demais recursos com custo ficam pausados."
-                  : "O cliente volta ao status ativo do plano atual. Se o trial estiver vencido ou sem creditos, ainda sera necessario estender dias ou adicionar creditos."}
+                  : "Retira o bloqueio. Se o teste ou o plano estiver vencido, o acesso só volta depois de dar dias grátis, renovar ou liberar o contrato."}
               </div>
             )}
 
@@ -1066,6 +1083,8 @@ function CustomerControlModal({
                 className={`${controlInputClass} min-h-20 resize-y py-2`}
               />
             </ControlField>
+
+            {error && <p role="alert" className="rounded-xl border border-rose-400/40 bg-rose-400/10 p-3 text-sm text-rose-600">{error}</p>}
 
             <button
               type="submit"

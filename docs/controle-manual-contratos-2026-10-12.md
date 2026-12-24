@@ -20,3 +20,21 @@ Migration 0203 ensaiada no esquema real dentro de transação com ROLLBACK: libe
 Ativação real autorizada aplicada pelo RPC auditado em 12/10/2026 às 22h21 BRT. Contrato v1 preservado; acesso até **11/11/2026 às 22h21 BRT** (2026-11-12T01:21:29.672906Z). Resolver confirmou allowed=true, reason=admin_manual_access. Carteira e registros de cobrança comparados integralmente antes/depois: sem alteração. A assinatura financeira continua past_due; isso não significa quitação e não bloqueia a liberação administrativa vigente. Nenhum pagamento ou mensagem foi enviado.
 
 Código e produção: `0fb345fe`, slot b/3131, fallback `5e61d212` no slot a/3130. Build completo, health 200, Inngest assinado 200/58 funções, endpoints administrativos anônimos 401. UI de produção no Chrome confirmou Vision como Ativo/Personalizado, saldo 127.001, prazo 11/11/2026, botão de liberação habilitado e Start/Pro/Scale selecionáveis. Não houve troca efetiva de plano da Vision.
+
+## Auditoria dos nove botões — 24/12/2026 (preparada, não publicada)
+
+Base: versão em produção `b4075dfa`. Migration `0350_admin_customer_controls` ainda não aplicada. Nenhum dado real foi alterado; os cadastros foram apenas lidos.
+
+| Botão | Problema encontrado | Correção preparada |
+|---|---|---|
+| Ativar / Renovar | Conta bloqueada ficava ativa com a carteira travada; a lista oferecia planos avulsos como plano principal; podia sobrescrever a assinatura de um produto | Exige desbloqueio antes; só Start, Pro, Scale ou contrato; considera só a assinatura do plano |
+| Dar dias grátis | Trocava o plano pago por teste | Recusa cliente pago e orienta Renovar; avisa se o teste está sem créditos |
+| Enviar créditos de IA | Em empresa vinculada, o saldo ia para uma carteira que o consumo não usa | Vai para a carteira pagadora; repetição do mesmo pedido não duplica |
+| Saldo de consultas | Nenhum | Sem alteração |
+| Retirar créditos de IA | Usava o débito de consumo, recusado em conta bloqueada, vencida ou com teste expirado | `admin_remove_credits`: ajuste em qualquer situação, fora do consumo, preserva reservas, permite zerar |
+| Bloquear / Desbloquear | Etapas sem conferência de erro; desbloqueio ativava compras não pagas e dizia "desbloqueado" com plano vencido | `admin_set_customer_access`: transação única, restaura a situação anterior e informa se o acesso segue parado |
+| Limites | Teto mensal de 1.000 do teste continuava após a contratação e pode travar a API de IA e a IA da Meta | Removido na saída do teste e nas contas pagas que o herdaram, salvo limites definidos por administrador |
+
+O erro agora aparece dentro da janela. A retirada é recusada se fosse disparar a recarga automática no cartão do cliente.
+
+Pendências: Max não possui ação de retirar créditos (só enviar); os limites mensal e diário não se aplicam ao atendimento no WhatsApp. Conferir a tela com login após publicar.
