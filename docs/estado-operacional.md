@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 24/12/2026 — Voz: despedida antes do limite, ligação em curso e barulho
+
+- App `05a1fdc5` no slot a (retorno em b com `e69b8603`). Motor `connectyhub-voice-receiver:c6ad824c`. Migração 0352 aplicada (`voice_line_controls.live_call`).
+- **Fim do tempo:** faltando `warn` segundos (padrão 60) o agente diz que precisa desligar por outra ligação e oferece seguir por mensagem; nos últimos 15 s se despede. Nunca fala em limite, por decisão do titular. 8/8 conversas de texto com o modelo real.
+- **Ligação em curso:** a página Ligações mostra contato, número, tempo e Encerrar, em todas as linhas da empresa. A conversa ao vivo só existe em ligação gravada, só para quem administra, e é apagada ao desligar.
+- **Barulho:** filtro de vozes ao fundo fixado na criação do agente; `noise.ts` troca o fundo por silêncio quando a voz principal some. Teste com áudio sintetizado e serviço real, acertos por 3 falas: rua 9/9, aeroporto 9/9, aeroporto muito cheio 8/9 (antes quase zero), silêncio 9/9. **Fraco:** outra pessoa falando perto sem parar, 4/9.
+- A gravação da ligação real das 15:47 ficou pronta: a correção do agente atualizado (PATCH) está comprovada.
+- **Não comprovado em ligação real:** despedida, tela de ligação em curso e barulho.
+- **Próximo, em estudo:** central com vários números. O WhatsApp não encaminha ligação de um número para outro. O SDK aceita até 8 motores por número e diz que a segunda ligação toca nos outros; falta provar com duas ligações reais simultâneas. A conta ElevenLabs informa 10 pedidos de voz simultâneos; o limite de conversas de agentes não foi conferido. `VOICE_MAX_LINES` está no padrão 6.
+
 ## 24/12/2026 — Gravação perdida quando o agente de voz era refeito
 
 - Chamada recebida de outro número às 12:39 (108 s, atendida) ficou com a gravação `failed`. Áudio não recuperável.
