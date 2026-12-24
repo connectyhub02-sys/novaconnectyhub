@@ -430,6 +430,18 @@ export async function dispatchAgendaNotifications(
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify(payload), signal: AbortSignal.timeout(25000),
       }, { instanceId: sender.whatsappInstanceId, client });
+      if (n.kind === "invite") {
+        // WhatsApp's own card opens the details and the phone calendar, but accepts no custom buttons.
+        // It is a complement: the message below is complete without it. A Meet room sent as joinLink is never displayed.
+        const room = text.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i)?.[0];
+        await deliver("/send/event", {
+          number: n.recipient_phone,
+          name: (c.b.appointment_context?.item_title || c.resource.service_name || "Agendamento").slice(0, 100),
+          description: `${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}${room ? `\nEntrar na reunião: ${room}` : ""}`,
+          startTime: Date.parse(c.b.starts_at), endTime: Date.parse(c.b.ends_at), hasReminder: false,
+          track_source: "connectyhub", track_id: `agenda_card_${n.id}`,
+        }).catch(() => console.error("agenda_card_not_sent", n.id));
+      }
       const response = unsubscribeUrl && !booking
         ? await sendLeadContactMessage(deliver, body, async () => Boolean(await prepareLeadContact(client, n.organization_id, c.b.lead_id)))
         : await deliver(choices.length ? "/send/menu" : "/send/text", { ...body, ...(choices.length ? { type: "button" } : { linkPreview: false }) });

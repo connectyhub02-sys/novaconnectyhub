@@ -86,13 +86,24 @@ it("holds the booking message for the room and sends date, link and buttons toge
   expect(f.lead("meet")).toHaveLength(0);
   f.db.tables.customer_agenda_notices=f.lead("invite").map(n=>({...n,attempts:0}));
   expect(await f.run()).toEqual({sent:1});
-  expect(f.fetch).toHaveBeenCalledTimes(1);
-  expect(String(f.fetch.mock.calls[0][0])).toMatch(/\/send\/menu$/);
-  const body=JSON.parse(String(f.fetch.mock.calls[0][1].body));
+  expect(f.fetch.mock.calls.map(call=>String(call[0]).split("/send/")[1])).toEqual(["event","menu"]);
+  const card=JSON.parse(String(f.fetch.mock.calls[0][1].body));
+  expect(card).toMatchObject({name:"Reunião",startTime:Date.parse("2099-12-28T14:00:00.000Z")});
+  expect(card.description).toContain(room);expect(card.joinLink).toBeUndefined();
+  const body=JSON.parse(String(f.fetch.mock.calls[1][1].body));
   expect(body.text).toBe(`Reunião\nsegunda-feira, 28/12, das 11:00 às 12:00.\nEntrar na reunião: ${room}`);
   expect(body.choices.map((c:string)=>c.split("|")[0])).toEqual(["Remarcar","Cancelar"]);
   expect(JSON.stringify(body)).not.toContain("Sair da lista");
   expect(f.db.tables.customer_agenda_notices[0].message_text).toContain(room);
+});
+it("still sends the booking message when the WhatsApp card fails",async()=>{
+  const f=online("booked",{google_meet_url:room});
+  await f.prepareNotices();
+  f.db.tables.customer_agenda_notices=f.lead("invite").map(n=>({...n,id:"invite",status:"pending",attempts:0}));
+  f.fetch.mockRejectedValueOnce(new Error("timeout"));
+  expect(await f.run()).toEqual({sent:1});
+  expect(f.fetch).toHaveBeenCalledTimes(2);
+  expect(f.db.tables.customer_agenda_notices[0].status).toBe("sent");
 });
 it("sends the room separately only when the booking message already left without it",async()=>{
   const f=online("booked");
