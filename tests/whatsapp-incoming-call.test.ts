@@ -23,6 +23,7 @@ describe("incoming WhatsApp calls", () => {
     expect(call.readIncomingCallOffer(offer("audio", "net"))?.video).toBe(false);
     expect(call.readIncomingCallOffer(offer("audio", "video", "net"))?.video).toBe(true);
     expect(call.missedVoiceLeadText("busy")).toContain("outra ligação");
+    expect(call.missedVoiceLeadText("return")).toContain("assim que terminar, retorna");
     expect(call.missedVoiceLeadText("video")).toContain("sem vídeo");
     expect(call.missedVoiceLeadText("unavailable")).toContain("15 palavras");
   });

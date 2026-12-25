@@ -6,7 +6,8 @@ vi.mock("@/lib/security/credentials-crypto", () => ({ decryptCredentialValue: ()
 vi.mock("@/lib/whatsapp/uazapi-credentials", () => ({ loadUazapiCredentials: async () => ({ baseUrl: "https://whatsapp.invalid" }) }));
 vi.mock("@/lib/whatsapp/outbound-delivery", () => ({ fetchWhatsappOutbound: f.send }));
 vi.mock("@/lib/whatsapp/human-intervention", () => ({ isConversationPausedForHuman: f.paused }));
-import { asksForCallNow, callingNow, startCallNow, voiceCallsEnabled } from "@/lib/voice-pilot/call-request";
+import { acceptsReturn, asksForCallNow, busyNow, callingNow, holdBusyCaller, offerReturn, returnQuestion, startCallNow, voiceCallsEnabled } from "@/lib/voice-pilot/call-request";
+import { defaults } from "@/lib/voice-pilot/policy";
 
 const phone = "554700000000";
 const control = () => ({
@@ -79,4 +80,74 @@ it("respeita humano no atendimento, saída da lista e contato fora do piloto", a
   expect(await voiceCallsEnabled(db, "org", "line", phone)).toBe(true);
   expect(await voiceCallsEnabled(db, "org", "line", "554711111111")).toBe(false);
   expect(f.send).not.toHaveBeenCalled();
+});
+
+const line = { organization_id: "org", line_id: "line" };
+const busy = { session_id: "s", callbacks: true, authorized_phone: null, policy: { ...defaults, scheduled: true } };
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+function queue(patch: object = {}) {
+  const s = setup({ ...busy, ...patch });
+  s.tables.voice_sdr_events = [];
+  s.tables.whatsapp_instances = [{ id: "line", organization_id: "org", status: "connected", instance_token_encrypted: "x" }];
+  const hold = () => holdBusyCaller(s.db, { organizationId: "org", lineId: "line", leadId: "lead", conversationId: "chat", phone });
+  const offer = (ok = true) => offerReturn(s.db, line, async () => ok);
+  return { ...s, hold, offer };
+}
+it("quem encontrou ocupado é chamado uma vez quando a linha libera, e só recebe a ligação depois do sim", async () => {
+  const { hold, offer, tables, db, call } = queue();
+  expect(await hold()).toBe(true);
+  tables.voice_call_requests[0].created_at = ago(5000);
+  expect(await hold()).toBe(true);
+  expect(tables.voice_call_requests.filter((r) => r.status === "waiting")).toHaveLength(1);
+  expect(await offer()).toBe(true);
+  expect(await offer()).toBe(false);
+  expect(f.send).toHaveBeenCalledOnce();
+  expect(JSON.parse(f.send.mock.calls[0][1].body)).toMatchObject({ number: phone, text: returnQuestion });
+  const says = (text: string) => acceptsReturn(db, { organizationId: "org", conversationId: "chat", messageId: "new", text });
+  for (const yes of ["pode", "Pode ligar!", "sim", "claro", "ok", "pode sim"]) expect(await says(yes)).toBe(true);
+  for (const no of ["não", "agora não", "pode ser amanhã?", "quanto custa?"]) expect(await says(no)).toBe(false);
+  tables.voice_line_controls[0].session_id = null;
+  expect(await call({ requestedAt: new Date(Date.now() + 1000).toISOString() })).toBe("calling");
+  expect(tables.voice_call_requests.filter((r) => r.status === "confirmed")).toMatchObject([{ is_return: true }]);
+});
+it("um sim só vale logo depois da pergunta do retorno", async () => {
+  const { hold, offer, tables, db } = queue();
+  await hold(); await offer();
+  tables.conversation_messages.push({ id: "z", organization_id: "org", conversation_id: "chat", direction: "outbound", occurred_at: new Date(Date.now() + 5).toISOString(), payload: {} });
+  expect(await acceptsReturn(db, { organizationId: "org", conversationId: "chat", messageId: "new", text: "sim" })).toBe(false);
+});
+it("um de cada vez, na ordem em que ligaram", async () => {
+  const { offer, tables } = queue();
+  tables.voice_call_requests.push(
+    { ...line, id: "2", lead_id: "b", conversation_id: "c2", phone: "554722222222", status: "waiting", created_at: ago(1000) },
+    { ...line, id: "1", lead_id: "a", conversation_id: "c1", phone: "554711111111", status: "waiting", created_at: ago(60_000) });
+  await offer();
+  expect(tables.voice_call_requests.map((r) => [r.id, r.status])).toEqual([["2", "waiting"], ["1", "asked"]]);
+  tables.voice_call_requests[1].asked_at = ago(100_000);
+  expect(await offer()).toBe(true);
+});
+it("não chama quem já foi atendido, desistiu, passou de uma hora ou não pode receber", async () => {
+  const wait = async (change: (t: ReturnType<typeof queue>["tables"]) => void, ok = true) => {
+    const q = queue();
+    q.tables.voice_call_requests.push({ ...line, id: "1", lead_id: "lead", conversation_id: "chat", phone, status: "waiting", created_at: ago(120_000) });
+    change(q.tables);
+    expect(await q.offer(ok)).toBe(false);
+  };
+  const wrote = (text: string) => ({ organization_id: "org", conversation_id: "chat", direction: "inbound", message_type: "text", text_content: text, occurred_at: ago(60_000) });
+  await wait((t) => t.voice_sdr_events.push({ ...line, id: "e", lead_id: "lead", created_at: ago(30_000) }));
+  await wait((t) => t.conversation_messages.push(wrote("não precisa mais, obrigado")));
+  await wait((t) => { t.voice_call_requests[0].created_at = ago(3_700_000); });
+  await wait(() => {}, false);
+  expect(f.send).not.toHaveBeenCalled();
+});
+it("“me liga” com a linha ocupada avisa e guarda a vez; sem retorno ligado, nada é prometido", async () => {
+  const { call, tables } = queue();
+  expect(await call()).toBe("waiting");
+  expect(JSON.parse(f.send.mock.calls[0][1].body).text).toBe(busyNow);
+  expect(tables.voice_call_requests).toMatchObject([{ status: "waiting", is_return: false }]);
+  expect(await call()).toBe("waiting");
+  expect(f.send).toHaveBeenCalledOnce();
+  const off = queue({ callbacks: false });
+  expect(await off.hold()).toBe(false);
+  expect(await off.call()).toBe("unavailable");
 });

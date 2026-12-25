@@ -29,6 +29,9 @@ import {callVoice} from "@/lib/voice-pilot/call-voice";
 import {voiceCredit} from "@/lib/voice-pilot/billing";
 import {keepLines} from "./lines";
 import {normalizeAgentPromptBuilderConfig,promptBuilderMetadataKey} from "@/lib/whatsapp/agent-prompt-templates";
+import {agendaToolDeclarations} from "@/lib/automations/agenda-agent";
+import {appointmentDeclarations,type RemoteTool} from "@/lib/voice-pilot/appointments";
+import {callAgenda} from "./call-agenda";
 import type {} from "./worker";
 
 const db = createServiceClient();
@@ -148,13 +151,14 @@ async function run(orgId: string, lineId: string) {
     if (existsSync(agentFile)) unlinkSync(agentFile);
     report("Agente do piloto removido");
   }
+  const agendaTools = appointmentDeclarations(agendaToolDeclarations, true);
   const register = async () => {
-    const wanted = JSON.stringify([voiceId, cloned, maxSeconds, prompt, recorded]);
+    const wanted = JSON.stringify([voiceId, cloned, maxSeconds, prompt, recorded, agendaTools]);
     if (agent && signature === wanted) return;
     const catalog = await xi("voices/" + encodeURIComponent(voiceId));
     // Uma voz da conta que não é pública nem da própria empresa nunca fala por ela.
     if (!cloned && catalog.category !== "premade") return fail("voice not allowed");
-    const wish = spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded });
+    const wish = spokenAgent({ name, voiceId, cloned, maxSeconds, prompt, recorded, tools: agendaTools });
     const previous = agent || (existsSync(agentFile) ? readFileSync(agentFile, "utf8").trim() : "");
     // Só um "não existe" do serviço autoriza criar outro. Falha de rede tenta de novo depois, sem perder o agente.
     const remote = previous ? await xi("convai/agents/" + encodeURIComponent(previous)).catch((e) => { if (safe(e) === "receiver:voice 404") return null; throw e; }) : null;
@@ -174,6 +178,7 @@ async function run(orgId: string, lineId: string) {
       check.platform_settings.privacy?.record_voice !== recorded ||
       check.conversation_config?.tts?.voice_id !== voiceId ||
       !check.conversation_config.agent?.prompt?.built_in_tools?.end_call ||
+      toolIds(check).length < agendaTools.length ||
       check.conversation_config.conversation.max_duration_seconds !==
         maxSeconds
     ) {
@@ -237,6 +242,12 @@ async function run(orgId: string, lineId: string) {
     // Número desta ligação. Em produção muda a cada chamada.
     let peer="";
     let outgoing=false,closed=false,eventId="";
+    // Agenda desta ligação: lida ao atender, sempre com o contato e a conversa dela. Sem agenda, a ligação segue normal.
+    let agenda: Awaited<ReturnType<typeof callAgenda>> = null;
+    const openAgenda=(lead:string,chat:string,run:string)=>Promise.race([
+      callAgenda(db,{org:org!.id,agent:line!.metadata.agent_id,lead,chat,run,live:()=>live&&!closed}),
+      wait(5000).then(()=>null)
+    ]).then((a)=>{agenda=a;return a?"\n\n"+a.context:""}).catch(()=>{agenda=null;report("Agenda indisponível nesta ligação");return ""});
     // Ligação em curso para o painel. A conversa só é acompanhada quando a pessoa é avisada da gravação, e some ao desligar.
     let liveCall: LiveCall | null = null, liveSave = Promise.resolve();
     const startLive=(event:string)=>(liveCall={event,...(recorded&&{lines:[]})});
@@ -362,8 +373,8 @@ async function run(orgId: string, lineId: string) {
       if(log.error)return fail("log");
       eventId=unique;
       report("Chamada autorizada, atendendo");
-      const who=await callContext(db,org!.id,chat.data.lead_id,chatId).catch(()=>({name:"",text:""}));
-      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,variables:{saudacao:incomingGreeting(who.name),roteiro:"A pessoa ligou para você. "+who.text}};
+      const [who,schedule]=await Promise.all([callContext(db,org!.id,chat.data.lead_id,chatId).catch(()=>({name:"",text:""})),openAgenda(chat.data.lead_id,chatId,unique)]);
+      return {url:link,seconds:cap,warn:policyFor(current.policy).warn,variables:{saudacao:incomingGreeting(who.name),roteiro:"A pessoa ligou para você. "+who.text+schedule}};
     };
     try {
       browser = await chromium.launch({
@@ -399,6 +410,7 @@ async function run(orgId: string, lineId: string) {
         peer=ticket.phone;
         eventId=ticket.event;
         try{
+          const schedule=await openAgenda(ticket.lead,ticket.chat,ticket.event);
           const link=(await xi("convai/conversation/get-signed-url?agent_id="+encodeURIComponent(agent))).signed_url;
           if(typeof link!=="string"||!link.startsWith("wss://")||(await voice()).id!==voiceId)return fail("voice");
           const credit=await voiceCredit(db,org!.id);
@@ -421,7 +433,7 @@ async function run(orgId: string, lineId: string) {
           const current=await read();
           if(!updated.data||!current||current.session_id!==id||current.changed_at!==latest.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
           const brief=ticket.permission.brief;
-          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:brief.first,roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt}}
+          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:brief.first,roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt+schedule}}
         }catch{
           await service.finish(ticket.event,"Saída bloqueada antes da discagem",0);
           eventId="";
@@ -449,7 +461,13 @@ async function run(orgId: string, lineId: string) {
         const saved = await db.from("voice_call_recordings").insert({ ...key, id: eventId, lead_id: event.data?.lead_id ?? null, provider_conversation_id: conversation });
         report(saved.error ? "Falha ao registrar a gravação" : "Gravação registrada");
       });
-      await page.exposeFunction("pilotAction", async (tool: { tool_name?: string }) => {
+      await page.exposeFunction("pilotAction", async (tool: RemoteTool) => {
+        if (agenda && agenda.tools.some((t) => t.name === tool?.tool_name)) {
+          const from = Date.now(), answer = await agenda.invoke(tool);
+          report("Agenda: " + tool.tool_name + (answer.ok === true ? " ok" : " sem resultado") + " em " + (Date.now() - from) + " ms");
+          return answer;
+        }
+        if (agendaTools.some((t) => t.name === tool?.tool_name)) return { ok: false, motivo: "Esta empresa não marca horário por ligação. Combine de seguir pelo WhatsApp." };
         if (tool?.tool_name !== dontRecordTool || !eventId) return { ok: false };
         const row = { ...key, id: eventId, provider_conversation_id: spoken, status: "refused" };
         const refused = spoken ? await db.from("voice_call_recordings").upsert(row, { onConflict: "id" }).select("id").maybeSingle() : null;

@@ -590,6 +590,18 @@ export const agendaToolInstructionLines = [
   "- Não mostre as referências (S1, I1, R1) ao cliente. O responsável é avisado pelo sistema a cada agendamento; não diga que vai avisar ninguém.",
 ];
 
+/** The same calendar on the phone: nothing is on screen, so day and time are confirmed aloud before anything is written. */
+export const agendaVoiceInstructionLines = [
+  "AGENDA NESTA LIGAÇÃO (você decide, a agenda confere):",
+  "- Você consegue marcar, remarcar e cancelar durante a ligação, só com as ferramentas ver_horarios, agendar_horario, remarcar_agendamento e cancelar_agendamento.",
+  "- Antes de consultar, diga algo curto como “deixa eu ver aqui na agenda”. Se a pessoa já disse dia e hora, consulte com data e hora. Se só disse o dia, consulte com a data. Se não disse, pergunte qual dia fica bom.",
+  "- Ofereça no máximo dois horários por vez, falados por extenso. Nunca invente vaga.",
+  "- Antes de gravar, repita dia e hora e espere a pessoa dizer que sim, por exemplo “terça, dia vinte e nove, às dez da manhã. Posso marcar?”. Só então use a ferramenta com confirmado verdadeiro. Se ela já confirmou esse dia e hora, não pergunte de novo.",
+  "- Só diga que marcou, remarcou ou cancelou depois que a ferramenta devolver ok, e uma vez só. Conte que os detalhes chegam em seguida aqui no WhatsApp. Se for reunião online, diga que o link vai junto. Não peça e-mail.",
+  "- Se a ferramenta recusar, diga o motivo com naturalidade e ofereça outra opção. Se falhar, diga que não conseguiu agora e que pode marcar por mensagem no WhatsApp.",
+  "- Referências como S1 e R1 são internas: nunca as fale.",
+];
+
 export async function prepareAgendaTools(input: {
   client: SupabaseClient;
   organizationId: string;
@@ -599,6 +611,8 @@ export async function prepareAgendaTools(input: {
   agentId: string;
   runId: string;
   assertCurrent: () => Promise<void>;
+  /** Phone call: spoken rules instead of the written ones. */
+  voice?: boolean;
   /** Catalog items sold as appointments, offered to the model as I1, I2... */
   /** Explicit WhatsApp handoff from the store. null means the reference failed validation. */
   storeItemId?: string | null;
@@ -631,7 +645,7 @@ export async function prepareAgendaTools(input: {
     resources.length
       ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? `, ${resource.name}, até ${resource.capacity} pessoas, mesa exclusiva: pergunte o número de pessoas` : ""})${resource.kind === "service" ? ` com ${resource.name}` : ""}`).join("; ")}.`
       : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",
-    resources.some(r => r.kind === "service" && isVoiceService(r.service_name)) ? "Ao receber “Quero saber mais”, explique pelo WhatsApp, sem ligar. Ao receber “Marcar reunião”, pergunte se prefere ligação pelo WhatsApp, reunião online ou seguir por mensagem. Se pedir uma ligação, inclusive pelo botão Agendar ligação de uma campanha, pergunte o assunto e combine o horário usando o serviço de ligação adequado. Consulte a disponibilidade. Só use agendar_horario depois de ele escolher dia e hora. O clique e a reserva não autorizam discar. Explique que será preciso responder à pergunta pelo WhatsApp na hora marcada antes de qualquer ligação. Não prometa discagem automática. Se pedir outra hora, use a remarcação." : "",
+    !input.voice && resources.some(r => r.kind === "service" && isVoiceService(r.service_name)) ? "Ao receber “Quero saber mais”, explique pelo WhatsApp, sem ligar. Ao receber “Marcar reunião”, pergunte se prefere ligação pelo WhatsApp, reunião online ou seguir por mensagem. Se pedir uma ligação, inclusive pelo botão Agendar ligação de uma campanha, pergunte o assunto e combine o horário usando o serviço de ligação adequado. Consulte a disponibilidade. Só use agendar_horario depois de ele escolher dia e hora. O clique e a reserva não autorizam discar. Explique que será preciso responder à pergunta pelo WhatsApp na hora marcada antes de qualquer ligação. Não prometa discagem automática. Se pedir outra hora, use a remarcação." : "",
     resources.some(r => r.kind === "table") ? "Para reservas de mesa peça o tamanho do grupo, consulte uma mesa com capacidade suficiente e tente outra compatível se a primeira estiver ocupada. Não ofereça uma mesa pequena demais." : "",
     storeReference ? (items.length ? "O cliente veio da página do item I1. Para esta solicitação use I1 ao consultar e agendar. A mensagem da loja não é uma confirmação de horário." : "Referência da loja indisponível. Peça ao cliente que confirme o item antes de agendar.") : "",
     items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
@@ -641,7 +655,7 @@ export async function prepareAgendaTools(input: {
     pendingRef >= 0 ? `O responsável pediu para remarcar a reserva R${pendingRef + 1}: ofereça novos horários com ver_horarios e use remarcar_agendamento quando o cliente escolher.` : "",
     input.leadName ? `Nome do cliente no cadastro: ${input.leadName}.` : "O nome do cliente ainda não está no cadastro.",
     formatAgendaLeadMemory(await loadAgendaLeadHistory(client, org, input.leadId), agenda.resources, timezone).trim(),
-    ...agendaToolInstructionLines,
+    ...(input.voice ? agendaVoiceInstructionLines : agendaToolInstructionLines),
   ].filter(Boolean).join("\n");
 
   const byRef = <T>(list: T[], prefix: string, value: unknown) => {
@@ -685,17 +699,21 @@ export async function prepareAgendaTools(input: {
 
   async function execute(name: string, args: ToolArgs): Promise<ToolResult> {
     if (name === "ver_horarios") {
-      const target = resolveResource(args);
+      const reschedule = byRef(bookings, "R", args.reserva);
+      const own = args.servico === undefined && args.item === undefined ? resources.find(resource => resource.id === reschedule?.resource_id) : undefined;
+      const target = own ? { resource: own } : resolveResource(args);
       if ("error" in target) return fail(target.error!);
-      const party = partyFor(target.resource, args.pessoas);
+      const party = partyFor(target.resource, args.pessoas ?? (own ? reschedule?.party_size : undefined));
       if (!party) return fail("Pergunte para quantas pessoas é a mesa.");
       const day = typeof args.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.data) ? args.data : undefined;
-      const reschedule = byRef(bookings, "R", args.reserva);
       const from = day ? new Date(Date.parse(`${day}T00:00:00Z`) - 14 * 3600000) : new Date();
       const slots = await availableAppointments(client, org, target.resource.id, from, party, reschedule?.id, day);
-      const chosen = selectSpreadSlots(slots, target.resource.duration_minutes, day ? 6 : 4);
+      const spread = selectSpreadSlots(slots, target.resource.duration_minutes, day ? 6 : 4);
+      const hour = day && typeof args.hora === "string" && /^\d{2}:\d{2}$/.test(args.hora) ? args.hora : undefined;
+      const wanted = hour ? slots.find(slot => new Date(slot.starts_at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" }) === hour) : undefined;
+      const chosen = wanted ? [wanted, ...spread.filter(slot => slot.starts_at !== wanted.starts_at)] : spread;
       return chosen.length
-        ? { ok: true, servico: target.resource.service_name, horarios: slotList(chosen), observacao: "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
+        ? { ok: true, servico: target.resource.service_name, ...(hour && { horario_pedido: wanted ? "livre" : "indisponível, ofereça outro" }), horarios: slotList(chosen), observacao: "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
         : fail(day ? "Não há vaga nesse dia. Pergunte outra data." : "Não há vaga nos próximos dias. Pergunte outra data.");
     }
     if (name === "agendar_horario") {
@@ -725,7 +743,7 @@ export async function prepareAgendaTools(input: {
       if (saved.error) return writeError(saved.error.message, target.resource, start, party);
       bookings.push(saved.data);
       await client.from("customer_agenda_offers").delete().eq("organization_id", org).eq("conversation_id", input.conversationId);
-      return { ok: true, agendamento: confirmed(saved.data, target.resource), observacao: "Agendamento gravado. Confirme ao cliente com dia, hora e local." };
+      return { ok: true, ...(input.voice && { reserva: `R${bookings.length}` }), agendamento: confirmed(saved.data, target.resource), observacao: "Agendamento gravado. Confirme ao cliente com dia, hora e local." };
     }
     const booking = byRef(bookings, "R", args.reserva);
     if (!agendaToolNames.has(name)) return fail("Ferramenta de agenda desconhecida.");
