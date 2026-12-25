@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — Max usa as ações do painel (Etapa 4)
+
+- Release `87c6a1a4` ativa no slot a; retorno em b com `7bf5d5c3`, já incluída. Migração `0357` (`max_panel_changes`). Saúde, páginas públicas, `/admin` (307), porta do Max sem assinatura (401) e Inngest conferidos.
+- Pela porta assinada deste computador, ainda na candidata: leitura de Agenda, Ligações, Meta Ads, rascunhos do Google Ads, clone Eliane e planos; uma mudança livre com o mesmo valor (fuso da Agenda); espera, cancelamento, confirmação única e recusa. Credenciais, cartões e empresa de fora foram barrados.
+- **Falta provar:** por voz no Max novo (gerado em 25/12 às 17h06, sem commit); campanha ativada, verba alterada, ligação feita e instrução do clone alterada de verdade. Nada disso foi executado nos testes.
+- Cobertura e limites: [Max e painéis](max-cobertura-paineis.md).
+
 ## 25/12/2026 — Max e clone Eliane atualizados a cada publicação
 
 - Release `7bf5d5c3` ativa no slot b; retorno em a com `298af005`, já incluída. Migração `0356` (`panel_releases`). Saúde, home, login, privacidade, rota protegida (307), porta do Max sem assinatura (401) e registro do Inngest conferidos.
