@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — E-mail da loja ligado à ficha do visitante
+
+- Release `77431ae7` ativa no slot b; retorno em a com `0816d77c`, já incluída. Sem migração. Saúde oficial, home, login, privacidade e painel (307) conferidos.
+- O campo de e-mail do rodapé da Vitrine Pro descartava o que era digitado; agora grava no lead da loja, com texto, versão e data da autorização. O campo continua desligado por padrão no editor (Rodapé, Cadastro para ofertas).
+- O cadastro une o e-mail à ficha aberta na chegada (`site_visitors`): frio passa a quente, com sessões, push e localização do mesmo navegador. Quem desligou o rastreamento não é ligado.
+- E-mail digitado não prova identidade: se já pertence a outro lead, a visita é ligada só no painel e o navegador não é reconhecido como aquele lead. A resposta pública não devolve mais o `leadId`.
+- **Prova real:** na loja ConnectyHub Interno, visita gravada como `frio` e, após o cadastro, `quente` com lead, autorização e jornada. Ficou o contato de teste `teste-rodape-20261225@example.com`.
+- **Não comprovado no ar:** cadastro pela tela do rodapé numa loja com o campo ligado e a união com o WhatsApp a partir de um lead só com e-mail.
+
 ## 24/12/2026 — Agenda: mensagem da reunião e mensagem de mudança
 
 - Produção `07799c06` no slot a (retorno em b com `d3ac33af`), migração `0353` aplicada.
