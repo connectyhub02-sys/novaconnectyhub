@@ -2,6 +2,9 @@
 
 ## 25/12/2026 — Presença nas IAs (administração)
 
+- Release `298af005` ativa no slot a; retorno em b com `141c9a67`, já incluída. Saúde, home, login, privacidade, rotas protegidas e registro do Inngest conferidos; tela aberta no ar com a sessão do dono.
+- Situação no Google conferida no ar em 25/12: 15 de 15 páginas públicas indexadas.
+- Disco da VPS em 93% após a publicação: limpar pacotes e imagens antigas antes das próximas.
 - Tela `/admin/presenca-ias`, ao lado de Busca orgânica: 10 perguntas fixas, resultado por IA, empresas citadas, sites consultados, pessoas vindas de IAs, robôs que leem o site, situação das páginas no Google e melhorias com antes e depois. Migração `0355`.
 - **Primeira rodada, 25/12: 0 de 20.** Codex e Claude, 10 perguntas cada, com pesquisa na internet, pelos programas oficiais do computador do dono (`scripts/ai-presence/round.mjs`). Os dois recebem sozinhos o e-mail ou o AGENTS.md do dono; por isso as respostas ficam marcadas como "feita pela nossa conta". Resposta do Codex não é idêntica à do site do ChatGPT.
 - Respostas nunca são apagadas; uma nova leitura no mesmo dia substitui a anterior só no cálculo.
