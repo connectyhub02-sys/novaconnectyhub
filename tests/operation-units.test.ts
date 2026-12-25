@@ -15,9 +15,20 @@ function load(cookie: string | undefined) {
     react: { cache: (fn: unknown) => fn },
     "next/headers": { cookies: async () => ({ get: () => cookie ? { value: cookie } : undefined }) },
     "@/lib/supabase/service": { createServiceClient: () => client },
+    "@/lib/supabase/acting-admin": { actingAdmin: () => acting },
   });
 }
 
+let acting: { userId: string; unitId?: string } | null = null;
+it("Max works in the head office or in one of its units, never in a customer", async () => {
+  acting = { userId: "a" };
+  expect((await load("mentoria").selectedOperationUnit()).id).toBe("hq");
+  acting = { userId: "a", unitId: "mentoria" };
+  expect((await load(undefined).selectedOperationUnit()).id).toBe("mentoria");
+  acting = { userId: "a", unitId: "customer-org" };
+  await expect(load(undefined).selectedOperationUnit()).rejects.toThrow("fora da operação");
+  acting = null;
+});
 it("selects a ConnectyHub unit only when it belongs to the head office", async () => {
   expect((await load("mentoria").selectedOperationUnit()).id).toBe("mentoria");
   expect((await load("customer-org").selectedOperationUnit()).id).toBe("hq");

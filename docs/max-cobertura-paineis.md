@@ -108,3 +108,13 @@ Esta relação responde o que o Max pode consultar de imediato e quais alteraç�
 Em formulários simples o Max verifica a empresa, os controles e os valores aprovados antes de executar. Uma página que recarrega, uma ação que abre outra janela ou uma sequência de diálogos pode exigir intervenção. Operações de autenticação, segredos, upload, arquivos, pagamentos com dados sensíveis e desafios de terceiros não têm cobertura geral. O Max não pode afirmar que concluiu uma ação só por encontrar o menu.
 
 O inventário é refeito a cada build (`prebuild`) e o Max baixa a versão publicada pela operação `panel_map`. A cópia em `src-tauri/src/connectyhub-inventory.json` só vale para a primeira abertura e para o computador sem internet. Atualize esta tabela e o mapa de menus ao alterar a navegação.
+
+## O Max usa as ações do painel (25/12/2026)
+
+A porta assinada ganhou `panel_actions`, `panel_open`, `panel_change`, `panel_confirm`, `panel_cancel` e `panel_receipts` (`src/lib/max-panel/gateway.ts`). Ela executa a mesma rota que a tela usa, dentro do servidor, com a identidade do administrador dono do aparelho (`src/lib/supabase/acting-admin.ts`). Nenhum cabeçalho ou cookie abre essa identidade. Só aparelho com acesso total usa.
+
+- Níveis em `policy.ts`: leitura, livre, pede confirmação e só na tela. O que não está classificado pede confirmação.
+- Quem pede confirmação espera 5 minutos em `max_panel_changes` e executa uma única vez. No Max, a confirmação é pela intenção: o programa confere que a pessoa falou depois da pergunta.
+- Respostas chegam sem chaves e encolhidas; `pick` abre uma parte por inteiro. Limite de 120 mudanças por hora.
+- Escopo: sede e unidades da ConnectyHub. Clientes continuam nas operações próprias (créditos, bloqueio, atendimento).
+- Não alcança: envio de arquivos (exceto texto para o conhecimento), respostas que são arquivos e rotas com identificação própria.

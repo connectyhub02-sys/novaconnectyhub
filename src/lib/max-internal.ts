@@ -90,13 +90,15 @@ export function maxContext(device:string,now:Date,operations=false){
   };
 }
 
+/** The panel's own actions, through max-panel/gateway. Only a device with full access has them. */
+export const maxPanelUse=['panel_actions','panel_open','panel_change','panel_confirm','panel_cancel','panel_receipts'];
 export function parseMaxOperation(body:string,digest:string){
   if(Buffer.byteLength(body)>110000||createHash('sha256').update(body).digest('base64url')!==digest)return null;
   try{
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','remove_credits','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save','panel_map','panel_news'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save','panel_map','panel_news',...maxPanelUse
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){

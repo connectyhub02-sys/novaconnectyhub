@@ -6,6 +6,7 @@ import type { User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { readAuthUserAvatarUrl } from "@/lib/account/profile-avatar-sync";
 import { isSupabaseAuthConfigured } from "./env";
+import { actingAdmin, actingUser } from "./acting-admin";
 import { createClient } from "./server";
 import { createServiceClient } from "./service";
 import { isAccountSignupComplete } from "@/lib/account/signup-completion";
@@ -98,13 +99,9 @@ export async function getCurrentWorkspace(options: { allowRestricted?: boolean; 
     return null;
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  const user = actingAdmin() ? await actingUser() : await signedInUser();
 
-  if (userError || !user) {
+  if (!user) {
     return null;
   }
 
@@ -130,6 +127,11 @@ export async function getCurrentWorkspace(options: { allowRestricted?: boolean; 
     organization,
     accountOrganization: accountOrganization && organization && accountOrganization.id === organization.id ? organization : accountOrganization,
   };
+}
+
+async function signedInUser() {
+  const { data: { user }, error } = await (await createClient()).auth.getUser();
+  return error ? null : user;
 }
 
 /** Empresa escolhida no menu, conferindo que o usuário é membro e que ela está ativa. */

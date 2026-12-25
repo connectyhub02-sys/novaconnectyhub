@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
+import { actingAdmin } from "@/lib/supabase/acting-admin";
 import { createServiceClient } from "@/lib/supabase/service";
 
 /**
@@ -34,6 +35,12 @@ export const listOperationUnits = cache(async (): Promise<OperationUnit[]> => {
 /** The unit chosen in the admin switcher, validated against the list. Defaults to the head office. */
 export const selectedOperationUnit = cache(async (): Promise<OperationUnit> => {
   const units = await listOperationUnits();
+  const acting = actingAdmin();
+  if (acting) {
+    const unit = acting.unitId ? units.find(u => u.id === acting.unitId) : units[0];
+    if (!unit) throw new Error("Empresa fora da operação da ConnectyHub.");
+    return unit;
+  }
   const chosen = (await cookies()).get(OPERATION_UNIT_COOKIE)?.value;
   return units.find(u => u.id === chosen) ?? units[0];
 });

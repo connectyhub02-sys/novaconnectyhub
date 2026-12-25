@@ -2,11 +2,20 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { isSupabaseAuthConfigured } from "./env";
+import { actingAdmin, actingUser } from "./acting-admin";
 import { createClient } from "./server";
+import { createServiceClient } from "./service";
 
 export async function requirePlatformAdmin() {
   if (!isSupabaseAuthConfigured()) {
     return NextResponse.json({ error: "Supabase Auth nao configurado." }, { status: 503 });
+  }
+
+  if (actingAdmin()) {
+    const acting = await actingUser();
+    return acting
+      ? { supabase: createServiceClient(), userId: acting.id }
+      : NextResponse.json({ error: "Apenas administradores da plataforma podem executar esta acao." }, { status: 403 });
   }
 
   const supabase = await createClient();

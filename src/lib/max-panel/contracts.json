@@ -1,0 +1,3916 @@
+{
+ "/api/admin/agents/[agentId]/avatar": {
+  "POST": {
+   "fields": [
+    "buffer",
+    "byteOffset",
+    "byteLength"
+   ]
+  }
+ },
+ "/api/admin/agents/[agentId]/prompt": {
+  "PATCH": {}
+ },
+ "/api/admin/ai-operations": {
+  "GET": {
+   "params": [
+    "pending",
+    "page"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "requestId",
+    "reason"
+   ]
+  }
+ },
+ "/api/admin/ai-projects": {
+  "GET": {}
+ },
+ "/api/admin/analytics/explorer": {
+  "GET": {}
+ },
+ "/api/admin/archived-companies": {
+  "POST": {
+   "fields": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/admin/automations/renewal-policy": {
+  "PATCH": {}
+ },
+ "/api/admin/automations": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "id",
+    "flow_key"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "id",
+    "flow_key",
+    "selectedAgentId",
+    "actorId",
+    "eventType",
+    "targetId",
+    "metadata"
+   ]
+  }
+ },
+ "/api/admin/billing/ai-rates": {
+  "GET": {},
+  "PATCH": {
+   "fields": [
+    "model_id",
+    "enabled"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "meter",
+    "model_id",
+    "provider_cost",
+    "credit_price",
+    "plan_code",
+    "id"
+   ]
+  }
+ },
+ "/api/admin/billing/cost-center": {
+  "PATCH": {
+   "fields": [
+    "fx",
+    "googleBalance",
+    "fixedCost",
+    "optimizations",
+    "invoice"
+   ]
+  }
+ },
+ "/api/admin/billing/credits": {
+  "POST": {}
+ },
+ "/api/admin/billing/customer-control": {
+  "POST": {
+   "fields": [
+    "organizationId",
+    "reason",
+    "payload"
+   ],
+   "actions": {
+    "activate_plan": [],
+    "renew_plan": [
+     "organization",
+     "payload",
+     "actorId"
+    ],
+    "extend_trial": [
+     "organization",
+     "payload",
+     "planCode",
+     "actorId"
+    ],
+    "grant_credits": [],
+    "remove_credits": [],
+    "block_access": [],
+    "unblock_access": []
+   }
+  }
+ },
+ "/api/admin/billing/features": {
+  "PATCH": {}
+ },
+ "/api/admin/billing/mercado-pago/callback": {
+  "GET": {
+   "params": [
+    "code",
+    "state"
+   ]
+  }
+ },
+ "/api/admin/billing/mercado-pago/connect": {
+  "GET": {}
+ },
+ "/api/admin/billing/mercado-pago/disconnect": {
+  "POST": {}
+ },
+ "/api/admin/billing/meta-messages": {
+  "GET": {
+   "params": [
+    "month"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "billing_mode": [
+     "phoneNumberId",
+     "mode",
+     "confirmCreditLine"
+    ],
+    "rate": [
+     "providerCostBrl",
+     "multiplier",
+     "effectiveFrom",
+     "market",
+     "category",
+     "source"
+    ],
+    "adjustment": [
+     "amountBrl",
+     "organizationId",
+     "reason"
+    ]
+   }
+  }
+ },
+ "/api/admin/billing/plans/pilot": {
+  "GET": {}
+ },
+ "/api/admin/billing/plans/presets": {
+  "POST": {}
+ },
+ "/api/admin/billing/plans": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "id",
+    "plan_code",
+    "monthly_price_brl",
+    "first_purchase_discount_percent",
+    "annual_discount_percent",
+    "included_credits"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "id",
+    "plan_code",
+    "monthly_price_brl",
+    "first_purchase_discount_percent",
+    "annual_discount_percent",
+    "included_credits"
+   ]
+  }
+ },
+ "/api/admin/billing/platform-reconcile": {
+  "POST": {
+   "fields": [
+    "subscriptionId",
+    "paymentId",
+    "billing_provider",
+    "asaas_checkout_id",
+    "metadata",
+    "asaas_payment_id",
+    "provider_subscription_id",
+    "pagbank_order_id",
+    "provider_order_id",
+    "id",
+    "organization_id"
+   ]
+  }
+ },
+ "/api/admin/billing/platform-settings": {
+  "PATCH": {
+   "fields": [
+    "metadata"
+   ]
+  }
+ },
+ "/api/admin/billing/platform-test": {
+  "POST": {
+   "actions": {
+    "health": [],
+    "notification": [
+     "organizationId"
+    ]
+   }
+  }
+ },
+ "/api/admin/billing/rates": {
+  "PATCH": {
+   "fields": [
+    "metadata",
+    "cost_center_id"
+   ]
+  }
+ },
+ "/api/admin/billing/refunds": {
+  "POST": {
+   "fields": [
+    "paymentId",
+    "reason"
+   ]
+  }
+ },
+ "/api/admin/billing/test-event": {
+  "POST": {}
+ },
+ "/api/admin/clientes/whatsapp": {
+  "POST": {
+   "actions": {
+    "delete_instance": [
+     "instanceId"
+    ],
+    "delete_agent": [
+     "agentId"
+    ]
+   }
+  }
+ },
+ "/api/admin/commercial-campaigns": {},
+ "/api/admin/compliance-produtos": {
+  "GET": {},
+  "POST": {},
+  "PATCH": {},
+  "DELETE": {
+   "params": [
+    "id"
+   ]
+  }
+ },
+ "/api/admin/connectyhub-api": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "mcp_set_enabled": [
+     "enabled"
+    ],
+    "mcp_set_client": [
+     "clientId",
+     "enabled"
+    ],
+    "create_client": [
+     "organizationId",
+     "name",
+     "contactEmail",
+     "planCode"
+    ],
+    "create_key": [
+     "clientId",
+     "name",
+     "scopes"
+    ],
+    "create_webhook": [
+     "clientId",
+     "url",
+     "description",
+     "events"
+    ],
+    "adopt_instance": [
+     "clientId",
+     "providerInstanceId"
+    ],
+    "test_webhook": [
+     "clientId",
+     "webhookId"
+    ],
+    "retry_delivery": [
+     "deliveryId"
+    ],
+    "delete_instance": [
+     "instanceId"
+    ],
+    "copy_migration_credential": [
+     "credential",
+     "instanceId"
+    ]
+   }
+  }
+ },
+ "/api/admin/credentials": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "id"
+   ]
+  },
+  "DELETE": {
+   "params": [
+    "id"
+   ],
+   "fields": [
+    "scope",
+    "integrationId",
+    "envName",
+    "label",
+    "value",
+    "organizationId"
+   ]
+  }
+ },
+ "/api/admin/custom-contracts/activate": {
+  "POST": {
+   "fields": [
+    "organizationId",
+    "contractId",
+    "mode",
+    "days",
+    "reason",
+    "access_until"
+   ]
+  }
+ },
+ "/api/admin/custom-contracts": {
+  "GET": {
+   "params": [
+    "organizationId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "development_scope",
+    "name",
+    "base_plan_code",
+    "monthly_price_brl",
+    "included_credits",
+    "effective_at",
+    "first_period_end",
+    "features",
+    "resource_limits",
+    "organizationId"
+   ]
+  }
+ },
+ "/api/admin/custom-software": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "cancel": [
+     "slotId",
+     "start",
+     "end",
+     "meetingUrl"
+    ]
+   }
+  }
+ },
+ "/api/admin/desenvolvedores/ai": {
+  "GET": {
+   "params": [
+    "days",
+    "project"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "create_project": [
+     "modelId",
+     "projectId"
+    ],
+    "update_project": [
+     "name"
+    ],
+    "create_key": [
+     "modelId",
+     "name"
+    ],
+    "revoke_key": [
+     "keyId"
+    ],
+    "toggle_project": []
+   }
+  }
+ },
+ "/api/admin/desenvolvedores/consultas": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "createKey": [
+     "name",
+     "scopes",
+     "dailyLimit"
+    ],
+    "revokeKey": [
+     "id"
+    ]
+   }
+  }
+ },
+ "/api/admin/desenvolvedores/voz": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "create_project": [
+     "name",
+     "project_id"
+    ],
+    "create_key": [
+     "name",
+     "id"
+    ],
+    "revoke_key": [
+     "key_id",
+     "id"
+    ],
+    "update_project": [
+     "monthly_credit_limit",
+     "id"
+    ],
+    "set_mcp": [
+     "enabled",
+     "id"
+    ],
+    "set_webhook": [
+     "url",
+     "id"
+    ],
+    "remove_webhook": [
+     "id"
+    ]
+   }
+  }
+ },
+ "/api/admin/desenvolvedores/whatsapp": {
+  "POST": {}
+ },
+ "/api/admin/infrastructure/[project]/actions": {
+  "POST": {
+   "fields": [
+    "target",
+    "confirmation"
+   ],
+   "actions": {
+    "migration_apply": [
+     "checksum",
+     "riskAccepted"
+    ]
+   }
+  }
+ },
+ "/api/admin/infrastructure/[project]/hosting": {
+  "GET": {},
+  "PATCH": {
+   "fields": [
+    "visible",
+    "revision",
+    "organizationId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "revision",
+    "confirmation",
+    "reason",
+    "requestId"
+   ]
+  }
+ },
+ "/api/admin/infrastructure/[project]/migrations": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "version",
+    "name",
+    "sql"
+   ]
+  }
+ },
+ "/api/admin/infrastructure/[project]": {
+  "GET": {
+   "params": [
+    "deploy"
+   ]
+  }
+ },
+ "/api/admin/infrastructure/capacity": {
+  "GET": {}
+ },
+ "/api/admin/infrastructure/customers": {
+  "GET": {}
+ },
+ "/api/admin/infrastructure/register": {
+  "POST": {
+   "fields": [
+    "id",
+    "name"
+   ]
+  }
+ },
+ "/api/admin/infrastructure": {
+  "GET": {}
+ },
+ "/api/admin/integrations/[integrationId]/test": {
+  "POST": {
+   "actions": {
+    "serpapi": [],
+    "bigdatacorp": [],
+    "uazapi": [],
+    "gemini": [],
+    "elevenlabs": [],
+    "meta": [],
+    "supabase": [],
+    "r2": [],
+    "inngest": [],
+    "push": [],
+    "payments": [],
+    "asaas": [],
+    "pagbank": [],
+    "pagbank-billing": [],
+    "mercado-pago": []
+   }
+  }
+ },
+ "/api/admin/integrations/gemini/models": {
+  "GET": {}
+ },
+ "/api/admin/integrations/gemini/test": {
+  "POST": {}
+ },
+ "/api/admin/integrations/uazapi/test": {
+  "POST": {
+   "fields": [
+    "build",
+    "instance_counts"
+   ]
+  }
+ },
+ "/api/admin/intelligence/apibrasil": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "account": [],
+    "sync": [],
+    "diagnose": [
+     "serviceCode"
+    ]
+   }
+  }
+ },
+ "/api/admin/intelligence/catalog": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "key",
+    "saleBrl",
+    "targetMargin",
+    "cost",
+    "operationalCost",
+    "updatedAt",
+    "rateUpdatedAt",
+    "policyUpdatedAt"
+   ]
+  }
+ },
+ "/api/admin/intelligence/credits": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "organizationId",
+    "requestId",
+    "amountCredits",
+    "reason"
+   ]
+  }
+ },
+ "/api/admin/intelligence/execute": {
+  "POST": {
+   "fields": [
+    "unitId"
+   ]
+  }
+ },
+ "/api/admin/intelligence/plans": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "value"
+   ],
+   "actions": {
+    "plan": [
+     "value",
+     "expectedUpdatedAt"
+    ]
+   }
+  }
+ },
+ "/api/admin/intelligence/preview": {
+  "POST": {
+   "fields": [
+    "input",
+    "serviceCode"
+   ]
+  }
+ },
+ "/api/admin/intelligence": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "requestId",
+    "note"
+   ],
+   "actions": {
+    "confirmCompleted": [
+     "result",
+     "requestId",
+     "note"
+    ],
+    "serpAccount": [],
+    "policy": [
+     "providerId",
+     "enabled",
+     "daily",
+     "monthly",
+     "contractApproved"
+    ],
+    "confirmNotExecuted": [
+     "requestId",
+     "note"
+    ],
+    "reconcileCost": [
+     "cost",
+     "note",
+     "requestId"
+    ]
+   }
+  }
+ },
+ "/api/admin/intelligence/workspace": {
+  "GET": {}
+ },
+ "/api/admin/meta/social-agent": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "webhooks": [
+     "name",
+     "prompt",
+     "channelConfig",
+     "paused"
+    ]
+   }
+  }
+ },
+ "/api/admin/office-images": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "org",
+    "key"
+   ],
+   "actions": {
+    "remove": [
+     "org",
+     "key"
+    ]
+   }
+  }
+ },
+ "/api/admin/office-skills": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "skill",
+    "version",
+    "paused"
+   ]
+  }
+ },
+ "/api/admin/operation-units": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "create": [
+     "name",
+     "companyId"
+    ]
+   }
+  }
+ },
+ "/api/admin/ops/grant": {
+  "GET": {
+   "params": [
+    "tool"
+   ]
+  }
+ },
+ "/api/admin/ops/verify": {
+  "GET": {}
+ },
+ "/api/admin/platform-product-commissions": {
+  "PATCH": {
+   "fields": [
+    "commissionId",
+    "commissionIds",
+    "payoutReference",
+    "payoutNote",
+    "row",
+    "now",
+    "actorId"
+   ]
+  }
+ },
+ "/api/admin/platform-products/[productId]/content": {
+  "PUT": {
+   "fields": [
+    "files"
+   ]
+  }
+ },
+ "/api/admin/platform-products": {
+  "POST": {},
+  "PATCH": {},
+  "DELETE": {
+   "fields": [
+    "productId"
+   ],
+   "actions": {
+    "save_catalog_settings": []
+   }
+  }
+ },
+ "/api/admin/presenca-ias": {
+  "POST": {
+   "actions": {
+    "report": [
+     "engine",
+     "text"
+    ],
+    "pages": [],
+    "improvement": [
+     "title",
+     "detail"
+    ],
+    "status": [
+     "id"
+    ]
+   }
+  }
+ },
+ "/api/admin/seo": {
+  "GET": {}
+ },
+ "/api/admin/users/access-link": {
+  "POST": {
+   "fields": [
+    "userId"
+   ]
+  }
+ },
+ "/api/admin/users/assisted-access": {
+  "POST": {
+   "fields": [
+    "userId"
+   ]
+  }
+ },
+ "/api/admin/users/avatar-from-whatsapp": {
+  "POST": {
+   "fields": [
+    "userId"
+   ]
+  }
+ },
+ "/api/admin/users": {
+  "GET": {},
+  "DELETE": {
+   "fields": [
+    "confirmation",
+    "deleteOrganization",
+    "organizationId",
+    "reason",
+    "userId"
+   ]
+  }
+ },
+ "/api/admin/voice/capabilities": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/admin/voice": {
+  "GET": {}
+ },
+ "/api/admin/whatsapp/agents": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "string": [],
+    "create_sector": [
+     "sectorName",
+     "description"
+    ],
+    "create_agent": [
+     "sectorId",
+     "name",
+     "roleTitle",
+     "prompt"
+    ]
+   }
+  },
+  "DELETE": {
+   "fields": [
+    "sectorId",
+    "agentId"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/attendance/live": {
+  "GET": {
+   "params": [
+    "scope"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/cost-guard": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "update_settings": [
+     "enabled",
+     "runTimeLocal",
+     "trialGraceDays",
+     "maxDeletionsPerRun"
+    ],
+    "run_dry_run": [],
+    "run_delete_now": []
+   }
+  }
+ },
+ "/api/admin/whatsapp/internal/channels": {
+  "GET": {
+   "params": [
+    "sectorId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "sectorId"
+   ],
+   "actions": {
+    "refresh_groups": [],
+    "refresh_newsletters": [],
+    "message_limits": [],
+    "campaign_folders": [],
+    "sync_campaign_tracking": [],
+    "sync_outbound_insights": [],
+    "sync_group_intelligence": [],
+    "send_status": [
+     "text",
+     "recipients",
+     "maxRecipients",
+     "backgroundColor",
+     "scheduledFor",
+     "statusType",
+     "mediaUrl",
+     "mediaCaption",
+     "catalogItemIds"
+    ],
+    "send_campaign": [
+     "title",
+     "text",
+     "numbers",
+     "scheduledFor"
+    ],
+    "post_newsletter": [
+     "jid",
+     "text",
+     "scheduledFor"
+    ],
+    "generate_target_campaign_draft": [
+     "targetIds",
+     "brief",
+     "currentTitle",
+     "currentText",
+     "mentionAll",
+     "recurrenceFrequency",
+     "recurrenceOccurrences",
+     "catalogItemIds"
+    ],
+    "generate_growth_plan": [
+     "targetIds",
+     "catalogItemIds",
+     "objective",
+     "brief",
+     "durationDays",
+     "postsPerDay",
+     "startFrom",
+     "dailyTimes",
+     "mentionAll",
+     "preferredFormats"
+    ],
+    "generate_status_draft": [
+     "brief",
+     "currentText",
+     "catalogItemIds"
+    ],
+    "send_target_campaign": [
+     "title",
+     "text",
+     "targetIds",
+     "scheduledFor",
+     "mentionAll",
+     "recurrenceFrequency",
+     "recurrenceOccurrences",
+     "deliveryMode",
+     "mediaUrl",
+     "mediaKind",
+     "mediaCaption",
+     "catalogItemIds",
+     "interactiveMode",
+     "buttonLabel",
+     "buttonUrl"
+    ],
+    "send_target_carousel": [
+     "includeAudio",
+     "carouselSize",
+     "title",
+     "text",
+     "targetIds",
+     "scheduledFor",
+     "mentionAll",
+     "catalogItemIds",
+     "buttonLabel",
+     "buttonUrl"
+    ],
+    "schedule_growth_plan": [
+     "includeAudio",
+     "carouselSize",
+     "planItems",
+     "targetIds",
+     "catalogItemIds",
+     "mentionAll",
+     "buttonEnabled",
+     "buttonLabel"
+    ],
+    "send_target_poll": [
+     "includeAudio",
+     "pollTitle",
+     "pollQuestion",
+     "pollChoices",
+     "targetIds",
+     "scheduledFor",
+     "mentionAll",
+     "recurrenceFrequency",
+     "recurrenceOccurrences",
+     "pollSelectableCount"
+    ],
+    "schedule_group_window": [
+     "groupTargetId",
+     "openScheduledFor",
+     "closeScheduledFor",
+     "openingText",
+     "preCloseText",
+     "closingText",
+     "preCloseMinutes",
+     "mentionAll"
+    ],
+    "probe_lead_status_watch": [],
+    "enable_group_replies": [],
+    "enable_automation_capability": [],
+    "set_automation_capability": [
+     "enabled",
+     "capability"
+    ],
+    "update_target_settings": [
+     "targetId",
+     "enabled",
+     "campaignEnabled",
+     "replyMode",
+     "mentionMode",
+     "requireApproval",
+     "maxRepliesPerHour",
+     "muteUntil"
+    ]
+   }
+  }
+ },
+ "/api/admin/whatsapp/internal/knowledge": {
+  "POST": {
+   "fields": [
+    "id",
+    "title",
+    "created_at"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/internal/links": {
+  "POST": {
+   "fields": [
+    "sectorId",
+    "label",
+    "url",
+    "id",
+    "metadata",
+    "created_at"
+   ]
+  },
+  "DELETE": {
+   "fields": [
+    "sectorId",
+    "linkButtonId"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/internal/prompt-assistant": {
+  "POST": {
+   "fields": [
+    "sectorId",
+    "mode",
+    "productUrl",
+    "notes",
+    "templateId",
+    "credentials",
+    "sectorName",
+    "sectorDescription",
+    "pageContext"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/internal": {
+  "GET": {
+   "params": [
+    "sectorId"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "string": [],
+    "create_agent": [
+     "sectorId",
+     "name",
+     "roleTitle",
+     "prompt"
+    ],
+    "create_sector_agent": [
+     "sectorName",
+     "description",
+     "name",
+     "roleTitle",
+     "templateId",
+     "responsibleHumans"
+    ],
+    "update_agent_profile": [
+     "channelConfig",
+     "sectorId",
+     "name",
+     "personaName",
+     "roleTitle",
+     "description",
+     "automationRoles",
+     "responsibleHumans"
+    ],
+    "archive_agent": [
+     "sectorId"
+    ],
+    "connect": [
+     "sectorId",
+     "connectPhone"
+    ],
+    "refresh_status": [
+     "sectorId"
+    ],
+    "reset_connection": [
+     "sectorId",
+     "connectPhone"
+    ],
+    "disconnect": [
+     "sectorId"
+    ],
+    "copy_migration_credential": [
+     "credential",
+     "sectorId"
+    ],
+    "send_test": [
+     "sectorId",
+     "phone",
+     "text"
+    ],
+    "send_handoff_test": [
+     "sectorId",
+     "behavior"
+    ],
+    "discard_clone_lesson": [
+     "sectorId"
+    ],
+    "clear_legacy_clone_memory": [
+     "lessonId"
+    ],
+    "generate_clone_profile_from_history": [
+     "sectorId",
+     "maxChats",
+     "maxMessagesPerChat"
+    ]
+   }
+  },
+  "PATCH": {
+   "fields": [
+    "channelConfig",
+    "sectorId",
+    "agentPrompt",
+    "prompt",
+    "behavior",
+    "cloneProfile",
+    "promptTemplateConfig",
+    "qualificationConfig"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/internal/voices/preview": {
+  "GET": {
+   "params": [
+    "sectorId",
+    "voiceId"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/internal/voices": {
+  "POST": {},
+  "DELETE": {
+   "fields": [
+    "sectorId",
+    "voiceId",
+    "organization_id"
+   ]
+  }
+ },
+ "/api/admin/whatsapp/internal/voices/settings": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/admin/whatsapp/sync": {
+  "POST": {
+   "fields": [
+    "configureWebhooks"
+   ]
+  }
+ },
+ "/api/dashboard/account": {
+  "GET": {},
+  "PATCH": {
+   "fields": [
+    "fullName",
+    "companyName",
+    "user",
+    "client",
+    "userId",
+    "fallbackUrl",
+    "accountCompletion",
+    "fallbackEmail",
+    "chargeCredits"
+   ]
+  }
+ },
+ "/api/dashboard/account/security": {
+  "POST": {
+   "actions": {
+    "change_password": [
+     "password"
+    ],
+    "change_email": [
+     "email",
+     "password",
+     "userId",
+     "currentEmail"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/agenda/google": {
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "connections": [],
+    "retry": [
+     "bookingId",
+     "resourceId"
+    ],
+    "disconnect": [
+     "kind",
+     "capacity"
+    ],
+    "connect": [],
+    "configure": [
+     "meet",
+     "inviteEmail"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/agenda": {
+  "GET": {
+   "params": [
+    "from",
+    "to",
+    "companyId",
+    "statusOnly",
+    "setup"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "set_enabled": [
+     "enabled"
+    ],
+    "set_store_booking": [
+     "channel",
+     "tableButton"
+    ],
+    "set_agent": [
+     "choice"
+    ],
+    "set_default_resource": [
+     "resourceId"
+    ],
+    "block": [
+     "resourceId",
+     "startsAt",
+     "endsAt",
+     "title",
+     "requestKey"
+    ],
+    "retry_notice": [
+     "noticeId",
+     "source"
+    ],
+    "unblock": [
+     "blockId"
+    ],
+    "set_timezone": [
+     "timezone"
+    ],
+    "create_resource": [
+     "initialChoice",
+     "resource",
+     "resourceId"
+    ],
+    "update_resource": [
+     "resource",
+     "resourceId"
+    ],
+    "availability": [
+     "resourceId",
+     "from",
+     "bookingId",
+     "id",
+     "partySize"
+    ],
+    "book": [],
+    "reschedule": [
+     "resourceId",
+     "leadId",
+     "requestKey",
+     "startsAt",
+     "id",
+     "bookingId",
+     "partySize",
+     "version",
+     "agent_id",
+     "agentId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/agents/channels": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/agents": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "clone": [
+     "sourceAgentId",
+     "name",
+     "sectorName",
+     "roleTitle",
+     "prompt",
+     "promptTemplateConfig",
+     "responsibleHumans",
+     "responsibleHumanName",
+     "responsibleHumanPhone",
+     "channelConfig",
+     "officeAvatar",
+     "c"
+    ]
+   }
+  },
+  "PATCH": {
+   "fields": [
+    "companyId",
+    "channelConfig",
+    "officeAvatar",
+    "agentId",
+    "name",
+    "sectorName",
+    "roleTitle",
+    "prompt",
+    "promptTemplateConfig",
+    "responsibleHumans",
+    "responsibleHumanName",
+    "responsibleHumanPhone"
+   ]
+  },
+  "DELETE": {
+   "fields": [
+    "agentId",
+    "requestedCompanyId",
+    "workspace",
+    "missingMessage"
+   ]
+  }
+ },
+ "/api/dashboard/ai": {
+  "POST": {}
+ },
+ "/api/dashboard/analytics": {
+  "GET": {
+   "params": [
+    "days"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "propertyId"
+   ]
+  }
+ },
+ "/api/dashboard/attendance/channels": {
+  "POST": {
+   "actions": {
+    "list": [
+     "confirmed"
+    ],
+    "link": []
+   }
+  }
+ },
+ "/api/dashboard/attendance/history": {
+  "GET": {
+   "params": [
+    "leadId",
+    "conversationId",
+    "kind",
+    "cursor"
+   ]
+  }
+ },
+ "/api/dashboard/attendance/live": {
+  "GET": {
+   "params": [
+    "commerce"
+   ]
+  }
+ },
+ "/api/dashboard/attendance/media/[messageId]": {
+  "GET": {
+   "params": [
+    "part"
+   ]
+  }
+ },
+ "/api/dashboard/automations/monitor": {
+  "GET": {}
+ },
+ "/api/dashboard/automations": {
+  "GET": {
+   "params": [
+    "companyId",
+    "settingsOnly"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "set_window": [
+     "start",
+     "end",
+     "timezone"
+    ],
+    "set_returns": [
+     "enabled"
+    ],
+    "set_birthday_gift": [
+     "kind",
+     "percent",
+     "productId"
+    ],
+    "set_recovery_discount": [
+     "percent"
+    ],
+    "send_promotion": [
+     "announcementId",
+     "segments"
+    ],
+    "dismiss_promotion": [
+     "announcementId"
+    ],
+    "close_uncertain": [
+     "dispatchId",
+     "enabled"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/billing/address/postal-code": {
+  "GET": {
+   "params": [
+    "cep"
+   ]
+  }
+ },
+ "/api/dashboard/billing/address": {
+  "GET": {},
+  "PATCH": {
+   "fields": [
+    "contact",
+    "subscriptionId",
+    "suggestionId",
+    "expectedUpdatedAt"
+   ]
+  }
+ },
+ "/api/dashboard/billing/campaign-offers": {
+  "GET": {
+   "params": [
+    "plan",
+    "subscription"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "subscriptionId",
+    "id",
+    "campaignId",
+    "optionId"
+   ]
+  }
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/card": {
+  "POST": {
+   "fields": [
+    "formData",
+    "selectedBumpCodes",
+    "deviceSessionId",
+    "paymentData",
+    "organizationId",
+    "subscriptionId",
+    "paymentId",
+    "authenticationStatus",
+    "authenticationFlowStatus",
+    "paymentMethod",
+    "invoiceId",
+    "planCode",
+    "planName",
+    "amountBrl",
+    "includedCredits",
+    "actorId",
+    "checkoutPath",
+    "checkoutUrl",
+    "paymentMethodLabel",
+    "selectedBumpTitles",
+    "currentPayload",
+    "cartMetadata",
+    "authenticationMethodId",
+    "payerPhoneSent",
+    "payerIdentificationSent",
+    "deviceSessionSent"
+   ]
+  },
+  "GET": {}
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/cart": {
+  "POST": {
+   "fields": [
+    "selectedBumpCodes",
+    "organizationId",
+    "subscriptionId",
+    "invoiceId",
+    "paymentId",
+    "planCode",
+    "planName",
+    "amountBrl",
+    "includedCredits",
+    "actorId",
+    "checkoutPath",
+    "checkoutUrl",
+    "selectedBumpTitles"
+   ]
+  }
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/context": {
+  "POST": {
+   "fields": [
+    "method"
+   ]
+  }
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/pagbank-card-session": {
+  "GET": {}
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/pix-automatic": {
+  "GET": {
+   "params": [
+    "reconcile"
+   ]
+  },
+  "POST": {}
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/pix": {
+  "POST": {
+   "fields": [
+    "selectedBumpCodes",
+    "pix_qr_code",
+    "native_card_attempt_id",
+    "pix_qr_code_base64",
+    "updated_at",
+    "payload",
+    "native_recurring_attempt_id",
+    "managed_external_reference",
+    "code",
+    "title",
+    "payerDocument",
+    "client",
+    "existingPaymentId",
+    "expectedReference",
+    "amount",
+    "description",
+    "externalReference",
+    "payerEmail",
+    "payerName",
+    "payerPhone",
+    "items",
+    "paymentMethod",
+    "organizationId",
+    "subscriptionId",
+    "invoiceId",
+    "paymentId",
+    "planCode",
+    "planName",
+    "amountBrl",
+    "includedCredits",
+    "actorId",
+    "checkoutPath",
+    "checkoutUrl",
+    "pixCode",
+    "paymentMethodLabel",
+    "selectedBumpTitles"
+   ]
+  }
+ },
+ "/api/dashboard/billing/checkout/[subscriptionId]/status": {
+  "GET": {}
+ },
+ "/api/dashboard/billing/payment-methods": {
+  "GET": {
+   "params": [
+    "subscriptionId"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "remove": [
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/billing/plan-intent": {
+  "POST": {
+   "fields": [
+    "planCode",
+    "replacePending",
+    "campaignId",
+    "optionId",
+    "commercial_terms",
+    "campaign_pricing",
+    "organizationId",
+    "subscription",
+    "plan",
+    "checkoutKind",
+    "previous_current_period_end",
+    "campaignSelection",
+    "actorId",
+    "provider",
+    "payerEmail",
+    "amount_brl",
+    "nextPlanCode",
+    "subscriptionId",
+    "invoiceId",
+    "paymentId",
+    "planName",
+    "amountBrl",
+    "includedCredits",
+    "source",
+    "checkoutPath",
+    "checkoutUrl",
+    "previousSubscriptionId",
+    "previousPlanCode"
+   ]
+  }
+ },
+ "/api/dashboard/billing/status": {
+  "GET": {}
+ },
+ "/api/dashboard/billing/subscriptions/[subscriptionId]/payment-method": {
+  "GET": {
+   "params": [
+    "requestId"
+   ]
+  },
+  "POST": {}
+ },
+ "/api/dashboard/business-activity": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "activity"
+   ]
+  }
+ },
+ "/api/dashboard/commercial-campaigns": {},
+ "/api/dashboard/companies/logo": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  },
+  "POST": {}
+ },
+ "/api/dashboard/companies": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "businessActivity",
+    "name"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "businessActivity",
+    "name",
+    "companyId"
+   ]
+  },
+  "DELETE": {
+   "fields": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/company-selection": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/connectyhub-api": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/dashboard/conversations/handoff": {
+  "POST": {
+   "actions": {
+    "pause": [
+     "whatsappInstanceId",
+     "client",
+     "organizationId",
+     "metadata"
+    ],
+    "resume": [],
+    "block": [
+     "conversationId",
+     "panelScope"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/conversations/reply": {
+  "POST": {
+   "fields": [
+    "conversationId",
+    "panelScope",
+    "text",
+    "credentials",
+    "token",
+    "number",
+    "trackSource",
+    "trackId",
+    "outbound"
+   ]
+  }
+ },
+ "/api/dashboard/credits": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "owner_id"
+   ],
+   "actions": {
+    "alerts": [
+     "low",
+     "critical"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/google-ads": {
+  "GET": {
+   "params": [
+    "view",
+    "since",
+    "until",
+    "campaign",
+    "ids",
+    "lat",
+    "lng",
+    "q",
+    "level",
+    "group",
+    "by",
+    "list"
+   ],
+   "actions": {
+    "workspace": [],
+    "drafts": [],
+    "templates": [],
+    "images": [],
+    "alerts": [],
+    "rules": [],
+    "reports": [],
+    "leads": [],
+    "geocode": [],
+    "company_pin": [],
+    "overview": [],
+    "manager": [],
+    "terms": [],
+    "breakdown": [],
+    "settings": [],
+    "spend": [],
+    "history": [],
+    "places": [],
+    "zips": [],
+    "merchants": [],
+    "audiences": [],
+    "custom_audiences": [],
+    "term_groups": [],
+    "simulations": [],
+    "products": [],
+    "brand_lists": [],
+    "brands": [],
+    "labels": [],
+    "seasons": [],
+    "tracking": [],
+    "losses": [],
+    "assets": [],
+    "pages": [],
+    "placements": [],
+    "creatives": [],
+    "block_lists": [],
+    "blocked_places": [],
+    "tests": [],
+    "test_ads": [],
+    "recommendations": [],
+    "strategies": [],
+    "callouts": [],
+    "conversions": []
+   }
+  },
+  "POST": {
+   "fields": [
+    "id"
+   ],
+   "actions": {
+    "draft_archive": [],
+    "template_save": [
+     "*"
+    ],
+    "template_archive": [],
+    "alerts_read": [],
+    "alerts_save": [
+     "settings"
+    ],
+    "report_save": [
+     "*"
+    ],
+    "ideas": [
+     "seeds",
+     "url",
+     "places"
+    ],
+    "forecast": [
+     "plan"
+    ],
+    "ai_quote": [
+     "*"
+    ],
+    "ai_generate": [
+     "agree",
+     "*"
+    ],
+    "analysis_quote": [
+     "since",
+     "until"
+    ],
+    "analysis": [
+     "agree",
+     "since",
+     "until"
+    ],
+    "draft_save": [
+     "plan"
+    ],
+    "check": [
+     "plan"
+    ],
+    "publish": [
+     "plan",
+     "confirmedDaily"
+    ],
+    "duplicate": [],
+    "status": [
+     "level",
+     "ids",
+     "confirmed"
+    ],
+    "remove": [
+     "level",
+     "ids",
+     "agree"
+    ],
+    "budget": [
+     "daily",
+     "confirmedDaily"
+    ],
+    "rename": [
+     "level",
+     "name"
+    ],
+    "edit_campaign": [
+     "changes"
+    ],
+    "block": [
+     "words",
+     "exact"
+    ],
+    "unblock": [
+     "ids"
+    ],
+    "add_keywords": [
+     "keywords"
+    ],
+    "bid": [
+     "bid"
+    ],
+    "save_ad": [
+     "adId",
+     "adGroupId",
+     "ad"
+    ],
+    "add_group": [
+     "group"
+    ],
+    "rule_preview": [
+     "*"
+    ],
+    "rule_save": [
+     "*"
+    ],
+    "rule_toggle": [
+     "enabled",
+     "archive",
+     "agree"
+    ],
+    "recommendation": [
+     "resource",
+     "dismiss",
+     "confirmedDaily",
+     "callouts",
+     "change"
+    ],
+    "strategy_save": [
+     "*"
+    ],
+    "callouts_add": [
+     "texts"
+    ],
+    "callout_toggle": [
+     "enabled"
+    ],
+    "audience_create": [
+     "*"
+    ],
+    "customer_list": [
+     "*"
+    ],
+    "custom_audience_save": [
+     "*"
+    ],
+    "simulate": [
+     "daily"
+    ],
+    "products_set": [
+     "items",
+     "show"
+    ],
+    "brand_list_save": [
+     "*"
+    ],
+    "label_apply": [
+     "*"
+    ],
+    "season_save": [
+     "*"
+    ],
+    "season_cancel": [
+     "agree"
+    ],
+    "tracking_save": [
+     "suffix"
+    ],
+    "extras_add": [
+     "extras"
+    ],
+    "extra_toggle": [
+     "path",
+     "enabled"
+    ],
+    "creative_save": [
+     "creative",
+     "changes"
+    ],
+    "block_list_save": [
+     "*"
+    ],
+    "places_block": [
+     "*"
+    ],
+    "place_unblock": [],
+    "test_start": [
+     "*"
+    ],
+    "test_finish": [
+     "finish",
+     "agree"
+    ],
+    "conversion_create": [
+     "kind",
+     "primary"
+    ],
+    "conversion_primary": [
+     "primary"
+    ],
+    "sales_enable": [
+     "enabled"
+    ],
+    "leads_enable": [
+     "enabled"
+    ],
+    "leads_import": []
+   }
+  }
+ },
+ "/api/dashboard/infrastructure": {
+  "GET": {}
+ },
+ "/api/dashboard/integrations/bing/callback": {},
+ "/api/dashboard/integrations/bing": {},
+ "/api/dashboard/integrations/credentials": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "providerId",
+    "credentials",
+    "envName",
+    "value",
+    "id"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/accounts": {
+  "GET": {}
+ },
+ "/api/dashboard/integrations/google/adsense-platform": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "stop": [
+     "consent"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/google/business": {
+  "GET": {
+   "params": [
+    "operation",
+    "account",
+    "location"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "confirm"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/callback": {
+  "GET": {
+   "params": [
+    "state",
+    "code"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/catalog": {
+  "GET": {}
+ },
+ "/api/dashboard/integrations/google/connect": {
+  "GET": {
+   "params": [
+    "returnTo",
+    "companyId",
+    "service"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/diagnostics": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/hub": {
+  "GET": {
+   "params": [
+    "propertyId"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "search": [
+     "propertyId"
+    ],
+    "all": [
+     "siteUrl",
+     "id",
+     "propertyId",
+     "streamId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/google/merchant-store": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "consent"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/pagespeed": {
+  "POST": {
+   "fields": [
+    "lighthouseResult",
+    "analysisUTCTimestamp",
+    "loadingExperience"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/preparation": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "platform_measurement": [
+     "enabled",
+     "consent",
+     "customerId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/google/review-test": {
+  "POST": {}
+ },
+ "/api/dashboard/integrations/google/services": {
+  "GET": {
+   "params": [
+    "range"
+   ]
+  },
+  "POST": {
+   "params": [
+    "service"
+   ],
+   "actions": {
+    "disable": [],
+    "uninstall": [],
+    "enable": [],
+    "select": [
+     "account"
+    ],
+    "register-developer": [
+     "account",
+     "email"
+    ],
+    "prepare": [
+     "measurementId",
+     "adsId"
+    ],
+    "automation": [
+     "enabled"
+    ],
+    "sync": [],
+    "site": [
+     "domain"
+    ],
+    "code": [
+     "adClient"
+    ],
+    "publish": [
+     "fingerprint",
+     "versionPath"
+    ],
+    "install": [
+     "ads_conversion_id",
+     "lead_label"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/google/tag": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/dashboard/integrations/growth-assets": {
+  "GET": {
+   "params": [
+    "companyId",
+    "providerId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "providerId"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/callback": {
+  "GET": {
+   "params": [
+    "code",
+    "state"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/canary-dispatch": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "channel",
+    "occurredAt",
+    "occurred_at",
+    "replyMode",
+    "reply_mode",
+    "targetId",
+    "target_id",
+    "text",
+    "organizationId",
+    "integration",
+    "canary",
+    "actorId",
+    "agent",
+    "id",
+    "snapshot",
+    "userId",
+    "run",
+    "dispatch"
+   ],
+   "actions": {
+    "instagram_direct": [],
+    "instagram_comments": [],
+    "facebook_messenger": [],
+    "facebook_comments": []
+   }
+  }
+ },
+ "/api/dashboard/integrations/meta/connect": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/live-dispatch": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "appLiveModeConfirmed",
+    "app_live_mode_confirmed",
+    "channels"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/operational-checklist": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/review-test": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "config",
+    "accessToken",
+    "endpointPath",
+    "id",
+    "missingDetail",
+    "params",
+    "appsecretProof",
+    "assetReady",
+    "missingAssetDetail",
+    "permissionSourceReady",
+    "grantedPermissions",
+    "requirement",
+    "readyDetail",
+    "pageId",
+    "pageAccessToken",
+    "appBaseUrl",
+    "appSecretConfigured",
+    "verifyTokenConfigured",
+    "client",
+    "organizationId",
+    "metadata",
+    "ranAt",
+    "readiness",
+    "results",
+    "summary",
+    "userId",
+    "scopes",
+    "granular_scopes"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/webhooks": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "subscribe_page": [
+     "fields"
+    ],
+    "simulate": [],
+    "simulate_webhook": [
+     "scenario"
+    ],
+    "replay_event": [
+     "eventId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/meta/whatsapp/library": {
+  "GET": {},
+  "POST": {
+   "params": [
+    "sender"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/meta/whatsapp/lists": {
+  "GET": {
+   "params": [
+    "source"
+   ]
+  },
+  "POST": {},
+  "DELETE": {}
+ },
+ "/api/dashboard/integrations/meta/whatsapp/measurement": {
+  "GET": {
+   "params": [
+    "view",
+    "catalog",
+    "after"
+   ],
+   "actions": {
+    "waba_catalogs": []
+   }
+  },
+  "POST": {
+   "fields": [
+    "phone_number_id",
+    "catalog_id",
+    "items"
+   ],
+   "actions": {
+    "set_measurement": [
+     "enabled"
+    ],
+    "record_conversion": [
+     "phone",
+     "*"
+    ],
+    "link_catalog": [],
+    "upsert_products": [
+     "items"
+    ],
+    "delete_products": [
+     "ids"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/meta/whatsapp": {
+  "GET": {
+   "params": [
+    "sender",
+    "phone",
+    "edit",
+    "responses",
+    "offset",
+    "campaign",
+    "kind",
+    "download",
+    "inline",
+    "view",
+    "recovery",
+    "export",
+    "payment",
+    "billing",
+    "section",
+    "days",
+    "page",
+    "q",
+    "status",
+    "before"
+   ],
+   "actions": {
+    "campaign_queue": [],
+    "number_insights": [],
+    "quality": [],
+    "campaigns": [
+     "campaigns"
+    ]
+   }
+  },
+  "POST": {
+   "actions": {
+    "campaign_recovery": [
+     "id",
+     "requestKey",
+     "*"
+    ],
+    "campaign_action": [
+     "id",
+     "operation",
+     "costAccepted",
+     "queueAccepted",
+     "reviewedVersion"
+    ],
+    "import_pilot": [
+     "sender"
+    ],
+    "edit_template": [],
+    "delete_template": [
+     "id",
+     "*"
+    ],
+    "create_template": [
+     "*"
+    ],
+    "send": [
+     "type",
+     "*"
+    ],
+    "register": [
+     "pin"
+    ],
+    "rename_sender": [
+     "label"
+    ],
+    "disconnect": []
+   }
+  }
+ },
+ "/api/dashboard/integrations/meta/whatsapp/signup": {
+  "POST": {
+   "actions": {
+    "finish": [
+     "wabaId"
+    ],
+    "start": [
+     "mode",
+     "code",
+     "state"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/integrations/meta/whatsapp/template-media": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/dashboard/integrations/oauth/disconnect": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "providerId"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/oauth/select": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "providerId",
+    "selection",
+    "client",
+    "actorId",
+    "metadata",
+    "integration",
+    "companyName",
+    "pageId",
+    "selected",
+    "integrationId",
+    "envName",
+    "encrypted_value",
+    "label",
+    "detail",
+    "accountLabel",
+    "lastSyncAt"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/webhooks": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "label",
+    "events",
+    "id"
+   ]
+  }
+ },
+ "/api/dashboard/intelligence/agents": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "agentId",
+    "config"
+   ]
+  }
+ },
+ "/api/dashboard/intelligence/batches": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/dashboard/intelligence": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "checkout": [
+     "serviceCode",
+     "code",
+     "planCode",
+     "termsVersion",
+     "acceptedTerms",
+     "requestId",
+     "amountBrl",
+     "planVersion"
+    ],
+    "quote": [
+     "serviceCode",
+     "quantity"
+    ],
+    "execute": [
+     "serviceCode",
+     "input",
+     "purpose",
+     "authorizationGranted",
+     "sandbox",
+     "idempotencyKey",
+     "maxCredits"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/knowledge": {
+  "POST": {
+   "fields": [
+    "id",
+    "title",
+    "created_at"
+   ]
+  }
+ },
+ "/api/dashboard/lead-archive/[archiveId]/file": {
+  "GET": {}
+ },
+ "/api/dashboard/lead-journey": {
+  "GET": {
+   "params": [
+    "companyId",
+    "leadId",
+    "cursor"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "leadId",
+    "reference",
+    "reviewId",
+    "order_id",
+    "id",
+    "resolution"
+   ]
+  }
+ },
+ "/api/dashboard/lead-returns": {
+  "GET": {
+   "params": [
+    "companyId",
+    "leadId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "preferences": [
+     "leadId",
+     "paused",
+     "windowStart",
+     "windowEnd"
+    ],
+    "cancel_return": [
+     "leadId",
+     "visitId",
+     "description",
+     "kind",
+     "occurredAt",
+     "requestKey",
+     "note",
+     "repeatDays",
+     "returnAt"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/leads/reset": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "panelScope",
+    "confirmation",
+    "leadId"
+   ]
+  }
+ },
+ "/api/dashboard/message-balance": {
+  "GET": {}
+ },
+ "/api/dashboard/meta-ad-image": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "quote": [
+     "requestId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-ad-preview": {
+  "POST": {}
+ },
+ "/api/dashboard/meta-ads-catalog": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "sync": [],
+    "campaign": [
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-ads-gallery": {
+  "GET": {
+   "params": [
+    "source",
+    "kind",
+    "q",
+    "after",
+    "page",
+    "type"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "network",
+    "postId"
+   ]
+  }
+ },
+ "/api/dashboard/meta-ads-leads": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "mcp_connect": [],
+    "mcp_campaigns": [],
+    "mcp_opportunities": [],
+    "forms": [],
+    "form_enable": [
+     "enabled",
+     "formId"
+    ],
+    "form_import": [
+     "formId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-ads-manager": {
+  "GET": {
+   "params": [
+    "view",
+    "before",
+    "id",
+    "after",
+    "format",
+    "level",
+    "days",
+    "since",
+    "until",
+    "breakdown",
+    "compare",
+    "archived",
+    "attribution",
+    "campaign",
+    "adset"
+   ],
+   "actions": {
+    "rules": [],
+    "recommendations": [],
+    "history": [],
+    "reports": [],
+    "comments": [],
+    "preview": [],
+    "daily": []
+   }
+  },
+  "POST": {
+   "actions": {
+    "rule_create": [
+     "*"
+    ],
+    "rule_status": [
+     "id",
+     "enabled"
+    ],
+    "recommendation_apply": [
+     "confirm",
+     "signature"
+    ],
+    "report_save": [
+     "*"
+    ],
+    "report_archive": [
+     "id"
+    ],
+    "comment_hide": [
+     "token",
+     "hidden"
+    ],
+    "comment_reply": [
+     "requestId",
+     "text",
+     "token"
+    ],
+    "ab_test": [
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-ads-planning": {
+  "GET": {
+   "params": [
+    "view",
+    "objective",
+    "goal",
+    "event",
+    "level",
+    "id",
+    "after"
+   ],
+   "actions": {
+    "presets": [],
+    "forecast": [],
+    "videos": [],
+    "forms": [],
+    "boosts": [],
+    "activity": []
+   }
+  },
+  "POST": {
+   "params": [
+    "op"
+   ],
+   "actions": {
+    "preset_save": [
+     "*"
+    ],
+    "preset_archive": [
+     "id"
+    ],
+    "boost": [
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-ads-tools": {
+  "GET": {
+   "params": [
+    "view",
+    "q"
+   ],
+   "actions": {
+    "alerts": [],
+    "payment": [],
+    "lead_message": [],
+    "niche": []
+   }
+  },
+  "POST": {
+   "actions": {
+    "alerts_save": [
+     "settings"
+    ],
+    "alerts_read": [],
+    "lead_message_save": [
+     "settings",
+     "confirm"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-ai-templates": {
+  "POST": {
+   "fields": [
+    "kind",
+    "goal"
+   ],
+   "actions": {
+    "quote": [
+     "requestId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-analytics": {
+  "GET": {
+   "params": [
+    "view",
+    "since",
+    "until",
+    "days",
+    "accountId"
+   ],
+   "actions": {
+    "accounts": []
+   }
+  }
+ },
+ "/api/dashboard/meta-campaign-control": {
+  "POST": {}
+ },
+ "/api/dashboard/meta-campaign-templates": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "archive": [
+     "rowId",
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-campaigns": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "pause": [
+     "id"
+    ],
+    "prepare": [
+     "id",
+     "settings",
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-creative": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "requestId"
+   ],
+   "actions": {
+    "approve_proposal": [
+     "requestId",
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-form-templates": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "archive": [
+     "id",
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-lead-scoreboard": {
+  "GET": {
+   "params": [
+    "days"
+   ]
+  }
+ },
+ "/api/dashboard/meta-organic/media": {
+  "POST": {}
+ },
+ "/api/dashboard/meta-organic": {
+  "GET": {
+   "params": [
+    "from",
+    "until"
+   ]
+  },
+  "POST": {
+   "params": [
+    "from",
+    "until"
+   ],
+   "actions": {
+    "create_draft": [
+     "caption",
+     "linkUrl",
+     "mediaUrl",
+     "media",
+     "format",
+     "scheduledFor",
+     "surfaces",
+     "title"
+    ],
+    "approve": [
+     "itemId"
+    ],
+    "publish": [
+     "itemId"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-pixel": {
+  "GET": {
+   "params": [
+    "view"
+   ],
+   "actions": {
+    "events": [],
+    "quality": [],
+    "conversions": [
+     "name",
+     "slug"
+    ]
+   }
+  },
+  "POST": {
+   "actions": {
+    "disable": [],
+    "conversion_create": [
+     "*"
+    ],
+    "list": [],
+    "auto": [],
+    "save": [
+     "pixelId",
+     "enabled",
+     "testEventCode",
+     "*"
+    ],
+    "test": [
+     "id"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-review-agent": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "name",
+    "prompt",
+    "channelConfig",
+    "paused"
+   ]
+  }
+ },
+ "/api/dashboard/meta-social/content": {
+  "GET": {
+   "params": [
+    "network",
+    "after",
+    "post",
+    "parent"
+   ]
+  }
+ },
+ "/api/dashboard/meta-social/reply": {
+  "POST": {
+   "fields": [
+    "requestId",
+    "text",
+    "conversationId",
+    "commentToken"
+   ]
+  }
+ },
+ "/api/dashboard/meta-social": {
+  "GET": {
+   "params": [
+    "conversation"
+   ]
+  }
+ },
+ "/api/dashboard/meta-tools": {
+  "GET": {
+   "params": [
+    "view",
+    "network",
+    "instance",
+    "q",
+    "list",
+    "lat",
+    "lng"
+   ],
+   "actions": {
+    "setup": [],
+    "posts": [],
+    "canvases": [],
+    "whatsapp_code": [],
+    "interests": [],
+    "audiences": [],
+    "places": [],
+    "zips": [],
+    "geocode": [],
+    "company_pin": [],
+    "cities": []
+   }
+  },
+  "POST": {
+   "params": [
+    "action"
+   ],
+   "actions": {
+    "upload_ad_media": [],
+    "create_audience": [
+     "*"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/meta-trends": {
+  "GET": {
+   "params": [
+    "view"
+   ],
+   "actions": {
+    "quote": []
+   }
+  },
+  "POST": {
+   "fields": [
+    "requestId"
+   ]
+  }
+ },
+ "/api/dashboard/meus-produtos/[purchaseId]/file": {
+  "GET": {
+   "params": [
+    "index"
+   ]
+  }
+ },
+ "/api/dashboard/meus-produtos/comprar": {
+  "POST": {
+   "fields": [
+    "productId",
+    "id",
+    "campaignId",
+    "optionId"
+   ]
+  }
+ },
+ "/api/dashboard/notification-sender": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "deliveryEnabled"
+   ]
+  }
+ },
+ "/api/dashboard/office/image": {
+  "POST": {}
+ },
+ "/api/dashboard/office/work": {
+  "GET": {
+   "params": [
+    "view"
+   ]
+  },
+  "POST": {}
+ },
+ "/api/dashboard/official-api/meta": {},
+ "/api/dashboard/official-api": {},
+ "/api/dashboard/products": {
+  "POST": {
+   "actions": {
+    "string": []
+   }
+  }
+ },
+ "/api/dashboard/sales-catalog/activity": {
+  "GET": {
+   "params": [
+    "companyId",
+    "agentId"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/imports/[jobId]/publish": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "itemIds",
+    "patches",
+    "client"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/imports/[jobId]": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "patches",
+    "companyId"
+   ]
+  },
+  "DELETE": {
+   "params": [
+    "companyId",
+    "mode"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/imports": {
+  "GET": {
+   "params": [
+    "companyId",
+    "processQueued"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "assignedAgentIds",
+    "assignedWhatsappInstanceIds",
+    "sourceUrl",
+    "sourceKind",
+    "files",
+    "sourcePlatform",
+    "targetMode",
+    "defaultSalesDestination",
+    "text",
+    "title",
+    "client"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/maps/config": {
+  "GET": {}
+ },
+ "/api/dashboard/sales-catalog/payments/asaas/affiliate": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/payments/asaas/connect": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "accessToken",
+    "apiKey",
+    "mode"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/payments/mercado-pago/callback": {
+  "GET": {
+   "params": [
+    "code",
+    "state"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/payments/mercado-pago/connect": {
+  "GET": {
+   "params": [
+    "returnTo",
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/payments/pagbank/affiliate": {
+  "GET": {
+   "params": [
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/payments/pagbank/callback": {
+  "GET": {
+   "params": [
+    "code",
+    "state"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog/payments/pagbank/connect": {
+  "GET": {
+   "params": [
+    "returnTo",
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/sales-catalog": {
+  "POST": {
+   "fields": [
+    "id",
+    "metadata",
+    "companyId"
+   ],
+   "actions": {
+    "apply_destination_to_all": [
+     "destination"
+    ],
+    "cleanup_archived_product_media": [
+     "*",
+     "organizationId",
+     "client",
+     "companyId"
+    ],
+    "import_whatsapp_catalog": [
+     "whatsappInstanceId"
+    ],
+    "export_whatsapp_catalog": [
+     "whatsappInstanceId",
+     "itemIds"
+    ],
+    "save_catalog_settings": [],
+    "save_automation_settings": [
+     "*",
+     "businessType",
+     "categories",
+     "attributes",
+     "storefront",
+     "trackInventory",
+     "variationMedia",
+     "paymentMethods",
+     "pagBank",
+     "pagbank",
+     "asaas",
+     "asaasSettings",
+     "orderPolicy"
+    ],
+    "save_pagbank_settings": [
+     "*"
+    ],
+    "save_asaas_settings": [
+     "*"
+    ],
+    "save_store_delivery": [],
+    "save_shipping_settings": [
+     "*"
+    ],
+    "calculate_shipping_quote": [
+     "*"
+    ],
+    "start_mercado_pago_oauth": [],
+    "save_mercado_pago_webhook_secret": [
+     "*"
+    ],
+    "disconnect_mercado_pago": [],
+    "disconnect_pagbank": [],
+    "disconnect_asaas": [],
+    "create_payment_session": [
+     "*"
+    ],
+    "create_order": [
+     "*"
+    ],
+    "create_cart_checkout": [
+     "*"
+    ],
+    "update_order_status": [
+     "*"
+    ],
+    "delete_whatsapp_catalog_product": [
+     "itemId"
+    ],
+    "set_whatsapp_visibility": [
+     "itemId",
+     "visible"
+    ]
+   }
+  },
+  "DELETE": {
+   "fields": [
+    "companyId",
+    "itemId",
+    "id",
+    "title",
+    "renames",
+    "client",
+    "updatedAt",
+    "userId",
+    "label",
+    "existingLinkButtonId",
+    "metadata",
+    "productUrl",
+    "description",
+    "category",
+    "price",
+    "currency",
+    "linkButtonIds",
+    "productTitle",
+    "linkButtonId",
+    "content",
+    "skus",
+    "fallback"
+   ]
+  }
+ },
+ "/api/dashboard/seo": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/dashboard/social-approvals": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "retry_dispatch": [
+     "runId",
+     "responseText",
+     "note"
+    ],
+    "approve": [],
+    "reject": []
+   }
+  }
+ },
+ "/api/dashboard/social-automations": {
+  "GET": {},
+  "PUT": {
+   "fields": [
+    "config"
+   ],
+   "actions": {
+    "private_message": []
+   }
+  }
+ },
+ "/api/dashboard/social/[provider]/callback": {
+  "GET": {}
+ },
+ "/api/dashboard/social/[provider]": {
+  "POST": {}
+ },
+ "/api/dashboard/social/content": {
+  "GET": {}
+ },
+ "/api/dashboard/social/groups": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId"
+   ],
+   "actions": {
+    "group": [
+     "members"
+    ],
+    "edit": [
+     "members",
+     "expected",
+     "id"
+    ],
+    "ungroup": [
+     "id"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/social/insights": {
+  "GET": {}
+ },
+ "/api/dashboard/social/meta-connection": {
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/social/publishing": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId",
+    "scheduledFor"
+   ],
+   "actions": {
+    "save": [
+     "draft",
+     "id",
+     "name",
+     "keepFile",
+     "*",
+     "revision",
+     "shell"
+    ],
+    "retention": [
+     "mediaId",
+     "keepFile"
+    ],
+    "approve": [
+     "id",
+     "revision",
+     "scheduledFor",
+     "accounts",
+     "shell"
+    ],
+    "review": [
+     "id",
+     "shell"
+    ],
+    "check": [
+     "mediaId"
+    ],
+    "analyze": [
+     "mediaId"
+    ],
+    "creator": [],
+    "cancel": [
+     "id"
+    ],
+    "retry": [
+     "shell",
+     "id",
+     "target"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/social/uploads": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "start": [
+     "*"
+    ],
+    "complete": [
+     "id"
+    ],
+    "cancel": [
+     "id"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/social/whatsapp-share": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId",
+    "mediaUrl",
+    "mediaType",
+    "caption",
+    "sendStatus",
+    "targetIds",
+    "instanceId"
+   ]
+  }
+ },
+ "/api/dashboard/social/whatsapp-targets": {
+  "POST": {
+   "fields": [
+    "shell",
+    "instanceId",
+    "companyId"
+   ]
+  }
+ },
+ "/api/dashboard/storefront-pro": {
+  "GET": {},
+  "PUT": {
+   "fields": [
+    "config",
+    "revision",
+    "published"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "enabled"
+   ]
+  }
+ },
+ "/api/dashboard/storefront-pro/upload": {
+  "POST": {}
+ },
+ "/api/dashboard/traffic/actions": {
+  "GET": {
+   "params": [
+    "companyId",
+    "platform"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "platform",
+    "recommendation"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "companyId",
+    "platform",
+    "actionItemId",
+    "userId",
+    "client",
+    "isPlatformAdmin"
+   ]
+  }
+ },
+ "/api/dashboard/traffic/ai-analysis": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "platform",
+    "requestId",
+    "accountId",
+    "since",
+    "until",
+    "credentials",
+    "formation",
+    "companyName",
+    "plan",
+    "billing"
+   ]
+  }
+ },
+ "/api/dashboard/traffic/execution": {
+  "POST": {
+   "fields": [
+    "actionItemId",
+    "companyId",
+    "platform"
+   ]
+  },
+  "PATCH": {
+   "fields": [
+    "companyId",
+    "draftId",
+    "platform",
+    "userId",
+    "client",
+    "isPlatformAdmin"
+   ]
+  }
+ },
+ "/api/dashboard/voice-agents": {
+  "GET": {},
+  "POST": {
+   "actions": {
+    "start_call": [
+     "voice_agent_id",
+     "role"
+    ],
+    "sync": [
+     "agent_id",
+     "voice_id",
+     "first_message",
+     "max_duration_seconds",
+     "language"
+    ],
+    "delete": [
+     "voice_agent_id"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/voice-pilot/recording": {
+  "GET": {
+   "params": [
+    "call"
+   ]
+  }
+ },
+ "/api/dashboard/voice-pilot": {
+  "POST": {
+   "actions": {
+    "rehearsal": [
+     "command"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/voice/[...path]": {
+  "GET": {},
+  "POST": {},
+  "PATCH": {},
+  "DELETE": {}
+ },
+ "/api/dashboard/voice": {
+  "GET": {}
+ },
+ "/api/dashboard/voices/preview": {
+  "GET": {
+   "params": [
+    "companyId",
+    "voiceId"
+   ]
+  }
+ },
+ "/api/dashboard/voices": {
+  "POST": {},
+  "DELETE": {
+   "fields": [
+    "companyId",
+    "voiceId"
+   ]
+  }
+ },
+ "/api/dashboard/voices/settings": {
+  "GET": {},
+  "POST": {}
+ },
+ "/api/dashboard/whatsapp/channels": {
+  "GET": {
+   "params": [
+    "companyId",
+    "agentId",
+    "statusInteraction"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "agentId"
+   ],
+   "actions": {
+    "save_lead_status": [
+     "agentId",
+     "routine"
+    ],
+    "save_traffic_routine": [
+     "routine"
+    ],
+    "save_traffic_campaign": [
+     "campaignId",
+     "campaign"
+    ],
+    "campaign_status": [
+     "campaignAction",
+     "campaignId"
+    ],
+    "copy_traffic_routine": [
+     "fromAgentId",
+     "itemId"
+    ],
+    "refresh_groups": [],
+    "refresh_newsletters": [],
+    "message_limits": [],
+    "campaign_folders": [],
+    "sync_campaign_tracking": [],
+    "sync_outbound_insights": [],
+    "sync_group_intelligence": [],
+    "send_status": [
+     "text",
+     "recipients",
+     "maxRecipients",
+     "backgroundColor",
+     "scheduledFor",
+     "statusType",
+     "mediaUrl",
+     "mediaCaption",
+     "catalogItemIds"
+    ],
+    "send_campaign": [
+     "title",
+     "text",
+     "numbers",
+     "scheduledFor"
+    ],
+    "post_newsletter": [
+     "jid",
+     "text",
+     "scheduledFor"
+    ],
+    "generate_target_campaign_draft": [
+     "targetIds",
+     "brief",
+     "currentTitle",
+     "currentText",
+     "mentionAll",
+     "recurrenceFrequency",
+     "recurrenceOccurrences",
+     "catalogItemIds"
+    ],
+    "generate_growth_plan": [
+     "targetIds",
+     "catalogItemIds",
+     "objective",
+     "brief",
+     "durationDays",
+     "postsPerDay",
+     "startFrom",
+     "dailyTimes",
+     "mentionAll",
+     "preferredFormats"
+    ],
+    "generate_status_draft": [
+     "brief",
+     "currentText",
+     "catalogItemIds"
+    ],
+    "send_target_campaign": [
+     "title",
+     "text",
+     "targetIds",
+     "scheduledFor",
+     "mentionAll",
+     "recurrenceFrequency",
+     "recurrenceOccurrences",
+     "deliveryMode",
+     "mediaUrl",
+     "mediaKind",
+     "mediaCaption",
+     "catalogItemIds",
+     "interactiveMode",
+     "buttonLabel",
+     "buttonUrl"
+    ],
+    "send_target_carousel": [
+     "includeAudio",
+     "carouselSize",
+     "title",
+     "text",
+     "targetIds",
+     "scheduledFor",
+     "mentionAll",
+     "catalogItemIds",
+     "buttonLabel",
+     "buttonUrl"
+    ],
+    "schedule_growth_plan": [
+     "includeAudio",
+     "carouselSize",
+     "planItems",
+     "targetIds",
+     "catalogItemIds",
+     "mentionAll",
+     "buttonEnabled",
+     "buttonLabel"
+    ],
+    "send_target_poll": [
+     "includeAudio",
+     "pollTitle",
+     "pollQuestion",
+     "pollChoices",
+     "targetIds",
+     "scheduledFor",
+     "mentionAll",
+     "recurrenceFrequency",
+     "recurrenceOccurrences",
+     "pollSelectableCount"
+    ],
+    "schedule_group_window": [
+     "groupTargetId",
+     "openScheduledFor",
+     "closeScheduledFor",
+     "openingText",
+     "preCloseText",
+     "closingText",
+     "preCloseMinutes",
+     "mentionAll"
+    ],
+    "probe_lead_status_watch": [],
+    "enable_group_replies": [],
+    "enable_automation_capability": [],
+    "set_automation_capability": [
+     "enabled",
+     "capability"
+    ],
+    "update_target_settings": [
+     "targetId",
+     "enabled",
+     "campaignEnabled",
+     "replyMode",
+     "mentionMode",
+     "requireApproval",
+     "maxRepliesPerHour",
+     "muteUntil"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/whatsapp/links": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "label",
+    "url",
+    "id",
+    "metadata",
+    "created_at"
+   ]
+  },
+  "DELETE": {
+   "fields": [
+    "companyId",
+    "linkButtonId"
+   ]
+  }
+ },
+ "/api/dashboard/whatsapp/prompt-assistant": {
+  "POST": {
+   "fields": [
+    "companyId",
+    "mode",
+    "productUrl",
+    "notes",
+    "templateId",
+    "credentials",
+    "companyName",
+    "pageContext"
+   ]
+  }
+ },
+ "/api/dashboard/whatsapp": {
+  "GET": {
+   "params": [
+    "companyId",
+    "agentId"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId",
+    "agentId"
+   ],
+   "actions": {
+    "string": [],
+    "connect": [
+     "connectPhone"
+    ],
+    "refresh_status": [],
+    "reset_connection": [
+     "connectPhone"
+    ],
+    "disconnect": [],
+    "copy_migration_credential": [
+     "credential"
+    ],
+    "send_test": [
+     "phone",
+     "text"
+    ],
+    "send_handoff_test": [
+     "behavior",
+     "responsibleHumans"
+    ],
+    "discard_clone_lesson": [],
+    "clear_legacy_clone_memory": [
+     "lessonId"
+    ],
+    "generate_clone_profile_from_history": [
+     "maxChats",
+     "maxMessagesPerChat"
+    ]
+   }
+  },
+  "PATCH": {
+   "fields": [
+    "companyId",
+    "agentId",
+    "agentPrompt",
+    "prompt",
+    "globalPrompt",
+    "channelConfig",
+    "agentName",
+    "behavior",
+    "cloneProfile",
+    "qualificationConfig",
+    "promptTemplateConfig",
+    "companyLocations",
+    "allowMissingCompany",
+    "requestedCompanyId",
+    "requestedAgentId"
+   ]
+  }
+ }
+}

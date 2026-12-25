@@ -23,6 +23,7 @@ function fixture(assisted: boolean) {
   const checkAssisted = vi.fn(async () => assisted ? { adminUserId: "operator" } : null);
   const lib = serverModuleHarness<{ensureStarterOrganization(): Promise<unknown>}>("src/lib/supabase/profile.ts", {
     "./env": { isSupabaseAuthConfigured: () => true },
+    "./acting-admin": { actingAdmin: () => null, actingUser: async () => null },
     "./server": { createClient: async () => client },
     "./service": { createServiceClient: () => client },
     "@/lib/account/profile-avatar-sync": { readAuthUserAvatarUrl: () => null },

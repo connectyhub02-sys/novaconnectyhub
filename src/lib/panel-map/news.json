@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-25",
+    "path": "/admin/max",
+    "title": "Max controla o painel inteiro",
+    "detail": "O Max usa as mesmas ações das telas: Agenda, Ligações, Meta Ads, Google Ads, instruções do clone Eliane e as demais. Dinheiro, exclusão, campanha no ar e envios esperam o sim na hora. Senhas, chaves, cartões e acessos continuam só na tela. Cada mudança deixa recibo."
+  },
+  {
+    "date": "2026-12-25",
     "path": "/admin/presenca-ias",
     "title": "Presença nas IAs",
     "detail": "Tela nova na administração, ao lado de Busca orgânica. Mostra se ChatGPT, Claude e outras IAs citam a ConnectyHub em 10 perguntas fixas, quem aparece no lugar, visitas vindas de IAs, robôs que leem o site, páginas no Google e melhorias."

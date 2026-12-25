@@ -9,7 +9,7 @@ Esses registros não substituem a instrução atual do usuário nem comprovam o 
 O Max é quem supervisiona a ConnectyHub. Toda tela, menu, ação ou função criada, alterada ou retirada do painel precisa chegar a ele na mesma entrega, nunca como tarefa para depois:
 
 1. Registre a tela em `src/lib/ui/panel-navigation.ts`, com nome e outros jeitos de chamar (`aliases`), e no menu de `connecty-shell.tsx`. É dali que o Max recebe o mapa do painel.
-2. Se a tela lê ou muda dados, acrescente a operação do Max em `src/lib/max-internal.ts` e na rota `src/app/api/internal/max/context`, com teste. Se for só leitura, inclua também em `maxReads`: o Max passa a usá-la sem precisar de programa novo.
+2. O Max usa as próprias rotas de `/api/admin` e `/api/dashboard` (`src/lib/max-panel`): a lista de ações nasce sozinha no build. Classifique cada ação nova em `src/lib/max-panel/policy.ts` (leitura, livre, pede confirmação ou só na tela). Sem classificação ela pede confirmação. Dinheiro, exclusão, campanha no ar e envio a alguém nunca são livres; senhas, chaves, cartões e acessos ficam só na tela. Se os campos não forem óbvios, explique em `guides.ts`. Rota nova sem `getCurrentWorkspace`, `getOperationWorkspace` ou `requirePlatformAdmin` não funciona para ele.
 3. Escreva a novidade em `src/lib/panel-map/news.json`, a mais recente primeiro. O campo `client` é lido pelo clone Eliane e repetido a clientes: só telas de `/dashboard`, sem administração, números internos, nomes de clientes ou de fornecedores.
 4. Dinheiro, exclusão e campanha no ar continuam exigindo a confirmação do dono no momento da ação.
 

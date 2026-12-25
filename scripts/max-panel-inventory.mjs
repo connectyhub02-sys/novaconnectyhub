@@ -51,7 +51,34 @@ const pages=Object.fromEntries(pageFiles.map(p=>{
 const output={pages,routes};
 const json=JSON.stringify(output,null,2)+'\n';
 const file='src/lib/panel-map/inventory.json';
+// What each route accepts, read from its own source. Max finds here the name of an action and its fields.
+const fieldsIn=text=>[...new Set([...text.matchAll(/\b(?:body|b|p|input|data|raw|payload)\??\.([a-zA-Z_]\w*)(?!\w*\()/g)].map(m=>m[1]))]
+ .filter(f=>!['action','data','error','success','get','has','ok','status','refused','body','map','filter','length'].includes(f));
+function contract(route){
+ const text=source('src/app'+route+'/route.ts');
+ const starts=[...text.matchAll(/export (?:async function|const) (GET|POST|PUT|PATCH|DELETE)\b/g)].map(m=>({name:m[1],at:m.index}));
+ const out={};
+ for(const [i,s] of starts.entries()){
+  const part=text.slice(s.at,starts[i+1]?.at);
+  const marks=[...part.matchAll(/(?:\baction\s*===\s*|case\s+|get\("view"\)\s*===\s*|view\s*===\s*)["']([\w.-]+)["']/g)];
+  const named={};
+  for(const [n,m] of marks.entries()){
+   const piece=part.slice(m.index,Math.min(marks[n+1]?.index??part.length,m.index+1600));
+   // "*": the whole request goes to another function, so there may be more fields than the ones listed.
+   named[m[1]]=[...new Set([...(named[m[1]]??[]),...fieldsIn(piece),...(/[(,]\s*(?:b|body)\s*[),]/.test(piece)?['*']:[])])];
+  }
+  const params=[...new Set([...part.matchAll(/(?:searchParams|params|\bp|\bq)\.(?:get|getAll)\("([\w-]+)"\)/g)].map(m=>m[1]))];
+  const fields=s.name==='GET'?[]:fieldsIn(marks.length?part.slice(0,marks[0].index):part);
+  out[s.name]={...(params.length?{params}:{}),...(fields.length?{fields}:{}),...(marks.length?{actions:named}:{})};
+ }
+ return out;
+}
+const written=[[file,json],
+ ['src/lib/max-panel/contracts.json',JSON.stringify(Object.fromEntries(Object.keys(routes).map(r=>[r,contract(r)])),null,1)+'\n'],
+ ['src/lib/max-panel/handlers.ts','// Written by scripts/max-panel-inventory.mjs before every build. Do not edit.\nexport const panelHandlers: Record<string, () => Promise<Record<string, unknown>>> = {\n'+
+  Object.keys(routes).map(r=>`  ${JSON.stringify(r)}: () => import(${JSON.stringify('@/app'+r+'/route')}),`).join('\n')+'\n};\n'],
+];
 if(process.argv.includes('--check')){
- if(source(file).replaceAll('\r\n','\n')!==json)throw Error('Atualize o inventário com node scripts/max-panel-inventory.mjs');
-}else fs.writeFileSync(file,json);
+ for(const [path,text] of written)if(source(path)!==text)throw Error('Atualize o inventário com node scripts/max-panel-inventory.mjs');
+}else for(const [path,text] of written)fs.writeFileSync(path,text);
 console.log({pages:Object.keys(pages).length,routes:Object.keys(routes).length,methods:Object.values(routes).flat().length,unknown:Object.keys(routes).filter(p=>!routes[p].length),references:new Set(Object.values(pages).flatMap(p=>p.apiReferences)).size});

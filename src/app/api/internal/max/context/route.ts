@@ -1,11 +1,12 @@
 import { isPilotCode, pilotLimits, pilotVersion, publishingBenefit } from "@/lib/billing/commercial-pilot";
-import {deviceId,maxAllows,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
+import {deviceId,maxAllows,maxPanelUse,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
 import {maxReport} from '@/lib/max-reports';
 import {maxAgency} from '@/lib/max-agency';
 import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
 import {createServiceClient} from '@/lib/supabase/service';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
+export const maxDuration=300;
 const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex'};
 const denied=()=>Response.json({error:'Acesso negado.'},{status:401,headers});
 export async function POST(request:Request){
@@ -39,6 +40,11 @@ export async function POST(request:Request){
     if(!Number.isInteger(size)||size<1||size>110000)return denied();
     const input=parseMaxOperation(await request.text(),proof.operation);
     if(!input)return denied();
+    if(maxPanelUse.includes(input.action)){
+      if(receipt.full_access!==true)return Response.json({error:'Operação desabilitada neste Max.'},{status:403,headers});
+      const result=await (await import('@/lib/max-panel/gateway')).maxPanelGateway(client,input,actor.id,proof.id);
+      return Response.json({schema:2,device:proof.id,observedAt:now.toISOString(),scope:'platform.operations',action:input.action,result},{headers});
+    }
     let permission=input.action==='social_confirm'?'social_publish':input.action;
     if(['social_groups','social_scan'].includes(input.action))permission='social_metrics';
     if(input.action==='panel_news')permission='panel_map';
