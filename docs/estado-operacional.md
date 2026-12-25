@@ -1,14 +1,15 @@
 # Estado operacional da ConnectyHub
 
-## 24/12/2026 — Agenda: uma mensagem só para o cliente
+## 24/12/2026 — Agenda: mensagem da reunião e mensagem de mudança
 
-- Produção `d3ac33af` no slot b (retorno em a com `cf84261d`), migração `0353` aplicada.
-- O cliente recebe data, link do Meet e os botões Remarcar e Cancelar numa única mensagem, no agendamento e na remarcação. O cartão nativo de evento (`/send/event`) deixou de ser usado, porque não aceita esses botões.
-- O link do Meet fica no texto: o WhatsApp Web não exibe mensagens que misturam botão de link com botão de resposta. A exceção vale só para salas do Meet ao lado de botões de resposta; os demais links continuam em botão rastreado.
-- A mensagem espera até 3 minutos pela sala; se ela atrasar, vai sem o link e ele segue em mensagem separada.
-- "Sair da lista" saiu dessa mensagem e do aviso avulso do Meet; continua no lembrete.
-- Confirmar a presença não invalida mais os botões já enviados; mudar o horário invalida.
-- O teste real do dono (marcar, remarcar, cancelar e marcar de novo pela conversa) funcionou na versão anterior. O formato novo está coberto por testes automáticos, **ainda sem envio real**. Falta também provar o lembrete e o pós-reunião.
+- Produção `07799c06` no slot a (retorno em b com `d3ac33af`), migração `0353` aplicada.
+- Formato aprovado pelo dono, com prévia real entregue: a primeira mensagem traz data e o botão Entrar na reunião; a segunda, "Precisa mudar o horário?" com Remarcar e Cancelar. Sem sala do Meet, vai uma mensagem só, com data, Remarcar e Cancelar.
+- São duas mensagens porque o WhatsApp Web não exibe mensagens que misturam botão de link com botão de resposta.
+- O cartão nativo de evento (`/send/event`) não é mais usado na agenda: as respostas Vou, Talvez e Não vou são fixas, ele não aceita outros botões, e o cartão com o Meet em `joinLink` não apareceu no aparelho no teste real.
+- A mensagem espera até 3 minutos pela sala; se ela atrasar, vai com Remarcar e Cancelar, e o link segue separado.
+- "Sair da lista" continua só no lembrete e no aviso de cancelamento.
+- Confirmar a presença não invalida os botões já enviados; mudar o horário invalida.
+- **Falta provar:** o formato novo num agendamento feito pela conversa, os toques em Remarcar e Cancelar, o lembrete e o pós-reunião.
 
 ## 24/12/2026 — Agenda interna conectada ao Google
 

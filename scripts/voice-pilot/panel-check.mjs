@@ -21,7 +21,7 @@ mkdirSync("tmp/voice-pilot", { recursive: true });
 const bundle = await build({
   stdin: {
     contents:
-      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";import {panelTheme} from "./src/lib/ui/panel-theme";import {TooltipProvider} from "./src/components/ui/tooltip";createRoot(document.querySelector("main")).render(<div data-connecty-mode="admin" style={{...panelTheme,padding:location.search.startsWith("?agent")?12:0}}><TooltipProvider>{location.search.startsWith("?agent")?<AgentVoice internal={location.search!=="?agent-client"} org="test" line={location.search==="?agent-off"?undefined:"one"}/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>}</TooltipProvider></div>);',
+      'import {createRoot} from "react-dom/client";import {VoicePilot} from "./src/components/connectyhub-os/voice-pilot";import {AgentVoice} from "./src/components/connectyhub-os/agent-voice";import {panelTheme} from "./src/lib/ui/panel-theme";import {TooltipProvider} from "./src/components/ui/tooltip";createRoot(document.querySelector("main")).render(<div data-connecty-mode="admin" style={{...panelTheme,padding:location.search.startsWith("?agent")?12:0}}><TooltipProvider>{location.search.startsWith("?agent")?<AgentVoice onChooseVoice={()=>{document.title="voz"}} internal={location.search!=="?agent-client"} org="test" line={location.search==="?agent-off"?undefined:"one"}/>:<VoicePilot admin={location.search!=="?client"} org="test" company="Empresa de teste" tool={new URL(location.href).searchParams.get("tool")||undefined}/>}</TooltipProvider></div>);',
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -75,9 +75,9 @@ try {
       const checks = [["enabled", "Atendimento por voz ligado", receiver.enabled, "Ligue o atendimento por voz."],
         ["receive", "Receber ligações ligado", receiver.receive, "Ligue “Receber ligações”."],
         ["muted", "Voz sem pausa", !receiver.muted, "Retome a voz."],
-        ["engine", "Motor de voz conectado", receiver.status === "ready", "O motor está conectando. Leva alguns segundos."]]
+        ["engine", "Motor de voz conectado", receiver.status === "ready", "Aguarde um momento, costuma levar menos de um minuto. Enquanto isso, quem ligar recebe resposta por mensagem."]]
         .map(([id, label, ok, fix]) => ({ id, label, ok, fix }));
-      return { ...receiver, checks, verdict: { ready: checks.every((c) => c.ok), first: checks.find((c) => !c.ok)?.fix ?? null } };
+      return { ...receiver, checks, verdict: { ready: checks.every((c) => c.ok), first: checks.find((c) => !c.ok)?.fix ?? null, connecting: receiver.enabled && receiver.receive && !receiver.muted && receiver.status === "connecting" } };
     };
     await page.route("**/*", (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -279,8 +279,7 @@ try {
     assert.ok(await toggle("Retornar perdidas").isDisabled());
     await page.screenshot({ path: "tmp/voice-pilot/agente-pronto-" + width + ".png", fullPage: true });
     await press("Receber ligações", false);
-    await page.getByText("Não vai atender agora").waitFor();
-    await page.getByText("Ligue “Receber ligações”.").waitFor();
+    await page.getByText("Escolha o que o agente pode fazer").waitFor();
     await page.screenshot({ path: "tmp/voice-pilot/agente-bloqueado-" + width + ".png", fullPage: true });
     await press("Receber ligações", true);
     await press("Gravar ligações", true);
@@ -319,10 +318,37 @@ try {
     Object.assign(receiver, { price: 96, voice: "standard" });
     await page.goto("http://localhost:31732/?agent-client");
     await page.getByText("R$ 0,96 por minuto falado").waitFor();
-    await page.getByText("Ligações com a voz padrão").waitFor();
+    await page.getByText("Ligações usam só áudio premium").waitFor();
     assert.equal(await page.getByRole("link", { name: "Ver histórico de ligações" }).getAttribute("href"), "/dashboard/ligacoes");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     await page.screenshot({ path: "tmp/voice-pilot/agente-cliente-" + width + ".png", fullPage: true });
+    // Voz de baixo custo: ligar o atendimento pede a troca antes.
+    receiver.enabled = false;
+    await page.goto("http://localhost:31732/?agent-client");
+    const power = page.getByRole("button", { name: "Atendimento por voz" });
+    // Desligado, nenhuma opção aparece ligada, mesmo que esteja guardada assim.
+    await power.waitFor();
+    assert.equal(await page.locator("button[aria-pressed=true]").count(), 0);
+    receiver.receive = false; receiver.outbound = false;
+    await power.click();
+    await page.getByRole("dialog").getByText("Escolha uma voz premium").waitFor();
+    assert.equal(receiver.enabled, false);
+    await page.screenshot({ path: "tmp/voice-pilot/agente-voz-premium-" + width + ".png" });
+    await page.getByRole("dialog").getByRole("button", { name: "Escolher voz premium" }).click();
+    assert.equal(await page.title(), "voz");
+    assert.equal(receiver.enabled, false);
+    await power.click();
+    await page.getByRole("button", { name: "Ligar com a voz padrão" }).click();
+    await page.getByText("Escolha o que o agente pode fazer").waitFor();
+    await page.screenshot({ path: "tmp/voice-pilot/agente-escolher-" + width + ".png" });
+    await page.getByRole("button", { name: "Receber ligações" }).click();
+    await page.getByText("Pronto para atender").waitFor();
+    assert.equal(receiver.enabled, true);
+    receiver.status = "connecting";
+    await page.getByText("Conectando a voz").waitFor({ timeout: 12000 });
+    assert.equal(await page.getByText("Não vai atender agora").count(), 0);
+    await page.screenshot({ path: "tmp/voice-pilot/agente-conectando-" + width + ".png" });
+    receiver.status = "ready";
     Object.assign(receiver, { live: false, price: null, voice: "clone" });
     assert.equal(await page.locator("details,dialog").count(), 0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));

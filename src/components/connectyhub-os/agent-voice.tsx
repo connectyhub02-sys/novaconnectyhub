@@ -8,10 +8,13 @@ export function AgentVoice({
   org,
   line,
   internal = false,
+  onChooseVoice,
 }: {
   org?: string;
   line?: string;
   internal?: boolean;
+  /** Abre a escolha de voz do agente. */
+  onChooseVoice?: () => void;
 }) {
   const post = useCallback(
     async <T,>(body: object) => {
@@ -30,7 +33,7 @@ export function AgentVoice({
   return (
     <div className="grid min-w-0 gap-3">
       {org && line ? (
-        <VoiceReceiver key={line} post={post} line={line} />
+        <VoiceReceiver key={line} post={post} line={line} onChooseVoice={onChooseVoice} />
       ) : (
         <VoiceEmpty icon="connect" title="WhatsApp desconectado" text="Conecte o WhatsApp do agente para ligar o atendimento por voz." />
       )}

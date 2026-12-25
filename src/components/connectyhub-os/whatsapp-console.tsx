@@ -2231,7 +2231,7 @@ export function WhatsAppConsole({
               </BehaviorSection>
 
               <BehaviorSection title="Ligações de WhatsApp" icon={PhoneCall} tone="atendimento">
-                <AgentVoice key={state.instance?.id} org={canManageInternalAgents ? state.voiceOrganizationId : selectedCompanyId || undefined} line={isConnected ? state.instance?.id : undefined} internal={canManageInternalAgents} />
+                <SectionLink to="Voz do agente">{(openVoice) => <AgentVoice onChooseVoice={openVoice} key={state.instance?.id} org={canManageInternalAgents ? state.voiceOrganizationId : selectedCompanyId || undefined} line={isConnected ? state.instance?.id : undefined} internal={canManageInternalAgents} />}</SectionLink>
               </BehaviorSection>
               <BehaviorSection title="Conversa" icon={MessagesSquare} tone="conversa" description="Formato, tom e estilo das respostas.">
                 <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
@@ -4247,6 +4247,7 @@ function NoAgentState() {
 
 type SectionGroupValue = {
   active: string | null;
+  open: (title: string) => void;
   register: (title: string, label: string, marker: HTMLElement, icon?: LucideIcon, tone?: IconTone) => () => void;
 };
 // Seções dentro de um SectionGroup viram opções de um submenu horizontal: uma aparece por vez.
@@ -4264,7 +4265,7 @@ function SectionGroup({ label, children }: { label: string; children: ReactNode 
     return () => setItems((current) => current.filter((item) => item.marker !== marker));
   }, []);
   const current = items.some((item) => item.title === active) ? active : items[0]?.title ?? null;
-  const value = useMemo(() => ({ active: current, register }), [current, register]);
+  const value = useMemo(() => ({ active: current, open: setActive, register }), [current, register]);
   return (
     <SectionGroupContext.Provider value={value}>
       <div className="grid min-w-0 content-start gap-4">
@@ -4273,6 +4274,12 @@ function SectionGroup({ label, children }: { label: string; children: ReactNode 
       </div>
     </SectionGroupContext.Provider>
   );
+}
+
+/** Leva de uma opção do submenu para outra. */
+function SectionLink({ to, children }: { to: string; children: (open: () => void) => ReactNode }) {
+  const group = useContext(SectionGroupContext);
+  return children(() => group?.open(to));
 }
 
 function BehaviorSection({
@@ -4868,18 +4875,25 @@ function VoiceSelector({
         <VoiceProviderButton
           active={activeVoiceTier === "low_cost"}
           disabled={!economyVoice}
-          detail={economyVoice ? "Menor consumo de créditos por áudio" : "Configure a voz de baixo custo no cofre"}
+          detail={economyVoice ? "Só para mensagens de áudio. Menor consumo" : "Configure a voz de baixo custo no cofre"}
           label="Áudio baixo custo"
           onClick={() => economyVoice && onSelect(economyVoice)}
         />
         <VoiceProviderButton
           active={activeVoiceTier === "premium"}
           disabled={!premiumVoice}
-          detail={premiumVoice ? "Mais qualidade ou voz clonada" : "Configure a voz premium no cofre"}
+          detail={premiumVoice ? "Mensagens de áudio e ligações. Mais qualidade ou voz clonada" : "Configure a voz premium no cofre"}
           label="Áudio premium"
           onClick={() => premiumVoice && onSelect(premiumVoice)}
         />
       </div>
+
+      {activeVoiceTier === "low_cost" ? (
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+          Nas ligações o agente fala com uma voz premium padrão.
+          <InfoHint text="Ligações só funcionam com áudio premium. Para escolher a voz que atende o telefone, selecione Áudio premium. Ela passa a valer também para as mensagens de áudio." />
+        </p>
+      ) : null}
 
       {activeVoiceTier === "premium" && <AgentVoiceControls cloned={selectedVoice?.source === "customer"} key={`${companyId}:${selectedVoiceId}`} value={behavior.audioStudioSettings} onChange={onSettingsChange} voiceId={selectedVoiceId} endpoint={endpoint} scopeId={companyId} scopeKey={entityIdKey} />}
 

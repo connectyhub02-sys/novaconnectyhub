@@ -191,7 +191,7 @@ async function runPilot(mode: string, number: string, seconds: number) {
             };
             void window.pilotAction(t).then(
               (result) => send(result, false),
-              () => send("Confira a operação no painel.", true),
+              () => send("Não funcionou agora. Não diga que foi feito: combine de seguir pelo WhatsApp.", true),
             );
           }
           if (m.type === "user_transcript") {

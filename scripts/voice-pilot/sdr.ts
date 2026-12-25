@@ -6,17 +6,18 @@ import {allowOutbound,hasCalls,isLive,phoneAllowed,type VoiceControl} from "@/li
 import {isConversationPausedForHuman} from "@/lib/whatsapp/human-intervention";
 import {getContractAccess} from "@/lib/billing/contract-access";
 import {randomUUID} from "node:crypto";
+import {offerReturn} from "@/lib/voice-pilot/call-request";
 import {callContext} from "@/lib/voice-pilot/brief";
 import {callReason,outgoingGreeting,type Speaker} from "@/lib/voice-pilot/spoken-agent";
 type Binding={organization_id:string;line_id:string};
-type Ticket={phone:string;lead:string;end:number;kind:"callback"|"commercial"|"requested";event:string;permission:Awaited<ReturnType<typeof requestPermission>>};
+type Ticket={phone:string;lead:string;chat:string;end:number;kind:"callback"|"commercial"|"requested";event:string;permission:Awaited<ReturnType<typeof requestPermission>>};
 const titles:Record<string,string>={incoming:"Ligação recebida",callback:"Retorno por voz",commercial:"Ligação comercial",requested:"Ligação pedida pelo contato"};
 /** O "pode ligar" vale por um minuto: depois disso a pessoa já guardou o telefone. */
 export const confirmedFor=60_000;
 export const routeKind=(name:string)=>/^retorno/i.test(name.trim())?"callback":"commercial";
 export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Speaker,agent:string,read:()=>Promise<VoiceControl|null>,valid:()=>boolean,missed?:()=>Promise<void>){
  const events=()=>db.from("voice_sdr_events");
- let pending=false,asking=false,prepared:Ticket|undefined,lastCheck=0,lastRequest=0;
+ let pending=false,asking=false,prepared:Ticket|undefined,lastCheck=0,lastRequest=0,lastReturn=0;
  const finish=async(id:string,result:string,seconds?:number)=>{
   const r=await events().update({result,...(seconds===undefined?{}:{seconds:Math.max(0,Math.min(601,Math.round(seconds)))})}).match({...key,id});
   if(r.error){console.log("Falha ao atualizar atividade de voz");return}
@@ -33,24 +34,26 @@ export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Spe
   return callLimit(policyFor(c.policy),k,c.max_seconds,data.reduce((n,r)=>n+(r.seconds??r.reserved),0),(Math.min(end,Date.parse(c.expires_at))-Date.now())/1000);
  }
  const allowed=(c:VoiceControl,k:Kind)=>valid()&&hasCalls(c)&&permits(policyFor(c.policy),k)&&allowOutbound(c,only??"qualquer contato",k==="callback");
+ /** Contato, agente e contrato permitem falar com esta pessoa agora. */
+ const reachable=async(r:{lead_id:string;conversation_id:string;phone:string})=>{
+  const [lead,instance]=await Promise.all([
+   db.from("leads").select("metadata,status").match({organization_id:key.organization_id,id:r.lead_id,phone_number:r.phone,channel:"whatsapp"}).single(),
+   db.from("whatsapp_instances").select("metadata").match({organization_id:key.organization_id,id:key.line_id,status:"connected"}).single()
+  ]);
+  const m=lead.data?.metadata;
+  return !!lead.data&&lead.data.status!=="archived"&&!m?.whatsapp_opt_out&&!m?.opt_out?.requested_at&&instance.data?.metadata?.agent_id===agent&&
+   instance.data?.metadata?.behavior_config?.agentEnabled===true&&!(await isConversationPausedForHuman(db,r.conversation_id))&&(await getContractAccess(key.organization_id,db)).allowed;
+ };
  // "Me liga" confirmado agora. A reserva é atômica: uma confirmação, uma tentativa.
  async function requested(){
   const requests=()=>db.from("voice_call_requests");
   const recent=()=>new Date(Date.now()-confirmedFor).toISOString();
   const c=await read();
   if(!c||!allowed(c,"requested")||await limit(c,"requested")<10)return;
-  const {data:r}=await requests().select("id,lead_id,conversation_id,phone").match({...key,...(only?{phone:only}:{}),status:"confirmed"}).gte("confirmed_at",recent()).order("confirmed_at").limit(1).maybeSingle();
+  const {data:r}=await requests().select("id,lead_id,conversation_id,phone,is_return").match({...key,...(only?{phone:only}:{}),status:"confirmed"}).gte("confirmed_at",recent()).order("confirmed_at").limit(1).maybeSingle();
   if(!r||!phoneAllowed(c,r.phone))return;
   const phone:string=r.phone;
-  const context=async()=>{
-   const [lead,instance]=await Promise.all([
-    db.from("leads").select("metadata,status").match({organization_id:key.organization_id,id:r.lead_id,phone_number:phone,channel:"whatsapp"}).single(),
-    db.from("whatsapp_instances").select("metadata").match({organization_id:key.organization_id,id:key.line_id,status:"connected"}).single()
-   ]);
-   const m=lead.data?.metadata;
-   return !!lead.data&&lead.data.status!=="archived"&&!m?.whatsapp_opt_out&&!m?.opt_out?.requested_at&&instance.data?.metadata?.agent_id===agent&&
-    instance.data?.metadata?.behavior_config?.agentEnabled===true&&!(await isConversationPausedForHuman(db,r.conversation_id))&&(await getContractAccess(key.organization_id,db)).allowed;
-  };
+  const context=()=>reachable({lead_id:r.lead_id,conversation_id:r.conversation_id,phone});
   const claimed=async()=>(await requests().select("id").match({...key,id:r.id,status:"claimed"}).maybeSingle()).data;
   if(!await context()||!valid())return;
   const about=await callContext(db,key.organization_id,r.lead_id,r.conversation_id).catch(()=>({name:"",text:""}));
@@ -58,8 +61,8 @@ export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Spe
   const entry=await events().insert({...key,id:event,lead_id:r.lead_id,kind:"requested",result:"Confirmada pelo contato"});
   if(entry.error)return;
   if(prepared){await finish(event,"Linha ocupada");return}
-  prepared={phone,event,lead:r.lead_id,kind:"requested",end:Infinity,permission:{
-   brief:{first:outgoingGreeting(who,about.name),prompt:callReason("Você pediu pra eu te ligar. Pode falar agora?")+"A pessoa acabou de pedir esta ligação pelo WhatsApp. Ouça o motivo antes de sugerir qualquer coisa. "+about.text},
+  prepared={phone,event,lead:r.lead_id,chat:r.conversation_id,kind:"requested",end:Infinity,permission:{
+   brief:{first:outgoingGreeting(who,about.name),prompt:callReason(r.is_return?"Tô retornando a sua ligação. Pode falar agora?":"Você pediu pra eu te ligar. Pode falar agora?")+(r.is_return?"A pessoa te ligou há pouco, você estava em outra ligação, e ela confirmou agora pelo WhatsApp que pode falar. ":"A pessoa acabou de pedir esta ligação pelo WhatsApp. ")+"Ouça o motivo antes de sugerir qualquer coisa. "+about.text},
    async claim(){
     const done=await requests().update({status:"claimed"}).match({...key,id:r.id,status:"confirmed"}).gte("confirmed_at",recent()).select("id").maybeSingle();
     if(!done.data)throw Error("Confirmação expirada ou já utilizada.");
@@ -75,6 +78,11 @@ export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Spe
    lastRequest=Date.now();asking=true;
    try{await requested()}catch{console.log("Falha ao consultar pedidos de ligação")}finally{asking=false}
    if(prepared)return;
+  }
+  // Linha livre de novo: pergunta a quem encontrou ocupado se pode ligar.
+  if(!asking&&Date.now()-lastReturn>=5000&&allowed(c,"callback")){
+   lastReturn=Date.now();asking=true;
+   try{if(await offerReturn(db,{organization_id:key.organization_id,line_id:key.line_id},reachable))console.log("Retorno oferecido a quem encontrou a linha ocupada")}catch{console.log("Falha ao oferecer retorno")}finally{asking=false}
   }
   if(pending||Date.now()-lastCheck<8500||(!allowed(c,"commercial")&&!allowed(c,"callback")))return;
   lastCheck=Date.now();pending=true;
@@ -108,7 +116,7 @@ export function scheduler(db:SupabaseClient,key:Binding,only:string|null,who:Spe
     event=entry.data.id;
     const permission=await requestPermission(db,key.organization_id,key.line_id,phone,b.id,(v,n)=>v===b.version&&n===name,who);
     if(!valid()||prepared)throw Error("interrupted");
-    prepared={phone,event,lead:b.lead_id,kind,end,permission};
+    prepared={phone,event,lead:b.lead_id,chat:b.conversation_id,kind,end,permission};
     console.log("SDR · resposta recebida, reconferindo autorização");
     return;
    }

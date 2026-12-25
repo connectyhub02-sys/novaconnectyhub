@@ -1330,8 +1330,8 @@ async function processWhatsappAgentRunWithScope(input: {
           await assertRunStillTargetsLatestInbound(client, context, latestInbound);
           const call = await callNow.startCallNow(client, { organizationId: organization.id, instance: context.instance, lead: lead!,
             conversationId: context.conversationId, phone: callPhone, requestedAt: latestInbound!.occurred_at });
-          callNowState.started ||= call === "calling";
-          return call === "calling" ? { ok: true, aviso: "O contato já foi avisado e o telefone vai tocar. Não escreva mais nada." }
+          callNowState.started ||= call !== "unavailable";
+          return call !== "unavailable" ? { ok: true, aviso: call === "calling" ? "O contato já foi avisado e o telefone vai tocar. Não escreva mais nada." : "Você está em outra ligação. O contato já foi avisado e será chamado em seguida. Não escreva mais nada." }
             : { ok: false, motivo: "Não dá para ligar neste momento. Diga isso em uma frase curta e ofereça marcar um horário ou continuar por mensagem. Não prometa ligar em seguida." };
         }
         if (name === companyLocationToolDeclaration.name) return selectCompanyLocationToSend(companyLocations, args, locationToSend);

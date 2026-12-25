@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { voiceCredit } from "./billing";
-import { callVoice } from "./call-voice";
+import { callVoice, standardVoices } from "./call-voice";
 import { voiceChecks, voiceVerdict } from "./health";
 import { voiceStatus, type VoiceControl } from "./line-control";
 import { dayStart } from "./policy";
@@ -18,6 +18,6 @@ export async function receiverView(db: SupabaseClient, org: string, line: string
   const checks = voiceChecks(control, {
     voice: !!voice, consent: !!call.id, credit: credit?.enough, agent: !!instance.data?.metadata?.agent_id && behavior?.agentEnabled === true, used,
   }, now);
-  return { ...voiceStatus(control, now), voice: call.kind, price: credit && !credit.free ? credit.price : null, used, checks, verdict: voiceVerdict(control, checks, now) };
+  return { ...voiceStatus(control, now), voice: call.kind, maleVoice: call.id === standardVoices.male, price: credit && !credit.free ? credit.price : null, used, checks, verdict: voiceVerdict(control, checks, now) };
 }
 export type PanelVoiceState = Awaited<ReturnType<typeof receiverView>>;
