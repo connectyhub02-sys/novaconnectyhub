@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — Max e clone Eliane atualizados a cada publicação
+
+- Release `7bf5d5c3` ativa no slot b; retorno em a com `298af005`, já incluída. Migração `0356` (`panel_releases`). Saúde, home, login, privacidade, rota protegida (307), porta do Max sem assinatura (401) e registro do Inngest conferidos.
+- O mapa de telas é refeito em todo build (`prebuild`). `panel_releases` guarda cada versão e o que entrou, saiu, mudou de nome ou foi alterado. As novidades escritas ficam em `src/lib/panel-map/news.json`.
+- **Clone Eliane:** checagem de hora em hora (minuto 20); só trabalha quando há versão nova. **Prova real:** atualizada sozinha às 16h20, sete minutos após a publicação. O texto dela deixou de conter total de empresas, eventos de auditoria, menus da administração, versão do sistema e caminhos do código, que antes entravam no atendimento.
+- **Max:** operações `panel_map` e `panel_news`; `maxReads` anuncia novas leituras sem exigir programa novo. As três leituras responderam pela porta assinada deste computador. Programa novo gerado em 25/12 às 15h57, com alterações ainda sem commit no repositório do Max.
+- **Falta provar:** o Max aberto com o programa novo, por voz. Casos de clientes: nenhum aprovado está cadastrado; o clone é orientado a não inventar.
+- Disco da VPS: 105 imagens antigas da plataforma; o Docker aponta cerca de 48 GB recuperáveis. Nada foi apagado.
+
 ## 25/12/2026 — Presença nas IAs (administração)
 
 - Release `298af005` ativa no slot a; retorno em b com `141c9a67`, já incluída. Saúde, home, login, privacidade, rotas protegidas e registro do Inngest conferidos; tela aberta no ar com a sessão do dono.
