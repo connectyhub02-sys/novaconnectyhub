@@ -31,6 +31,7 @@ import { LiveCheckoutView } from "./live-checkout";
 import { ProductImage } from "./product-art";
 import { CatalogPage } from "./catalog";
 import { ProductPage } from "./product-page";
+import { FooterNewsletter } from "./footer-newsletter";
 import {
   CategoryBannersSection,
   FeaturedWithSidebarSection,
@@ -770,15 +771,7 @@ function Footer({ config }: { config: StorefrontProConfig }) {
             <div>
               {f.showLogo && <Logo config={config} />}
               {f.about && <p className={`${f.showLogo ? "mt-4" : ""} max-w-xs text-sm leading-6 text-gray-500`}>{f.about}</p>}
-              {f.newsletter.enabled && (
-                <div className="mt-5 max-w-xs">
-                  {f.newsletter.title && <p className="mb-2 text-xs font-semibold text-[var(--sp-heading)]">{f.newsletter.title}</p>}
-                  <form className="flex overflow-hidden rounded-[var(--sp-radius)] border border-gray-200 bg-white" onSubmit={(e) => e.preventDefault()}>
-                    <input type="email" placeholder={f.newsletter.placeholder} className="min-w-0 flex-1 px-3 py-2.5 text-sm outline-none" aria-label={f.newsletter.placeholder || "E-mail"} />
-                    <button type="submit" className="bg-[var(--sp-primary)] px-4 text-xs font-semibold text-[var(--sp-primary-text)]">{f.newsletter.buttonLabel}</button>
-                  </form>
-                </div>
-              )}
+              {f.newsletter.enabled && <FooterNewsletter newsletter={f.newsletter} />}
               {socials.length > 0 && (
                 <div className="mt-5 flex gap-2">
                   {socials.map((s) => (

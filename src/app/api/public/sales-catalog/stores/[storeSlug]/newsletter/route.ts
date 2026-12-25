@@ -1,5 +1,6 @@
 import { publicCommerceBlockResponse } from "@/lib/sales-catalog/public-commerce-access";
 import { NextResponse, type NextRequest } from "next/server";
+import { buildNewsletterConsent, resolveNewsletterConsent, type NewsletterConsent } from "@/lib/sales-catalog/newsletter-consent";
 import { validatePublicWriteRequest, type PublicWriteGuardResult } from "@/lib/security/public-request-guard";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveLeadTrackingContext } from "@/lib/tracking/lead-context";
@@ -72,6 +73,12 @@ export async function POST(
   });
   const leadPhone = leadContext.leadPhone ?? requestedLeadPhone;
   const now = new Date().toISOString();
+  const consent = buildNewsletterConsent({
+    version: body.consentVersion,
+    placement: body.placement,
+    email,
+    now,
+  });
   let savedLead: LeadRow | null = null;
 
   try {
@@ -82,6 +89,7 @@ export async function POST(
         email,
         leadPhone,
         now,
+        consent,
       })
       : await createNewsletterLead(client, {
         organizationId: organization.id,
@@ -89,6 +97,7 @@ export async function POST(
         email,
         leadPhone,
         now,
+        consent,
       });
   } catch (error) {
     return NextResponse.json({
@@ -115,13 +124,14 @@ export async function POST(
       agent_id: agentId,
       tracking_link_id: normalizeUuid(readString(body.trackingLinkId)),
       source: "sales_catalog_store_newsletter",
+      consent,
     },
   });
 
   return NextResponse.json({
     ok: true,
     leadId: savedLead?.id ?? leadContext.leadId ?? null,
-    message: "Cadastro salvo no CRM da loja.",
+    message: "Pronto! Seu e-mail foi cadastrado.",
   });
 }
 
@@ -133,6 +143,7 @@ async function updateLeadNewsletterEmail(
     email: string;
     leadPhone: string | null;
     now: string;
+    consent: NewsletterConsent | null;
   },
 ): Promise<LeadRow> {
   const { data: existing } = await client
@@ -149,6 +160,7 @@ async function updateLeadNewsletterEmail(
       email: input.email,
       leadPhone: input.leadPhone,
       now: input.now,
+      consent: input.consent,
     });
   }
 
@@ -187,6 +199,7 @@ async function createNewsletterLead(
     email: string;
     leadPhone: string | null;
     now: string;
+    consent: NewsletterConsent | null;
   },
 ): Promise<LeadRow> {
   const metadata = buildNewsletterMetadata(null, {
@@ -195,6 +208,7 @@ async function createNewsletterLead(
     email: input.email,
     leadPhone: input.leadPhone,
     now: input.now,
+    consent: input.consent,
   });
 
   if (input.leadPhone) {
@@ -213,6 +227,32 @@ async function createNewsletterLead(
         email: input.email,
         leadPhone: input.leadPhone,
         now: input.now,
+        consent: input.consent,
+      });
+    }
+  } else {
+    // Sem telefone, o mesmo e-mail reaproveita o contato já criado na loja.
+    const { data: matches, error: lookupError } = await client
+      .from("leads")
+      .select("id")
+      .eq("organization_id", input.organizationId)
+      .eq("channel", "storefront")
+      .eq("metadata->>email", input.email)
+      .order("created_at", { ascending: true })
+      .limit(1);
+
+    if (lookupError) {
+      throw new Error(`Nao foi possivel consultar o contato: ${lookupError.message}`);
+    }
+
+    if (matches?.[0]) {
+      return updateLeadNewsletterEmail(client, {
+        organizationId: input.organizationId,
+        leadId: matches[0].id,
+        email: input.email,
+        leadPhone: null,
+        now: input.now,
+        consent: input.consent,
       });
     }
   }
@@ -252,6 +292,7 @@ function buildNewsletterMetadata(
     email: string;
     leadPhone: string | null;
     now: string;
+    consent: NewsletterConsent | null;
   },
 ) {
   return {
@@ -264,6 +305,7 @@ function buildNewsletterMetadata(
       subscribed: true,
       subscribed_at: input.now,
       source: "sales_catalog_store_newsletter",
+      consent: resolveNewsletterConsent(current, input.email, input.consent),
     },
     last_source: "sales_catalog_store_newsletter",
   };
