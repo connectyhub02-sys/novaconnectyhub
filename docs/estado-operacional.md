@@ -1,9 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — Cadastro de e-mail ligado nas lojas novas
+
+- Release `e8c710ea` ativa no slot a; retorno em b com `77431ae7`. Sem migração. Saúde oficial, home, login, painel (307) e loja conferidos.
+- Empresas criadas a partir de 2026-12-25T04:00:00Z nascem com o campo de e-mail do rodapé ligado (`newsletterDefaultSince`). As anteriores continuam desligadas, porque o modelo inicial é montado a cada visita e o campo apareceria sem o dono pedir. Layout salvo no editor sempre prevalece.
+- **Não comprovado no ar:** nenhuma empresa nova existia na publicação; conferir o rodapé na primeira que for criada.
+
 ## 25/12/2026 — E-mail da loja ligado à ficha do visitante
 
 - Release `77431ae7` ativa no slot b; retorno em a com `0816d77c`, já incluída. Sem migração. Saúde oficial, home, login, privacidade e painel (307) conferidos.
-- O campo de e-mail do rodapé da Vitrine Pro descartava o que era digitado; agora grava no lead da loja, com texto, versão e data da autorização. O campo continua desligado por padrão no editor (Rodapé, Cadastro para ofertas).
+- O campo de e-mail do rodapé da Vitrine Pro descartava o que era digitado; agora grava no lead da loja, com texto, versão e data da autorização. Nas lojas já existentes o campo fica desligado até o dono ligar no editor (Rodapé, Cadastro para ofertas).
 - O cadastro une o e-mail à ficha aberta na chegada (`site_visitors`): frio passa a quente, com sessões, push e localização do mesmo navegador. Quem desligou o rastreamento não é ligado.
 - E-mail digitado não prova identidade: se já pertence a outro lead, a visita é ligada só no painel e o navegador não é reconhecido como aquele lead. A resposta pública não devolve mais o `leadId`.
 - **Prova real:** na loja ConnectyHub Interno, visita gravada como `frio` e, após o cadastro, `quente` com lead, autorização e jornada. Ficou o contato de teste `teste-rodape-20261225@example.com`.
