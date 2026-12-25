@@ -96,6 +96,7 @@ export function describeJourneyStep(event: { occurred_at: string; event_type: st
     case "push_permission_denied": return { at, title: "Recusou os avisos", detail: null };
     case "store_whatsapp_clicked": return { at, title: "Clicou no botão do WhatsApp", detail: page };
     case "store_whatsapp_handoff": return { at, title: "Enviou a mensagem pelo WhatsApp", detail: page };
+    case "sales_catalog.store_newsletter_subscribed": return { at, title: "Deixou o e-mail na loja", detail: page };
     case "lead_files_merged": return { at, title: "Arquivos do mesmo cliente unidos", detail: null };
     default:
       if (/cart|checkout/.test(event.event_type)) return { at, title: "Mexeu no carrinho", detail: page };

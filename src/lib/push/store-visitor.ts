@@ -45,6 +45,45 @@ export async function copyLocationToLead(client: SupabaseClient, organizationId:
   } } }).eq("organization_id", organizationId).eq("id", leadId);
 }
 
+/**
+ * The visitor typed a contact in the store: the cold visitor file now points to that lead (hot).
+ * A typed contact proves nothing, so the browser is only recognised as the lead (`recognizeBrowser`)
+ * when this same sign-up created the lead. Otherwise the link exists only in the owner's panel, and
+ * the store never shows the browser the name or phone of a lead that already existed.
+ */
+export async function linkStoreContactToVisitor(client: SupabaseClient, input: {
+  organizationId: string; leadId: string; visitorId: string; sessionId: string | null; recognizeBrowser: boolean;
+}) {
+  const now = new Date().toISOString();
+  if (input.recognizeBrowser) {
+    for (const [type, value] of [["visitor_cookie", input.visitorId], ["session_cookie", input.sessionId]] as const) {
+      if (!value) continue;
+      const { data: existing, error } = await client.from("lead_web_identities").select("id,lead_id,metadata")
+        .eq("organization_id", input.organizationId).eq("identity_type", type).eq("identity_value", value).maybeSingle();
+      if (error) throw new Error(error.message);
+      // A browser that already belongs to someone is never moved to another person.
+      if (existing?.lead_id) continue;
+      const link = { lead_id: input.leadId, confidence: 0.9, last_seen_at: now, metadata: { ...record(existing?.metadata), linked_by: "store_newsletter" } };
+      const saved = existing
+        ? await client.from("lead_web_identities").update(link).eq("id", existing.id).is("lead_id", null)
+        : await client.from("lead_web_identities").insert({ organization_id: input.organizationId, identity_type: type, identity_value: value, first_seen_at: now, ...link });
+      if (saved.error) throw new Error(saved.error.message);
+    }
+    await client.from("commerce_sessions").update({ lead_id: input.leadId })
+      .eq("organization_id", input.organizationId).eq("visitor_cookie_id", input.visitorId).is("lead_id", null);
+    await linkPendingStorePushConsents(client, input.organizationId, input.leadId).catch(() => 0);
+    await copyLocationToLead(client, input.organizationId, input.leadId).catch(() => undefined);
+  }
+  const { data: visitor, error } = await client.from("site_visitors").select("lead_id")
+    .eq("organization_id", input.organizationId).eq("visitor_cookie_id", input.visitorId).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (visitor?.lead_id) return;
+  await touchSiteVisitor(client, {
+    organizationId: input.organizationId, visitorId: input.visitorId, eventType: "store_newsletter_subscribed",
+    payload: { session_cookie_id: input.sessionId, lead_id: input.leadId },
+  });
+}
+
 /** Visitor tapped the store's WhatsApp button; the code goes in the message text. */
 export async function recordStoreWhatsappHandoff(client: SupabaseClient, input: {
   organizationId: string; code: string; visitorId: string; sessionId: string | null; pagePath: string | null; productId: string | null; userId?: string | null;
