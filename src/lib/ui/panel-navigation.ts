@@ -449,7 +449,7 @@ export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/whatsapp-business", ...clientAccountTabs.map(t => operationHref(t.href))];
+export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/presenca-ias", "/admin/whatsapp-business", ...clientAccountTabs.map(t => operationHref(t.href))];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";

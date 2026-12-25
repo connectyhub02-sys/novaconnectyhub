@@ -8,7 +8,7 @@ Esses registros não substituem a instrução atual do usuário nem comprovam o 
 
 O Max é quem supervisiona a ConnectyHub. Toda tela, menu, ação ou função criada, alterada ou retirada do painel precisa chegar a ele na mesma entrega, nunca como tarefa para depois:
 
-1. Registre a tela em `src/lib/ui/panel-navigation.ts`, com nome e outros jeitos de chamar (`aliases`). É dali que o Max recebe o mapa do painel.
+1. Registre a tela em `src/lib/ui/panel-navigation.ts`, com nome e outros jeitos de chamar (`aliases`), e no menu de `connecty-shell.tsx`. É dali que o Max recebe o mapa do painel.
 2. Se a tela lê ou muda dados, acrescente a operação do Max em `src/lib/max-internal.ts` e na rota `src/app/api/internal/max/context`, com teste.
 3. Dinheiro, exclusão e campanha no ar continuam exigindo a confirmação do dono no momento da ação.
 

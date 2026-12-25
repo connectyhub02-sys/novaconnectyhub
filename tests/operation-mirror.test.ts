@@ -121,3 +121,9 @@ it("uses only the internal organization for voice contracts and consultation lim
   expect((await search.panelAccess()).organizationId).toBe("hq");
   expect(rpc).toHaveBeenCalledWith("take_intelligence_rate",expect.objectContaining({p_key:"hq"}));
 });
+
+it("opens every site tab from the admin menu, AI presence included", async () => {
+  const { readFileSync } = await import("node:fs");
+  const shell = readFileSync("src/components/connectyhub-os/connecty-shell.tsx", "utf8");
+  for (const item of panelContextLinks("/admin/presenca-ias", "admin")!.items) expect(shell).toContain(`href: "${item.href}"`);
+});

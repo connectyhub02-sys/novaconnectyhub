@@ -27,8 +27,8 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="rounded-x
 function Paged<T>({ items, children }: { items: T[]; children: (visible: T[]) => ReactNode }) {
   const [page, setPage] = useState(0), last = Math.max(0, Math.ceil(items.length / 10) - 1), now = Math.min(page, last);
   return <>{children(items.slice(now * 10, now * 10 + 10))}{last > 0 && <div className="mt-3 flex items-center justify-between gap-3 text-sm text-slate-600">
-    <button type="button" className={`${button} bg-slate-700`} disabled={!now} onClick={() => setPage(now - 1)}>Anterior</button><span>{now + 1} de {last + 1}</span>
-    <button type="button" className={`${button} bg-slate-700`} disabled={now === last} onClick={() => setPage(now + 1)}>Próxima</button></div>}</>;
+    <button type="button" className={`${button} bg-blue-700`} disabled={!now} onClick={() => setPage(now - 1)}>Anterior</button><span>{now + 1} de {last + 1}</span>
+    <button type="button" className={`${button} bg-blue-700`} disabled={now === last} onClick={() => setPage(now + 1)}>Próxima</button></div>}</>;
 }
 
 function Bars({ rows, unit }: { rows: { name: string; count: number }[]; unit: (n: number) => string }) {
@@ -120,7 +120,7 @@ export function AiPresenceConsole({ data }: { data: AiPresence }) {
         {i.status === "done" && <p className="mt-2 text-xs text-slate-600">Pronta em {day(i.done_on!)} · antes {i.before === null ? "sem medição" : `${i.before}%`} · depois {i.after === null ? "aguardando a próxima rodada" : `${i.after}%`}</p>}</div>
         <div className="flex flex-wrap gap-2">{i.status === "todo" && <button type="button" className={`${button} bg-blue-700`} disabled={Boolean(busy)} onClick={() => send(i.id, { action: "status", id: i.id, status: "doing" }, () => "Melhoria em andamento.")}>Começar</button>}
           {i.status !== "done" ? <button type="button" className={`${button} bg-emerald-700`} disabled={Boolean(busy)} onClick={() => send(i.id, { action: "status", id: i.id, status: "done" }, () => "Melhoria concluída.")}>Concluir</button>
-            : <button type="button" className={`${button} bg-slate-700`} disabled={Boolean(busy)} onClick={() => send(i.id, { action: "status", id: i.id, status: "doing" }, () => "Melhoria reaberta.")}>Reabrir</button>}</div></li>)}</ul>}</Paged> : <Empty>Nenhuma melhoria anotada ainda.</Empty>}</Card></>}
+            : <button type="button" className={`${button} bg-blue-700`} disabled={Boolean(busy)} onClick={() => send(i.id, { action: "status", id: i.id, status: "doing" }, () => "Melhoria reaberta.")}>Reabrir</button>}</div></li>)}</ul>}</Paged> : <Empty>Nenhuma melhoria anotada ainda.</Empty>}</Card></>}
 
     {tab === "colar" && <Card title="Colar respostas de uma IA" note="Para medir uma IA que o Max ainda não consulta, como o site do ChatGPT ou o Gemini.">
       <ol className="grid gap-4 text-sm text-slate-700">
