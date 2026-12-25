@@ -12,10 +12,10 @@ export const revalidate = 3600;
 const contentUpdatedAt: Record<string, string> = {
   "/": "2026-11-29T00:00:00-03:00",
   "/cadastro": "2026-11-29T00:00:00-03:00",
-  "/solucoes": "2026-11-29T00:00:00-03:00",
+  "/solucoes": "2026-12-26T00:00:00-03:00",
   "/termos": "2026-11-29T00:00:00-03:00",
   "/exclusao-de-dados": "2026-11-29T00:00:00-03:00",
-  "/solucoes/agente-ia-whatsapp": "2026-11-29T00:00:00-03:00",
+  ...Object.fromEntries(solutionPages.map((page) => [`/solucoes/${page.slug}`, "2026-12-26T00:00:00-03:00"])),
   "/solucoes-personalizadas": "2026-09-08T00:00:00-03:00",
   "/consultas-e-pesquisa": "2026-12-08T00:00:00-03:00",
 };

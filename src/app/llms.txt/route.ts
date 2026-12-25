@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadPublicCatalogIndex } from "@/lib/seo/public-index";
 import { buildCanonicalUrl, connectyhubSiteDescription, getConnectyhubSiteUrl } from "@/lib/seo/site";
+import { publicPlanLines } from "@/lib/seo/plan-lines";
 import { solutionPages } from "@/lib/seo/solution-pages";
 
 export const runtime = "nodejs";
@@ -9,6 +10,7 @@ export const revalidate = 3600;
 export async function GET() {
   const siteUrl = getConnectyhubSiteUrl();
   const publicCatalog = await loadPublicCatalogIndex({ productLimit: 40 });
+  const plans = await publicPlanLines();
   const lines = [
     "# ConnectyHub",
     "",
@@ -25,6 +27,7 @@ export async function GET() {
     "## Core solution pages",
     ...solutionPages.map((page) => `- ${page.title}: ${buildCanonicalUrl(`/solucoes/${page.slug}`)} — ${page.description}`),
     "",
+    ...(plans.length ? ["## Plans (BRL)", ...plans.map((plan) => `- ${plan}`), ""] : []),
     "## Public storefront examples",
     ...publicCatalog.stores.slice(0, 12).map((store) => `- ${store.name}: ${store.url} (${store.productCount} public products)`),
     "",

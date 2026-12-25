@@ -60,7 +60,7 @@ export default function SolutionsPage() {
       },
       buildBreadcrumbList([
         { name: "ConnectyHub", url: siteUrl },
-        { name: "Solucoes", url: pageUrl },
+        { name: "Soluções", url: pageUrl },
       ]),
     ],
   };
@@ -72,7 +72,7 @@ export default function SolutionsPage() {
 
       <section className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
         <div>
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-emerald-300">Solucoes ConnectyHub</p>
+          <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-emerald-300">Soluções ConnectyHub</p>
           <h1 className="mt-5 text-4xl font-black tracking-tight sm:text-5xl">
             Mais possibilidades para o seu negócio.
           </h1>
@@ -100,7 +100,7 @@ export default function SolutionsPage() {
               <h2 className="mt-3 text-lg font-bold">{page.title}</h2>
               <p className="mt-3 line-clamp-4 text-sm leading-6 text-slate-300">{page.description}</p>
               <span className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-white">
-                Ver solucao <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                Ver solução <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </span>
             </Link>
           ))}

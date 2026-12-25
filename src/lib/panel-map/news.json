@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-26",
+    "path": "/admin/operacao/agenda",
+    "title": "Compromissos do Max",
+    "detail": "A Agenda da administração ganhou a aba Compromissos do Max: ligações, lembretes, esperas e rotinas dele, com pausar, remarcar e cancelar pela tela. Três vezes por semana ele faz as 10 perguntas às IAs e atualiza Presença nas IAs."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/admin/presenca-ias",
+    "title": "Páginas novas para sermos encontrados",
+    "detail": "Cinco páginas públicas novas em Soluções, a de imobiliárias refeita, textos com acentos corrigidos e os preços atuais dos planos visíveis para buscadores e IAs."
+  },
+  {
     "date": "2026-12-25",
     "path": "/admin/max",
     "title": "Max controla o painel inteiro",

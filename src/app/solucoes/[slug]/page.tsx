@@ -6,11 +6,15 @@ import { PublicSiteHeader } from "@/components/seo/public-site-header";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildBreadcrumbList, buildFaqPageStructuredData } from "@/lib/seo/structured-data";
 import { buildCanonicalUrl, getConnectyhubSiteUrl } from "@/lib/seo/site";
+import { publicPlanLines } from "@/lib/seo/plan-lines";
 import { getSolutionPage, solutionPages } from "@/lib/seo/solution-pages";
 
 type SolutionPageProps = {
   params: Promise<{ slug: string }>;
 };
+
+// Prices come from the plan catalog: refreshed every hour.
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return solutionPages.map((page) => ({ slug: page.slug }));
@@ -22,8 +26,8 @@ export async function generateMetadata({ params }: SolutionPageProps): Promise<M
 
   if (!page) {
     return {
-      title: "Solucao | ConnectyHub",
-      description: "Conheca as solucoes da ConnectyHub para IA, WhatsApp, catalogo e automacoes.",
+      title: "Solução | ConnectyHub",
+      description: "Conheça as soluções da ConnectyHub para IA, WhatsApp, catálogo e automações.",
     };
   }
 
@@ -58,6 +62,7 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
     notFound();
   }
 
+  const plans = await publicPlanLines();
   const siteUrl = getConnectyhubSiteUrl();
   const pageUrl = buildCanonicalUrl(`/solucoes/${page.slug}`);
   const jsonLd = {
@@ -86,7 +91,7 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
       buildFaqPageStructuredData({ pageUrl, questions: page.faqs }),
       buildBreadcrumbList([
         { name: "ConnectyHub", url: siteUrl },
-        { name: "Solucoes", url: buildCanonicalUrl("/solucoes") },
+        { name: "Soluções", url: buildCanonicalUrl("/solucoes") },
         { name: page.title, url: pageUrl },
       ]),
     ],
@@ -125,21 +130,35 @@ export default async function SolutionDetailPage({ params }: SolutionPageProps) 
           ))}
         </section>
 
+        {plans.length > 0 && (
+          <section className="mt-12 border-t border-white/10 pt-8">
+            <h2 className="text-2xl font-bold">Planos atuais</h2>
+            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              {plans.map((plan) => (
+                <li className="rounded-[8px] border border-white/10 bg-white/[0.04] p-5" key={plan}>
+                  <p className="text-sm leading-7 text-slate-200">{plan}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm leading-7 text-slate-400">Mensagens oficiais tarifadas pela Meta, verba de anúncios e taxas de pagamento são cobradas à parte.</p>
+          </section>
+        )}
+
         <section className="mt-12 border-t border-white/10 pt-8">
           <h2 className="text-2xl font-bold">Perguntas frequentes</h2>
           <div className="mt-6 grid gap-4">
             {page.faqs.map((faq) => (
-              <details className="rounded-[8px] border border-white/10 bg-white/[0.04] p-5" key={faq.question}>
-                <summary className="cursor-pointer text-base font-bold">{faq.question}</summary>
+              <div className="rounded-[8px] border border-white/10 bg-white/[0.04] p-5" key={faq.question}>
+                <h3 className="text-base font-bold">{faq.question}</h3>
                 <p className="mt-3 text-sm leading-7 text-slate-300">{faq.answer}</p>
-              </details>
+              </div>
             ))}
           </div>
         </section>
 
         <div className="mt-12 flex flex-wrap gap-3">
           <Link className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition hover:bg-emerald-200" href="/cadastro">
-            Comecar teste <ArrowRight className="h-4 w-4" />
+            Começar teste <ArrowRight className="h-4 w-4" />
           </Link>
           <Link className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white transition hover:border-emerald-300" href="/solucoes-personalizadas">
             Integração sob medida
