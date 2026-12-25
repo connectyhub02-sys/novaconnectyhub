@@ -59,7 +59,11 @@ export async function finishCalendar(state:string,code?:string){
       :await target.insert({...values,resource_id:result.data.resource_id,organization_id:org,account:identity.data.email}).select("id").single();
     if(saved.error) throw new Error("calendar_save");
     outcome="connected";
-  }catch(e){if(e instanceof CalendarProblem) outcome=e.message;}
+  }catch(e){
+    // Reason only: never the code, the tokens or the account.
+    console.error("google_connection_failed","agenda",e instanceof Error?e.message:"unknown");
+    if(e instanceof CalendarProblem) outcome=e.message;
+  }
   back.searchParams.set("agendaGoogle",outcome);
   return NextResponse.redirect(back,{headers:{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 }

@@ -87,10 +87,10 @@ async function execute(
     }
     let current=await readVoiceControl(db,org,p.line);
     if(!current&&!admin){
-      // Primeira visita da empresa: a linha nasce desligada, sem número de teste, e só o cliente liga.
+      // Primeira visita da empresa: a linha e todas as opções nascem desligadas, sem número de teste, e só o cliente liga.
       const own=await db.from("whatsapp_instances").select("id").match({id:p.line,organization_id:org,status:"connected"}).maybeSingle();
       if(!own.data)throw Error("line");
-      const made=await db.from("voice_line_controls").upsert({line_id:p.line,organization_id:org,enabled:false,receive:true,outbound:true,callbacks:false,authorized_phone:null,remaining:0,
+      const made=await db.from("voice_line_controls").upsert({line_id:p.line,organization_id:org,enabled:false,receive:false,outbound:false,callbacks:false,authorized_phone:null,remaining:0,
         policy:firstPolicy,max_seconds:sessionCap(firstPolicy),expires_at:new Date().toISOString()},{onConflict:"line_id",ignoreDuplicates:true});
       if(made.error)throw Error("storage");
       current=await readVoiceControl(db,org,p.line);

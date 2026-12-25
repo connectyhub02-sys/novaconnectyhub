@@ -66,7 +66,18 @@ export function deliveryTickerItems(delivery: StoreDeliveryFlags | null | undefi
   return items;
 }
 
-export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null; primaryColor?: string | null; delivery?: StoreDeliveryFlags | null }): StorefrontProConfig {
+/**
+ * Lojas criadas a partir daqui já nascem com o cadastro de e-mail no rodapé. O modelo inicial é
+ * montado a cada visita, então sem esta data o campo apareceria sozinho nas lojas que já existiam.
+ */
+export const newsletterDefaultSince = "2026-12-25T04:00:00Z";
+
+export function startsWithNewsletter(createdAt: string | null | undefined) {
+  const created = createdAt ? Date.parse(createdAt) : NaN;
+  return Number.isFinite(created) && created >= Date.parse(newsletterDefaultSince);
+}
+
+export function liveDefaultStorefrontProConfig(input: { storeName: string; products: StorefrontProProduct[]; whatsappPhone?: string | null; logoUrl?: string | null; primaryColor?: string | null; delivery?: StoreDeliveryFlags | null; createdAt?: string | null }): StorefrontProConfig {
   const base = structuredClone(storefrontProDemoConfig);
   const name = input.storeName.trim().slice(0, 80) || "Minha loja";
   const categories = [...new Set(input.products.map((p) => p.category).filter((c) => c && !/^produtos?$/i.test(c)))].slice(0, 9);
@@ -160,7 +171,7 @@ export function liveDefaultStorefrontProConfig(input: { storeName: string; produ
     footer: {
       ...base.footer,
       about: "",
-      newsletter: { ...base.footer.newsletter, enabled: false },
+      newsletter: { ...base.footer.newsletter, enabled: startsWithNewsletter(input.createdAt) },
       contacts: input.whatsappPhone ? [{ id: "c1", type: "whatsapp", label: "WhatsApp", value: input.whatsappPhone }] : [],
       socials: [],
       columns: categories.length ? [{ title: "Categorias", links: categories.slice(0, 6).map((c) => ({ label: c, href: `/categoria/${c}` })) }] : [],

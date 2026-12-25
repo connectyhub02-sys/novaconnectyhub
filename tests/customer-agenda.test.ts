@@ -63,6 +63,7 @@ describe("customer agenda", () => {
     await db.exec(readFileSync("supabase/migrations/0334_agenda_google_and_reminders.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/0335_agenda_internal_channel.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/0339_agenda_periods_and_channels.sql","utf8"));
+    await db.exec(readFileSync("supabase/migrations/0353_agenda_buttons_survive_confirmation.sql","utf8"));
   }, 45000);
   it("saves a catalog appointment using the only enabled calendar, rejects ambiguous fallback", async () => {
     const f=await fixture(), item=randomUUID();
@@ -280,6 +281,17 @@ describe("customer agenda", () => {
     expect((await db.query<{ sales_destination: string }>("select sales_destination from sales_catalog_import_items where id=$1", [preview])).rows[0].sales_destination).toBe("connectyhub_checkout");
     await expect(db.query("update intelligence_memory set metadata=metadata || '{\"sales_destination\":\"appointment\",\"action_version\":1}' where id=$1", [item])).rejects.toThrow("AGENDA_NOT_ENABLED");
     await expect(db.query("update sales_catalog_import_items set sales_destination='appointment' where id=$1", [preview])).rejects.toThrow("AGENDA_NOT_ENABLED");
+  });
+  it("keeps the delivered Remarcar and Cancelar buttons working after presence is confirmed, but not after a new time",async()=>{
+    const f=await fixture(),b=await f.book();
+    const notice=randomUUID(),token=randomUUID();
+    await db.query("insert into customer_agenda_notices(id,organization_id,booking_id,booking_version,audience,recipient_phone,kind,status,due_at,message_text) values($1,$2,$3,1,'lead','5547999999999','invite','sent',now(),'x')",[notice,f.org,b.id]);
+    await db.query("insert into customer_agenda_actions(token,notice_id,organization_id,booking_id,booking_version,recipient_phone,action,expires_at) values($1,$2,$3,$4,1,'5547999999999','cancel',now()+interval '1 day')",[token,notice,f.org,b.id]);
+    await db.query("select update_customer_appointment($1,$2,1,'confirm','test')",[f.org,b.id]);
+    expect((await db.query("select booking_version from customer_agenda_actions where token=$1",[token])).rows[0]).toEqual({booking_version:2});
+    await db.query("update customer_agenda_bookings set starts_at=starts_at+interval '1 day',ends_at=ends_at+interval '1 day',confirmed_at=null,version=3 where id=$1",[b.id]);
+    expect((await db.query("select booking_version from customer_agenda_actions where token=$1",[token])).rows[0]).toEqual({booking_version:2});
+    await expect(db.query("select consume_customer_agenda_action($1,$2,'5547999999999')",[f.org,token])).rejects.toThrow("STALE_BOOKING");
   });
   it("preserves catalog links and unrelated edits when paused, while refusing new links even through direct SQL", async () => {
     const f = await fixture(), item = randomUUID();

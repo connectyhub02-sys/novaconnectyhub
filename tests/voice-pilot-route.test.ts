@@ -230,7 +230,7 @@ it("a empresa cliente liga a voz só no próprio número, que nasce desligado", 
   expect((await run({ line: two })).ok).toBe(false);
   expect(tables.voice_line_controls).toHaveLength(0);
   const first = await (await run({ line: one })).json();
-  expect(first.receiver).toMatchObject({ enabled: false, live: true, receive: true });
+  expect(first.receiver).toMatchObject({ enabled: false, live: true, receive: false, outbound: false, callbacks: false });
   await run({ line: one });
   expect(tables.voice_line_controls).toHaveLength(1);
   const on = { line: one, control: "enabled", value: true };

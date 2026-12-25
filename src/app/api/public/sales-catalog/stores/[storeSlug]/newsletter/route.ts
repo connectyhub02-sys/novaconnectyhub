@@ -1,5 +1,8 @@
 import { publicCommerceBlockResponse } from "@/lib/sales-catalog/public-commerce-access";
 import { NextResponse, type NextRequest } from "next/server";
+import { buildNewsletterConsent, resolveNewsletterConsent, type NewsletterConsent } from "@/lib/sales-catalog/newsletter-consent";
+import { linkStoreContactToVisitor } from "@/lib/push/store-visitor";
+import { resolveStoreVisitorLead } from "@/lib/push/store-push";
 import { validatePublicWriteRequest, type PublicWriteGuardResult } from "@/lib/security/public-request-guard";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveLeadTrackingContext } from "@/lib/tracking/lead-context";
@@ -64,24 +67,40 @@ export async function POST(
 
   const requestedLeadPhone = normalizePhone(readString(body.leadPhone));
   const agentId = normalizeUuid(readString(body.agentId));
+  // The same browser file the tracker opened when this person landed on the store.
+  const trackingAllowed = request.cookies.get("connecty_tracking_disabled")?.value !== "true";
+  const visitorId = trackingAllowed ? readString(request.cookies.get("connecty_visitor_id")?.value)?.slice(0, 120) ?? null : null;
+  const sessionId = trackingAllowed ? readString(request.cookies.get("connecty_session_id")?.value)?.slice(0, 120) ?? null : null;
+  const hasExplicitContext = Boolean(readString(body.leadId) || readString(body.conversationId) || requestedLeadPhone);
+  const browserLeadId = !hasExplicitContext && visitorId
+    ? await resolveStoreVisitorLead(client, organization.id, { visitorId, sessionId })
+    : null;
   const leadContext = await resolveLeadTrackingContext(client, {
     organizationId: organization.id,
-    leadId: readString(body.leadId),
+    leadId: readString(body.leadId) ?? browserLeadId,
     conversationId: readString(body.conversationId),
     leadPhone: requestedLeadPhone,
   });
   const leadPhone = leadContext.leadPhone ?? requestedLeadPhone;
   const now = new Date().toISOString();
-  let savedLead: LeadRow | null = null;
+  const consent = buildNewsletterConsent({
+    version: body.consentVersion,
+    placement: body.placement,
+    email,
+    now,
+  });
+  let savedLead: LeadRow;
+  let created = false;
 
   try {
-    savedLead = leadContext.leadId
+    ({ lead: savedLead, created } = leadContext.leadId
       ? await updateLeadNewsletterEmail(client, {
         organizationId: organization.id,
         leadId: leadContext.leadId,
         email,
         leadPhone,
         now,
+        consent,
       })
       : await createNewsletterLead(client, {
         organizationId: organization.id,
@@ -89,18 +108,26 @@ export async function POST(
         email,
         leadPhone,
         now,
-      });
+        consent,
+      }));
   } catch (error) {
     return NextResponse.json({
       error: error instanceof Error ? error.message : "Nao foi possivel salvar o cadastro.",
     }, { status: 500 });
   }
 
+  if (visitorId) {
+    // The e-mail is already saved; a tracking failure must not tell the consumer it was not.
+    await linkStoreContactToVisitor(client, {
+      organizationId: organization.id, leadId: savedLead.id, visitorId, sessionId, recognizeBrowser: created,
+    }).catch((error) => console.warn("store_newsletter_visitor_link_failed", error instanceof Error ? error.message : error));
+  }
+
   await client.from("intelligence_events").insert({
     scope: "organization",
     organization_id: organization.id,
-    source_type: "lead",
-    source_id: savedLead?.id ?? leadContext.leadId ?? null,
+    source_type: visitorId ? "client_marketing_tracking" : "lead",
+    source_id: visitorId ?? savedLead.id,
     event_type: "sales_catalog.store_newsletter_subscribed",
     title: "Lead cadastrado na loja publica",
     summary: `Lead deixou email na loja publica da ${organization.name}.`,
@@ -108,20 +135,22 @@ export async function POST(
     visibility: "organization",
     tags: ["sales_catalog", "storefront", "newsletter", "lead_tracking"],
     payload: {
-      lead_id: savedLead?.id ?? leadContext.leadId ?? null,
+      lead_id: savedLead.id,
+      visitor_cookie_id: visitorId,
+      session_cookie_id: sessionId,
       lead_phone: leadPhone,
       email,
       conversation_id: leadContext.conversationId,
       agent_id: agentId,
       tracking_link_id: normalizeUuid(readString(body.trackingLinkId)),
       source: "sales_catalog_store_newsletter",
+      consent,
     },
   });
 
   return NextResponse.json({
     ok: true,
-    leadId: savedLead?.id ?? leadContext.leadId ?? null,
-    message: "Cadastro salvo no CRM da loja.",
+    message: "Pronto! Seu e-mail foi cadastrado.",
   });
 }
 
@@ -133,8 +162,9 @@ async function updateLeadNewsletterEmail(
     email: string;
     leadPhone: string | null;
     now: string;
+    consent: NewsletterConsent | null;
   },
-): Promise<LeadRow> {
+): Promise<{ lead: LeadRow; created: boolean }> {
   const { data: existing } = await client
     .from("leads")
     .select("id, organization_id, channel, phone_number, display_name, source, metadata")
@@ -149,6 +179,7 @@ async function updateLeadNewsletterEmail(
       email: input.email,
       leadPhone: input.leadPhone,
       now: input.now,
+      consent: input.consent,
     });
   }
 
@@ -176,7 +207,7 @@ async function updateLeadNewsletterEmail(
     throw new Error(`Nao foi possivel salvar o email no CRM: ${error.message}`);
   }
 
-  return data;
+  return { lead: data, created: false };
 }
 
 async function createNewsletterLead(
@@ -187,14 +218,16 @@ async function createNewsletterLead(
     email: string;
     leadPhone: string | null;
     now: string;
+    consent: NewsletterConsent | null;
   },
-): Promise<LeadRow> {
+): Promise<{ lead: LeadRow; created: boolean }> {
   const metadata = buildNewsletterMetadata(null, {
     organizationId: input.organizationId,
     leadId: null,
     email: input.email,
     leadPhone: input.leadPhone,
     now: input.now,
+    consent: input.consent,
   });
 
   if (input.leadPhone) {
@@ -213,6 +246,32 @@ async function createNewsletterLead(
         email: input.email,
         leadPhone: input.leadPhone,
         now: input.now,
+        consent: input.consent,
+      });
+    }
+  } else {
+    // Sem telefone, o mesmo e-mail reaproveita o contato já criado na loja.
+    const { data: matches, error: lookupError } = await client
+      .from("leads")
+      .select("id")
+      .eq("organization_id", input.organizationId)
+      .eq("channel", "storefront")
+      .eq("metadata->>email", input.email)
+      .order("created_at", { ascending: true })
+      .limit(1);
+
+    if (lookupError) {
+      throw new Error(`Nao foi possivel consultar o contato: ${lookupError.message}`);
+    }
+
+    if (matches?.[0]) {
+      return updateLeadNewsletterEmail(client, {
+        organizationId: input.organizationId,
+        leadId: matches[0].id,
+        email: input.email,
+        leadPhone: null,
+        now: input.now,
+        consent: input.consent,
       });
     }
   }
@@ -241,7 +300,7 @@ async function createNewsletterLead(
     throw new Error(`Nao foi possivel criar o lead no CRM: ${error.message}`);
   }
 
-  return data;
+  return { lead: data, created: true };
 }
 
 function buildNewsletterMetadata(
@@ -252,10 +311,19 @@ function buildNewsletterMetadata(
     email: string;
     leadPhone: string | null;
     now: string;
+    consent: NewsletterConsent | null;
   },
 ) {
+  const previousEmail = readString(current?.email)?.toLowerCase();
+  const previousEmails = Array.isArray(current?.previous_emails) ? current.previous_emails : [];
+
   return {
     ...(current ?? {}),
+    // Someone who left a contact is a hot lead, unless the store already classified them.
+    lead_temperature: readString(current?.lead_temperature) ?? "hot",
+    ...(previousEmail && previousEmail !== input.email
+      ? { previous_emails: [...new Set([...previousEmails, previousEmail])].slice(-10) }
+      : {}),
     email: input.email,
     customer_email: input.email,
     lead_email: input.email,
@@ -264,6 +332,7 @@ function buildNewsletterMetadata(
       subscribed: true,
       subscribed_at: input.now,
       source: "sales_catalog_store_newsletter",
+      consent: resolveNewsletterConsent(current, input.email, input.consent),
     },
     last_source: "sales_catalog_store_newsletter",
   };

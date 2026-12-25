@@ -21,12 +21,15 @@ export const incomingCallLeadText = "[O cliente acabou de te ligar pelo WhatsApp
   + "Responda por mensagem, curto e natural, dizendo que não consegue atender ligação agora e continue o atendimento por aqui.]";
 
 /** Linha com atendimento por voz: resposta única e curta, conforme o motivo de não atender. */
-export function missedVoiceLeadText(reason: "busy" | "video" | "unavailable") {
+export function missedVoiceLeadText(reason: "busy" | "return" | "video" | "unavailable") {
   const why = reason === "busy"
     ? "você está em outra ligação agora e já retorna por aqui"
     : reason === "video"
       ? "por enquanto você só atende ligação de voz e a pessoa pode ligar de novo sem vídeo"
       : "não deu para atender agora";
+  // A vez da pessoa já está guardada: quando a ligação terminar, o sistema pergunta se pode ligar.
+  if (reason === "return") return "[O cliente acabou de te ligar pelo WhatsApp e você não atendeu. Envie UMA única mensagem de no máximo 20 palavras dizendo que está em outra ligação "
+    + "e que, assim que terminar, retorna. Não faça pergunta, não retome outro assunto e não diga em quanto tempo.]";
   return `[O cliente acabou de te ligar pelo WhatsApp e você não atendeu. Envie UMA única mensagem de no máximo 15 palavras dizendo que ${why}. `
     + "Não faça pergunta de venda, não retome outro assunto e não prometa ligar de volta.]";
 }

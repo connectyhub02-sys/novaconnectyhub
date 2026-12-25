@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, Mail, MessageCircle, Store } from "lucide-react";
+import { newsletterConsentText, newsletterConsentVersion } from "@/lib/sales-catalog/newsletter-consent";
 import { cn } from "@/lib/utils";
 
 type StoreNewsletterBranding = {
@@ -53,6 +54,8 @@ export function StoreNewsletterCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
+          consentVersion: newsletterConsentVersion,
+          placement: "card",
           leadPhone: tracking.leadPhone ?? phone,
           leadId: tracking.leadId,
           conversationId: tracking.conversationId,
@@ -121,6 +124,7 @@ export function StoreNewsletterCard({
           {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
           {busy ? "Cadastrando..." : "Cadastrar-se"}
         </button>
+        <p className="text-xs leading-4 opacity-80">{newsletterConsentText}</p>
         {message ? <p className="text-xs font-semibold text-[color:var(--store-offer-text,#ffffff)]">{message}</p> : null}
         {error ? <p className="text-xs font-semibold text-rose-200">{error}</p> : null}
       </form>

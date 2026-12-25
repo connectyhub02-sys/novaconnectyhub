@@ -1,5 +1,45 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — E-mail da loja ligado à ficha do visitante
+
+- Release `77431ae7` ativa no slot b; retorno em a com `0816d77c`, já incluída. Sem migração. Saúde oficial, home, login, privacidade e painel (307) conferidos.
+- O campo de e-mail do rodapé da Vitrine Pro descartava o que era digitado; agora grava no lead da loja, com texto, versão e data da autorização. O campo continua desligado por padrão no editor (Rodapé, Cadastro para ofertas).
+- O cadastro une o e-mail à ficha aberta na chegada (`site_visitors`): frio passa a quente, com sessões, push e localização do mesmo navegador. Quem desligou o rastreamento não é ligado.
+- E-mail digitado não prova identidade: se já pertence a outro lead, a visita é ligada só no painel e o navegador não é reconhecido como aquele lead. A resposta pública não devolve mais o `leadId`.
+- **Prova real:** na loja ConnectyHub Interno, visita gravada como `frio` e, após o cadastro, `quente` com lead, autorização e jornada. Ficou o contato de teste `teste-rodape-20261225@example.com`.
+- **Não comprovado no ar:** cadastro pela tela do rodapé numa loja com o campo ligado e a união com o WhatsApp a partir de um lead só com e-mail.
+
+## 24/12/2026 — Agenda: mensagem da reunião e mensagem de mudança
+
+- Produção `07799c06` no slot a (retorno em b com `d3ac33af`), migração `0353` aplicada.
+- Formato aprovado pelo dono, com prévia real entregue: a primeira mensagem traz data e o botão Entrar na reunião; a segunda, "Precisa mudar o horário?" com Remarcar e Cancelar. Sem sala do Meet, vai uma mensagem só, com data, Remarcar e Cancelar.
+- São duas mensagens porque o WhatsApp Web não exibe mensagens que misturam botão de link com botão de resposta.
+- O cartão nativo de evento (`/send/event`) não é mais usado na agenda: as respostas Vou, Talvez e Não vou são fixas, ele não aceita outros botões, e o cartão com o Meet em `joinLink` não apareceu no aparelho no teste real.
+- A mensagem espera até 3 minutos pela sala; se ela atrasar, vai com Remarcar e Cancelar, e o link segue separado.
+- "Sair da lista" continua só no lembrete e no aviso de cancelamento.
+- Confirmar a presença não invalida os botões já enviados; mudar o horário invalida.
+- **Falta provar:** o formato novo num agendamento feito pela conversa, os toques em Remarcar e Cancelar, o lembrete e o pós-reunião.
+
+## 24/12/2026 — Agenda interna conectada ao Google
+
+- Produção `cf84261d` no slot a (retorno em b com `f376cc57`). No painel administrativo, com a conta Google da ConnectyHub: Agenda conectada em "Reunião desenvolvimento" (Meet ligado) e "Ligação comercial" (sem Meet), e Meet conectado no Pós-reunião. A consulta de horários com o Google respondeu nas duas agendas.
+- O titular relatou que a conexão voltava como desconectada. Não foi reproduzido: funcionou nas 3 autorizações. Não havia registro do motivo; o código passa a anotar `google_connection_failed`.
+- **Teste real com o contato do titular (17h37 às 17h42):** reserva pelo painel, sala do Meet, remarcação (mesmo link), cancelamento e 10 avisos aceitos pelo WhatsApp para contato e responsável. Lembretes antigos descartados. Reserva de teste cancelada também no Google.
+- **Não comprovado:** marcação pela conversa com a Eliane, chegada do lembrete de 30 min e pós-reunião de um encontro encerrado.
+- **Remarcação:** o contato recebe um texto com o novo horário e o pedido para desconsiderar o convite anterior, em vez de um segundo convite. Publicado, coberto por teste automático, ainda sem envio real.
+- Feriados não estão bloqueados: a agenda oferece 25/12 às 9h.
+- Link de reunião do WhatsApp: a Orkesio não documenta a criação. A biblioteca meowcaller pública tem `CreateCallLink`; o motor do SDK não a expõe. Falta um teste real, que depende do titular.
+
+## 24/12/2026 — Voz: despedida antes do limite, ligação em curso e barulho
+
+- App `05a1fdc5` no slot a (retorno em b com `e69b8603`). Motor `connectyhub-voice-receiver:c6ad824c`. Migração 0352 aplicada (`voice_line_controls.live_call`).
+- **Fim do tempo:** faltando `warn` segundos (padrão 60) o agente diz que precisa desligar por outra ligação e oferece seguir por mensagem; nos últimos 15 s se despede. Nunca fala em limite, por decisão do titular. 8/8 conversas de texto com o modelo real.
+- **Ligação em curso:** a página Ligações mostra contato, número, tempo e Encerrar, em todas as linhas da empresa. A conversa ao vivo só existe em ligação gravada, só para quem administra, e é apagada ao desligar.
+- **Barulho:** filtro de vozes ao fundo fixado na criação do agente; `noise.ts` troca o fundo por silêncio quando a voz principal some. Teste com áudio sintetizado e serviço real, acertos por 3 falas: rua 9/9, aeroporto 9/9, aeroporto muito cheio 8/9 (antes quase zero), silêncio 9/9. **Fraco:** outra pessoa falando perto sem parar, 4/9.
+- A gravação da ligação real das 15:47 ficou pronta: a correção do agente atualizado (PATCH) está comprovada.
+- **Não comprovado em ligação real:** despedida, tela de ligação em curso e barulho.
+- **Próximo, em estudo:** central com vários números. O WhatsApp não encaminha ligação de um número para outro. O SDK aceita até 8 motores por número e diz que a segunda ligação toca nos outros; falta provar com duas ligações reais simultâneas. A conta ElevenLabs informa 10 pedidos de voz simultâneos; o limite de conversas de agentes não foi conferido. `VOICE_MAX_LINES` está no padrão 6.
+
 ## 24/12/2026 — Google Ads: simulador, produtos, marcas e organização
 
 - Release f376cc57 ativa no slot b; retorno em a com 05a1fdc5 (voz), já incluída. Sem migração própria. Saúde oficial, login, privacidade, rota protegida (307), API sem sessão (401) e registro do Inngest conferidos.

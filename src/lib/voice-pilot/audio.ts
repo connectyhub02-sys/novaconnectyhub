@@ -47,10 +47,10 @@ export async function audioBridge() {
   }
   return {
     stream: output.stream,
-    capture(stream: MediaStream, send: (block: string) => void) {
+    capture(stream: MediaStream, send: (block: string) => void, clean: (samples: Float32Array) => Float32Array = (s) => s) {
       input?.disconnect();
       input = ctx.createMediaStreamSource(stream);
-      receive = (samples) => send(pcm16(samples));
+      receive = (samples) => send(pcm16(clean(samples)));
       input.connect(capture);
     },
     play(data: string, rate: number) {

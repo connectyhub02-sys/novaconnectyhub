@@ -44,7 +44,7 @@ function fixture(options: { leadName?: string | null; bookings?: Array<Record<st
   } };
   const agendaModule = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "@/lib/voice-pilot/brief":voiceBrief, "./agenda": agenda, "./agenda-activation": agendaActivation, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { Date });
   const assertCurrent = vi.fn(async () => {});
-  const prepare = (extra: Pick<Parameters<typeof agendaModule.prepareAgendaTools>[0],"appointmentItems"|"storeItemId"> = {}) => agendaModule.prepareAgendaTools({ ...extra, client: client as never, organizationId: "org", conversationId: "chat", leadId: "lead", leadName: options.leadName === undefined ? "Ana" : options.leadName, agentId: "agent", runId: "run", assertCurrent });
+  const prepare = (extra: Pick<Parameters<typeof agendaModule.prepareAgendaTools>[0],"appointmentItems"|"storeItemId"|"voice"> = {}) => agendaModule.prepareAgendaTools({ ...extra, client: client as never, organizationId: "org", conversationId: "chat", leadId: "lead", leadName: options.leadName === undefined ? "Ana" : options.leadName, agentId: "agent", runId: "run", assertCurrent });
   return { ...f, rpc, prepare, assertCurrent };
 }
 
@@ -183,5 +183,27 @@ describe("runtime wiring of the agenda tools", () => {
   it("treats the calendar's write, not the model's words, as the booking fact", () => {
     expect(source).toContain("if (agendaByTool && agendaTurn && aiResponse.agendaChange)");
     expect(source).toContain("runtime_response_agenda_change: response.agendaChange ?? null");
+  });
+});
+
+describe("agenda during a phone call", () => {
+  it("answers about the exact hour, confirms aloud and books once", async () => {
+    const f = fixture();
+    const session = await f.prepare({ voice: true });
+    expect(session.context).toContain("AGENDA NESTA LIGAÇÃO");
+    expect(session.context).not.toContain("sem pedir confirmação extra");
+    const { appointmentTools } = await import("@/lib/voice-pilot/appointments");
+    const call = appointmentTools(session, true, () => true, async () => ({ envio: "WhatsApp" }));
+    const use = (id: string, tool_name: string, parameters: Record<string, unknown>) => call.invoke({ tool_call_id: id, tool_name, parameters });
+    const look = await use("1", "ver_horarios", { data: "2030-09-16", hora: "10:00" });
+    expect(look).toMatchObject({ ok: true, horario_pedido: "livre" });
+    const inicio = "2030-09-16T10:00:00-03:00";
+    expect(await use("2", "agendar_horario", { servico: "S1", inicio })).toMatchObject({ ok: false });
+    expect(await use("3", "agendar_horario", { servico: "S1", inicio, confirmado: true })).toMatchObject({ ok: true, reserva: "R1" });
+    expect(await use("4", "agendar_horario", { servico: "S1", inicio, confirmado: true })).toMatchObject({ ok: false });
+    expect(f.rpc).toHaveBeenCalledTimes(1);
+    await use("5", "ver_horarios", { reserva: "R1", data: "2030-09-16", hora: "11:00" });
+    expect(await use("6", "remarcar_agendamento", { reserva: "R1", novo_inicio: "2030-09-16T11:00:00-03:00", confirmado: true })).toMatchObject({ ok: true });
+    expect(await use("7", "ver_horarios", { data: "2030-09-16", hora: "03:00" })).toMatchObject({ horario_pedido: "indisponível, ofereça outro" });
   });
 });

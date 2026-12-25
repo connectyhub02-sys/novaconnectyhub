@@ -24,7 +24,7 @@ import {
 import { normalizeWhatsappBehaviorConfig } from "./agent-behavior";
 import {explicitVoiceReply,readinessWindow} from "@/lib/voice-pilot/readiness";
 import { voiceDecision } from "@/lib/voice-pilot/line-control";
-import { asksForCallNow, startCallNow } from "@/lib/voice-pilot/call-request";
+import { acceptsReturn, asksForCallNow, holdBusyCaller, startCallNow } from "@/lib/voice-pilot/call-request";
 import { incomingCallLeadText, missedVoiceLeadText, isInsideAiWindow, readIncomingCallOffer, rejectIncomingCall, type IncomingCallOffer } from "./incoming-call";
 import { matchesAgentResponsible } from "./responsible-attendance";
 import { isWhatsappHandoffNotificationRecipient } from "./handoff-notifications";
@@ -346,6 +346,10 @@ export async function ingestUazapiWebhook(input: {
       await claimStoreWhatsappHandoff(client, { organizationId: instance.organization_id, leadId: lead.id, conversationId: conversation?.id ?? null, text: storeHandoffText })
         .catch((error: unknown) => console.error("store_handoff_claim_failed", { message: error instanceof Error ? error.message : "unknown" }));
     }
+    // Quem encontrou a linha ocupada entra na fila de retorno antes de o agente responder, para ele só prometer o que vai acontecer.
+    if (incomingCall && voice?.managed && voice.busy && !incomingCall.video && lead && conversation?.id && behavior.agentEnabled
+      && await holdBusyCaller(client, { organizationId: instance.organization_id, lineId: instance.id, leadId: lead.id, conversationId: conversation.id, phone: incomingCall.phoneNumber }).catch(() => false))
+      message = { ...message, textContent: missedVoiceLeadText("return") };
     const savedMessage = await insertConversationMessage(client, {
       organizationId: instance.organization_id,
       conversationId: conversation.id,
@@ -384,8 +388,9 @@ export async function ingestUazapiWebhook(input: {
         }
       }
       // The commonest "me liga" skips the model. Other wordings and voice notes reach the agent's ligar_agora tool.
-      if (lead && !isHandoffNotificationReply && behavior.agentEnabled && asksForCallNow(message.textContent ?? "")
-        && /^(conversation|extendedtextmessage|text)$/i.test(message.messageType ?? "")) {
+      // So does a plain "pode" right after the agent asked whether it may return the call.
+      if (lead && !isHandoffNotificationReply && behavior.agentEnabled && /^(conversation|extendedtextmessage|text)$/i.test(message.messageType ?? "")
+        && (asksForCallNow(message.textContent ?? "") || await acceptsReturn(client, { organizationId: instance.organization_id, conversationId: conversation.id, messageId: savedMessage.id, text: message.textContent ?? "" }).catch(() => false))) {
         const call = await startCallNow(client, {
           organizationId: instance.organization_id, instance, lead, conversationId: conversation.id,
           phone: message.phoneNumber, requestedAt: message.occurredAt,
@@ -393,8 +398,8 @@ export async function ingestUazapiWebhook(input: {
           console.error("voice_call_request_failed", { message: error instanceof Error ? error.message : "unknown" });
           return "unavailable" as const;
         });
-        if (call === "calling") {
-          await markWebhookEvent(client, eventResult.eventId, "processed", "Ligação pedida pelo contato");
+        if (call !== "unavailable") {
+          await markWebhookEvent(client, eventResult.eventId, "processed", call === "calling" ? "Ligação pedida pelo contato" : "Linha ocupada, retorno guardado");
           return { ...baseResult, status: "processed", leadId: lead.id, conversationId: conversation.id, messageId: savedMessage.id };
         }
       }

@@ -28,6 +28,11 @@ it("a migração aplica sobre as anteriores, limita um pedido aberto por convers
     expect(pending.rows).toEqual([{ seconds: 60 }]);
     await db.exec(sql("0348_voice_recordings"));
     await db.exec(`insert into voice_call_recordings(id,organization_id,line_id,lead_id,provider_conversation_id,status,object_key) values('${id(9)}','${id(1)}','${id(2)}','${id(3)}','conv','ready','voice-calls/x.bin')`);
+    await db.exec("delete from voice_call_requests");
+    await db.exec(sql("0354_voice_return_calls"));
+    await ask();
+    await db.exec("update voice_call_requests set status='waiting', is_return=true");
+    await expect(ask()).rejects.toThrow();
     await db.exec(`delete from voice_call_requests; delete from leads`);
     const orphan = await db.query("select lead_id,object_key from voice_call_recordings");
     expect(orphan.rows).toEqual([{ lead_id: null, object_key: "voice-calls/x.bin" }]);

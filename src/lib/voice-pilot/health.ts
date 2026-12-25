@@ -14,6 +14,10 @@ export type VoiceFacts = {
 };
 export type VoiceCheck = { id: string; label: string; ok: boolean; fix: string };
 
+/** Ligar a voz ou mudar uma opção reinicia a conexão da linha. Só depois disso a demora é um problema. */
+export const connectingFor = 90_000;
+const starting = (c: VoiceControl, online: boolean, now: number) =>
+  online ? c.worker_status !== "ready" && c.worker_status !== "error" : now - Date.parse(c.changed_at) < connectingFor;
 /** O que precisa estar certo para a próxima ligação ser atendida, na ordem em que a pessoa deve corrigir. */
 export function voiceChecks(c: VoiceControl, f: VoiceFacts, now = Date.now()): VoiceCheck[] {
   const p = policyFor(c.policy);
@@ -37,9 +41,9 @@ export function voiceChecks(c: VoiceControl, f: VoiceFacts, now = Date.now()): V
     // Sem isso, tudo acima pode estar certo e mesmo assim ninguém atende.
     { id: "engine", label: "Motor de voz conectado",
       ok: !!c.session_id || (online && c.worker_status === "ready"),
-      fix: !online ? "O motor de voz está fora do ar. Ligações recebem resposta por mensagem até ele voltar."
-        : c.worker_status === "error" ? "O motor falhou ao conectar e vai tentar de novo em instantes."
-          : "O motor está conectando. Leva alguns segundos." },
+      fix: starting(c, online, now) ? "Aguarde um momento, costuma levar menos de um minuto. Enquanto isso, quem ligar recebe resposta por mensagem."
+        : !online ? "O motor de voz está fora do ar. Ligações recebem resposta por mensagem até ele voltar."
+          : "O motor falhou ao conectar e vai tentar de novo em instantes." },
   ];
 }
 export function voiceVerdict(c: VoiceControl, checks: VoiceCheck[], now = Date.now()) {
@@ -47,5 +51,7 @@ export function voiceVerdict(c: VoiceControl, checks: VoiceCheck[], now = Date.n
   return {
     ready: failed.length === 0 && (!!c.session_id || voiceTakesCall(c, c.authorized_phone ?? "qualquer contato", now)),
     first: failed[0]?.fix ?? null,
+    /** Tudo certo, só falta a linha terminar de conectar. */
+    connecting: failed.length === 1 && failed[0].id === "engine" && starting(c, voiceOnline(c, now), now),
   };
 }

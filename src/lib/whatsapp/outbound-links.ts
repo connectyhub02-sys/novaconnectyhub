@@ -14,8 +14,17 @@ function choiceUrl(choice: string) {
   return /^https?:\/\//i.test(action) ? { label: choice.slice(0, split), target: action } : null;
 }
 
+const meetingRoom = /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i;
+const isNavigation = (choice: unknown) => typeof choice === "string" && /\|(https?:|url:|copy:|call:)/.test(choice);
+/**
+ * WhatsApp Web hides a message that mixes reply and link buttons. A meeting room sent with reply
+ * buttons stays written in the text, so date, room and buttons fit in a single message.
+ */
+const keepsRoomInText = (body: Body) => body.type === "button" && Array.isArray(body.choices) && body.choices.some(choice => typeof choice === "string" && !isNavigation(choice));
+
 export function collectOutboundLinks(body: Body, allowedOrigin?: string): Array<{target: string; label: string}> {
   const links = new Map<string, string>();
+  const roomInText = !allowedOrigin && keepsRoomInText(body);
   const add = (target: string, label = "Abrir link") => {
     try {
       const url = new URL(target);
@@ -37,7 +46,11 @@ export function collectOutboundLinks(body: Body, allowedOrigin?: string): Array<
         if (/^\{|\|(copy:|call:)/.test(value) || value.includes("|")) return;
       } else if (!displayFields.has(field)) return;
       if (allowedOrigin && ["url","buttonUrl","button_url","paymentLink"].includes(field) && value) add(value);
-      for (const found of value.matchAll(urlPattern)) add(trimUrl(found[0]));
+      for (const found of value.matchAll(urlPattern)) {
+        const url = trimUrl(found[0]);
+        if (roomInText && field === "text" && meetingRoom.test(url)) continue;
+        add(url, meetingRoom.test(url) ? "Entrar na reunião" : undefined);
+      }
     } else if (Array.isArray(value)) value.forEach(item => walk(item, field));
     else if (value && typeof value === "object") Object.entries(value).forEach(([key,item]) => walk(item,key));
   };
@@ -66,11 +79,12 @@ export function rewriteOutboundBody(body: Body, links: OutboundLink[]): Body {
 /** Resource URLs and button actions are transport data; prose never carries links. */
 export function removeVisibleOutboundUrls(body: Body): Body {
   const prose = proseFields;
-  const clean = (text: string) => text.replace(/\[([^\]]+)\]\(https?:\/\/[^\s]+\)/gi, "$1")
-    .replace(urlPattern, "").replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").trim();
+  const roomInText = keepsRoomInText(body);
+  const clean = (text: string, keepRoom = false) => text.replace(/\[([^\]]+)\]\(https?:\/\/[^\s]+\)/gi, "$1")
+    .replace(urlPattern, url => keepRoom && meetingRoom.test(trimUrl(url)) ? url : "").replace(/\(\s*\)/g, "").replace(/[ \t]+\n/g, "\n").trim();
   const walk = (value: unknown, field = ""): unknown => {
     if (typeof value === "string") {
-      if (prose.has(field)) return clean(value);
+      if (prose.has(field)) return clean(value, roomInText && field === "text");
       if (field === "choices" && value.includes("|")) {
         const split = value.indexOf("|");
         return `${clean(value.slice(0, split)) || "Abrir"}${value.slice(split)}`;

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { PublicStorefrontProduct } from "@/components/checkout/public-storefront";
-import { loadPublicStorefrontPageData } from "@/lib/sales-catalog/public-storefront-loader";
+import { loadPublicStorefrontOrganization, loadPublicStorefrontPageData } from "@/lib/sales-catalog/public-storefront-loader";
 import { liveDefaultStorefrontProConfig, toStorefrontProProduct, type StoreDeliveryFlags } from "./live";
 
 // Dados reais da loja para o editor do painel (prévia com os produtos do cliente).
@@ -13,7 +13,7 @@ export function whatsappDigits(href: string | null | undefined) {
 }
 
 /** Modelo inicial da Vitrine Pro a partir dos dados públicos da loja (sem nova consulta). */
-export function liveConfigFromPageData(data: { products: PublicStorefrontProduct[]; branding: { displayName: string; logoUrl: string | null; whatsappHref?: string | null }; storefront?: { primaryColor: string | null } | null; delivery?: StoreDeliveryFlags | null }) {
+export function liveConfigFromPageData(data: { products: PublicStorefrontProduct[]; branding: { displayName: string; logoUrl: string | null; whatsappHref?: string | null }; storefront?: { primaryColor: string | null } | null; delivery?: StoreDeliveryFlags | null; organizationCreatedAt?: string | null }) {
   return liveDefaultStorefrontProConfig({
     storeName: data.branding.displayName,
     products: data.products.map(toStorefrontProProduct),
@@ -21,13 +21,15 @@ export function liveConfigFromPageData(data: { products: PublicStorefrontProduct
     logoUrl: data.branding.logoUrl,
     primaryColor: data.storefront?.primaryColor ?? null,
     delivery: data.delivery ?? null,
+    createdAt: data.organizationCreatedAt ?? null,
   });
 }
 
 export async function loadStorefrontProEditorData(input: { organizationId: string; storeName: string }) {
   const data = await loadPublicStorefrontPageData({ storeSlug: input.organizationId }).catch(() => null);
   if (!data || "unavailable" in data) {
-    return { storeSlug: null, products: [], initialConfig: liveDefaultStorefrontProConfig({ storeName: input.storeName, products: [] }) };
+    const organization = await loadPublicStorefrontOrganization(input.organizationId).catch(() => null);
+    return { storeSlug: null, products: [], initialConfig: liveDefaultStorefrontProConfig({ storeName: input.storeName, products: [], createdAt: organization?.created_at ?? null }) };
   }
   const products = data.products.map(toStorefrontProProduct);
   return {

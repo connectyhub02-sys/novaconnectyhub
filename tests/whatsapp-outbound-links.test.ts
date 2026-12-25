@@ -30,3 +30,12 @@ it("keeps every URL when more than three buttons are needed",()=>{
  const f=prepare("/send/text",{number:"phone",text:Array.from({length:7},(_,i)=>`https://example.invalid/${i}`).join("\n")});
  expect(f.messages.map(m=>(m.body.choices as string[]).length)).toEqual([3,3,1]);
 });
+it("keeps only the meeting room in the text beside reply buttons, in one message",()=>{
+ const room="https://meet.google.com/abc-defg-hij";
+ const f=prepare("/send/menu",{number:"phone",type:"button",text:`Reunião\nEntrar na reunião: ${room}`,choices:["Remarcar|a","Cancelar|b"]});
+ expect(f.messages).toHaveLength(1);expect(f.messages[0].body.text).toContain(room);expect(f.messages[0].body.choices).toEqual(["Remarcar|a","Cancelar|b"]);
+ const other=prepare("/send/menu",{number:"phone",type:"button",text:"Veja https://meet.google.com.evil.invalid/abc",choices:["Remarcar|a"]});
+ expect(other.messages).toHaveLength(2);expect(other.messages[0].body.text).toBe("Veja");
+ const plain=prepare("/send/text",{number:"phone",text:`Google Meet\n${room}`});
+ expect(plain.messages[0].body.choices).toEqual(["Entrar na reunião|https://app.invalid/w/0"]);
+});

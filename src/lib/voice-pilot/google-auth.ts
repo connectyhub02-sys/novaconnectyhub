@@ -107,7 +107,9 @@ export async function finishPilotGoogle(state: string, code: string | null) {
       );
     if (saved.error) throw Error("storage");
     back.searchParams.set("google", product);
-  } catch {
+  } catch (e) {
+    // Reason only: never the code, the tokens or the account.
+    console.error("google_connection_failed", back.pathname, e instanceof Error ? e.message : "unknown");
     back.searchParams.set("google", "error");
   }
   return NextResponse.redirect(back);
