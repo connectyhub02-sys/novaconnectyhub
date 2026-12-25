@@ -1,7 +1,16 @@
-import type { NextRequest } from "next/server";
+import type { NextFetchEvent, NextRequest } from "next/server";
+import { aiCrawler } from "@/lib/ai-presence/model";
 import { updateSession } from "@/lib/supabase/proxy";
 
-export async function proxy(request: NextRequest) {
+const uncounted = /^\/(api|admin|dashboard|auth|_next)(\/|$)/;
+
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
+  // Search and AI robots reading the public site are counted after the reply; people never pay for this.
+  const robot = request.method === "GET" && !uncounted.test(request.nextUrl.pathname) ? aiCrawler(request.headers.get("user-agent")) : null;
+  if (robot) {
+    const path = request.nextUrl.pathname;
+    event?.waitUntil(import("@/lib/ai-presence/crawls").then(m => m.recordCrawl(robot, path)).catch(() => undefined));
+  }
   if (!request.nextUrl.pathname.startsWith("/contratar/videos/pagamento/") && !request.nextUrl.pathname.startsWith("/checkout/") && !request.nextUrl.pathname.startsWith("/dashboard/planos/checkout/") && !request.nextUrl.pathname.startsWith("/dashboard/meus-produtos/checkout/")) return updateSession(request);
 
   // The request header lets Next apply this nonce to its hydration scripts.

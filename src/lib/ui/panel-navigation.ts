@@ -12,6 +12,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/dashboard/seo": { group: "Anúncios e resultados", label: "Busca orgânica", aliases: "Google Search Console Bing SEO indexação sitemap" },
   "/admin/analytics": { group: "Divulgação", label: "Analytics do site", aliases: "Google Analytics GA4 visitas visitantes" },
   "/admin/seo": { group: "Divulgação", label: "Busca orgânica", aliases: "SEO Google Search Console indexação sitemap Bing" },
+  "/admin/presenca-ias": { group: "Divulgação", label: "Presença nas IAs", aliases: "ChatGPT Claude Gemini Perplexity Copilot inteligência artificial recomenda ConnectyHub concorrentes robôs" },
   "/admin": {
     "group": "Início",
     "label": "Início",
@@ -473,7 +474,7 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
   if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
   if (mode === "admin" && ["/admin/whatsapp-business", "/admin/google", "/admin/meta/social"].includes(active)) return "/admin/conexoes";
-  if (mode === "admin" && active === "/admin/seo") return "/admin/analytics";
+  if (mode === "admin" && ["/admin/seo", "/admin/presenca-ias"].includes(active)) return "/admin/analytics";
   if (mode === "admin" && active === "/admin/operacao/loja-editor") return "/admin/operacao/loja";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
@@ -485,6 +486,7 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   if (mode === "admin") {
     for (const [label, tabs] of [["Minha conta", clientAccountTabs], ["Site e buscas", clientSiteTabs], ["Contas conectadas", clientConnectionTabs]] as const) {
       const items: PanelContextLink[] = tabs.map(t => ({ ...t, href: operationHref(t.href) }));
+      if (tabs === clientSiteTabs) items.push({ href: "/admin/presenca-ias", label: "Presença nas IAs" });
       if (items.some(link => link.href === active)) return {label, items};
     }
   }

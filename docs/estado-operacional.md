@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — Presença nas IAs (administração)
+
+- Tela `/admin/presenca-ias`, ao lado de Busca orgânica: 10 perguntas fixas, resultado por IA, empresas citadas, sites consultados, pessoas vindas de IAs, robôs que leem o site, situação das páginas no Google e melhorias com antes e depois. Migração `0355`.
+- **Primeira rodada, 25/12: 0 de 20.** Codex e Claude, 10 perguntas cada, com pesquisa na internet, pelos programas oficiais do computador do dono (`scripts/ai-presence/round.mjs`). Os dois recebem sozinhos o e-mail ou o AGENTS.md do dono; por isso as respostas ficam marcadas como "feita pela nossa conta". Resposta do Codex não é idêntica à do site do ChatGPT.
+- Respostas nunca são apagadas; uma nova leitura no mesmo dia substitui a anterior só no cálculo.
+- Robôs são contados no `proxy`, depois da resposta e pelo nome que declaram; não há prova de identidade.
+- Max: operações `ai_presence` (ler) e `ai_presence_save` (guardar rodada) prontas no servidor. **Ainda não ligadas no aplicativo do Max** nem com rotina (Etapa 5).
+- Gemini: os termos do Antigravity permitem a CLI oficial `agy` em modo automático; ela não está instalada. Até lá, entra por "Colar respostas".
+
 ## 25/12/2026 — E-mail da loja ligado à ficha do visitante
 
 - Release `77431ae7` ativa no slot b; retorno em a com `0816d77c`, já incluída. Sem migração. Saúde oficial, home, login, privacidade e painel (307) conferidos.

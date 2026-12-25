@@ -1,5 +1,6 @@
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {panelNavigation} from '@/lib/ui/panel-navigation';
+import {engines} from '@/lib/ai-presence/model';
 
 export const deviceId=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 export function signedRequest(request:Request,now:number){
@@ -32,7 +33,7 @@ export const maxActions: Record<string,string> = {
   social_publish:'Redes · enviar rascunho da ConnectyHub revisado',
   plans:'Planos, preços e limites', pricing:'Custos e tarifas', logs:'Falhas e auditoria',
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
-  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',meta_ads:'Meta Ads · prontidão, campanhas e resultados',
+  marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',ai_presence:'Presença nas IAs · resultado e melhorias',ai_presence_save:'Presença nas IAs · guardar respostas das perguntas',meta_ads:'Meta Ads · prontidão, campanhas e resultados',
   voice_sdr:'SDR interno · preparar público e consultar ligações sem discar',agents_watch:'Agentes dos clientes · funcionamento e falhas',meta_campaign:'Meta Ads · preparar e criar campanha pausada',google_ads:'Google Ads · contas e resultados',
   grant:'Adicionar créditos de IA',remove_credits:'Retirar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
@@ -89,7 +90,7 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','remove_credits','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){
@@ -103,6 +104,9 @@ export function parseMaxOperation(body:string,digest:string){
     // Either an exact amount or an explicit order for the whole balance, never both.
     if(input.action==='remove_credits'&&(input.removeAll===true ? input.amount!==undefined :
       input.removeAll!==undefined&&input.removeAll!==false||typeof input.amount!=='number'||!(input.amount>0)))return null;
+    if(input.action.startsWith('ai_presence')&&input.organizationId)return null;
+    if(input.action==='ai_presence_save'&&(!Object.hasOwn(engines,input.engine??'')||typeof input.anonymous!=='boolean'||
+      !Array.isArray(input.answers)||!input.answers.length||input.answers.length>10||input.answers.some((a:unknown)=>!a||typeof a!=='object')))return null;
     if(input.action==='meta_ads'&&input.query!==undefined&&!['readiness','campaigns','insights','history','opportunities'].includes(input.query))return null;
     if(input.action==='meta_campaign'&&(!['prepare','create_paused','pause'].includes(input.op)||
       (input.op==='prepare'?!/^[0-9a-f-]{36}$/.test(input.proposalId??''):!/^[0-9a-f-]{36}$/.test(input.executionId??''))))return null;

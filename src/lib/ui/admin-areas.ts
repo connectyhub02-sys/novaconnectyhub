@@ -3,7 +3,7 @@ export const operationsHome = "/admin/operacao/inicio";
 const internalRoutes = [
   "/admin/operacao", "/admin/conexoes", "/admin/agentes", "/admin/whatsapp", "/admin/whatsapp-business",
   "/admin/inteligencia", "/admin/conteudo", "/admin/criativos", "/admin/redes-sociais",
-  "/admin/meta", "/admin/trafego", "/admin/google", "/admin/analytics", "/admin/seo",
+  "/admin/meta", "/admin/trafego", "/admin/google", "/admin/analytics", "/admin/seo", "/admin/presenca-ias",
   "/admin/produtos-connectyhub", "/admin/campanhas-comerciais",
   "/admin/reunioes", "/admin/contratos", "/admin/leads", "/admin/aprovacoes",
   "/admin/ceo", "/admin/setores",

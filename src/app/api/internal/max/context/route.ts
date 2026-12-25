@@ -66,6 +66,8 @@ export async function POST(request:Request){
       ? {data:{available:['plans',...Object.keys(maxResources)].filter(k=>maxAllows(receipt,'resources',k))},error:null}
       : ['voice_sdr','agents_watch','meta_ads','meta_campaign','google_ads'].includes(input.action)
       ? {data:await maxAgency(client,input,actor.id),error:null}
+      : input.action==='ai_presence'||input.action==='ai_presence_save'
+      ? {data:await (await import('@/lib/ai-presence/max')).maxAiPresence(client,input,actor.id),error:null}
       : ['dashboard','seo','analytics'].includes(input.action)
       ? {data:await maxReport(input.action,input.query,input.organizationId),error:null}
       : await client.rpc(maxControlActions.includes(input.action)?'max_internal_control':
