@@ -89,6 +89,7 @@ import { syncUazapiInstances } from "@/lib/whatsapp/uazapi-sync";
 import { runScheduledUazapiCostGuard } from "@/lib/whatsapp/uazapi-cost-guard";
 import {
   elianeEcosystemSyncEventName,
+  elianeKnowsThisRelease,
   syncElianeEcosystemKnowledge,
 } from "@/lib/whatsapp/eliane-ecosystem-sync";
 import { runGrowthAgentMission, type GrowthAgentCode } from "@/lib/growth/growth-agent-runner";
@@ -731,14 +732,16 @@ export const connectyhubElianeEcosystemSync = inngest.createFunction(
     triggers: [
       { event: elianeEcosystemSyncEventName },
       { cron: "0 9 * * *" },
+      { cron: "20 * * * *" },
     ],
   },
   async ({ event, step }) =>
-    step.run("sync-eliane-ecosystem-knowledge", () =>
-      syncElianeEcosystemKnowledge({
-        triggerSource: event.name,
-      }),
-    ),
+    step.run("sync-eliane-ecosystem-knowledge", async () => {
+      // The hourly run only works when a new release is live.
+      const hourly = (event.data as { cron?: string } | undefined)?.cron === "20 * * * *";
+      if (hourly && await elianeKnowsThisRelease()) return { status: "current" as const };
+      return syncElianeEcosystemKnowledge({ triggerSource: event.name });
+    }),
 );
 
 const growthAgentSchedules: Array<{

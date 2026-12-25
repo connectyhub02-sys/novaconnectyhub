@@ -8,7 +8,7 @@ Esta relação responde o que o Max pode consultar de imediato e quais alteraç�
 - As alterações exigem ordem e confirmação do titular. Bloquear suspende recursos pagos e mantém o acesso ao painel.
 - A coluna “Sessão” indica que o Max pode tentar inspecionar botões e campos da página após login no perfil integrado. O teste local verificou a construção do comando e a exigência de empresa. A sessão real precisa ser homologada página por página.
 - “Sem comando dedicado” significa que não há alteração específica cadastrada para este menu. Um clique no perfil integrado não comprova gravação. Verifique o estado final antes de concluir ou repetir.
-- [Inventário de código](max-inventario-paineis.json) registra as páginas, rotas de API e operações HTTP. Inclui páginas desativadas, redirecionamentos e caminhos dinâmicos. As referências entre páginas e APIs vêm de análise estática e podem ser parciais.
+- [Inventário de código](../src/lib/panel-map/inventory.json) registra as páginas, rotas de API e operações HTTP. Inclui páginas desativadas, redirecionamentos e caminhos dinâmicos. As referências entre páginas e APIs vêm de análise estática e podem ser parciais.
 
 ## Painel administrativo · 48 entradas
 
@@ -107,4 +107,4 @@ Esta relação responde o que o Max pode consultar de imediato e quais alteraç�
 
 Em formulários simples o Max verifica a empresa, os controles e os valores aprovados antes de executar. Uma página que recarrega, uma ação que abre outra janela ou uma sequência de diálogos pode exigir intervenção. Operações de autenticação, segredos, upload, arquivos, pagamentos com dados sensíveis e desafios de terceiros não têm cobertura geral. O Max não pode afirmar que concluiu uma ação só por encontrar o menu.
 
-Para atualizar o inventário de fontes use `node scripts/max-panel-inventory.mjs`. Verifique mudanças com `node scripts/max-panel-inventory.mjs --check` e sincronize o JSON com `src-tauri/src/connectyhub-inventory.json` antes da próxima compilação do Max. Atualize esta tabela e o mapa de menus ao alterar a navegação.
+O inventário é refeito a cada build (`prebuild`) e o Max baixa a versão publicada pela operação `panel_map`. A cópia em `src-tauri/src/connectyhub-inventory.json` só vale para a primeira abertura e para o computador sem internet. Atualize esta tabela e o mapa de menus ao alterar a navegação.

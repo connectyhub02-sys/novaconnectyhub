@@ -1,6 +1,8 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { clientPanelGuide, panelVersion } from "@/lib/panel-map/model";
+import { recordPanelRelease } from "@/lib/panel-map/releases";
 import { createServiceClient } from "@/lib/supabase/service";
 import {
   ensureElianeOperationalKnowledge,
@@ -42,24 +44,16 @@ type EcosystemAreaSnapshot = EcosystemAreaDefinition & {
   error: string | null;
 };
 
-type AuditEventSnapshot = {
-  eventType: string;
-  targetTable: string | null;
-  createdAt: string;
-};
-
 type EcosystemSnapshot = {
   checkedAt: string;
   lookbackSince: string;
   buildFingerprint: string | null;
   areas: EcosystemAreaSnapshot[];
-  auditEvents: AuditEventSnapshot[];
-  auditError: string | null;
 };
 
 export const elianeEcosystemSyncEventName = "connectyhub/eliane.ecosystem.sync.requested";
 export const elianeEcosystemKnowledgeSource = "eliane_ecosystem_sync";
-export const elianeEcosystemKnowledgeTitle = "Atualizacao viva do ecossistema ConnectyHub";
+export const elianeEcosystemKnowledgeTitle = "Painel do cliente hoje: menus e novidades";
 
 const ecosystemLookbackHours = 24;
 
@@ -75,16 +69,22 @@ const ecosystemAreas: EcosystemAreaDefinition[] = [
   { key: "platform_products", title: "Produtos ConnectyHub para importacao/comissao", table: "platform_products", dateColumn: "updated_at" },
   { key: "billing_plans", title: "Planos, creditos e limites", table: "billing_plans", dateColumn: "updated_at" },
   { key: "integrations", title: "Integracoes externas", table: "integration_providers", dateColumn: "updated_at" },
-  { key: "audit", title: "Auditoria operacional do admin", table: "maintenance_audit_logs", dateColumn: "created_at" },
 ];
 
-const panelSupportMap = [
-  "Painel cliente: Dashboard, Minha Empresa, Atendimento (WhatsApp, Instagram Direct e Facebook Messenger), Agenda, Catalogo de Vendas e Loja Onipresente ('Modo Coexistente'), Automacoes (follow-up, retornos, pos-venda, aniversarios e abandono), Redes Sociais / Publicacoes (Instagram, Facebook, TikTok, YouTube, Grupos e Status), Meta Ads, Google Ads / Central Google, Producao de Videos, Produtos ConnectyHub, Integracoes (Asaas com Pix, Cartao e Boleto), API WhatsApp, Planos e Minha Conta. Indicadores de relatorios ficam no Dashboard.",
-  "Painel admin: Dashboard, Agentes, WhatsApp Interno, Inteligencia, Criativos IA, Setores, CEO IA, Aprovacoes, Meta Ads, Google Ads, Redes Sociais, Producao de Videos, Visao Geral, Clientes, CRM Leads, Automacoes, Planos, Produtos CH, WhatsApp Clientes, Integracoes e API WhatsApp.",
-  "Suporte esperado: orientar menu, aba, botao e proximo passo; quando uma tela tiver mudado e nao estiver clara, confirmar com humano antes de afirmar.",
-  "Postura comercial da Eliane: autoatendimento guiado. O usuario faz cadastro, cria empresa, cria/configura agente (incluindo transparencia IA configuravel), conecta WhatsApp e importa/cadastra produtos dentro do painel; a Eliane orienta e envia botao/link quando disponivel, sem prometer que a equipe fara por ele.",
-  "Identificacao do contato: quando o telefone do WhatsApp bater com profiles.phone_normalized, Eliane pode reconhecer que ja existe cadastro e orientar login/proximo passo. Nome parecido e apenas possibilidade e precisa confirmacao.",
-];
+/** Hourly check: a release that went live since the last sync teaches the clone right away. */
+export async function elianeKnowsThisRelease(client: SupabaseClient = createServiceClient()) {
+  const version = panelVersion();
+  if (!version) return true;
+  const { data, error } = await client
+    .from("intelligence_memory")
+    .select("metadata")
+    .eq("scope", "platform")
+    .is("organization_id", null)
+    .eq("memory_type", "knowledge_file")
+    .contains("metadata", { admin_whatsapp: true, source: elianeEcosystemKnowledgeSource });
+  if (error) throw new Error(`Nao foi possivel conferir a memoria da Eliane: ${error.message}`);
+  return Boolean(data?.length) && data.every((row) => readRecord(row.metadata)?.build_fingerprint === version);
+}
 
 export async function syncElianeEcosystemKnowledge(input: {
   client?: SupabaseClient;
@@ -94,6 +94,7 @@ export async function syncElianeEcosystemKnowledge(input: {
   const client = input.client ?? createServiceClient();
   const now = input.now ?? new Date();
   const checkedAt = now.toISOString();
+  await recordPanelRelease(client);
   const agents = await findElianeAgents(client);
 
   if (agents.length === 0) {
@@ -116,7 +117,8 @@ export async function syncElianeEcosystemKnowledge(input: {
   }
 
   const snapshot = await buildEcosystemSnapshot(client, now);
-  const content = buildElianeEcosystemKnowledgeContent(snapshot);
+  // The totals and dates of the snapshot stay in the metadata: the clone repeats what she reads to customers.
+  const content = clientPanelGuide();
   let primaryMemoryId: string | null = null;
 
   for (const agent of agents) {
@@ -147,7 +149,6 @@ export async function syncElianeEcosystemKnowledge(input: {
     checkedAt,
     changedAreas: snapshot.areas.filter((area) => area.changedRecently).map((area) => area.key),
     warnings: snapshot.areas.filter((area) => area.error).map((area) => ({ area: area.key, error: area.error })),
-    auditError: snapshot.auditError,
   };
 }
 
@@ -218,18 +219,13 @@ async function loadSectorBy(client: SupabaseClient, column: "id" | "sector_code"
 async function buildEcosystemSnapshot(client: SupabaseClient, now: Date): Promise<EcosystemSnapshot> {
   const checkedAt = now.toISOString();
   const lookbackSince = new Date(now.getTime() - ecosystemLookbackHours * 60 * 60 * 1000).toISOString();
-  const [areas, audit] = await Promise.all([
-    Promise.all(ecosystemAreas.map((area) => loadAreaSnapshot(client, area, lookbackSince))),
-    loadRecentAuditEvents(client, lookbackSince),
-  ]);
+  const areas = await Promise.all(ecosystemAreas.map((area) => loadAreaSnapshot(client, area, lookbackSince)));
 
   return {
     checkedAt,
     lookbackSince,
-    buildFingerprint: resolveBuildFingerprint(),
+    buildFingerprint: panelVersion(),
     areas,
-    auditEvents: audit.events,
-    auditError: audit.error,
   };
 }
 
@@ -266,62 +262,6 @@ async function loadAreaSnapshot(
     changedRecently: Boolean(latestAt && Date.parse(latestAt) >= Date.parse(lookbackSince)),
     error: null,
   };
-}
-
-async function loadRecentAuditEvents(client: SupabaseClient, lookbackSince: string) {
-  const { data, error } = await client
-    .from("maintenance_audit_logs")
-    .select("event_type, target_table, created_at")
-    .gte("created_at", lookbackSince)
-    .order("created_at", { ascending: false })
-    .limit(8);
-
-  if (error) {
-    return { events: [] as AuditEventSnapshot[], error: error.message };
-  }
-
-  return {
-    events: ((data ?? []) as Array<Record<string, unknown>>).map((event) => ({
-      eventType: readString(event.event_type) ?? "evento_operacional",
-      targetTable: readString(event.target_table),
-      createdAt: readString(event.created_at) ?? new Date().toISOString(),
-    })),
-    error: null,
-  };
-}
-
-function buildElianeEcosystemKnowledgeContent(snapshot: EcosystemSnapshot) {
-  const changedAreas = snapshot.areas.filter((area) => area.changedRecently && !area.error);
-  const warningAreas = snapshot.areas.filter((area) => area.error);
-  const stableAreas = snapshot.areas.filter((area) => !area.changedRecently && !area.error);
-  const latestAreas = snapshot.areas
-    .filter((area) => area.latestAt && !area.error)
-    .sort((left, right) => Date.parse(right.latestAt ?? "") - Date.parse(left.latestAt ?? ""))
-    .slice(0, 6);
-
-  return [
-    "MEMORIA VIVA DA ELIANE - ECOSSISTEMA CONNECTYHUB",
-    "Start, Pro e Scale incluem loja, publicação e agendamento nas redes conectadas. Não ofereça produção ou edição por encomenda nem assinatura separada para publicar. Consultas em reais, anúncios e mensagens oficiais tarifadas têm cobrança própria. Não anuncie limites em simulação.",
-    `Ultima verificacao automatica: ${formatDateTime(snapshot.checkedAt)}. Janela monitorada: ultimas ${ecosystemLookbackHours} horas.`,
-    `Deploy/commit detectado: ${snapshot.buildFingerprint ?? "nao informado no ambiente"}.`,
-    changedAreas.length
-      ? `Mudancas recentes: ${changedAreas.map((area) => area.title).join("; ")}.`
-      : "Nenhuma area critica mudou nas ultimas 24 horas pelos sinais de banco/auditoria.",
-    "Use isso como contexto fresco. Se uma area mudou recentemente e o lead pedir passo a passo, oriente com cuidado e confirme com humano antes de cravar detalhe de tela que nao esteja no manual.",
-    "",
-    "Areas mais recentes:",
-    ...latestAreas.map((area) => `- ${area.title}: ${formatCount(area.count)} registro(s), ultimo sinal ${formatDateTime(area.latestAt)}.`),
-    "",
-    "Eventos admin recentes:",
-    ...(snapshot.auditEvents.length
-      ? snapshot.auditEvents.map((event) => `- ${event.eventType}${event.targetTable ? ` em ${event.targetTable}` : ""}, ${formatDateTime(event.createdAt)}.`)
-      : ["- Sem evento de auditoria nas ultimas 24 horas."]),
-    "",
-    "Mapa rapido para suporte:",
-    ...panelSupportMap,
-    stableAreas.length ? `Areas sem mudanca recente detectada: ${stableAreas.map((area) => area.title).join("; ")}.` : "",
-    warningAreas.length ? `Avisos tecnicos da sincronizacao: ${warningAreas.map((area) => `${area.title}: ${area.error}`).join("; ")}.` : "",
-  ].filter(Boolean).join("\n");
 }
 
 async function upsertElianeEcosystemMemory(
@@ -401,36 +341,6 @@ async function upsertElianeEcosystemMemory(
   }
 
   return data.id;
-}
-
-function resolveBuildFingerprint() {
-  const value = [
-    process.env.CONNECTYHUB_BUILD_SHA,
-    process.env.NEXT_PUBLIC_CONNECTYHUB_BUILD_SHA,
-    process.env.GITHUB_SHA,
-    process.env.VERCEL_GIT_COMMIT_SHA,
-    process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA,
-    process.env.RENDER_GIT_COMMIT,
-  ].find((entry) => entry && entry.trim());
-
-  return value ? value.trim().slice(0, 40) : null;
-}
-
-function formatCount(value: number | null) {
-  return typeof value === "number" ? String(value) : "indisponivel";
-}
-
-function formatDateTime(value: string | null) {
-  if (!value) return "sem data";
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
 }
 
 function readRecord(value: unknown): JsonRecord | null {

@@ -41,6 +41,7 @@ export async function POST(request:Request){
     if(!input)return denied();
     let permission=input.action==='social_confirm'?'social_publish':input.action;
     if(['social_groups','social_scan'].includes(input.action))permission='social_metrics';
+    if(input.action==='panel_news')permission='panel_map';
     if(input.action==='social_group_confirm')permission='social_group';
     if(['confirm','confirm_control','confirm_price','receipt','price_receipt','control_receipt'].includes(input.action)){
       if(typeof input.receiptId!=='string'||!deviceId.test(input.receiptId))return denied();
@@ -68,6 +69,8 @@ export async function POST(request:Request){
       ? {data:await maxAgency(client,input,actor.id),error:null}
       : input.action==='ai_presence'||input.action==='ai_presence_save'
       ? {data:await (await import('@/lib/ai-presence/max')).maxAiPresence(client,input,actor.id),error:null}
+      : input.action==='panel_map'||input.action==='panel_news'
+      ? {data:await (await import('@/lib/panel-map/releases')).maxPanel(client,input.action,receipt),error:null}
       : ['dashboard','seo','analytics'].includes(input.action)
       ? {data:await maxReport(input.action,input.query,input.organizationId),error:null}
       : await client.rpc(maxControlActions.includes(input.action)?'max_internal_control':

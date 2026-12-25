@@ -19,7 +19,7 @@ O administrador local é cadastrado em Pessoas conhecidas. A pessoa deve ter voz
 
 ### Demais páginas
 
-Consulte a [tabela dos 83 menus](max-cobertura-paineis.md) e o [inventário de páginas e operações](max-inventario-paineis.json). O inventário de código inclui rotas desativadas e callbacks. O aplicativo não envia pedidos arbitrários às rotas inventariadas.
+Consulte a [tabela dos 83 menus](max-cobertura-paineis.md) e o [inventário de páginas e operações](../src/lib/panel-map/inventory.json). O inventário de código inclui rotas desativadas e callbacks. O aplicativo não envia pedidos arbitrários às rotas inventariadas.
 
 Depois do login integrado, `inspect_panel` lista controles visíveis em lotes de 20 com contexto, tipo e identificador da versão. `operate_panel` aceita até doze passos de uma mesma página, preenchimento de campos e seleção de opções com clique somente no fim. Exige revisão manual da sequência no Max. Em escopo de cliente, entra pelo acesso assistido, verifica a organização antes de cada passo e tenta retornar ao administrador. Mudança na página, identificação ambígua ou escopo divergente interrompe a sequência. Formulários podem salvar automaticamente, inclusive antes do último clique. Uma sequência enviada não equivale a um recibo. Consulte o estado antes de repetir qualquer comando. Não usar esse mecanismo para compartilhar segredos, contornar autenticação ou substituir operações recusadas.
 

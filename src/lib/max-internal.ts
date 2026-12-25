@@ -35,6 +35,7 @@ export const maxActions: Record<string,string> = {
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
   marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',ai_presence:'Presença nas IAs · resultado e melhorias',ai_presence_save:'Presença nas IAs · guardar respostas das perguntas',meta_ads:'Meta Ads · prontidão, campanhas e resultados',
   voice_sdr:'SDR interno · preparar público e consultar ligações sem discar',agents_watch:'Agentes dos clientes · funcionamento e falhas',meta_campaign:'Meta Ads · preparar e criar campanha pausada',google_ads:'Google Ads · contas e resultados',
+  panel_map:'Painel · mapa das telas e novidades',
   grant:'Adicionar créditos de IA',remove_credits:'Retirar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
 };
@@ -50,6 +51,11 @@ export const maxResources:Record<string,string>={
   billing_cycles:'Ciclos de cobrança',private_channels:'Canais privados',whatsapp_threads:'Conversas oficiais',instances:'Instâncias',
 };
 export const maxPermissions={...maxActions,...Object.fromEntries(Object.entries(maxResources).map(([k,v])=>['resource:'+k,v]))};
+/** Read-only operations Max discovers by himself: a new entry reaches him with the next map, without a new app. */
+export const maxReads:Record<string,string>={
+  panel_news:'Novidades do painel: o que mudou em cada publicação, com o caminho das telas.',
+  ai_presence:'Presença nas IAs: em quantas respostas a ConnectyHub aparece, quem aparece no lugar, sites consultados, robôs, páginas no Google e melhorias.',
+};
 export type MaxPolicy={operations_enabled?:boolean;full_access?:boolean;allowed_actions?:string[]};
 export function maxAllows(device:MaxPolicy,action:string,query?:unknown){
   if(device.operations_enabled!==true)return false;
@@ -90,7 +96,7 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','remove_credits','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save'
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save','panel_map','panel_news'
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){
@@ -104,7 +110,7 @@ export function parseMaxOperation(body:string,digest:string){
     // Either an exact amount or an explicit order for the whole balance, never both.
     if(input.action==='remove_credits'&&(input.removeAll===true ? input.amount!==undefined :
       input.removeAll!==undefined&&input.removeAll!==false||typeof input.amount!=='number'||!(input.amount>0)))return null;
-    if(input.action.startsWith('ai_presence')&&input.organizationId)return null;
+    if((input.action.startsWith('ai_presence')||input.action.startsWith('panel_'))&&input.organizationId)return null;
     if(input.action==='ai_presence_save'&&(!Object.hasOwn(engines,input.engine??'')||typeof input.anonymous!=='boolean'||
       !Array.isArray(input.answers)||!input.answers.length||input.answers.length>10||input.answers.some((a:unknown)=>!a||typeof a!=='object')))return null;
     if(input.action==='meta_ads'&&input.query!==undefined&&!['readiness','campaigns','insights','history','opportunities'].includes(input.query))return null;

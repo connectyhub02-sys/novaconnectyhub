@@ -1,0 +1,57 @@
+[
+  {
+    "date": "2026-12-25",
+    "path": "/admin/presenca-ias",
+    "title": "Presença nas IAs",
+    "detail": "Tela nova na administração, ao lado de Busca orgânica. Mostra se ChatGPT, Claude e outras IAs citam a ConnectyHub em 10 perguntas fixas, quem aparece no lugar, visitas vindas de IAs, robôs que leem o site, páginas no Google e melhorias."
+  },
+  {
+    "date": "2026-12-25",
+    "path": "/dashboard/loja",
+    "title": "E-mail do rodapé da loja vira contato",
+    "detail": "Quem deixa o e-mail no rodapé da Vitrine Pro entra como lead da loja e a visita é ligada ao cadastro. O campo vem desligado: liga no editor da loja, em Rodapé, Cadastro para ofertas.",
+    "client": "Loja: o e-mail deixado no rodapé da Vitrine Pro agora entra como contato da loja. Liga no editor, em Rodapé, Cadastro para ofertas."
+  },
+  {
+    "date": "2026-12-24",
+    "path": "/dashboard/agenda",
+    "title": "Mensagens da Agenda",
+    "detail": "A confirmação traz a data e o botão Entrar na reunião; uma segunda mensagem oferece Remarcar e Cancelar.",
+    "client": "Agenda: quem marca reunião recebe a data com o botão de entrar e, em seguida, os botões Remarcar e Cancelar."
+  },
+  {
+    "date": "2026-12-24",
+    "path": "/dashboard/ligacoes",
+    "title": "Ligações em curso",
+    "detail": "A tela mostra contato, número, tempo e o botão Encerrar. O agente se despede antes de o tempo acabar.",
+    "client": "Ligações: dá para acompanhar a ligação em curso e encerrar pela tela."
+  },
+  {
+    "date": "2026-12-24",
+    "path": "/dashboard/trafego/google-ads",
+    "title": "Google Ads mais completo",
+    "detail": "Simulador de verba e lance, colunas à escolha, etiquetas, data de início, avisos de promoção, públicos por buscas e sites, listas de marcas, produtos da loja, edição sem duplicar e teste A/B.",
+    "client": "Google Ads: simulador de verba, públicos por buscas e sites, avisos de promoção e edição da campanha sem duplicar."
+  },
+  {
+    "date": "2026-12-23",
+    "path": "/dashboard/ligacoes",
+    "title": "Ligações por voz nas empresas",
+    "detail": "O agente atende e retorna ligações de WhatsApp, com listas, histórico e gravação.",
+    "client": "Ligações: o agente pode atender por voz, com histórico e gravação."
+  },
+  {
+    "date": "2026-12-23",
+    "path": "/dashboard/trafego/meta-ads",
+    "title": "Meta Ads: criação com IA",
+    "detail": "Mapa, CEPs, modelos prontos por ramo, pesquisa de concorrentes e criação de campanha com IA.",
+    "client": "Meta Ads: modelos de campanha por ramo, escolha de região por mapa ou CEP e criação com IA."
+  },
+  {
+    "date": "2026-12-22",
+    "path": "/dashboard/agenda",
+    "title": "Agenda com Google Agenda e Meet",
+    "detail": "Montagem guiada da agenda, conexão com Google Agenda, sala do Meet e lembretes.",
+    "client": "Agenda: conecta com Google Agenda, cria a sala do Meet e envia lembretes."
+  }
+]

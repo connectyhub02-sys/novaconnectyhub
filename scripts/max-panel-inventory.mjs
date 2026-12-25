@@ -1,11 +1,13 @@
+// Runs before every build (package.json, prebuild), so the published map always matches the published code.
 // Source inventory only. Entries here do not grant access, nor prove end-to-end operation.
-import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-const files=execFileSync('git',['ls-files','-z','src'],{encoding:'utf8'}).split('\0').filter(Boolean).sort();
+// The image build has no git history, so the folder itself is the source.
+const files=fs.readdirSync('src',{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>path.posix.join(e.parentPath.replaceAll('\\','/'),e.name)).sort();
 const tracked=new Set(files);
-const source=p=>fs.readFileSync(p,'utf8');
+const source=p=>fs.readFileSync(p,'utf8').replaceAll('\r\n','\n');
 const http=/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
 function methods(p){
  const names=new Set();
@@ -36,13 +38,19 @@ function references(file,seen=new Set(),out=new Set()){
  }
  return out;
 }
-const pages=Object.fromEntries(files.filter(p=>/^src\/app\/(admin|dashboard)\/(?:.*\/)?page\.tsx$/.test(p)).map(p=>{
+const pageFiles=files.filter(p=>/^src\/app\/(admin|dashboard)\/(?:.*\/)?page\.tsx$/.test(p));
+const parts=new Map(pageFiles.map(p=>{const seen=new Set();references(p,seen);return [p,seen]}));
+const uses=new Map();
+for(const seen of parts.values())for(const f of seen)uses.set(f,(uses.get(f)??0)+1);
+// Shared pieces (buttons, cards) would mark every screen as changed.
+const stamp=p=>{const h=createHash('sha256');for(const f of [...parts.get(p)].sort())if(uses.get(f)<=8)h.update(f+'\n'+source(f)+'\n');return h.digest('hex').slice(0,10)};
+const pages=Object.fromEntries(pageFiles.map(p=>{
  const text=source(p);
- return [p.slice(7,-9),{removed:/function Page\(\)\s*\{\s*notFound\(\)/.test(text),title:text.match(/title:\s*["']([^"']+)/)?.[1]?.split('|')[0].trim()??'',apiReferences:[...references(p)].sort()}]
+ return [p.slice(7,-9),{removed:/function Page\(\)\s*\{\s*notFound\(\)/.test(text),title:text.match(/title:\s*["']([^"']+)/)?.[1]?.split('|')[0].trim()??'',apiReferences:[...references(p)].sort(),stamp:stamp(p)}]
 }));
 const output={pages,routes};
 const json=JSON.stringify(output,null,2)+'\n';
-const file='docs/max-inventario-paineis.json';
+const file='src/lib/panel-map/inventory.json';
 if(process.argv.includes('--check')){
  if(source(file).replaceAll('\r\n','\n')!==json)throw Error('Atualize o inventário com node scripts/max-panel-inventory.mjs');
 }else fs.writeFileSync(file,json);

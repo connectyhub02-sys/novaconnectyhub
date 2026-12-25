@@ -3,28 +3,32 @@
     "/admin/agentes": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "295391df8d"
     },
     "/admin/analytics": {
       "removed": false,
       "title": "Analytics do site",
       "apiReferences": [
         "/api/admin/analytics/explorer"
-      ]
+      ],
+      "stamp": "61263187f6"
     },
     "/admin/api-consultas": {
       "removed": false,
       "title": "API de Consultas e Pesquisa",
       "apiReferences": [
         "/api/admin/intelligence/preview"
-      ]
+      ],
+      "stamp": "de9710a390"
     },
     "/admin/api-ia/operacao": {
       "removed": false,
       "title": "Conciliação de IA",
       "apiReferences": [
         "/api/admin/ai-operations"
-      ]
+      ],
+      "stamp": "21b015cffc"
     },
     "/admin/api-ia": {
       "removed": false,
@@ -32,7 +36,8 @@
       "apiReferences": [
         "/api/admin/ai-operations",
         "/api/admin/ai-projects"
-      ]
+      ],
+      "stamp": "791c89994b"
     },
     "/admin/api-oficial": {
       "removed": false,
@@ -40,7 +45,8 @@
       "apiReferences": [
         "/api/dashboard/official-api",
         "/api/dashboard/official-api/meta"
-      ]
+      ],
+      "stamp": "7d0673191e"
     },
     "/admin/api-whatsapp": {
       "removed": false,
@@ -49,41 +55,26 @@
         "/api/admin/connectyhub-api",
         "/api/admin/desenvolvedores/whatsapp",
         "/api/dashboard/connectyhub-api"
-      ]
+      ],
+      "stamp": "2cc18f22f5"
     },
     "/admin/aprovacoes": {
       "removed": false,
       "title": "Aprovacoes",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "9c4bce9c9d"
     },
     "/admin/auditoria": {
       "removed": false,
       "title": "Auditoria",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "4ca742bb77"
     },
     "/admin/automacoes": {
       "removed": false,
-      "title": "Automacoes",
-      "apiReferences": [
-        "/api/admin/automations",
-        "/api/admin/automations/renewal-policy",
-        "/api/dashboard/attendance/channels",
-        "/api/dashboard/attendance/history",
-        "/api/dashboard/attendance/live",
-        "/api/dashboard/conversations/handoff",
-        "/api/dashboard/conversations/reply",
-        "/api/dashboard/integrations/meta/live-dispatch",
-        "/api/dashboard/lead-journey",
-        "/api/dashboard/lead-returns",
-        "/api/dashboard/leads/reset",
-        "/api/dashboard/meta-social",
-        "/api/dashboard/meta-social/content",
-        "/api/dashboard/meta-social/reply",
-        "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals",
-        "/api/dashboard/social-automations",
-        "/api/dashboard/whatsapp/channels"
-      ]
+      "title": "",
+      "apiReferences": [],
+      "stamp": "a9784831e2"
     },
     "/admin/campanhas-comerciais": {
       "removed": false,
@@ -91,22 +82,26 @@
       "apiReferences": [
         "/api/admin/commercial-campaigns",
         "/api/dashboard/commercial-campaigns"
-      ]
+      ],
+      "stamp": "0752ae3158"
     },
     "/admin/ceo": {
       "removed": false,
       "title": "CEO IA",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "cb17ff4109"
     },
     "/admin/clientes/integracoes": {
       "removed": false,
       "title": "Integracoes dos clientes",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "27bf3b0391"
     },
     "/admin/clientes": {
       "removed": false,
       "title": "Usuarios",
       "apiReferences": [
+        "/api/admin/archived-companies",
         "/api/admin/billing/customer-control",
         "/api/admin/billing/plans",
         "/api/admin/custom-contracts/activate",
@@ -115,7 +110,8 @@
         "/api/admin/users/access-link",
         "/api/admin/users/assisted-access",
         "/api/admin/users/avatar-from-whatsapp"
-      ]
+      ],
+      "stamp": "84f6588cc6"
     },
     "/admin/clientes/whatsapp": {
       "removed": false,
@@ -124,706 +120,32 @@
         "/api/admin/clientes/whatsapp",
         "/api/admin/whatsapp/cost-guard",
         "/api/admin/whatsapp/sync"
-      ]
+      ],
+      "stamp": "3601601eb1"
     },
     "/admin/compliance-produtos": {
       "removed": false,
       "title": "Compliance e Restrição de Produtos",
       "apiReferences": [
         "/api/admin/compliance-produtos"
-      ]
+      ],
+      "stamp": "499df65e63"
+    },
+    "/admin/conexoes/drive": {
+      "removed": false,
+      "title": "Google Drive",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "f656c5aa61"
     },
     "/admin/conexoes": {
       "removed": false,
       "title": "Conexões da ConnectyHub",
       "apiReferences": [
-        "/api/dashboard/integrations/bing",
-        "/api/dashboard/integrations/google/connect",
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/social/meta-connection"
-      ]
-    },
-    "/admin/configuracoes": {
-      "removed": false,
-      "title": "Configuracoes",
-      "apiReferences": []
-    },
-    "/admin/consultas": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/conteudo": {
-      "removed": false,
-      "title": "Central de Criativos IA",
-      "apiReferences": [
-        "/api/admin/whatsapp/sync"
-      ]
-    },
-    "/admin/contratos": {
-      "removed": false,
-      "title": "Contratos personalizados",
-      "apiReferences": [
-        "/api/admin/custom-contracts",
-        "/api/admin/custom-contracts/activate"
-      ]
-    },
-    "/admin/criativos": {
-      "removed": false,
-      "title": "Estúdio de criativos",
-      "apiReferences": [
-        "/api/dashboard/meta-organic/media"
-      ]
-    },
-    "/admin/desenvolvedores": {
-      "removed": false,
-      "title": "Central de desenvolvimento",
-      "apiReferences": [
-        "/api/admin/desenvolvedores/ai"
-      ]
-    },
-    "/admin/documentacao/consultas": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/documentacao": {
-      "removed": false,
-      "title": "Documentação interna",
-      "apiReferences": []
-    },
-    "/admin/financeiro": {
-      "removed": false,
-      "title": "Financeiro IA",
-      "apiReferences": [
-        "/api/admin/billing/ai-rates",
-        "/api/admin/billing/cost-center",
-        "/api/admin/billing/credits",
-        "/api/admin/billing/features",
-        "/api/admin/billing/mercado-pago/connect",
-        "/api/admin/billing/mercado-pago/disconnect",
-        "/api/admin/billing/meta-messages",
-        "/api/admin/billing/platform-reconcile",
-        "/api/admin/billing/platform-settings",
-        "/api/admin/billing/platform-test",
-        "/api/admin/billing/rates",
-        "/api/admin/billing/refunds",
-        "/api/admin/billing/test-event"
-      ]
-    },
-    "/admin/google": {
-      "removed": false,
-      "title": "Central Google",
-      "apiReferences": [
-        "/api/dashboard/integrations/google/accounts",
-        "/api/dashboard/integrations/google/connect",
-        "/api/dashboard/integrations/google/preparation",
-        "/api/dashboard/integrations/google/services",
-        "/api/dashboard/integrations/google/tag",
-        "/api/dashboard/integrations/oauth/select"
-      ]
-    },
-    "/admin/infrastructure/[project]": {
-      "removed": false,
-      "title": "",
-      "apiReferences": [
-        "/api/admin/infrastructure",
-        "/api/admin/infrastructure/capacity",
-        "/api/admin/infrastructure/customers",
-        "/api/admin/infrastructure/register",
-        "/api/admin/ops/grant",
-        "/api/dashboard/infrastructure"
-      ]
-    },
-    "/admin/infrastructure": {
-      "removed": false,
-      "title": "Infraestrutura",
-      "apiReferences": [
-        "/api/admin/infrastructure",
-        "/api/admin/infrastructure/capacity",
-        "/api/admin/infrastructure/customers",
-        "/api/admin/infrastructure/register",
-        "/api/admin/ops/grant",
-        "/api/dashboard/infrastructure"
-      ]
-    },
-    "/admin/instancias": {
-      "removed": false,
-      "title": "WhatsApp dos clientes",
-      "apiReferences": []
-    },
-    "/admin/inteligencia": {
-      "removed": false,
-      "title": "Central de Inteligencia",
-      "apiReferences": [
-        "/api/admin/whatsapp/sync"
-      ]
-    },
-    "/admin/leads": {
-      "removed": false,
-      "title": "CRM Leads",
-      "apiReferences": []
-    },
-    "/admin/maintenance": {
-      "removed": false,
-      "title": "Sala de Manutenção",
-      "apiReferences": [
-        "/api/admin/billing/mercado-pago/connect",
-        "/api/admin/credentials",
-        "/api/admin/integrations/gemini/models",
-        "/api/dashboard/sales-catalog/payments/mercado-pago/callback"
-      ]
-    },
-    "/admin/max": {
-      "removed": false,
-      "title": "Max interno",
-      "apiReferences": []
-    },
-    "/admin/meta/analise": {
-      "removed": false,
-      "title": "Análise orgânica",
-      "apiReferences": [
-        "/api/dashboard/meta-tools"
-      ]
-    },
-    "/admin/meta/atendimento": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/meta": {
-      "removed": false,
-      "title": "WhatsApp oficial",
-      "apiReferences": [
-        "/api/dashboard/integrations/meta/whatsapp",
-        "/api/dashboard/integrations/meta/whatsapp/library",
-        "/api/dashboard/integrations/meta/whatsapp/lists",
-        "/api/dashboard/integrations/meta/whatsapp/measurement",
-        "/api/dashboard/integrations/meta/whatsapp/signup",
-        "/api/dashboard/integrations/meta/whatsapp/template-media"
-      ]
-    },
-    "/admin/meta/publicacoes": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/meta/social": {
-      "removed": false,
-      "title": "Instagram e Facebook",
-      "apiReferences": [
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/social/meta-connection"
-      ]
-    },
-    "/admin/operacao/agenda": {
-      "removed": false,
-      "title": "Agenda",
-      "apiReferences": []
-    },
-    "/admin/operacao/automacoes": {
-      "removed": false,
-      "title": "Automações",
-      "apiReferences": []
-    },
-    "/admin/operacao/campanhas-comerciais": {
-      "removed": false,
-      "title": "Ofertas e benefícios",
-      "apiReferences": []
-    },
-    "/admin/operacao/consultas": {
-      "removed": false,
-      "title": "Consultas e pesquisa",
-      "apiReferences": []
-    },
-    "/admin/operacao/creditos": {
-      "removed": false,
-      "title": "Saldo e créditos",
-      "apiReferences": []
-    },
-    "/admin/operacao/empresa": {
-      "removed": false,
-      "title": "Empresa",
-      "apiReferences": [
-        "/api/dashboard/agents",
-        "/api/dashboard/companies",
-        "/api/dashboard/companies/logo",
-        "/api/dashboard/company-selection"
-      ]
-    },
-    "/admin/operacao/infraestrutura": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/operacao/inicio": {
-      "removed": false,
-      "title": "Início",
-      "apiReferences": [
-        "/api/dashboard/analytics",
-        "/api/dashboard/companies/logo",
-        "/api/dashboard/office",
-        "/api/dashboard/office/work"
-      ]
-    },
-    "/admin/operacao/links": {
-      "removed": false,
-      "title": "Catálogo e pedidos",
-      "apiReferences": []
-    },
-    "/admin/operacao/loja-editor": {
-      "removed": false,
-      "title": "Editor da loja",
-      "apiReferences": []
-    },
-    "/admin/operacao/loja": {
-      "removed": false,
-      "title": "Site e páginas",
-      "apiReferences": []
-    },
-    "/admin/operacao/meus-produtos/[purchaseId]": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/operacao/meus-produtos": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/operacao/minha-conta/faturas/[invoiceId]": {
-      "removed": false,
-      "title": "Fatura",
-      "apiReferences": []
-    },
-    "/admin/operacao/minha-conta": {
-      "removed": false,
-      "title": "Dados e cobrança",
-      "apiReferences": []
-    },
-    "/admin/operacao": {
-      "removed": false,
-      "title": "Nosso escritório",
-      "apiReferences": [
-        "/api/admin/office/agents"
-      ]
-    },
-    "/admin/operacao/planos": {
-      "removed": false,
-      "title": "Planos",
-      "apiReferences": []
-    },
-    "/admin/operacao/produtos": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/operacao/voz": {
-      "removed": false,
-      "title": "Estúdio de voz e áudio",
-      "apiReferences": []
-    },
-    "/admin": {
-      "removed": false,
-      "title": "Admin OS",
-      "apiReferences": []
-    },
-    "/admin/planos": {
-      "removed": false,
-      "title": "Planos",
-      "apiReferences": [
-        "/api/admin/billing/plans",
-        "/api/admin/billing/plans/pilot",
-        "/api/admin/billing/plans/presets",
-        "/api/admin/intelligence",
-        "/api/admin/intelligence/apibrasil",
-        "/api/admin/intelligence/catalog",
-        "/api/admin/intelligence/execute",
-        "/api/admin/intelligence/plans",
-        "/api/admin/intelligence/preview"
-      ]
-    },
-    "/admin/producao-videos": {
-      "removed": false,
-      "title": "Pedidos anteriores de vídeo",
-      "apiReferences": []
-    },
-    "/admin/produtos-connectyhub/[productId]/conteudo": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/produtos-connectyhub": {
-      "removed": false,
-      "title": "Produtos ConnectyHub",
-      "apiReferences": [
-        "/api/admin/platform-product-commissions",
-        "/api/admin/platform-products"
-      ]
-    },
-    "/admin/redes-sociais/[area]": {
-      "removed": false,
-      "title": "Redes sociais",
-      "apiReferences": [
-        "/api/admin/whatsapp/internal/channels",
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/meta-campaigns",
-        "/api/dashboard/meta-creative",
-        "/api/dashboard/meta-organic",
-        "/api/dashboard/meta-organic/media",
-        "/api/dashboard/meta-trends",
-        "/api/dashboard/social/content",
-        "/api/dashboard/social/groups",
-        "/api/dashboard/social/insights",
-        "/api/dashboard/social/meta-connection",
-        "/api/dashboard/social/publishing",
-        "/api/dashboard/social/uploads",
-        "/api/dashboard/social/whatsapp-share",
-        "/api/dashboard/social/whatsapp-targets",
-        "/api/dashboard/whatsapp/channels"
-      ]
-    },
-    "/admin/redes-sociais": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/admin/reunioes": {
-      "removed": false,
-      "title": "Reuniões",
-      "apiReferences": [
-        "/api/admin/custom-software"
-      ]
-    },
-    "/admin/seguranca": {
-      "removed": false,
-      "title": "Segurança do tráfego",
-      "apiReferences": []
-    },
-    "/admin/seo": {
-      "removed": false,
-      "title": "Busca orgânica",
-      "apiReferences": [
-        "/api/admin/seo",
-        "/api/dashboard/integrations/bing",
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/social/meta-connection"
-      ]
-    },
-    "/admin/setores": {
-      "removed": false,
-      "title": "Setores",
-      "apiReferences": [
-        "/api/admin/whatsapp/agents"
-      ]
-    },
-    "/admin/skills": {
-      "removed": false,
-      "title": "Central de skills",
-      "apiReferences": [
-        "/api/admin/office-images",
-        "/api/admin/office-skills"
-      ]
-    },
-    "/admin/trafego/google-ads": {
-      "removed": false,
-      "title": "Google Ads",
-      "apiReferences": [
-        "/api/dashboard/integrations/google/accounts",
-        "/api/dashboard/integrations/google/diagnostics",
-        "/api/dashboard/integrations/google/review-test",
-        "/api/dashboard/integrations/google/tag",
-        "/api/dashboard/integrations/growth-assets",
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/integrations/meta/review-test",
-        "/api/dashboard/integrations/oauth/select",
-        "/api/dashboard/meta-ads-leads",
-        "/api/dashboard/meta-pixel",
-        "/api/dashboard/traffic/actions",
-        "/api/dashboard/traffic/ai-analysis",
-        "/api/dashboard/traffic/execution"
-      ]
-    },
-    "/admin/trafego/meta-ads": {
-      "removed": false,
-      "title": "Meta Ads",
-      "apiReferences": [
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/meta-ads-leads",
-        "/api/dashboard/meta-analytics",
-        "/api/dashboard/meta-campaigns",
-        "/api/dashboard/meta-creative",
-        "/api/dashboard/meta-organic",
-        "/api/dashboard/meta-organic/media",
-        "/api/dashboard/meta-pixel",
-        "/api/dashboard/meta-tools",
-        "/api/dashboard/meta-trends",
-        "/api/dashboard/traffic/ai-analysis"
-      ]
-    },
-    "/admin/trafego": {
-      "removed": false,
-      "title": "Trafego",
-      "apiReferences": []
-    },
-    "/admin/voz": {
-      "removed": false,
-      "title": "Estúdio de Voz e Áudio",
-      "apiReferences": [
-        "/api/admin/voice",
-        "/api/admin/voice/capabilities",
-        "/api/dashboard/voice",
-        "/api/dashboard/voice-agents"
-      ]
-    },
-    "/admin/whatsapp-business": {
-      "removed": false,
-      "title": "WhatsApp Business",
-      "apiReferences": []
-    },
-    "/admin/whatsapp/agentes": {
-      "removed": false,
-      "title": "Agentes WhatsApp",
-      "apiReferences": [
-        "/api/admin/whatsapp/internal",
-        "/api/admin/whatsapp/internal/channels",
-        "/api/admin/whatsapp/internal/knowledge",
-        "/api/admin/whatsapp/internal/links",
-        "/api/admin/whatsapp/internal/prompt-assistant",
-        "/api/admin/whatsapp/internal/voices",
-        "/api/dashboard/agents",
-        "/api/dashboard/agents/channels",
-        "/api/dashboard/integrations/meta/webhooks",
-        "/api/dashboard/intelligence",
-        "/api/dashboard/intelligence/agents",
-        "/api/dashboard/knowledge",
-        "/api/dashboard/voices",
-        "/api/dashboard/whatsapp",
-        "/api/dashboard/whatsapp/channels",
-        "/api/dashboard/whatsapp/links",
-        "/api/dashboard/whatsapp/prompt-assistant"
-      ]
-    },
-    "/admin/whatsapp/atendimento": {
-      "removed": false,
-      "title": "WhatsApp Interno",
-      "apiReferences": [
-        "/api/admin/whatsapp/attendance/live",
-        "/api/admin/whatsapp/internal",
-        "/api/admin/whatsapp/internal/channels",
-        "/api/admin/whatsapp/internal/knowledge",
-        "/api/admin/whatsapp/internal/links",
-        "/api/admin/whatsapp/internal/prompt-assistant",
-        "/api/admin/whatsapp/internal/voices",
-        "/api/dashboard/agents",
-        "/api/dashboard/agents/channels",
-        "/api/dashboard/attendance/channels",
-        "/api/dashboard/attendance/history",
-        "/api/dashboard/attendance/live",
-        "/api/dashboard/conversations/handoff",
-        "/api/dashboard/conversations/reply",
-        "/api/dashboard/integrations/meta/webhooks",
-        "/api/dashboard/intelligence",
-        "/api/dashboard/intelligence/agents",
-        "/api/dashboard/knowledge",
-        "/api/dashboard/lead-journey",
-        "/api/dashboard/lead-returns",
-        "/api/dashboard/leads/reset",
-        "/api/dashboard/meta-social/reply",
-        "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals",
-        "/api/dashboard/voices",
-        "/api/dashboard/whatsapp",
-        "/api/dashboard/whatsapp/channels",
-        "/api/dashboard/whatsapp/links",
-        "/api/dashboard/whatsapp/prompt-assistant"
-      ]
-    },
-    "/admin/whatsapp/atendimento/visitantes": {
-      "removed": false,
-      "title": "Visitantes da loja",
-      "apiReferences": []
-    },
-    "/dashboard/agenda": {
-      "removed": false,
-      "title": "Agenda",
-      "apiReferences": [
-        "/api/dashboard/agenda",
-        "/api/dashboard/whatsapp/channels"
-      ]
-    },
-    "/dashboard/agentes": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/dashboard/analytics": {
-      "removed": false,
-      "title": "Site e buscas",
-      "apiReferences": [
-        "/api/dashboard/analytics"
-      ]
-    },
-    "/dashboard/api-ia": {
-      "removed": true,
-      "title": "",
-      "apiReferences": []
-    },
-    "/dashboard/api-oficial": {
-      "removed": true,
-      "title": "",
-      "apiReferences": []
-    },
-    "/dashboard/api-whatsapp": {
-      "removed": true,
-      "title": "",
-      "apiReferences": []
-    },
-    "/dashboard/atendimento": {
-      "removed": false,
-      "title": "Atendimento",
-      "apiReferences": [
-        "/api/dashboard/attendance/channels",
-        "/api/dashboard/attendance/history",
-        "/api/dashboard/attendance/live",
-        "/api/dashboard/conversations/handoff",
-        "/api/dashboard/conversations/reply",
-        "/api/dashboard/lead-journey",
-        "/api/dashboard/lead-returns",
-        "/api/dashboard/leads/reset",
-        "/api/dashboard/meta-social/reply",
-        "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals"
-      ]
-    },
-    "/dashboard/atendimento/visitantes": {
-      "removed": false,
-      "title": "Visitantes da loja",
-      "apiReferences": []
-    },
-    "/dashboard/automacoes": {
-      "removed": false,
-      "title": "Automações",
-      "apiReferences": [
-        "/api/dashboard/attendance/channels",
-        "/api/dashboard/attendance/history",
-        "/api/dashboard/attendance/live",
-        "/api/dashboard/automations",
-        "/api/dashboard/conversations/handoff",
-        "/api/dashboard/conversations/reply",
-        "/api/dashboard/integrations/meta/live-dispatch",
-        "/api/dashboard/lead-journey",
-        "/api/dashboard/lead-returns",
-        "/api/dashboard/leads/reset",
-        "/api/dashboard/meta-social",
-        "/api/dashboard/meta-social/content",
-        "/api/dashboard/meta-social/reply",
-        "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals",
-        "/api/dashboard/social-automations",
-        "/api/dashboard/whatsapp/channels"
-      ]
-    },
-    "/dashboard/campanhas-comerciais": {
-      "removed": false,
-      "title": "Ofertas e benefícios",
-      "apiReferences": [
-        "/api/admin/commercial-campaigns",
-        "/api/dashboard/commercial-campaigns"
-      ]
-    },
-    "/dashboard/campanhas": {
-      "removed": false,
-      "title": "",
-      "apiReferences": []
-    },
-    "/dashboard/chat-meta": {
-      "removed": false,
-      "title": "Chat Meta oficial",
-      "apiReferences": [
-        "/api/dashboard/integrations/meta/whatsapp",
-        "/api/dashboard/integrations/meta/whatsapp/library",
-        "/api/dashboard/integrations/meta/whatsapp/lists",
-        "/api/dashboard/integrations/meta/whatsapp/measurement",
-        "/api/dashboard/integrations/meta/whatsapp/signup",
-        "/api/dashboard/integrations/meta/whatsapp/template-media"
-      ]
-    },
-    "/dashboard/conhecer": {
-      "removed": false,
-      "title": "Publicação nas redes",
-      "apiReferences": []
-    },
-    "/dashboard/consultas": {
-      "removed": false,
-      "title": "Consultas e Pesquisa",
-      "apiReferences": [
-        "/api/dashboard/intelligence",
-        "/api/dashboard/intelligence/batches"
-      ]
-    },
-    "/dashboard/conversas": {
-      "removed": false,
-      "title": "Conversas",
-      "apiReferences": []
-    },
-    "/dashboard/creditos": {
-      "removed": false,
-      "title": "Saldo e créditos",
-      "apiReferences": [
-        "/api/dashboard/credits",
-        "/api/dashboard/integrations/meta/whatsapp",
-        "/api/dashboard/message-balance",
-        "/api/dashboard/meus-produtos/comprar"
-      ]
-    },
-    "/dashboard/criativos": {
-      "removed": false,
-      "title": "Estúdio de criativos",
-      "apiReferences": [
-        "/api/dashboard/meta-organic/media"
-      ]
-    },
-    "/dashboard/crm": {
-      "removed": false,
-      "title": "CRM",
-      "apiReferences": []
-    },
-    "/dashboard/empresa": {
-      "removed": false,
-      "title": "Empresa",
-      "apiReferences": [
-        "/api/dashboard/agents",
-        "/api/dashboard/companies",
-        "/api/dashboard/companies/logo",
-        "/api/dashboard/company-selection"
-      ]
-    },
-    "/dashboard/google": {
-      "removed": false,
-      "title": "Central Google",
-      "apiReferences": [
-        "/api/dashboard/integrations/google/accounts",
-        "/api/dashboard/integrations/google/connect",
-        "/api/dashboard/integrations/google/preparation",
-        "/api/dashboard/integrations/google/services",
-        "/api/dashboard/integrations/google/tag",
-        "/api/dashboard/integrations/oauth/select"
-      ]
-    },
-    "/dashboard/infraestrutura": {
-      "removed": false,
-      "title": "Meus projetos",
-      "apiReferences": [
-        "/api/admin/infrastructure/customers",
-        "/api/admin/infrastructure/register",
-        "/api/dashboard/infrastructure"
-      ]
-    },
-    "/dashboard/integracoes": {
-      "removed": false,
-      "title": "Conexões",
-      "apiReferences": [
+        "/api/dashboard/agenda/google",
         "/api/dashboard/integrations/bing",
         "/api/dashboard/integrations/credentials",
         "/api/dashboard/integrations/google/review-test",
@@ -842,13 +164,893 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/sales-catalog/payments/asaas/affiliate",
         "/api/dashboard/sales-catalog/payments/asaas/connect",
+        "/api/dashboard/social/meta-connection",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "4919428dd5"
+    },
+    "/admin/configuracoes": {
+      "removed": false,
+      "title": "Configuracoes",
+      "apiReferences": [],
+      "stamp": "753a2b59ab"
+    },
+    "/admin/consultas": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "2c19615c4e"
+    },
+    "/admin/conteudo": {
+      "removed": false,
+      "title": "Central de Criativos IA",
+      "apiReferences": [
+        "/api/admin/whatsapp/sync"
+      ],
+      "stamp": "1229fe2231"
+    },
+    "/admin/contratos": {
+      "removed": false,
+      "title": "Contratos personalizados",
+      "apiReferences": [
+        "/api/admin/custom-contracts",
+        "/api/admin/custom-contracts/activate"
+      ],
+      "stamp": "2ab582ba7d"
+    },
+    "/admin/criativos": {
+      "removed": false,
+      "title": "Estúdio de criativos",
+      "apiReferences": [
+        "/api/dashboard/meta-organic/media",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "892ef07116"
+    },
+    "/admin/desenvolvedores": {
+      "removed": false,
+      "title": "Central de desenvolvimento",
+      "apiReferences": [
+        "/api/admin/desenvolvedores/ai"
+      ],
+      "stamp": "78477f68c2"
+    },
+    "/admin/documentacao/consultas": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "3d7c8f2064"
+    },
+    "/admin/documentacao": {
+      "removed": false,
+      "title": "Documentação interna",
+      "apiReferences": [],
+      "stamp": "684930e36d"
+    },
+    "/admin/financeiro": {
+      "removed": false,
+      "title": "Financeiro IA",
+      "apiReferences": [
+        "/api/admin/billing/ai-rates",
+        "/api/admin/billing/cost-center",
+        "/api/admin/billing/credits",
+        "/api/admin/billing/features",
+        "/api/admin/billing/mercado-pago/connect",
+        "/api/admin/billing/mercado-pago/disconnect",
+        "/api/admin/billing/meta-messages",
+        "/api/admin/billing/platform-reconcile",
+        "/api/admin/billing/platform-settings",
+        "/api/admin/billing/platform-test",
+        "/api/admin/billing/rates",
+        "/api/admin/billing/refunds",
+        "/api/admin/billing/test-event"
+      ],
+      "stamp": "378a90e61d"
+    },
+    "/admin/google": {
+      "removed": false,
+      "title": "Central Google",
+      "apiReferences": [
+        "/api/dashboard/integrations/google/accounts",
+        "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/preparation",
+        "/api/dashboard/integrations/google/services",
+        "/api/dashboard/integrations/google/tag",
+        "/api/dashboard/integrations/oauth/select"
+      ],
+      "stamp": "f9ba8e0b14"
+    },
+    "/admin/infrastructure/[project]": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [
+        "/api/admin/infrastructure",
+        "/api/admin/infrastructure/capacity",
+        "/api/admin/infrastructure/customers",
+        "/api/admin/infrastructure/register",
+        "/api/admin/ops/grant",
+        "/api/dashboard/infrastructure"
+      ],
+      "stamp": "a0a0e078c2"
+    },
+    "/admin/infrastructure": {
+      "removed": false,
+      "title": "Infraestrutura",
+      "apiReferences": [
+        "/api/admin/infrastructure",
+        "/api/admin/infrastructure/capacity",
+        "/api/admin/infrastructure/customers",
+        "/api/admin/infrastructure/register",
+        "/api/admin/ops/grant",
+        "/api/dashboard/infrastructure"
+      ],
+      "stamp": "a029339e60"
+    },
+    "/admin/instancias": {
+      "removed": false,
+      "title": "WhatsApp dos clientes",
+      "apiReferences": [],
+      "stamp": "da0636228c"
+    },
+    "/admin/inteligencia": {
+      "removed": false,
+      "title": "Central de Inteligencia",
+      "apiReferences": [
+        "/api/admin/whatsapp/sync"
+      ],
+      "stamp": "248429fe56"
+    },
+    "/admin/leads": {
+      "removed": false,
+      "title": "CRM Leads",
+      "apiReferences": [],
+      "stamp": "1d1b35a52d"
+    },
+    "/admin/maintenance": {
+      "removed": false,
+      "title": "Sala de Manutenção",
+      "apiReferences": [
+        "/api/admin/billing/mercado-pago/connect",
+        "/api/admin/credentials",
+        "/api/admin/integrations/gemini/models",
+        "/api/dashboard/sales-catalog/payments/mercado-pago/callback"
+      ],
+      "stamp": "4ead55d57b"
+    },
+    "/admin/max": {
+      "removed": false,
+      "title": "Max interno",
+      "apiReferences": [],
+      "stamp": "189592f16b"
+    },
+    "/admin/meta/analise": {
+      "removed": false,
+      "title": "Análise orgânica",
+      "apiReferences": [
+        "/api/dashboard/meta-tools"
+      ],
+      "stamp": "f7ef799a04"
+    },
+    "/admin/meta/atendimento": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "8633bd307d"
+    },
+    "/admin/meta": {
+      "removed": false,
+      "title": "WhatsApp oficial",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp",
+        "/api/dashboard/integrations/meta/whatsapp/library",
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/integrations/meta/whatsapp/measurement",
+        "/api/dashboard/integrations/meta/whatsapp/signup",
+        "/api/dashboard/integrations/meta/whatsapp/template-media",
+        "/api/dashboard/meta-pixel",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "1d39246e49"
+    },
+    "/admin/meta/publicacoes": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "569d1eea0f"
+    },
+    "/admin/meta/social": {
+      "removed": false,
+      "title": "Instagram e Facebook",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/social/meta-connection"
-      ]
+      ],
+      "stamp": "d7d6019240"
+    },
+    "/admin/operacao/agenda": {
+      "removed": false,
+      "title": "Agenda",
+      "apiReferences": [],
+      "stamp": "39860a0c1f"
+    },
+    "/admin/operacao/agenda/pos-reuniao": {
+      "removed": false,
+      "title": "Pós-reunião",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "1b4cb03821"
+    },
+    "/admin/operacao/automacoes": {
+      "removed": false,
+      "title": "Automações",
+      "apiReferences": [],
+      "stamp": "92107dcca4"
+    },
+    "/admin/operacao/campanhas-comerciais": {
+      "removed": false,
+      "title": "Ofertas e benefícios",
+      "apiReferences": [],
+      "stamp": "2859fd43c7"
+    },
+    "/admin/operacao/consultas": {
+      "removed": false,
+      "title": "Consultas e pesquisa",
+      "apiReferences": [],
+      "stamp": "0be86a5eb0"
+    },
+    "/admin/operacao/creditos": {
+      "removed": false,
+      "title": "Saldo e créditos",
+      "apiReferences": [],
+      "stamp": "7172a41a90"
+    },
+    "/admin/operacao/empresa": {
+      "removed": false,
+      "title": "Empresa",
+      "apiReferences": [
+        "/api/dashboard/agents",
+        "/api/dashboard/companies",
+        "/api/dashboard/companies/logo",
+        "/api/dashboard/company-selection"
+      ],
+      "stamp": "fb68ae333c"
+    },
+    "/admin/operacao/infraestrutura": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "58a1d53722"
+    },
+    "/admin/operacao/inicio": {
+      "removed": false,
+      "title": "Início",
+      "apiReferences": [
+        "/api/admin/billing/cost-center",
+        "/api/dashboard/analytics",
+        "/api/dashboard/companies/logo",
+        "/api/dashboard/office/work"
+      ],
+      "stamp": "6955e98f0f"
+    },
+    "/admin/operacao/links": {
+      "removed": false,
+      "title": "Catálogo e pedidos",
+      "apiReferences": [],
+      "stamp": "d2b5b1d77b"
+    },
+    "/admin/operacao/loja-editor": {
+      "removed": false,
+      "title": "Editor da loja",
+      "apiReferences": [],
+      "stamp": "37c22d4570"
+    },
+    "/admin/operacao/loja": {
+      "removed": false,
+      "title": "Site e páginas",
+      "apiReferences": [],
+      "stamp": "5ea2f51be8"
+    },
+    "/admin/operacao/meus-produtos/[purchaseId]": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "2fd883e0f9"
+    },
+    "/admin/operacao/meus-produtos": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "e0897f015d"
+    },
+    "/admin/operacao/minha-conta/faturas/[invoiceId]": {
+      "removed": false,
+      "title": "Fatura",
+      "apiReferences": [],
+      "stamp": "2eb2ec285a"
+    },
+    "/admin/operacao/minha-conta": {
+      "removed": false,
+      "title": "Dados e cobrança",
+      "apiReferences": [],
+      "stamp": "283da46905"
+    },
+    "/admin/operacao": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "8f42056d8b"
+    },
+    "/admin/operacao/planos": {
+      "removed": false,
+      "title": "Planos",
+      "apiReferences": [],
+      "stamp": "28878b9000"
+    },
+    "/admin/operacao/produtos": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "0a5612ab07"
+    },
+    "/admin/operacao/voz": {
+      "removed": false,
+      "title": "Estúdio de voz e áudio",
+      "apiReferences": [],
+      "stamp": "4c9d73af24"
+    },
+    "/admin": {
+      "removed": false,
+      "title": "Admin OS",
+      "apiReferences": [],
+      "stamp": "92c1137200"
+    },
+    "/admin/planos": {
+      "removed": false,
+      "title": "Planos",
+      "apiReferences": [
+        "/api/admin/billing/plans",
+        "/api/admin/billing/plans/pilot",
+        "/api/admin/billing/plans/presets",
+        "/api/admin/intelligence",
+        "/api/admin/intelligence/apibrasil",
+        "/api/admin/intelligence/catalog",
+        "/api/admin/intelligence/execute",
+        "/api/admin/intelligence/plans",
+        "/api/admin/intelligence/preview"
+      ],
+      "stamp": "7a20b3010e"
+    },
+    "/admin/presenca-ias": {
+      "removed": false,
+      "title": "Presença nas IAs",
+      "apiReferences": [
+        "/api/admin/presenca-ias"
+      ],
+      "stamp": "9d4cd7b6ac"
+    },
+    "/admin/producao-videos": {
+      "removed": false,
+      "title": "Pedidos anteriores de vídeo",
+      "apiReferences": [],
+      "stamp": "f3f1a13c3c"
+    },
+    "/admin/produtos-connectyhub/[productId]/conteudo": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "391382fe88"
+    },
+    "/admin/produtos-connectyhub": {
+      "removed": false,
+      "title": "Produtos ConnectyHub",
+      "apiReferences": [
+        "/api/admin/platform-product-commissions",
+        "/api/admin/platform-products"
+      ],
+      "stamp": "1f00a82d1f"
+    },
+    "/admin/redes-sociais/[area]": {
+      "removed": false,
+      "title": "Redes sociais",
+      "apiReferences": [
+        "/api/admin/whatsapp/internal/channels",
+        "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ad-preview",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-campaigns",
+        "/api/dashboard/meta-creative",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic",
+        "/api/dashboard/meta-organic/media",
+        "/api/dashboard/meta-trends",
+        "/api/dashboard/social/content",
+        "/api/dashboard/social/groups",
+        "/api/dashboard/social/insights",
+        "/api/dashboard/social/meta-connection",
+        "/api/dashboard/social/publishing",
+        "/api/dashboard/social/uploads",
+        "/api/dashboard/social/whatsapp-share",
+        "/api/dashboard/social/whatsapp-targets",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "a01b989f57"
+    },
+    "/admin/redes-sociais": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "d4aa319a2c"
+    },
+    "/admin/reunioes": {
+      "removed": false,
+      "title": "Reuniões",
+      "apiReferences": [
+        "/api/admin/custom-software"
+      ],
+      "stamp": "ad0b3f5e88"
+    },
+    "/admin/seguranca": {
+      "removed": false,
+      "title": "Segurança do tráfego",
+      "apiReferences": [],
+      "stamp": "03c5600ea9"
+    },
+    "/admin/seo": {
+      "removed": false,
+      "title": "Busca orgânica",
+      "apiReferences": [
+        "/api/admin/seo",
+        "/api/dashboard/integrations/bing",
+        "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/social/meta-connection"
+      ],
+      "stamp": "27df836144"
+    },
+    "/admin/setores": {
+      "removed": false,
+      "title": "Setores",
+      "apiReferences": [
+        "/api/admin/whatsapp/agents"
+      ],
+      "stamp": "0972e3016e"
+    },
+    "/admin/skills": {
+      "removed": false,
+      "title": "Central de skills",
+      "apiReferences": [
+        "/api/admin/office-images",
+        "/api/admin/office-skills"
+      ],
+      "stamp": "5bf25d7e1d"
+    },
+    "/admin/trafego/google-ads": {
+      "removed": false,
+      "title": "Google Ads",
+      "apiReferences": [
+        "/api/dashboard/google-ads",
+        "/api/dashboard/integrations/google/accounts",
+        "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/tag",
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic/media"
+      ],
+      "stamp": "543f1f4fc3"
+    },
+    "/admin/trafego/meta-ads": {
+      "removed": false,
+      "title": "Meta Ads",
+      "apiReferences": [
+        "/api/dashboard/agents",
+        "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ad-preview",
+        "/api/dashboard/meta-ads-catalog",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ads-leads",
+        "/api/dashboard/meta-ads-manager",
+        "/api/dashboard/meta-ads-planning",
+        "/api/dashboard/meta-ads-tools",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-analytics",
+        "/api/dashboard/meta-campaign-control",
+        "/api/dashboard/meta-campaign-templates",
+        "/api/dashboard/meta-campaigns",
+        "/api/dashboard/meta-creative",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-lead-scoreboard",
+        "/api/dashboard/meta-organic/media",
+        "/api/dashboard/meta-pixel",
+        "/api/dashboard/meta-tools",
+        "/api/dashboard/meta-trends",
+        "/api/dashboard/social-automations",
+        "/api/dashboard/traffic/ai-analysis"
+      ],
+      "stamp": "7ed4111ede"
+    },
+    "/admin/trafego": {
+      "removed": false,
+      "title": "Trafego",
+      "apiReferences": [],
+      "stamp": "267cbd26e1"
+    },
+    "/admin/voz": {
+      "removed": false,
+      "title": "Estúdio de Voz e Áudio",
+      "apiReferences": [
+        "/api/admin/voice",
+        "/api/admin/voice/capabilities",
+        "/api/dashboard/voice",
+        "/api/dashboard/voice-agents"
+      ],
+      "stamp": "4959909ffe"
+    },
+    "/admin/whatsapp-business": {
+      "removed": false,
+      "title": "WhatsApp Business",
+      "apiReferences": [],
+      "stamp": "9cff54ea33"
+    },
+    "/admin/whatsapp/agentes": {
+      "removed": false,
+      "title": "Agentes WhatsApp",
+      "apiReferences": [
+        "/api/admin/whatsapp/internal",
+        "/api/admin/whatsapp/internal/channels",
+        "/api/admin/whatsapp/internal/knowledge",
+        "/api/admin/whatsapp/internal/links",
+        "/api/admin/whatsapp/internal/prompt-assistant",
+        "/api/admin/whatsapp/internal/voices",
+        "/api/dashboard/agents",
+        "/api/dashboard/agents/channels",
+        "/api/dashboard/business-activity",
+        "/api/dashboard/integrations/meta/webhooks",
+        "/api/dashboard/intelligence",
+        "/api/dashboard/intelligence/agents",
+        "/api/dashboard/knowledge",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voices",
+        "/api/dashboard/whatsapp",
+        "/api/dashboard/whatsapp/channels",
+        "/api/dashboard/whatsapp/links",
+        "/api/dashboard/whatsapp/prompt-assistant"
+      ],
+      "stamp": "a8dac391c2"
+    },
+    "/admin/whatsapp/atendimento/contatos": {
+      "removed": false,
+      "title": "Google Contatos",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "c78e87604c"
+    },
+    "/admin/whatsapp/atendimento": {
+      "removed": false,
+      "title": "WhatsApp Interno",
+      "apiReferences": [
+        "/api/admin/whatsapp/attendance/live",
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals"
+      ],
+      "stamp": "92b09f80b0"
+    },
+    "/admin/whatsapp/atendimento/visitantes": {
+      "removed": false,
+      "title": "Visitantes da loja",
+      "apiReferences": [],
+      "stamp": "3d75286c15"
+    },
+    "/admin/whatsapp/ligacoes": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "8bc875e68a"
+    },
+    "/dashboard/agenda": {
+      "removed": false,
+      "title": "Agenda",
+      "apiReferences": [
+        "/api/dashboard/agenda",
+        "/api/dashboard/agenda/google",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "196eebb5dd"
+    },
+    "/dashboard/agenda/pos-reuniao": {
+      "removed": false,
+      "title": "Pós-reunião",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "b25160769c"
+    },
+    "/dashboard/agentes": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "85f228ab96"
+    },
+    "/dashboard/analytics": {
+      "removed": false,
+      "title": "Site e buscas",
+      "apiReferences": [
+        "/api/dashboard/analytics"
+      ],
+      "stamp": "f06a408176"
+    },
+    "/dashboard/api-ia": {
+      "removed": true,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "f190f4ffc7"
+    },
+    "/dashboard/api-oficial": {
+      "removed": true,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "a0f9db66d4"
+    },
+    "/dashboard/api-whatsapp": {
+      "removed": true,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "29f482ac27"
+    },
+    "/dashboard/atendimento/contatos": {
+      "removed": false,
+      "title": "Google Contatos",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "5b2c18a446"
+    },
+    "/dashboard/atendimento": {
+      "removed": false,
+      "title": "Atendimento",
+      "apiReferences": [
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals"
+      ],
+      "stamp": "5d1b31c10a"
+    },
+    "/dashboard/atendimento/visitantes": {
+      "removed": false,
+      "title": "Visitantes da loja",
+      "apiReferences": [],
+      "stamp": "aebc5d3751"
+    },
+    "/dashboard/automacoes": {
+      "removed": false,
+      "title": "Automações",
+      "apiReferences": [
+        "/api/admin/automations",
+        "/api/admin/automations/renewal-policy",
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/automations",
+        "/api/dashboard/automations/monitor",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/integrations/meta/live-dispatch",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social",
+        "/api/dashboard/meta-social/content",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/social-automations",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "93bf7f5abb"
+    },
+    "/dashboard/campanhas-comerciais": {
+      "removed": false,
+      "title": "Ofertas e benefícios",
+      "apiReferences": [
+        "/api/admin/commercial-campaigns",
+        "/api/dashboard/commercial-campaigns"
+      ],
+      "stamp": "443403b51c"
+    },
+    "/dashboard/campanhas": {
+      "removed": false,
+      "title": "",
+      "apiReferences": [],
+      "stamp": "836526675f"
+    },
+    "/dashboard/chat-meta": {
+      "removed": false,
+      "title": "Chat Meta oficial",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp",
+        "/api/dashboard/integrations/meta/whatsapp/library",
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/integrations/meta/whatsapp/measurement",
+        "/api/dashboard/integrations/meta/whatsapp/signup",
+        "/api/dashboard/integrations/meta/whatsapp/template-media",
+        "/api/dashboard/meta-pixel",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "4d01e04cb5"
+    },
+    "/dashboard/conhecer": {
+      "removed": false,
+      "title": "Publicação nas redes",
+      "apiReferences": [],
+      "stamp": "311c305f3a"
+    },
+    "/dashboard/consultas": {
+      "removed": false,
+      "title": "Consultas e Pesquisa",
+      "apiReferences": [
+        "/api/admin/intelligence/execute",
+        "/api/admin/intelligence/workspace",
+        "/api/dashboard/intelligence",
+        "/api/dashboard/intelligence/batches"
+      ],
+      "stamp": "86037dda1b"
+    },
+    "/dashboard/conversas": {
+      "removed": false,
+      "title": "Conversas",
+      "apiReferences": [],
+      "stamp": "223dbcc55f"
+    },
+    "/dashboard/creditos": {
+      "removed": false,
+      "title": "Saldo e créditos",
+      "apiReferences": [
+        "/api/dashboard/credits",
+        "/api/dashboard/integrations/meta/whatsapp",
+        "/api/dashboard/message-balance",
+        "/api/dashboard/meus-produtos/comprar"
+      ],
+      "stamp": "05a60c1705"
+    },
+    "/dashboard/criativos": {
+      "removed": false,
+      "title": "Estúdio de criativos",
+      "apiReferences": [
+        "/api/dashboard/meta-organic/media",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "22a8dabea7"
+    },
+    "/dashboard/crm": {
+      "removed": false,
+      "title": "CRM",
+      "apiReferences": [],
+      "stamp": "5d486303d0"
+    },
+    "/dashboard/empresa": {
+      "removed": false,
+      "title": "Empresa",
+      "apiReferences": [
+        "/api/dashboard/agents",
+        "/api/dashboard/companies",
+        "/api/dashboard/companies/logo",
+        "/api/dashboard/company-selection"
+      ],
+      "stamp": "202e7ad216"
+    },
+    "/dashboard/google": {
+      "removed": false,
+      "title": "Central Google",
+      "apiReferences": [
+        "/api/dashboard/integrations/google/accounts",
+        "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/preparation",
+        "/api/dashboard/integrations/google/services",
+        "/api/dashboard/integrations/google/tag",
+        "/api/dashboard/integrations/oauth/select"
+      ],
+      "stamp": "d9861b5680"
+    },
+    "/dashboard/infraestrutura": {
+      "removed": false,
+      "title": "Meus projetos",
+      "apiReferences": [
+        "/api/admin/infrastructure/customers",
+        "/api/admin/infrastructure/register",
+        "/api/dashboard/infrastructure"
+      ],
+      "stamp": "bd71e6cf64"
+    },
+    "/dashboard/integracoes/drive": {
+      "removed": false,
+      "title": "Google Drive",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "b7e43904de"
+    },
+    "/dashboard/integracoes": {
+      "removed": false,
+      "title": "Conexões",
+      "apiReferences": [
+        "/api/dashboard/agenda/google",
+        "/api/dashboard/integrations/bing",
+        "/api/dashboard/integrations/credentials",
+        "/api/dashboard/integrations/google/review-test",
+        "/api/dashboard/integrations/google/tag",
+        "/api/dashboard/integrations/growth-assets",
+        "/api/dashboard/integrations/meta/canary-dispatch",
+        "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/integrations/meta/live-dispatch",
+        "/api/dashboard/integrations/meta/operational-checklist",
+        "/api/dashboard/integrations/meta/review-test",
+        "/api/dashboard/integrations/meta/webhooks",
+        "/api/dashboard/integrations/oauth/disconnect",
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/integrations/webhooks",
+        "/api/dashboard/meta-pixel",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/sales-catalog/payments/asaas/affiliate",
+        "/api/dashboard/sales-catalog/payments/asaas/connect",
+        "/api/dashboard/social/meta-connection",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "1ef8b5eab3"
     },
     "/dashboard/leads": {
       "removed": false,
       "title": "Leads",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "2487b7d7e0"
+    },
+    "/dashboard/ligacoes": {
+      "removed": false,
+      "title": "Ligações",
+      "apiReferences": [
+        "/api/dashboard/integrations/meta/whatsapp/lists",
+        "/api/dashboard/voice-pilot",
+        "/api/dashboard/voice-pilot/recording"
+      ],
+      "stamp": "e293359d4c"
     },
     "/dashboard/links": {
       "removed": false,
@@ -858,8 +1060,10 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/sales-catalog/activity",
         "/api/dashboard/sales-catalog/imports",
-        "/api/dashboard/sales-catalog/maps/config"
-      ]
+        "/api/dashboard/sales-catalog/maps/config",
+        "/api/dashboard/voice-pilot"
+      ],
+      "stamp": "ccbd9eced7"
     },
     "/dashboard/loja-editor": {
       "removed": false,
@@ -867,7 +1071,8 @@
       "apiReferences": [
         "/api/dashboard/storefront-pro",
         "/api/dashboard/storefront-pro/upload"
-      ]
+      ],
+      "stamp": "1dd31af1f6"
     },
     "/dashboard/loja": {
       "removed": false,
@@ -875,19 +1080,22 @@
       "apiReferences": [
         "/api/dashboard/companies/logo",
         "/api/dashboard/storefront-pro"
-      ]
+      ],
+      "stamp": "8ebb14f1ba"
     },
     "/dashboard/meta/[area]": {
       "removed": false,
       "title": "",
       "apiReferences": [
         "/api/dashboard/meta-tools"
-      ]
+      ],
+      "stamp": "983aa518c5"
     },
     "/dashboard/meta": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "60de76b447"
     },
     "/dashboard/meta/revisao": {
       "removed": false,
@@ -917,22 +1125,26 @@
         "/api/dashboard/social-approvals",
         "/api/dashboard/social-automations",
         "/api/dashboard/whatsapp/channels"
-      ]
+      ],
+      "stamp": "8af2326e45"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "da61e81fef"
     },
     "/dashboard/meus-produtos/assinatura-publicacao": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "b4e15dc95c"
     },
     "/dashboard/meus-produtos/checkout/[subscriptionId]": {
       "removed": false,
       "title": "Pagamento da compra",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "63ae5d5399"
     },
     "/dashboard/meus-produtos/comprar/[productId]": {
       "removed": false,
@@ -941,34 +1153,40 @@
         "/api/dashboard/billing/campaign-offers",
         "/api/dashboard/billing/plan-intent",
         "/api/dashboard/meus-produtos/comprar"
-      ]
+      ],
+      "stamp": "60bd981980"
     },
     "/dashboard/meus-produtos": {
       "removed": false,
       "title": "Minhas compras",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "2a7b10e84d"
     },
     "/dashboard/meus-videos": {
       "removed": false,
       "title": "Pedidos anteriores de vídeo",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "2cfcf7a9c7"
     },
     "/dashboard/meus-videos/publicacao": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "1a581703cd"
     },
     "/dashboard/meus-videos/publicar": {
       "removed": false,
       "title": "",
       "apiReferences": [
         "/api/dashboard/social/uploads"
-      ]
+      ],
+      "stamp": "824192db49"
     },
     "/dashboard/minha-conta/faturas/[invoiceId]": {
       "removed": false,
       "title": "Fatura",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "50044c53f4"
     },
     "/dashboard/minha-conta": {
       "removed": false,
@@ -982,7 +1200,8 @@
         "/api/dashboard/credits",
         "/api/dashboard/meus-produtos/comprar",
         "/api/dashboard/notification-sender"
-      ]
+      ],
+      "stamp": "26bac44255"
     },
     "/dashboard": {
       "removed": false,
@@ -990,9 +1209,9 @@
       "apiReferences": [
         "/api/dashboard/analytics",
         "/api/dashboard/companies/logo",
-        "/api/dashboard/office",
         "/api/dashboard/office/work"
-      ]
+      ],
+      "stamp": "0749ea851a"
     },
     "/dashboard/planos/checkout/[subscriptionId]": {
       "removed": false,
@@ -1003,7 +1222,8 @@
         "/api/dashboard/billing/campaign-offers",
         "/api/dashboard/billing/plan-intent",
         "/api/dashboard/meus-produtos/comprar"
-      ]
+      ],
+      "stamp": "76a932426e"
     },
     "/dashboard/planos": {
       "removed": false,
@@ -1012,19 +1232,22 @@
         "/api/dashboard/billing/campaign-offers",
         "/api/dashboard/billing/plan-intent",
         "/api/dashboard/meus-produtos/comprar"
-      ]
+      ],
+      "stamp": "4602f96e0c"
     },
     "/dashboard/produtos-connectyhub": {
       "removed": false,
       "title": "Produtos ConnectyHub",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "9e016f5505"
     },
     "/dashboard/produtos": {
       "removed": false,
       "title": "Afiliados ConnectyHub",
       "apiReferences": [
         "/api/dashboard/products"
-      ]
+      ],
+      "stamp": "13e6a330a7"
     },
     "/dashboard/redes-sociais/[area]": {
       "removed": false,
@@ -1032,8 +1255,13 @@
       "apiReferences": [
         "/api/admin/whatsapp/internal/channels",
         "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ad-preview",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
         "/api/dashboard/meta-campaigns",
         "/api/dashboard/meta-creative",
+        "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
         "/api/dashboard/meta-trends",
@@ -1045,18 +1273,22 @@
         "/api/dashboard/social/uploads",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
+        "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
-      ]
+      ],
+      "stamp": "d15e168c63"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "66b6ff3feb"
     },
     "/dashboard/relatorios": {
       "removed": false,
       "title": "Dashboard",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "4853e3938e"
     },
     "/dashboard/seo": {
       "removed": false,
@@ -1066,46 +1298,63 @@
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/seo",
         "/api/dashboard/social/meta-connection"
-      ]
+      ],
+      "stamp": "178c5c6a18"
     },
     "/dashboard/trafego-organico": {
       "removed": false,
       "title": "",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "1e07325965"
     },
     "/dashboard/trafego/google-ads": {
       "removed": false,
       "title": "Google Ads",
       "apiReferences": [
-        "/api/dashboard/integrations/google/diagnostics",
-        "/api/dashboard/integrations/google/review-test",
+        "/api/dashboard/google-ads",
+        "/api/dashboard/integrations/google/accounts",
+        "/api/dashboard/integrations/google/connect",
         "/api/dashboard/integrations/google/tag",
-        "/api/dashboard/integrations/growth-assets",
-        "/api/dashboard/integrations/meta/connect",
-        "/api/dashboard/integrations/meta/review-test",
-        "/api/dashboard/meta-ads-leads",
-        "/api/dashboard/meta-pixel",
-        "/api/dashboard/traffic/actions",
-        "/api/dashboard/traffic/ai-analysis",
-        "/api/dashboard/traffic/execution"
-      ]
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic/media"
+      ],
+      "stamp": "e53cdcc162"
     },
     "/dashboard/trafego/meta-ads": {
       "removed": false,
       "title": "Meta Ads",
       "apiReferences": [
+        "/api/dashboard/agents",
         "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ad-preview",
+        "/api/dashboard/meta-ads-catalog",
+        "/api/dashboard/meta-ads-gallery",
         "/api/dashboard/meta-ads-leads",
+        "/api/dashboard/meta-ads-manager",
+        "/api/dashboard/meta-ads-planning",
+        "/api/dashboard/meta-ads-tools",
+        "/api/dashboard/meta-ai-templates",
         "/api/dashboard/meta-analytics",
+        "/api/dashboard/meta-campaign-control",
+        "/api/dashboard/meta-campaign-templates",
         "/api/dashboard/meta-campaigns",
         "/api/dashboard/meta-creative",
-        "/api/dashboard/meta-organic",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-lead-scoreboard",
         "/api/dashboard/meta-organic/media",
         "/api/dashboard/meta-pixel",
         "/api/dashboard/meta-tools",
         "/api/dashboard/meta-trends",
+        "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
-      ]
+      ],
+      "stamp": "a0eab59650"
     },
     "/dashboard/voz": {
       "removed": false,
@@ -1115,12 +1364,14 @@
         "/api/admin/voice/capabilities",
         "/api/dashboard/voice",
         "/api/dashboard/voice-agents"
-      ]
+      ],
+      "stamp": "cfdf951949"
     },
     "/dashboard/whatsapp-business": {
       "removed": false,
       "title": "WhatsApp Business",
-      "apiReferences": []
+      "apiReferences": [],
+      "stamp": "3e886b4780"
     },
     "/dashboard/whatsapp": {
       "removed": false,
@@ -1134,16 +1385,19 @@
         "/api/admin/whatsapp/internal/voices",
         "/api/dashboard/agents",
         "/api/dashboard/agents/channels",
+        "/api/dashboard/business-activity",
         "/api/dashboard/integrations/meta/webhooks",
         "/api/dashboard/intelligence",
         "/api/dashboard/intelligence/agents",
         "/api/dashboard/knowledge",
+        "/api/dashboard/voice-pilot",
         "/api/dashboard/voices",
         "/api/dashboard/whatsapp",
         "/api/dashboard/whatsapp/channels",
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
-      ]
+      ],
+      "stamp": "a65ff2f3ed"
     }
   },
   "routes": {
@@ -1162,6 +1416,9 @@
     ],
     "/api/admin/analytics/explorer": [
       "GET"
+    ],
+    "/api/admin/archived-companies": [
+      "POST"
     ],
     "/api/admin/automations/renewal-policy": [
       "PATCH"
@@ -1343,6 +1600,9 @@
       "GET",
       "POST"
     ],
+    "/api/admin/intelligence/workspace": [
+      "GET"
+    ],
     "/api/admin/meta/social-agent": [
       "GET",
       "POST"
@@ -1355,7 +1615,7 @@
       "GET",
       "POST"
     ],
-    "/api/admin/office/agents": [
+    "/api/admin/operation-units": [
       "GET",
       "POST"
     ],
@@ -1374,6 +1634,9 @@
     "/api/admin/platform-products": [
       "DELETE",
       "PATCH",
+      "POST"
+    ],
+    "/api/admin/presenca-ias": [
       "POST"
     ],
     "/api/admin/seo": [
@@ -1451,6 +1714,9 @@
     "/api/dashboard/account/security": [
       "POST"
     ],
+    "/api/dashboard/agenda/google": [
+      "POST"
+    ],
     "/api/dashboard/agenda": [
       "GET",
       "POST"
@@ -1482,6 +1748,9 @@
       "GET"
     ],
     "/api/dashboard/attendance/media/[messageId]": [
+      "GET"
+    ],
+    "/api/dashboard/automations/monitor": [
       "GET"
     ],
     "/api/dashboard/automations": [
@@ -1536,6 +1805,10 @@
       "GET",
       "POST"
     ],
+    "/api/dashboard/business-activity": [
+      "GET",
+      "POST"
+    ],
     "/api/dashboard/commercial-campaigns": [
       "GET",
       "POST"
@@ -1568,6 +1841,10 @@
       "GET",
       "POST"
     ],
+    "/api/dashboard/google-ads": [
+      "GET",
+      "POST"
+    ],
     "/api/dashboard/infrastructure": [
       "GET"
     ],
@@ -1585,6 +1862,10 @@
       "GET"
     ],
     "/api/dashboard/integrations/google/adsense-platform": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/integrations/google/business": [
       "GET",
       "POST"
     ],
@@ -1719,12 +2000,49 @@
     "/api/dashboard/message-balance": [
       "GET"
     ],
+    "/api/dashboard/meta-ad-image": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/meta-ad-preview": [
+      "POST"
+    ],
+    "/api/dashboard/meta-ads-catalog": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/meta-ads-gallery": [
+      "GET",
+      "POST"
+    ],
     "/api/dashboard/meta-ads-leads": [
       "GET",
       "POST"
     ],
+    "/api/dashboard/meta-ads-manager": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/meta-ads-planning": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/meta-ads-tools": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/meta-ai-templates": [
+      "POST"
+    ],
     "/api/dashboard/meta-analytics": [
       "GET"
+    ],
+    "/api/dashboard/meta-campaign-control": [
+      "POST"
+    ],
+    "/api/dashboard/meta-campaign-templates": [
+      "GET",
+      "POST"
     ],
     "/api/dashboard/meta-campaigns": [
       "GET",
@@ -1733,6 +2051,13 @@
     "/api/dashboard/meta-creative": [
       "GET",
       "POST"
+    ],
+    "/api/dashboard/meta-form-templates": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/meta-lead-scoreboard": [
+      "GET"
     ],
     "/api/dashboard/meta-organic/media": [
       "POST"
@@ -1778,9 +2103,6 @@
     ],
     "/api/dashboard/office/image": [
       "POST"
-    ],
-    "/api/dashboard/office": [
-      "GET"
     ],
     "/api/dashboard/office/work": [
       "GET",
@@ -1908,6 +2230,12 @@
     ],
     "/api/dashboard/voice-agents": [
       "GET",
+      "POST"
+    ],
+    "/api/dashboard/voice-pilot/recording": [
+      "GET"
+    ],
+    "/api/dashboard/voice-pilot": [
       "POST"
     ],
     "/api/dashboard/voice/[...path]": [

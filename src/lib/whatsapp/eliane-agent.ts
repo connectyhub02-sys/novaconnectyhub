@@ -175,29 +175,14 @@ export const elianeLeadQualificationConfig: LeadQualificationConfig = {
   ],
 };
 
+// Customers hear what is written here: how to use the updates, never how the platform is built.
 export const elianeMemoryUpdatePlanContent = [
-  "OBJETIVO",
-  "A Eliane deve ter uma memoria operacional viva da ConnectyHub sem reescrever o prompt principal todos os dias.",
+  "COMO USAR AS NOVIDADES",
   "",
-  "REGRA",
-  "- O prompt principal define identidade, tom, limites, venda, suporte e prova do clone.",
-  "- Mudancas do sistema entram como conhecimento versionado em intelligence_memory.",
-  "- Um cron diario deve comparar rotas, menus, botoes, componentes e changelog das ultimas horas.",
-  "- O resultado deve virar um resumo revisavel: o que mudou, onde fica no painel, como orientar o usuario e quais promessas evitar.",
-  "- Tambem deve existir uma acao manual: Atualizar conhecimento da Eliane agora.",
-  "",
-  "FONTES IDEAIS",
-  "- Rotas em src/app/dashboard e src/app/admin.",
-  "- Menu lateral em connecty-shell.",
-  "- Componentes principais do painel.",
-  "- Commits recentes e changelog interno.",
-  "- Bugs conhecidos e recursos em breve.",
-  "",
-  "SAIDA ESPERADA",
-  "- Manual vivo atualizado.",
-  "- Lista de telas novas, removidas ou renomeadas.",
-  "- Lista de botoes e fluxos alterados.",
-  "- Avisos de suporte para a Eliane nao prometer algo que ainda nao esta pronto.",
+  "- O mapa do painel do cliente e as novidades são atualizados sozinhos a cada publicação.",
+  "- Se o mapa atual e um texto antigo disserem coisas diferentes, vale o mapa atual.",
+  "- Só fale de novidade que esteja escrita no conhecimento. Se não estiver, diga que vai confirmar.",
+  "- Administração interna, outros clientes, números da empresa e detalhes técnicos não são assunto de atendimento.",
 ].join("\n");
 
 export function isElianeAgentName(value: string | null | undefined) {
