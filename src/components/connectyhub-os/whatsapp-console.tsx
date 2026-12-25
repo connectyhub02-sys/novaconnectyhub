@@ -4868,18 +4868,25 @@ function VoiceSelector({
         <VoiceProviderButton
           active={activeVoiceTier === "low_cost"}
           disabled={!economyVoice}
-          detail={economyVoice ? "Menor consumo de créditos por áudio" : "Configure a voz de baixo custo no cofre"}
+          detail={economyVoice ? "Só para mensagens de áudio. Menor consumo" : "Configure a voz de baixo custo no cofre"}
           label="Áudio baixo custo"
           onClick={() => economyVoice && onSelect(economyVoice)}
         />
         <VoiceProviderButton
           active={activeVoiceTier === "premium"}
           disabled={!premiumVoice}
-          detail={premiumVoice ? "Mais qualidade ou voz clonada" : "Configure a voz premium no cofre"}
+          detail={premiumVoice ? "Mensagens de áudio e ligações. Mais qualidade ou voz clonada" : "Configure a voz premium no cofre"}
           label="Áudio premium"
           onClick={() => premiumVoice && onSelect(premiumVoice)}
         />
       </div>
+
+      {activeVoiceTier === "low_cost" ? (
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+          Nas ligações o agente fala com uma voz premium padrão.
+          <InfoHint text="Ligações só funcionam com áudio premium. Para escolher a voz que atende o telefone, selecione Áudio premium. Ela passa a valer também para as mensagens de áudio." />
+        </p>
+      ) : null}
 
       {activeVoiceTier === "premium" && <AgentVoiceControls cloned={selectedVoice?.source === "customer"} key={`${companyId}:${selectedVoiceId}`} value={behavior.audioStudioSettings} onChange={onSettingsChange} voiceId={selectedVoiceId} endpoint={endpoint} scopeId={companyId} scopeKey={entityIdKey} />}
 

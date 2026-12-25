@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, Clock3, FlaskConical, Hourglass, Megaphone, PhoneCall, PhoneForwarded,
+  AlertTriangle, CalendarClock, CheckCircle2, Clock3, FlaskConical, Hourglass, LoaderCircle, Megaphone, PhoneCall, PhoneForwarded,
   PhoneIncoming, PhoneOff, Coins, Disc, Mic, PhoneOutgoing, Power, RotateCw, Unplug, Video, Volume2, VolumeX, type LucideIcon,
 } from "lucide-react";
 import { iconTones } from "@/lib/ui/icon-tones";
@@ -31,7 +31,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<Partial<VoicePolicy>>({});
   const revision = useRef(0);
-  const settling = !!state?.session_id || state?.status === "connecting";
+  const settling = !!state?.session_id || state?.status === "connecting" || !!state?.verdict.connecting;
 
   useEffect(() => {
     let alive = true;
@@ -85,7 +85,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
   const valid = policySchema.safeParse(policy).success;
   const edited = Object.entries(draft).some(([key, value]) => saved[key as keyof VoicePolicy] !== value);
   const failed = state.checks.filter((check) => !check.ok);
-  const View = active ? inCall : !state.enabled ? turnedOff : state.verdict.ready ? readyView : blocked;
+  const View = active ? inCall : !state.enabled ? turnedOff : state.verdict.ready ? readyView : state.verdict.connecting ? connectingView : blocked;
   const minutesUsed = Math.ceil(state.used / 60);
   const number = (key: "incoming" | "callback" | "commercial" | "warn" | "daily", label: string, unit: string, min: number, max: number) => (
     <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
@@ -104,7 +104,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
       <div className="grid gap-3 rounded-xl border p-3" style={{ background: View.soft, borderColor: View.border }}>
         <div className="flex flex-wrap items-center gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white" style={{ color: View.color }}>
-            <View.icon className="h-5 w-5" />
+            <View.icon className={cn("h-5 w-5", View === connectingView && "animate-spin motion-reduce:animate-none")} />
           </span>
           <div className="min-w-0 flex-1 basis-52" role="status">
             <p className="text-base font-semibold text-slate-900">{state.status === "stopping" ? "Encerrando a ligação" : View.title}</p>
@@ -143,7 +143,7 @@ export function VoiceReceiver({ line, post }: { line: string; post: <T>(body: ob
             <Note icon={Coins} tone="vendas" title={`${money(state.price / 100)} por minuto falado`} text={`${state.price} créditos por minuto, só do tempo em que o agente atende. Sem saldo, quem ligar recebe mensagem.`} />
           ) : null}
           {state.voice === "standard" ? (
-            <Note icon={Mic} tone="voz" title="Ligações com a voz padrão" text="O áudio de baixo custo não funciona em ligações. Para o agente ligar com a sua voz, clone a voz premium em Voz." />
+            <Note icon={Mic} tone="voz" title="Ligações usam só áudio premium" text={`A voz deste agente é de baixo custo e vale só para mensagens de áudio. Nas ligações ele fala com a voz premium padrão ${state.maleVoice ? "masculina" : "feminina"}. Para escolher outra, selecione Áudio premium em Voz.`} />
           ) : null}
         </div>
       ) : null}
@@ -224,6 +224,7 @@ function Note({ icon: Icon, tone, title, text }: { icon: LucideIcon; tone: "vend
 
 type Look = { icon: LucideIcon; title: string; text: string; color: string; soft: string; border: string };
 const readyView: Look = { icon: CheckCircle2, title: "Pronto para atender", text: "O motor de voz está conectado e esperando ligações.", color: "#047857", soft: "#ECFDF5", border: "#A7F3D0" };
+const connectingView: Look = { icon: LoaderCircle, title: "Conectando a voz…", text: "", color: "#1D4ED8", soft: "#EFF6FF", border: "#BFDBFE" };
 const inCall: Look = { icon: PhoneCall, title: "Em ligação", text: "Quem ligar agora recebe uma mensagem avisando.", color: "#1D4ED8", soft: "#EFF6FF", border: "#BFDBFE" };
 const turnedOff: Look = { icon: Power, title: "Atendimento por voz desligado", text: "Quem ligar recebe uma resposta por mensagem.", color: "#475569", soft: "#F8FAFC", border: "#E2E8F0" };
 const blocked: Look = { icon: AlertTriangle, title: "Não vai atender agora", text: "", color: "#B45309", soft: "#FFFBEB", border: "#FDE68A" };

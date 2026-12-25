@@ -117,7 +117,7 @@ describe("linha real do piloto", () => {
     expect(voiceIdleReason(live, now)).toBeNull();
     expect(voiceStatus(live, now)).toMatchObject({ live: true, ending: null, status: "ready" });
     const checks = voiceChecks(live, { voice: true, consent: true, agent: true, used: 99999 }, now);
-    expect(voiceVerdict(live, checks, now)).toEqual({ ready: true, first: null });
+    expect(voiceVerdict(live, checks, now)).toEqual({ ready: true, first: null, connecting: false });
     // Os controles do dono continuam mandando.
     for (const row of [{ ...live, enabled: false }, { ...live, receive: false }, { ...live, muted: true }, { ...live, session_id: "outra" }])
       expect(voiceTakesCall(row, "5511911112222", now)).toBe(false);
@@ -125,10 +125,16 @@ describe("linha real do piloto", () => {
   it("diagnóstico aponta a primeira coisa a corrigir e só libera com tudo certo", () => {
     const facts = { voice: true, consent: true, agent: true, used: 0 };
     const verdict = (row: VoiceControl, f = facts) => voiceVerdict(row, voiceChecks(row, f, now), now);
-    expect(verdict(c)).toEqual({ ready: true, first: null });
-    expect(verdict({ ...c, receive: false })).toEqual({ ready: false, first: "Ligue “Receber ligações”." });
+    expect(verdict(c)).toEqual({ ready: true, first: null, connecting: false });
+    expect(verdict({ ...c, receive: false })).toEqual({ ready: false, first: "Ligue “Receber ligações”.", connecting: false });
     expect(verdict(c, { ...facts, used: 175 }).ready).toBe(false);
     expect(verdict(c, { ...facts, consent: false }).first).toContain("autorização");
-    expect(verdict({ ...c, heartbeat_at: null }).first).toContain("fora do ar");
+    const changed = (ms: number) => new Date(now - ms).toISOString();
+    expect(verdict({ ...c, heartbeat_at: null, changed_at: changed(95_000) })).toMatchObject({ connecting: false, first: expect.stringContaining("fora do ar") });
+    // Acabou de ligar: ainda não é falha.
+    expect(verdict({ ...c, heartbeat_at: null, changed_at: changed(5_000) })).toMatchObject({ ready: false, connecting: true, first: expect.stringContaining("Aguarde") });
+    expect(verdict({ ...c, worker_status: "connecting" }).connecting).toBe(true);
+    expect(verdict({ ...c, worker_status: "error" })).toMatchObject({ connecting: false, first: expect.stringContaining("falhou") });
+    expect(verdict({ ...c, enabled: false, heartbeat_at: null, changed_at: changed(5_000) }).connecting).toBe(false);
   });
 });

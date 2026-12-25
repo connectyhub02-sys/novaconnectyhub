@@ -75,9 +75,9 @@ try {
       const checks = [["enabled", "Atendimento por voz ligado", receiver.enabled, "Ligue o atendimento por voz."],
         ["receive", "Receber ligações ligado", receiver.receive, "Ligue “Receber ligações”."],
         ["muted", "Voz sem pausa", !receiver.muted, "Retome a voz."],
-        ["engine", "Motor de voz conectado", receiver.status === "ready", "O motor está conectando. Leva alguns segundos."]]
+        ["engine", "Motor de voz conectado", receiver.status === "ready", "Aguarde um momento, costuma levar menos de um minuto. Enquanto isso, quem ligar recebe resposta por mensagem."]]
         .map(([id, label, ok, fix]) => ({ id, label, ok, fix }));
-      return { ...receiver, checks, verdict: { ready: checks.every((c) => c.ok), first: checks.find((c) => !c.ok)?.fix ?? null } };
+      return { ...receiver, checks, verdict: { ready: checks.every((c) => c.ok), first: checks.find((c) => !c.ok)?.fix ?? null, connecting: receiver.enabled && receiver.receive && !receiver.muted && receiver.status === "connecting" } };
     };
     await page.route("**/*", (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -319,10 +319,15 @@ try {
     Object.assign(receiver, { price: 96, voice: "standard" });
     await page.goto("http://localhost:31732/?agent-client");
     await page.getByText("R$ 0,96 por minuto falado").waitFor();
-    await page.getByText("Ligações com a voz padrão").waitFor();
+    await page.getByText("Ligações usam só áudio premium").waitFor();
     assert.equal(await page.getByRole("link", { name: "Ver histórico de ligações" }).getAttribute("href"), "/dashboard/ligacoes");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     await page.screenshot({ path: "tmp/voice-pilot/agente-cliente-" + width + ".png", fullPage: true });
+    receiver.status = "connecting";
+    await page.getByText("Conectando a voz").waitFor({ timeout: 12000 });
+    assert.equal(await page.getByText("Não vai atender agora").count(), 0);
+    await page.screenshot({ path: "tmp/voice-pilot/agente-conectando-" + width + ".png" });
+    receiver.status = "ready";
     Object.assign(receiver, { live: false, price: null, voice: "clone" });
     assert.equal(await page.locator("details,dialog").count(), 0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
