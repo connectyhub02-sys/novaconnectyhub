@@ -26,6 +26,7 @@ const rules: Record<string, Rule> = {
     read: ["availability"],
     free: ["set_enabled", "set_store_booking", "set_agent", "set_default_resource", "set_timezone", "create_resource", "update_resource", "block"],
   },
+  "/api/admin/max-agenda": { free: ["add", "reschedule", "cancel", "run", "pause", "resume"] },
   "/api/dashboard/agenda/google": { read: ["connections"], free: ["configure", "retry"] },
   "/api/dashboard/automations": { free: ["set_window", "set_returns", "set_follow_up"] },
   "/api/dashboard/voice-pilot": {

@@ -776,11 +776,12 @@
       "removed": false,
       "title": "Agenda",
       "apiReferences": [
+        "/api/admin/max-agenda",
         "/api/dashboard/agenda",
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "196eebb5dd"
+      "stamp": "912cefa1f3"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -1602,6 +1603,10 @@
     ],
     "/api/admin/intelligence/workspace": [
       "GET"
+    ],
+    "/api/admin/max-agenda": [
+      "GET",
+      "POST"
     ],
     "/api/admin/meta/social-agent": [
       "GET",

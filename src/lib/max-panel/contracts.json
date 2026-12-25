@@ -671,6 +671,14 @@
  "/api/admin/intelligence/workspace": {
   "GET": {}
  },
+ "/api/admin/max-agenda": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "id"
+   ]
+  }
+ },
  "/api/admin/meta/social-agent": {
   "GET": {},
   "POST": {

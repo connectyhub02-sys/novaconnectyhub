@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { Bot, CalendarDays, ChevronRight } from "lucide-react";
 import { GoogleCalendarIcon, GoogleMeetIcon } from "@/components/brand/google-workspace";
 import { googleHubPath, googlePath } from "@/lib/voice-pilot/locations";
 import { useState } from "react";
@@ -9,7 +9,9 @@ import type { ClientCompany } from "@/lib/client-os/companies";
 import type { ClientSalesCatalogSettings, ClientSalesCatalogWhatsappInstance } from "@/lib/sales-catalog/shared";
 import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
 import { CustomerAgendaPanel } from "./customer-agenda-panel";
+import { MaxAgendaPanel } from "./max-agenda-panel";
 import { PageHeader } from "./panel-primitives";
+import { PanelTabs } from "./panel-tabs";
 
 export function ClientAgendaCenter({ companies, agents, initialSettings, whatsappInstances, initialCompanyId }: {
   companies: ClientCompany[];
@@ -20,6 +22,7 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
 }) {
   const admin = usePathname()?.startsWith("/admin/") ?? false;
   const [companyId, setCompanyId] = useState(initialCompanyId ?? companies[0]?.id ?? "");
+  const [view, setView] = useState<"agenda" | "max">("agenda");
   const company = companies.find((item) => item.id === companyId);
   const settings = initialSettings.find((item) => item.companyId === companyId);
   const instance = whatsappInstances.find((item) => item.companyId === companyId && item.id === settings?.automationSettings.defaultWhatsappInstanceId);
@@ -40,6 +43,7 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
         {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700">{company.name}</span> : undefined}
     />
-    {company && <CustomerAgendaPanel key={companyId} companyId={companyId} agentId={agent?.id} />}
+    {admin && <PanelTabs label="Agenda" value={view} onChange={setView} items={[{ id: "agenda", label: "Agenda", icon: CalendarDays }, { id: "max", label: "Compromissos do Max", shortLabel: "Max", icon: Bot }]} />}
+    {admin && view === "max" ? <MaxAgendaPanel /> : company && <CustomerAgendaPanel key={companyId} companyId={companyId} agentId={agent?.id} />}
   </div>;
 }

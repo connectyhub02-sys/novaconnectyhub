@@ -58,6 +58,7 @@ export const panelHandlers: Record<string, () => Promise<Record<string, unknown>
   "/api/admin/intelligence/preview": () => import("@/app/api/admin/intelligence/preview/route"),
   "/api/admin/intelligence": () => import("@/app/api/admin/intelligence/route"),
   "/api/admin/intelligence/workspace": () => import("@/app/api/admin/intelligence/workspace/route"),
+  "/api/admin/max-agenda": () => import("@/app/api/admin/max-agenda/route"),
   "/api/admin/meta/social-agent": () => import("@/app/api/admin/meta/social-agent/route"),
   "/api/admin/office-images": () => import("@/app/api/admin/office-images/route"),
   "/api/admin/office-skills": () => import("@/app/api/admin/office-skills/route"),

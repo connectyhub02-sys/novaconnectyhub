@@ -1,5 +1,5 @@
 import { isPilotCode, pilotLimits, pilotVersion, publishingBenefit } from "@/lib/billing/commercial-pilot";
-import {deviceId,maxAllows,maxPanelUse,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
+import {deviceId,maxAllows,maxAgendaSync,maxPanelUse,maxControlActions,maxPriceActions,maxResources} from '@/lib/max-internal';
 import {maxReport} from '@/lib/max-reports';
 import {maxAgency} from '@/lib/max-agency';
 import {signedRequest,matchesProof,maxContext,parseMaxOperation} from '@/lib/max-internal';
@@ -40,6 +40,11 @@ export async function POST(request:Request){
     if(!Number.isInteger(size)||size<1||size>110000)return denied();
     const input=parseMaxOperation(await request.text(),proof.operation);
     if(!input)return denied();
+    if(input.action===maxAgendaSync){
+      if(receipt.full_access!==true)return Response.json({error:'Operação desabilitada neste Max.'},{status:403,headers});
+      const result=await (await import('@/lib/max-agenda')).syncMaxAgenda(client,input,proof.id);
+      return Response.json({schema:2,device:proof.id,observedAt:now.toISOString(),scope:'platform.operations',action:input.action,result},{headers});
+    }
     if(maxPanelUse.includes(input.action)){
       if(receipt.full_access!==true)return Response.json({error:'Operação desabilitada neste Max.'},{status:403,headers});
       const result=await (await import('@/lib/max-panel/gateway')).maxPanelGateway(client,input,actor.id,proof.id);
