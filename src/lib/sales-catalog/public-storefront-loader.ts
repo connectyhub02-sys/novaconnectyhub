@@ -28,6 +28,7 @@ type OrganizationRow = {
   id: string;
   name: string;
   slug: string | null;
+  created_at?: string | null;
   metadata?: JsonRecord | null;
 };
 
@@ -93,6 +94,7 @@ export type PublicStorefrontLeadContext = {
 
 export type PublicStorefrontPageData = {
   organizationId: string;
+  organizationCreatedAt: string | null;
   storeSlug: string;
   branding: PublicStorefrontBranding;
   storefront: PublicStorefrontSettings;
@@ -160,6 +162,7 @@ export async function loadPublicStorefrontPageData(input: {
 
   return {
     organizationId: organization.id,
+    organizationCreatedAt: organization.created_at ?? null,
     storeSlug: publicSlug,
     branding: { ...resolvePublicStorefrontBranding(organization, whatsapp, storefront), tableHref: booking?.tableHref },
     storefront,
@@ -184,7 +187,7 @@ export async function loadPublicStorefrontOrganization(storeSlug: string) {
   const decoded = decodeURIComponent(storeSlug).trim();
   const query = client
     .from("organizations")
-    .select("id, name, slug, metadata");
+    .select("id, name, slug, created_at, metadata");
 
   const { data } = normalizeUuid(decoded)
     ? await query.eq("id", decoded).maybeSingle<OrganizationRow>()

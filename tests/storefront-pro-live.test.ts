@@ -69,6 +69,15 @@ describe("Vitrine Pro ligada à loja real", () => {
     expect(toRelativeStoreHref("https://outro.com/loja/x/produto/1?a=1")).toBe("/loja/x/produto/1?a=1");
   });
 
+  it("liga o cadastro de e-mail só nas lojas novas", () => {
+    const enabled = (createdAt?: string | null) => liveDefaultStorefrontProConfig({ storeName: "Loja", products: [], createdAt }).footer.newsletter.enabled;
+    expect(enabled("2026-12-25T04:00:00+00:00")).toBe(true);
+    expect(enabled("2027-01-10T12:00:00.123456+00:00")).toBe(true);
+    expect(enabled("2026-12-25T03:59:59+00:00")).toBe(false);
+    expect(enabled(null)).toBe(false);
+    expect(enabled("inválida")).toBe(false);
+  });
+
   it("monta um modelo inicial sem dados inventados e que passa na normalização", () => {
     const products = [product(), product({ id: "22222222-2222-4222-8222-222222222222", category: "Acessórios", isFeatured: false, compareAtCents: null })].map(toStorefrontProProduct);
     const config = liveDefaultStorefrontProConfig({ storeName: "Loja Teste", products, whatsappPhone: "5511999999999", logoUrl: "https://cdn.example.com/logo.png" });
