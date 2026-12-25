@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — Agenda do Max, correções com aprovação e páginas novas (Etapas 5, 6 e 7)
+
+- Release `be1beb73` ativa no slot b; retorno em a com `87c6a1a4`, já incluída. Migração `0358` (`max_agenda_items`, `max_agenda_orders`, RLS ativa). Saúde, páginas, `/admin` (307), API da agenda sem sessão (403) e Inngest conferidos no endereço público.
+- Agenda da administração → Compromissos do Max. Leitura pela porta assinada deste computador respondeu com uma reserva real.
+- Textos das páginas aprovados pelo titular: cinco páginas novas em `/solucoes`, imobiliárias refeita, preços do catálogo nas páginas, em `llms.txt` e em `llms-full.txt`.
+- Max (repositório próprio, commits locais): rotina das 10 perguntas às segundas, quartas e sextas, 9h, e `improve.rs`, que corrige em cópia separada após o sim. Correção do painel termina testada, sem publicar.
+- **Falta provar:** correção completa pedida por voz, reinício sozinho com a versão nova, rotina no horário e a aba da Agenda vista na tela.
+- **Pendente do titular:** loja de teste Buffalo Mass continua pública e listada em `llms-full.txt`; perfis em sites de avaliação dependem de cadastro dele.
+
 ## 25/12/2026 — Max usa as ações do painel (Etapa 4)
 
 - Release `87c6a1a4` ativa no slot a; retorno em b com `7bf5d5c3`, já incluída. Migração `0357` (`max_panel_changes`). Saúde, páginas públicas, `/admin` (307), porta do Max sem assinatura (401) e Inngest conferidos.
