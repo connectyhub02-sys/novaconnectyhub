@@ -7,7 +7,7 @@
 - **Clone Eliane:** checagem de hora em hora (minuto 20); só trabalha quando há versão nova. **Prova real:** atualizada sozinha às 16h20, sete minutos após a publicação. O texto dela deixou de conter total de empresas, eventos de auditoria, menus da administração, versão do sistema e caminhos do código, que antes entravam no atendimento.
 - **Max:** operações `panel_map` e `panel_news`; `maxReads` anuncia novas leituras sem exigir programa novo. As três leituras responderam pela porta assinada deste computador. Programa novo gerado em 25/12 às 15h57, com alterações ainda sem commit no repositório do Max.
 - **Falta provar:** o Max aberto com o programa novo, por voz. Casos de clientes: nenhum aprovado está cadastrado; o clone é orientado a não inventar.
-- Disco da VPS: 105 imagens antigas da plataforma; o Docker aponta cerca de 48 GB recuperáveis. Nada foi apagado.
+- Disco da VPS: com autorização do dono, 96 imagens antigas `connectyhub-app` apagadas em 25/12; ficaram as 10 mais recentes. Uso caiu de 93% para 77% (68 GB livres). Os commits das imagens apagadas existem no Git local; volumes e dados não foram tocados.
 
 ## 25/12/2026 — Presença nas IAs (administração)
 
