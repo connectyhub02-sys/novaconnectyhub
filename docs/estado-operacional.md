@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 26/12/2026 — Histórico completo das redes para o Max e Central Google em Site e buscas
+
+- Release `a20c7a6a` ativa no slot a; retorno em b com `81a3a3da`, já incluída. Sem migração. Saúde, home, login, rotas protegidas (307) e Inngest conferidos.
+- **Busca de publicações:** `social_scan` lê todas as páginas de cada rede em segundo plano (só na memória do processo, por uma hora), continua de onde uma rede caiu e detecta páginas repetidas. **Prova real, só leitura:** 7 redes completas, 507 publicações, 65 sugestões sem repetição entre páginas; os 4 grupos salvos intactos. Sugestões por texto precisam de conferência; o vídeo em si não é comparado.
+- **Central Google** é aba de Site e buscas nos dois painéis; endereço, conexões e dados iguais.
+- Max (repositório próprio, commit local `51ec1b5`, programa gerado em 26/12 às 13h01): tarefa autorizada segue até o fim; continua conversas existentes do Claude, Codex e Antigravity; avisos só com a voz dele, e sem resposta ele guarda o recado e volta ao escritório.
+- **Provado com envio e resposta:** Antigravity nova e existente, na tela e em segundo plano; Codex existente na tela, nova e existente em segundo plano; Claude novo e existente em segundo plano, e entrega em conversa aberta. Os testes em segundo plano do Codex e do Claude usaram os mesmos comandos do Max, fora do programa dele.
+- **Falta provar:** conversa nova na tela do Claude e do Codex (os aplicativos pedem que o titular confie na pasta) e tudo por voz no Max reiniciado, inclusive a chamada de presença.
+
 ## 25/12/2026 — Suporte da clone Eliane, ligação com recado, Central Google e contas para o Max
 
 - Releases `8c65cbde` e `81a3a3da` (correções visuais). Migrações `0359` (ligação com recado) e `0360` (`support_cases`, `support_actions`, RLS ativa). Receptor de voz `8c65cbde` ativo; anterior parado como `connectyhub-voice-receiver-pre-8c65cbde`.
