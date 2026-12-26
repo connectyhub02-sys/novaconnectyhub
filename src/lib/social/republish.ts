@@ -32,7 +32,7 @@ async function download(url: string) {
   return { type, bytes: await boundedBytes(response.body, maxVideoBytes) };
 }
 /** Copies the files of one own post to the library, reusing a copy made before. */
-async function copyPost(client: SupabaseClient, org: string, user: string, network: 'instagram' | 'facebook' | 'threads', postId: string, media: InboxMedia[]): Promise<RepublishSource> {
+async function copyPost(client: SupabaseClient, org: string, user: string, network: 'instagram' | 'facebook' | 'threads', postId: string, media: InboxMedia[], caption = ''): Promise<RepublishSource> {
   const from = `Arquivo da publicação no ${names[network]}`, single = media.length === 1;
   const existing = await client.from('content_pipeline_items').select('id,metadata').eq('organization_id', org).eq('scope', 'organization')
     .eq('content_type', 'meta_organic_media').contains('metadata', { source_network: network, source_post_id: postId });
@@ -48,7 +48,8 @@ async function copyPost(client: SupabaseClient, org: string, user: string, netwo
     }
     const url = safeSocialUrl(file.url, true);
     if (!url) throw Error('Arquivo indisponível na rede.');
-    const { type, bytes } = await download(url), name = `${network}-${postId}-${index + 1}.${type === 'video/mp4' ? 'mp4' : 'jpg'}`;
+    const { type, bytes } = await download(url), label = caption.replace(/[^\p{L}\p{N} ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim() || `${network}-${postId}`,
+      name = `${label}${single ? '' : ` ${index + 1}`}.${type === 'video/mp4' ? 'mp4' : 'jpg'}`;
     if ((type === 'video/mp4') !== (file.type === 'video')) throw Error('Arquivo indisponível na rede.');
     const source = { network, postId, index };
     if (single && file.type === 'video') {
@@ -82,8 +83,8 @@ export async function republishSource(client: SupabaseClient, org: string, user:
     const ref = origin.find(o => o.network === network);
     if (!ref) continue;
     try {
-      const media = network === 'threads' ? await readThreadsPost(client, org, ref.id) : (await readInboxPost(await loadInboxContext(client, org), network, ref.id)).media;
-      if (media.length) return await copyPost(client, org, user, network, ref.id, media);
+      const post = network === 'threads' ? { media: await readThreadsPost(client, org, ref.id), caption: '' } : await readInboxPost(await loadInboxContext(client, org), network, ref.id);
+      if (post.media.length) return await copyPost(client, org, user, network, ref.id, post.media, post.caption);
     } catch { failed = true; }
   }
   return { kind: 'missing', message: failed
