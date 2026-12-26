@@ -21,7 +21,6 @@ import { autoAdaptSpec } from './video-capabilities';
 import { ensureAdaptedVideoForDelivery } from './video-trim';
 import { joinOriginGroup,type Republished } from './origin-group';
 import {assertContentFree,duplicateMessage,isDuplicateError} from './republish-state';
-import {brandCheck} from './video-frames';
 
 export type SocialDestinationAccountSummary = {
  target: Target;
@@ -244,7 +243,6 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  if(!Array.isArray(reviewed)||expected.length!==reviewed.length||expected.some(e=>!reviewed.some(r=>r.target===e.target&&r.accountId===e.accountId&&r.connectionId===e.connectionId)))throw Error('As contas de destino mudaram. Revise novamente.');
  for(const target of draft.targets){
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
-  if(draft.origin?.length&&(await brandCheck(client,org,destinationMediaId(draft,target))).state==='marked')throw Error('Este vídeo tem a marca do TikTok nos cantos. Escolha uma cópia limpa ou o original.');
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
   if(typeof draft.trims?.[target]?.startSec==='number'&&draft.trims[target]!.startSec>Math.max(0,check.duration-3))throw Error('O início do corte ultrapassa a duração disponível do vídeo.');

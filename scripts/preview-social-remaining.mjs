@@ -9,6 +9,9 @@ const repo = process.cwd(), directory = path.join(repo, 'tmp/social-insights-ui'
 await mkdir(directory, { recursive: true });
 execFileSync('ffmpeg', ['-y','-v','error','-f','lavfi','-i','color=c=blue:s=320x180:r=24:d=1','-c:v','libx264','-pix_fmt','yuv420p',path.join(directory,'fixture.mp4')], { timeout: 30000 });
 await writeFile(path.join(directory, 'index.html'), '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste local das publicações</title><div id="root"></div><script type="module" src="/entry.tsx"></script></html>');
+await mkdir(path.join(directory,'enviar-video'),{recursive:true});
+await writeFile(path.join(directory,'enviar-video/index.html'),'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Enviar vídeo (simulado)</title><div id="root"></div><script type="module" src="/phone.tsx"></script></html>');
+await writeFile(path.join(directory,'phone.tsx'),`import React from 'react';import {createRoot} from 'react-dom/client';import '@/app/globals.css';import {PhoneUploadPage} from '@/app/enviar-video/phone-upload-page';createRoot(document.getElementById('root')).render(<PhoneUploadPage/>);`);
 await writeFile(path.join(directory, 'image.tsx'), 'import React from \'react\'; export default function Image({fill,priority,unoptimized,...props}){return <img {...props}/>;}');
 await writeFile(path.join(directory, 'navigation.ts'), 'export const useRouter=()=>({push:()=>{},refresh:()=>{}});');
 await writeFile(path.join(directory, 'link.tsx'), 'export default function Link({children,...props}){return <a {...props}>{children}</a>;}');
@@ -37,7 +40,7 @@ if(republishFixture){
  const ago=d=>new Date(Date.now()-d*86400000).toISOString(),post=(network,id,caption,days,media)=>({network,id,accountId:'fixture',caption,timestamp:ago(days),permalink:null,media,commentsCount:2});
  const film={type:'video',url:null,thumbnail:'/slide1.svg'};
  imported.youtube=[{...post('youtube','abcdefghij1','Três erros que fazem o cliente desistir da conversa no WhatsApp',20,[film]),title:'3 erros no WhatsApp #shorts'},{...post('youtube','abcdefghij2','Agenda cheia sem depender de indicação',40,[film]),title:'Agenda cheia'}];
- imported.instagram=[post('instagram','901','Carrossel: cinco passos para responder rápido',3,[...pictures.slice(0,4),{type:'video',url:'/fixture.mp4',thumbnail:'/slide5.svg'}]),post('instagram','902','Agenda cheia sem depender de indicação',39,[{type:'video',url:'/fixture.mp4',thumbnail:'/slide2.svg'}]),post('instagram','903','Fotos do evento',5,pictures.slice(0,3)),post('instagram','905','A inteligência artificial está avançando mais rápido do que muitas pessoas imaginavam.',10,[{type:'video',url:null,thumbnail:'/slide3.svg'}]),post('instagram','904','Busca travada de propósito',11,[{type:'video',url:null,thumbnail:'/slide4.svg'}])];
+ imported.instagram=[post('instagram','901','Carrossel: cinco passos para responder rápido',3,[...pictures.slice(0,4),{type:'video',url:'/fixture.mp4',thumbnail:'/slide5.svg'}]),post('instagram','902','Agenda cheia sem depender de indicação',39,[{type:'video',url:'/fixture.mp4',thumbnail:'/slide2.svg'}]),post('instagram','903','Fotos do evento',5,pictures.slice(0,3)),post('instagram','905','A inteligência artificial está avançando mais rápido do que muitas pessoas imaginavam.',10,[{type:'video',url:null,thumbnail:'/slide3.svg'}]),post('instagram','906','Bastidores do estúdio, direto do TikTok',12,[{type:'video',url:'/fixture.mp4',thumbnail:'/slide1.svg'}]),post('instagram','904','Busca travada de propósito',11,[{type:'video',url:null,thumbnail:'/slide4.svg'}])];
  imported.linkedin=[post('linkedin','urn:li:share:1','Texto sem mídia',6,[])];
  overview.posts.push({id:'rascunho',draft:{...draft,title:'Rascunho para excluir',targets:['tiktok']},revision:1,state:'draft',created_at:ago(1),scheduled_for:null});
  overview.accounts=Object.fromEntries(['instagram','facebook','youtube','tiktok','threads','x','linkedin'].map(t=>[t,{target:t,ready:t!=='x',availability:{enabled:true}}]));
@@ -66,19 +69,35 @@ async function republishStream(body,line){
  say('library','Procurando o original na biblioteca');await wait(700);
  if(body.mediaId)return clean('Arquivo escolhido por você');
  if(body.use)return {...clean('Cópia escolhida por você no Facebook'),use:body.use};
+ if(o.id==='906'){say('origin','Consultando a publicação no Instagram','instagram');await wait(700);return {...clean('Arquivo da publicação no Instagram'),marked:true};}
  if(o.id==='904'){await new Promise(()=>{});}
  say('origin',`Consultando a publicação`,o.network);await wait(700);
  const media=imported.instagram.find(p=>p.id===o.id)?.media;
  if(o.id==='902'){for(const p of [10,40,80,100]){say('download','Baixando o arquivo do Instagram','instagram',p);await wait(300);}say('check','Conferindo medidas, qualidade e marca de outra rede','instagram');await wait(500);return clean('Arquivo da publicação no Instagram');}
- if(o.id==='905'){say('copies','Procurando o mesmo conteúdo nas outras redes · 340 publicações lidas');await wait(700);return {kind:'missing',message:'Nenhuma fonte limpa foi comprovada para este conteúdo, por isso o envio ficou bloqueado. Escolha uma cópia limpa na biblioteca ou envie o original.',candidates:[],tried:[{reason:'Este conteúdo não foi publicado pela ConnectyHub, então o original não está ligado a ele na biblioteca.'},{network:'instagram',reason:'O Instagram ainda não entrega o arquivo deste vídeo: a checagem de direitos autorais dele consta como em andamento. Não é falha da sua conexão.'},{reason:'Não encontrei cópia deste conteúdo nas outras redes conectadas.'}]};}
+ if(o.id==='905'){say('copies','Procurando o mesmo conteúdo nas outras redes · 340 publicações lidas');await wait(700);return {kind:'missing',message:'Ainda não temos o arquivo deste conteúdo. Envie pelo celular ou escolha na biblioteca.',candidates:[],tried:[{reason:'Este conteúdo está no seu Instagram, mas foi postado direto por lá, então ainda não temos o arquivo original.'},{network:'instagram',reason:'O Instagram não liberou o arquivo deste vídeo. Isso pode acontecer por causa da música ou de direitos autorais.'},{reason:'Não encontrei cópia deste conteúdo nas outras redes conectadas.'}]};}
  if(media)return {kind:'carousel',use:o,items:media.map((m,i)=>({id:String(i),url:m.url,type:m.type})),from:'Arquivo da publicação no Instagram'};
- return {kind:'missing',message:'Não consegui comprovar sozinho uma cópia limpa. Veja se uma destas é o mesmo vídeo, escolha outra na biblioteca ou envie o original.',tried:[{network:o.network,reason:'Esta rede não permite baixar o vídeo pela conexão oficial. Ela informa só capa, texto e duração.'},{network:'instagram',reason:'Esta cópia não serve: o vídeo tem a marca do TikTok nos cantos.'}],candidates:[{network:'facebook',id:'1_7',accountId:'fixture',date:new Date(Date.now()-39*86400000).toISOString(),title:'Agenda cheia sem depender de indicação',note:'O texto ou o horário combina, mas a imagem não comprovou que é o mesmo vídeo.'}]};
+ return {kind:'missing',message:'Encontrei vídeos parecidos, mas não tenho certeza. Veja se um destes é o mesmo, envie pelo celular ou escolha na biblioteca.',tried:[{network:o.network,reason:'O YouTube não entrega o arquivo do vídeo ao painel. Ele informa só a capa, o texto e a duração.'}],candidates:[{network:'facebook',id:'1_7',accountId:'fixture',date:new Date(Date.now()-39*86400000).toISOString(),title:'Agenda cheia sem depender de indicação',note:'O texto ou o horário combina, mas a imagem não comprovou que é o mesmo vídeo.'}]};
+}
+// The phone upload in memory: the code, the pieces and the check, with no storage and no database.
+const phone={token:'',opened:false,size:0,received:0,at:0,expires:0};
+function phoneAnswer(url,req,body){
+ if(url.pathname.endsWith('/dashboard/social/phone-upload')){
+  if(req.method==='POST'){Object.assign(phone,{token:'A'.repeat(32),opened:false,size:0,received:0,at:0,expires:Date.now()+600000});console.log('PHONE',JSON.stringify(body));return {id:'code',token:phone.token,expiresAt:new Date(phone.expires).toISOString()};}
+  return phone.at?Date.now()-phone.at>3000?{state:'ready',mediaId:cutId}:{state:'checking'}:phone.size?{state:'sending',percent:Math.floor(phone.received/phone.size*100)}:{state:phone.opened?'opened':'waiting'};
+ }
+ if(req.headers['x-upload-code']!==phone.token||!phone.token)throw Error('Este código venceu ou já foi usado. Gere outro no painel.');
+ const view=status=>({id:'up',name:'video.mp4',size:phone.size,received:phone.received,status,error:null,expiresAt:'',mediaId:null});
+ if(url.searchParams.get('action')==='part'){phone.received+=body.length;return view('uploading');}
+ if(body.action==='open'){phone.opened=true;return {title:'A inteligência artificial está avançando mais rápido do que muitas pessoas imaginavam.'};}
+ if(body.action==='start'){phone.size=body.size;phone.received=0;return view('uploading');}
+ phone.at=Date.now();return view('processing');
 }
 const reports={retention:{status:'available',rows:[{label:'0',value:125},{label:'50',value:80},{label:'100',value:45}]},traffic:{status:'available',rows:[{label:'YT_SEARCH',value:180}]},countries:{status:'available',rows:[{label:'BR',value:250}]},demographics:{status:'empty',rows:[]}};
 const middleware={name:'safe-fixture-api',configureServer(server){server.middlewares.use('/api/',async(req,res)=>{
  try{
  const url=new URL(req.url,'http://127.0.0.1'),n=url.searchParams.get('network');let body={};
- if(req.method==='POST'){let raw='';for await(const c of req)raw+=c;body=JSON.parse(raw);}
+ const piece=url.searchParams.get('action')==='part';if(req.method==='POST'){const parts=[];for await(const c of req)parts.push(c);const raw=Buffer.concat(parts);body=piece?raw:JSON.parse(raw.toString());}
+ if(url.pathname.endsWith('/phone-upload')){if(piece)await wait(400);res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(phoneAnswer(url,req,body)));}
  const shell=url.searchParams.get('shell')??body.shell;if(!['admin','client'].includes(shell))throw Error('Invalid shell');
  let result;
  if(republishFixture&&body.stream&&['republish-source','republish-check'].includes(body.action)){

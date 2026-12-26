@@ -3,6 +3,7 @@ import { enqueueTrackingEvent } from "@/lib/tracking/event-queue";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, LocateFixed, Sparkles, X } from "lucide-react";
+import { phoneUploadPath } from "@/lib/social/phone-upload-model";
 import { usePathname, useSearchParams } from "next/navigation";
 import { commerceAgentTrackingEventName } from "@/lib/commerce-agent/client-events";
 import { getTrackingSnapshot, isTrackingDisabled } from "@/lib/tracking/client";
@@ -42,7 +43,12 @@ const permissionDismissSessionKey = "connecty_permission_prompt_dismissed_v2";
 let cachedVapidPublicKey: string | null = null;
 let vapidPublicKeyPromise: Promise<string> | null = null;
 
+/** The phone upload page carries a one-time code in its address, so nothing there is recorded. */
 export function ConnectyTracker() {
+  return usePathname() === phoneUploadPath ? null : <PageTracker />;
+}
+
+function PageTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const trackedPageKey = useRef<string | null>(null);

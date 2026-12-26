@@ -3434,6 +3434,10 @@
    ]
   }
  },
+ "/api/dashboard/social/phone-upload": {
+  "GET": {},
+  "POST": {}
+ },
  "/api/dashboard/social/publishing": {
   "GET": {},
   "POST": {

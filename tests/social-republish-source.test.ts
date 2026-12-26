@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
-const m = vi.hoisted(() => ({ state: vi.fn(), inbox: vi.fn(), rights: vi.fn(), threads: vi.fn(), extended: vi.fn(), facts: vi.fn(), history: vi.fn(), check: vi.fn(), media: vi.fn(), upload: vi.fn(), picture: vi.fn(), inspect: vi.fn(), brand: vi.fn(), frames: vi.fn(), scene: vi.fn(), stamp: vi.fn() }));
+const m = vi.hoisted(() => ({ state: vi.fn(), inbox: vi.fn(), threads: vi.fn(), extended: vi.fn(), facts: vi.fn(), history: vi.fn(), check: vi.fn(), media: vi.fn(), upload: vi.fn(), picture: vi.fn(), inspect: vi.fn(), brand: vi.fn(), frames: vi.fn(), scene: vi.fn(), stamp: vi.fn() }));
 vi.mock('../src/lib/social/republish-state', () => ({ contentState: m.state }));
-vi.mock('../src/lib/meta/inbox-content', () => ({ loadInboxContext: vi.fn(async () => ({})), readInboxPost: m.inbox, readInstagramRights: m.rights }));
+vi.mock('../src/lib/meta/inbox-content', () => ({ loadInboxContext: vi.fn(async () => ({})), readInboxPost: m.inbox }));
 vi.mock('../src/lib/meta/organic-publishing', () => ({ uploadClientMetaOrganicMedia: m.picture }));
 vi.mock('../src/lib/social/extended-content', () => ({ readThreadsPost: m.threads, readExtendedPost: m.extended }));
 vi.mock('../src/lib/social/provider-content', () => ({ readVideoFacts: m.facts }));
@@ -37,7 +37,7 @@ beforeEach(() => {
   turn++; vi.clearAllMocks(); served(); history();
   m.state.mockImplementation(async (_c, _o, origin) => ({ refs: origin, targets: origin.map((r: { network: Target }) => ({ target: r.network, state: 'published' })), posts: [] }));
   m.check.mockResolvedValue(check); m.inspect.mockResolvedValue(check); m.media.mockResolvedValue({ url: 'https://r2/v.mp4', check }); m.upload.mockResolvedValue({ id: 'copy' });
-  m.brand.mockResolvedValue({ state: 'not_found' }); m.frames.mockResolvedValue([]); m.stamp.mockReturnValue(false); m.scene.mockResolvedValue(true); m.rights.mockResolvedValue(null);
+  m.brand.mockResolvedValue({ state: 'not_found' }); m.frames.mockResolvedValue([]); m.stamp.mockReturnValue(false); m.scene.mockResolvedValue(true);
   m.inbox.mockResolvedValue(video('https://v.fbcdn.net/a.mp4')); m.threads.mockResolvedValue(video('https://v.cdninstagram.com/a.mp4')); m.extended.mockResolvedValue(video('https://video.twimg.com/a.mp4'));
   m.facts.mockResolvedValue({ title: '', caption: text, timestamp: when, duration: 30, covers: ['https://p16.tiktokcdn.com/c.jpg'] });
 });
@@ -49,7 +49,7 @@ describe('any network as the origin', () => {
   });
   it.each(['tiktok', 'youtube'] as const)('%s alone: explains the limit and never tries to download it', async network => {
     const r = await find(network); expect(r.kind).toBe('missing');
-    if (r.kind === 'missing') expect(r.tried?.find(t => t.network === network)?.reason).toContain('não permite baixar');
+    if (r.kind === 'missing') expect(r.tried?.find(t => t.network === network)?.reason).toContain('não entrega o arquivo');
     expect(fetch).not.toHaveBeenCalled();
   });
   it.each(['tiktok', 'youtube', 'instagram', 'facebook', 'threads', 'x', 'linkedin'] as const)('%s: the original of the library comes first', async network => {
@@ -74,13 +74,13 @@ describe('any network as the origin', () => {
   });
 });
 describe('the Instagram case of 14/08 (18096043250573063)', () => {
-  it('tells that Instagram withheld the file, never a broken connection, and does not ask for a local file first', async () => {
-    m.inbox.mockResolvedValue(video(null)); m.rights.mockResolvedValue('checking');
+  it('tells that Instagram withheld the file, never a broken connection, and offers the phone', async () => {
+    m.inbox.mockResolvedValue(video(null));
     const r = await find('instagram');
     expect(r).toMatchObject({ kind: 'missing', candidates: [] });
     if (r.kind !== 'missing') return;
-    expect(r.tried?.find(t => t.network === 'instagram')?.reason).toMatch(/direitos autorais.*em andamento/);
-    expect(r.message.indexOf('biblioteca')).toBeLessThan(r.message.indexOf('envie o original')); expect(fetch).not.toHaveBeenCalled();
+    expect(r.tried?.find(t => t.network === 'instagram')?.reason).toBe('O Instagram não liberou o arquivo deste vídeo. Isso pode acontecer por causa da música ou de direitos autorais.');
+    expect(r.tried?.[0].reason).toContain('está no seu Instagram, mas foi postado direto por lá'); expect(r.message).toContain('Envie pelo celular'); expect(fetch).not.toHaveBeenCalled();
   });
   it('still finds a clean copy elsewhere when there is one', async () => {
     m.inbox.mockImplementation(async (_c, network) => video(network === 'instagram' ? null : 'https://v.fbcdn.net/b.mp4')); history([entry('facebook')]);
@@ -92,10 +92,12 @@ describe('what is refused', () => {
     m.stamp.mockReturnValueOnce(true); m.state.mockResolvedValue({ refs: [ref('instagram'), ref('facebook')], targets: [], posts: [] });
     expect(await find('instagram')).toMatchObject({ kind: 'video', from: 'Arquivo da publicação no Facebook' }); expect(m.upload).toHaveBeenCalledOnce();
   });
-  it('blocks when the only copy has the stamp, also when the owner picks it', async () => {
-    m.stamp.mockReturnValue(true); expect(await find('instagram')).toMatchObject({ kind: 'missing', tried: expect.arrayContaining([{ network: 'instagram', reason: expect.stringContaining('marca do TikTok') }]) });
-    expect(m.upload).not.toHaveBeenCalled(); m.brand.mockResolvedValue({ state: 'marked' });
-    expect(await republishSource(db(), org, user, { mediaId: 'v' })).toMatchObject({ kind: 'missing', message: expect.stringContaining('marca do TikTok') });
+  it('shows the only copy even with the stamp and marks it, so the owner decides', async () => {
+    m.stamp.mockReturnValue(true); m.brand.mockResolvedValue({ state: 'marked' });
+    expect(await find('instagram')).toMatchObject({ kind: 'video', mediaId: 'copy', marked: true });
+    expect(await republishSource(db(), org, user, { mediaId: 'v' })).toMatchObject({ kind: 'video', marked: true });
+    turn++; history([entry('facebook')]); m.stamp.mockReturnValueOnce(true).mockReturnValue(false); m.brand.mockResolvedValue({ state: 'not_found' });
+    const r = await find('instagram'); expect(r).toMatchObject({ kind: 'video', from: expect.stringContaining('Facebook') }); expect(r).not.toHaveProperty('marked');
   });
   it('refuses low resolution and never takes the same text as proof', async () => {
     m.inspect.mockResolvedValue({ ...check, width: 360, height: 640 }); expect(await find('instagram')).toMatchObject({ tried: expect.arrayContaining([{ network: 'instagram', reason: expect.stringContaining('resolução é baixa') }]) });

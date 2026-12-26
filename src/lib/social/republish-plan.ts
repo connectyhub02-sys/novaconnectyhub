@@ -17,8 +17,8 @@ export type RepublishCandidate = { network: Target; id: string; accountId: strin
 /** What a network already has of a content. In doubt the network stays closed until the owner answers. */
 export type RepublishDestination = { state: 'free' | 'published' | 'pending' | 'doubt'; note: string; matches?: { id: string; date: string; title: string }[]; ids?: string[] };
 export type RepublishDestinations = Partial<Record<Target, RepublishDestination>>;
-/** Ties the owner's look at the preview to that exact file. */
-export const sourceStamp = (s: { kind: 'video'; mediaId: string; check: { sha256: string } } | { kind: 'image' | 'carousel'; items: { id: string }[] }) => s.kind === 'video' ? s.check.sha256 : s.items.map(i => i.id).join(',');
+/** Ties the owner's look at the preview to that exact file, and to having been told about the stamp of another network. */
+export const sourceStamp = (s: { kind: 'video'; mediaId: string; marked?: boolean; check: { sha256: string } } | { kind: 'image' | 'carousel'; items: { id: string }[] }) => s.kind === 'video' ? `${s.check.sha256}${s.marked ? ':marca' : ''}` : s.items.map(i => i.id).join(',');
 
 export function republishOptions(input: {
   media: RepublishMedia; published: readonly Target[]; pending?: readonly Target[]; networks: readonly RepublishNetwork[];

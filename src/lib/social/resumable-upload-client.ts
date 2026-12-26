@@ -14,6 +14,7 @@ export async function resumableVideoUpload(
   progress: (message: string) => void,
   keepFile = true,
   onProgress?: (info: ResumableUploadProgress) => void,
+  headers: Record<string, string> = {},
 ) {
   const hashes: string[] = [];
   for (let offset = 0; offset < file.size; offset += socialUploadPartBytes) {
@@ -28,7 +29,7 @@ export async function resumableVideoUpload(
   }
   const request = async (target: string, body: BodyInit, type: string): Promise<SocialUploadView> => {
     signal.throwIfAborted();
-    const response = await fetch(target, { method: 'POST', headers: { 'Content-Type': type }, body, signal });
+    const response = await fetch(target, { method: 'POST', headers: { 'Content-Type': type, ...headers }, body, signal });
     const result = await response.json();
     if (!response.ok) throw Error(result.error ?? 'Não foi possível confirmar o envio. Selecione o mesmo arquivo para retomar.');
     return result;

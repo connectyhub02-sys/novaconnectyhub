@@ -71,12 +71,6 @@ export async function readInboxPost(ctx: InboxContext, network: InboxNetwork, po
   if (owner !== asset || data.id !== postId) throw new Error("Publicação fora do perfil selecionado.");
   return mapInboxPost(data, network);
 }
-/** Why Instagram keeps the file of an own video: its rights check. Null when it does not say. */
-export async function readInstagramRights(ctx: InboxContext, postId: string): Promise<"matched" | "checking" | null> {
-  const data = await inboxGraph(ctx, "instagram", postId, { fields: "id,copyright_check_information{status}" });
-  const status = metaRecord(metaRecord(data.copyright_check_information).status);
-  return status.matches_found === true ? "matched" : status.status === "in_progress" ? "checking" : null;
-}
 type CommentTarget = { org: string; network: InboxNetwork; asset: string; post: string; comment: string; authorId: string; author: string; timestamp: string; expires: number };
 function signTarget(ctx: InboxContext, target: Omit<CommentTarget, "expires">) {
   const body = Buffer.from(JSON.stringify({ ...target, expires: Date.now() + 2 * 60 * 60 * 1000 })).toString("base64url");

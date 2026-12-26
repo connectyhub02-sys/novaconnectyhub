@@ -36,8 +36,8 @@ export async function republishContent(client: SupabaseClient, org: string, user
   const timezone = String(raw.timezone ?? 'America/Sao_Paulo');
   const source = await republishSource(client, org, user, raw);
   if (source.kind === 'missing') throw Error(source.message);
-  // The stamp check finds only what it knows. Someone has to have looked at this exact file.
-  if (raw.reviewed !== sourceStamp(source)) throw Error('Confira a prévia deste arquivo e confirme que é o mesmo conteúdo, sem marca de outra rede.');
+  // Someone has to have looked at this exact file, and accepted the stamp of another network when there is one.
+  if (raw.reviewed !== sourceStamp(source)) throw Error(source.kind === 'video' && source.marked ? 'Este vídeo tem a marca do TikTok. Confira a prévia e confirme que quer publicar assim mesmo.' : 'Confira a prévia deste arquivo e confirme que é o mesmo conteúdo.');
   const { destinations } = await republishDestinations(client, org, { origin, networks: networks.map(n => n.target), mediaId: source.kind === 'video' ? source.mediaId : undefined, use: source.use, cleared: raw.cleared });
   const options = republishOptions({ media: source.kind === 'video' ? { kind: 'video', check: source.check } : { kind: source.kind, items: source.items },
     published: [], networks: networks.map(n => n.target), facebookVideo: process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED === 'true' });

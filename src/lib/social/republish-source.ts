@@ -1,6 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { loadInboxContext, readInboxPost, readInstagramRights } from '@/lib/meta/inbox-content';
+import { loadInboxContext, readInboxPost } from '@/lib/meta/inbox-content';
 import { safeSocialUrl, type InboxMedia } from '@/lib/meta/inbox-model';
 import { uploadClientMetaOrganicMedia } from '@/lib/meta/organic-publishing';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
@@ -18,7 +18,7 @@ import { jumpingStamp } from './frame-analysis';
 
 type Stored = { id: string; url: string; type: 'image' | 'video' };
 export type RepublishSource =
-  | { kind: 'video'; mediaId: string; url: string; check: VideoCheck; from: string; /** The network this very file came from, which therefore already has the content. */ at?: Target; use?: ContentReference }
+  | { kind: 'video'; mediaId: string; url: string; check: VideoCheck; from: string; /** Another network's stamp was found: the owner decides. */ marked?: boolean; /** The network this very file came from, which therefore already has the content. */ at?: Target; use?: ContentReference }
   | { kind: 'image' | 'carousel'; items: Stored[]; from: string; use?: ContentReference }
   | { kind: 'missing'; message: string; tried?: RepublishAttempt[]; candidates?: RepublishCandidate[] };
 type Report = (step: RepublishProgress) => void;
@@ -84,7 +84,7 @@ async function download(url: string, network: Target, report: Report) {
 async function downloadItem(client: SupabaseClient, org: string, ref: ContentReference, facts: Facts, index: number, report: Report) {
   const address = (f: Facts) => { const url = f.media[index]?.url; return ref.network === 'x' || ref.network === 'linkedin' ? url : safeSocialUrl(url, true); };
   const url = address(facts);
-  if (!url) throw new SourceIssue(await withheld(client, org, ref));
+  if (!url) throw new SourceIssue(withheld(ref.network));
   try { return await download(url, ref.network, report); }
   catch (error) {
     if (!(error instanceof SourceIssue) || error.message !== 'expired') throw error;
@@ -94,27 +94,20 @@ async function downloadItem(client: SupabaseClient, org: string, ref: ContentRef
   }
 }
 /** The network answered, listed the post and left the file out. */
-async function withheld(client: SupabaseClient, org: string, ref: ContentReference): Promise<string> {
-  if (ref.network === 'instagram') {
-    const rights = await loadInboxContext(client, org).then(ctx => readInstagramRights(ctx, ref.id)).catch(() => null);
-    return rights === 'matched' ? 'O Instagram não entrega o arquivo deste vídeo: a checagem de direitos autorais dele encontrou música ou trecho protegido. Isso vale também para o dono da conta.'
-      : rights === 'checking' ? 'O Instagram ainda não entrega o arquivo deste vídeo: a checagem de direitos autorais dele consta como em andamento. Não é falha da sua conexão.'
-      : 'O Instagram mostra esta publicação, mas não entrega o arquivo dela. Isso acontece quando há áudio protegido por direitos autorais.';
-  }
-  return `${label(ref.network)} mostra esta publicação, mas não entrega o arquivo dela.`;
-}
+const withheld = (network: Target) => network === 'instagram'
+  ? 'O Instagram não liberou o arquivo deste vídeo. Isso pode acontecer por causa da música ou de direitos autorais.'
+  : `O ${label(network)} mostra esta publicação, mas não liberou o arquivo dela.`;
 
 const seconds = (n: number) => `${Math.round(n)} s`;
 function quality(check: VideoCheck): string | null {
   return Math.min(check.width, check.height) < minimumSide ? `a resolução é baixa (${check.width}×${check.height})` : null;
 }
-const stampReason = 'o vídeo tem a marca do TikTok nos cantos';
 async function storedVideo(client: SupabaseClient, org: string, id: string, from: string, report: Report): Promise<Extract<RepublishSource, { kind: 'video' }>> {
   report({ step: 'check', text: 'Conferindo medidas, qualidade e marca de outra rede' });
   const check = await checkStoredVideo(client, org, id);
-  if ((await brandCheck(client, org, id)).state === 'marked') throw new SourceIssue(`${from}: ${stampReason}.`);
+  const marked = (await brandCheck(client, org, id)).state === 'marked';
   const media = await socialMedia(client, org, id);
-  return { kind: 'video', mediaId: id, url: media.url, check, from, ...(isRepublishNetwork(media.metadata?.source_network) ? { at: media.metadata.source_network } : {}) };
+  return { kind: 'video', mediaId: id, url: media.url, check, from, ...(marked ? { marked } : {}), ...(isRepublishNetwork(media.metadata?.source_network) ? { at: media.metadata.source_network } : {}) };
 }
 
 /** Copies of one post already in the library, in the order of the post. */
@@ -143,20 +136,19 @@ async function pictures(client: SupabaseClient, org: string, user: string, ref: 
   return { kind: items.length > 1 ? 'carousel' : 'image', items, from };
 }
 
-type Pick = { ref: ContentReference; facts: Facts; bytes?: Buffer; mediaId?: string; check: VideoCheck; frames?: Awaited<ReturnType<typeof videoFrames>>; from: string };
+type Pick = { ref: ContentReference; facts: Facts; bytes?: Buffer; mediaId?: string; check: VideoCheck; frames?: Awaited<ReturnType<typeof videoFrames>>; from: string; marked?: boolean };
 const side = (p: Pick) => Math.min(p.check.width, p.check.height);
 /** Reads one video from its network and says why it does not serve, before anything reaches the library. */
 async function inspectCopy(client: SupabaseClient, org: string, ref: ContentReference, facts: Facts, from: string, report: Report): Promise<Pick> {
   const kept = (await libraryCopies(client, org, ref)).get(0);
-  if (kept) { const s = await storedVideo(client, org, kept.id, from, report); const issue = quality(s.check); if (issue) throw new SourceIssue(`Neste arquivo ${issue}.`); return { ref, facts, mediaId: kept.id, check: s.check, from }; }
+  if (kept) { const s = await storedVideo(client, org, kept.id, from, report); const issue = quality(s.check); if (issue) throw new SourceIssue(`Neste arquivo ${issue}.`); return { ref, facts, mediaId: kept.id, check: s.check, from, marked: s.marked }; }
   const { type, bytes } = await downloadItem(client, org, ref, facts, 0, report);
   if (type !== 'video/mp4') throw new SourceIssue(`${label(ref.network)} entregou só a capa do vídeo.`);
   report({ step: 'check', network: ref.network, text: 'Conferindo medidas, qualidade e marca de outra rede' });
   const check = await inspectVideo(bytes), issue = quality(check);
   if (issue) throw new SourceIssue(`Neste arquivo ${issue}.`);
   const frames = await videoFrames(bytes, check);
-  if (jumpingStamp(frames)) throw new SourceIssue(`Esta cópia não serve: ${stampReason}.`);
-  return { ref, facts, bytes, check, frames, from };
+  return { ref, facts, bytes, check, frames, from, marked: jumpingStamp(frames) };
 }
 async function keep(client: SupabaseClient, org: string, user: string, p: Pick, report: Report): Promise<RepublishSource> {
   let id = p.mediaId;
@@ -170,9 +162,10 @@ async function keep(client: SupabaseClient, org: string, user: string, p: Pick, 
 
 const running = new Map<string, Promise<RepublishSource>>();
 /**
- * Finds a clean file for a content already published on any network: the original in the library, then the
+ * Finds the file of a content already published on any network: the original in the library, then the
  * network itself where it officially hands the file over, then a proven copy of the same content elsewhere.
- * `use` is a copy the owner recognised; `mediaId` a file the owner picked. Neither skips the stamp check.
+ * A clean copy comes first. When the only one has another network's stamp, it is shown and the owner decides.
+ * `use` is a copy the owner recognised; `mediaId` a file the owner picked.
  */
 export function republishSource(client: SupabaseClient, org: string, user: string, input: { origin?: unknown; mediaId?: unknown; use?: unknown }, report: Report = () => {}): Promise<RepublishSource> {
   const id = JSON.stringify([org, input.mediaId ?? input.use ?? input.origin]);
@@ -185,7 +178,7 @@ export function republishSource(client: SupabaseClient, org: string, user: strin
 async function search(client: SupabaseClient, org: string, user: string, input: { origin?: unknown; mediaId?: unknown; use?: unknown }, report: Report): Promise<RepublishSource> {
   if (typeof input.mediaId === 'string' && input.mediaId) {
     try { return await storedVideo(client, org, input.mediaId, 'Arquivo escolhido por você', report); }
-    catch (e) { if (e instanceof SourceIssue) return { kind: 'missing', message: `${e.message} Escolha outra cópia ou envie o original.` }; throw e; }
+    catch (e) { if (e instanceof SourceIssue) return { kind: 'missing', message: `${e.message} Escolha outra cópia ou envie outro arquivo.` }; throw e; }
   }
   if (input.use) {
     const [ref] = parseContentOrigin([input.use]), from = `Cópia escolhida por você no ${label(ref.network)}`;
@@ -196,6 +189,8 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
     } catch (e) { return { kind: 'missing', message: readingIssue(e, ref.network), tried: [{ network: ref.network, reason: readingIssue(e, ref.network) }] }; }
   }
   const origin = parseContentOrigin(input.origin), tried: RepublishAttempt[] = [];
+  // Proven files with a stamp wait here while a clean one is looked for.
+  let stamped: Pick | Extract<RepublishSource, { kind: 'video' }> | null = null;
   report({ step: 'library', text: 'Procurando o original na biblioteca' });
   const state = await contentState(client, org, origin), refs = [...new Map([...origin, ...state.refs].map(r => [key(r), r])).values()];
 
@@ -207,10 +202,10 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
     const drafts = await client.from('social_posts').select('id,draft').eq('organization_id', org).in('id', posts.map(p => p.post_id));
     const ids = new Set((drafts.data ?? []).flatMap(row => { const draft = row.draft as SocialDraft; return [draft.mediaId, ...posts.filter(p => p.post_id === row.id).map(p => destinationMediaId(draft, p.target as Target))]; }));
     for (const id of ids) {
-      try { return await storedVideo(client, org, id, 'Arquivo original na biblioteca', report); }
+      try { const file = await storedVideo(client, org, id, 'Arquivo original na biblioteca', report); if (!file.marked) return file; stamped ??= file; }
       catch (e) { if (!tried.some(t => !t.network)) tried.push({ reason: e instanceof SourceIssue ? e.message : 'O original enviado pela ConnectyHub já saiu da biblioteca.' }); }
     }
-  } else tried.push({ reason: 'Este conteúdo não foi publicado pela ConnectyHub, então o original não está ligado a ele na biblioteca.' });
+  } else tried.push({ reason: `Este conteúdo está no seu ${label(origin[0].network)}, mas foi postado direto por lá, então ainda não temos o arquivo original.` });
 
   // 2. The network where it was opened, and the ones already confirmed as the same content.
   const known = new Map<string, Facts>(), picks: Pick[] = [];
@@ -219,7 +214,7 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
     report({ step: 'origin', network: ref.network, text: `Consultando a publicação no ${label(ref.network)}` });
     try {
       const facts = await postFacts(client, org, ref); known.set(key(ref), facts);
-      if (!isCopyable(ref.network)) { tried.push({ network: ref.network, reason: `${label(ref.network)} não permite baixar o vídeo pela conexão oficial. Ele informa só capa, texto e duração.` }); continue; }
+      if (!isCopyable(ref.network)) { tried.push({ network: ref.network, reason: `O ${label(ref.network)} não entrega o arquivo do vídeo ao painel. Ele informa só a capa, o texto e a duração.` }); continue; }
       if (!facts.media.length) throw new SourceIssue(`${label(ref.network)} mostra esta publicação sem foto nem vídeo.`);
       const from = `Arquivo da publicação no ${label(ref.network)}`;
       if (facts.media.length > 1 || facts.media[0].type === 'image') {
@@ -231,10 +226,12 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
       const whole = [...known.values()].find(f => f.duration && f.duration - pick.check.duration > 2);
       if (whole) throw new SourceIssue(`Esta cópia está cortada: tem ${seconds(pick.check.duration)} e o original tem ${seconds(whole.duration!)}.`);
       picks.push(pick);
-      if (side(pick) >= 1080) break;
+      if (side(pick) >= 1080 && !pick.marked) break;
     } catch (e) { tried.push({ network: ref.network, reason: readingIssue(e, ref.network) }); }
   }
-  if (picks.length) return keep(client, org, user, picks.sort((a, b) => side(b) - side(a) || b.check.duration - a.check.duration)[0], report);
+  picks.sort((a, b) => Number(!!a.marked) - Number(!!b.marked) || side(b) - side(a) || b.check.duration - a.check.duration);
+  if (picks.length && !picks[0].marked) return keep(client, org, user, picks[0], report);
+  stamped ??= picks[0] ?? null;
   const facts = [...known.values()], covers = facts.flatMap(f => f.covers), duration = Math.max(0, ...facts.map(f => f.duration ?? 0)) || null;
   if (facts.length && !facts.some(f => f.media[0]?.type === 'video')) return missing(tried, []);
 
@@ -255,7 +252,9 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
       const media = await socialMedia(client, org, row.id);
       if (!await sameScene(covers, await videoFrames(await socialVideoBytes(media), media.check!), media.check!)) continue;
       if (!nameMatches(row.title)) { tried.push({ reason: `Na biblioteca, “${String(row.title).slice(0, 60)}” tem a mesma duração e uma cena igual à capa, mas isso não prova que é o mesmo vídeo. Se for, escolha-o na lista abaixo.` }); continue; }
-      return await storedVideo(client, org, row.id, `Vídeo da biblioteca reconhecido pela imagem: ${String(row.title).slice(0, 60)}`, report);
+      const file = await storedVideo(client, org, row.id, `Vídeo da biblioteca reconhecido pela imagem: ${String(row.title).slice(0, 60)}`, report);
+      if (!file.marked) return file;
+      stamped ??= file;
     } catch (e) { if (e instanceof SourceIssue) tried.push({ reason: e.message }); }
   }
 
@@ -275,18 +274,19 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
         const pick = await inspectCopy(client, org, ref, copy, `Cópia do mesmo vídeo no ${label(e.network)}, reconhecida pela imagem`, report);
         if (duration && Math.abs(duration - pick.check.duration) > 2) throw new SourceIssue(`A cópia de ${new Date(e.timestamp).toLocaleDateString('pt-BR')} tem duração diferente (${seconds(pick.check.duration)}; o original tem ${seconds(duration)}).`);
         const frames = pick.frames ?? await videoFrames(await socialVideoBytes(await socialMedia(client, org, pick.mediaId!)), pick.check);
-        if ((duration || why === 'text') && await sameScene(covers, frames, pick.check)) return await keep(client, org, user, pick, report);
+        if ((duration || why === 'text') && await sameScene(covers, frames, pick.check)) { if (!pick.marked) return await keep(client, org, user, pick, report); stamped ??= pick; continue; }
         candidates.push({ ...ref, date: e.timestamp, title: (e.title || e.caption).slice(0, 120), note: 'O texto ou o horário combina, mas a imagem não comprovou que é o mesmo vídeo.' });
       } catch (error) { tried.push({ network: e.network, reason: readingIssue(error, e.network) }); }
     }
     if (!found.length) tried.push({ reason: history.incomplete.length ? `Não encontrei cópia no que consegui ler. Leitura incompleta: ${history.incomplete.map(label).join(', ')}.` : missingNetworks.length ? 'Não encontrei cópia deste conteúdo nas outras redes conectadas.' : 'Não há outra rede com download oficial para procurar uma cópia.' });
   }
+  if (stamped) return 'kind' in stamped ? stamped : keep(client, org, user, stamped, report);
   return missing(tried, candidates);
 }
 function missing(tried: RepublishAttempt[], candidates: RepublishCandidate[]): RepublishSource {
   return { kind: 'missing', tried, candidates, message: candidates.length
-    ? 'Não consegui comprovar sozinho uma cópia limpa. Veja se uma destas é o mesmo vídeo, escolha outra na biblioteca ou envie o original.'
-    : 'Nenhuma fonte limpa foi comprovada para este conteúdo, por isso o envio ficou bloqueado. Escolha uma cópia limpa na biblioteca ou envie o original.' };
+    ? 'Encontrei vídeos parecidos, mas não tenho certeza. Veja se um destes é o mesmo, envie pelo celular ou escolha na biblioteca.'
+    : 'Ainda não temos o arquivo deste conteúdo. Envie pelo celular ou escolha na biblioteca.' };
 }
 /** Follows the reading of the profiles for up to 90 seconds, telling how far it went. */
 export async function historyOf(client: SupabaseClient, org: string, networks: readonly Target[], progress: (posts: number) => void, limitMs = 90000) {
