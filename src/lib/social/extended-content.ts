@@ -12,23 +12,24 @@ function permalink(provider:ExtendedProvider,id:string,value?:unknown){
   if(provider==='linkedin')return `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}/`;
   const s=text(value);return /^https:\/\/(www\.)?threads\.(net|com)\//.test(s)?s:null;
 }
-export async function extendedContent(client:SupabaseClient,org:string,provider:ExtendedProvider,after='') {
+export async function extendedContent(client:SupabaseClient,org:string,provider:ExtendedProvider,after='',large=false) {
+  const size=large?100:25;
   const auth=await socialToken(client,org,provider),headers={Authorization:`Bearer ${auth.token}`,...(provider==='linkedin'?linkedinHeaders():{})};
   if(after&&!/^[A-Za-z0-9_=-]{1,1500}$/.test(after))throw Error('Paginação inválida.');
   let result,items:Record<string,unknown>[],next:string|null=null;
   if(provider==='threads'){
     const url=new URL(`https://graph.threads.com/v1.0/${encodeURIComponent(auth.accountId)}/threads`);
-    url.search=new URLSearchParams({fields:'id,text,timestamp,permalink,media_type,media_url,thumbnail_url',limit:'25',...(after?{after}:{})}).toString();
+    url.search=new URLSearchParams({fields:'id,text,timestamp,permalink,media_type,media_url,thumbnail_url',limit:String(size),...(after?{after}:{})}).toString();
     result=await extendedJson(url,{headers});items=rows(result.data);next=result.paging?.next?text(result.paging?.cursors?.after)||null:null;
   }else if(provider==='x'){
     const url=new URL(`https://api.x.com/2/users/${encodeURIComponent(auth.accountId)}/tweets`);
-    url.search=new URLSearchParams({'tweet.fields':'created_at,public_metrics,author_id',max_results:'25',...(after?{pagination_token:after}:{})}).toString();
+    url.search=new URLSearchParams({'tweet.fields':'created_at,public_metrics,author_id',max_results:String(size),...(after?{pagination_token:after}:{})}).toString();
     result=await extendedJson(url,{headers});items=rows(result.data).filter(p=>p.author_id===auth.accountId);next=text(result.meta?.next_token)||null;
   }else{
     if(after&&!/^\d+$/.test(after))throw Error('Paginação inválida.');
     const url=new URL('https://api.linkedin.com/rest/posts');
-    url.search=new URLSearchParams({q:'author',author:auth.accountId,count:'25',start:after||'0',sortBy:'LAST_MODIFIED'}).toString();
-    result=await extendedJson(url,{headers});items=rows(result.elements).filter(p=>p.author===auth.accountId);next=items.length===25?String(Number(after||0)+25):null;
+    url.search=new URLSearchParams({q:'author',author:auth.accountId,count:String(size),start:after||'0',sortBy:'LAST_MODIFIED'}).toString();
+    result=await extendedJson(url,{headers});items=rows(result.elements).filter(p=>p.author===auth.accountId);next=rows(result.elements).length===size?String(Number(after||0)+size):null;
   }
   const posts:SocialRemotePost[]=items.filter(p=>validSocialId(provider,text(p.id))).map(p=>{
     const id=text(p.id),caption=text(p.text)||text(p.commentary);

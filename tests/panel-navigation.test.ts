@@ -21,7 +21,7 @@ describe("panel navigation", () => {
   it("keeps WhatsApp Business as a tab of Atendimento, out of the sidebar", () => {
     const href = "/dashboard/whatsapp-business";
     expect(sidebarNavigation([{label:"Conta", items:[{href:"/dashboard/atendimento"},{href},{href:"/dashboard/integracoes"}]}], "client")[0].items).toEqual([{href:"/dashboard/atendimento"},{href:"/dashboard/integracoes"}]);
-    expect(panelContextLinks("/dashboard/integracoes","client")?.items.map(link => link.href)).not.toContain(href);
+    expect(panelContextLinks("/dashboard/integracoes","client")).toBeNull();
     expect(panelContextLinks(href,"client")?.items.map(link => link.href)).toContain("/dashboard/atendimento");
     expect(sidebarActiveHref("/admin/whatsapp-business","admin")).toBe("/admin/whatsapp/atendimento");
     expect(sidebarActiveHref(href,"client")).toBe("/dashboard/atendimento");
@@ -45,21 +45,26 @@ describe("panel navigation", () => {
     expect(sidebarActiveHref("/dashboard/chat-meta","client")).toBe("/dashboard/atendimento");
     expect(sidebarActiveHref("/admin/meta/atendimento","admin")).toBe("/admin/whatsapp/atendimento");
     expect(sidebarActiveHref("/admin/meta/publicacoes","admin")).toBe("/admin/meta/publicacoes");
-    // ConnectyHub is a client of its own platform: same Atendimento channels and same Contas conectadas tabs.
+    // ConnectyHub is a client of its own platform: same Atendimento channels and same Site e buscas tabs.
     expect(panelContextLinks("/admin/whatsapp/atendimento","admin")?.items.map(i=>i.label)).toEqual(panelContextLinks("/dashboard/atendimento","client")?.items.map(i=>i.label));
     expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento","/admin/meta","/admin/whatsapp/atendimento/visitantes","/admin/whatsapp-business"]);
-    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.label)).toEqual(["Todas as contas","Google"]);
-    expect(panelContextLinks("/admin/conexoes","admin")?.items.map(i=>i.href)).toEqual(["/admin/conexoes","/admin/google"]);
+    // Central Google lives once, in Site e buscas, on both panels.
+    expect(panelContextLinks("/admin/conexoes","admin")).toBeNull();
+    expect(panelContextLinks("/admin/google","admin")).toMatchObject({label:"Site e buscas"});
+    expect(panelContextLinks("/dashboard/google","client")).toMatchObject({label:"Site e buscas"});
+    expect(sidebarActiveHref("/admin/google","admin")).toBe("/admin/analytics");
+    expect(sidebarActiveHref("/dashboard/google","client")).toBe("/dashboard/analytics");
+    expect(sidebarActiveHref("/admin/meta/social","admin")).toBe("/admin/conexoes");
   });
   it("keeps account pages out of the client sidebar, as tabs of Minha conta, with Minhas compras kept", () => {
     const conta=[{label:"Conta",items:["/dashboard/empresa","/dashboard/integracoes","/dashboard/creditos","/dashboard/planos","/dashboard/meus-produtos","/dashboard/minha-conta"].map(href=>({href,label:href}))}];
     expect(sidebarNavigation(conta,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/empresa","/dashboard/integracoes","/dashboard/meus-produtos"]);
     expect(panelContextLinks("/dashboard/creditos","client")?.items.map(i=>i.label)).toEqual(["Dados e cobrança","Saldo e créditos","Planos"]);
     expect(panelContextLinks("/dashboard/meus-produtos","client")).toBeNull();
-    expect(panelContextLinks("/dashboard/integracoes","client")?.items.map(i=>i.label)).toEqual(["Todas as contas", "Google"]);
-    expect(panelContextLinks("/admin/presenca-ias","admin")?.items.map(i=>i.href)).toEqual(["/admin/analytics","/admin/seo","/admin/presenca-ias"]);
+    expect(panelContextLinks("/dashboard/integracoes","client")).toBeNull();
+    expect(panelContextLinks("/admin/presenca-ias","admin")?.items.map(i=>i.href)).toEqual(["/admin/analytics","/admin/seo","/admin/google","/admin/presenca-ias"]);
     expect(sidebarActiveHref("/admin/presenca-ias","admin")).toBe("/admin/analytics");
-    expect(panelContextLinks("/dashboard/seo","client")?.items.map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/seo"]);
+    expect(panelContextLinks("/dashboard/seo","client")?.items.map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/seo","/dashboard/google"]);
     const growth=[{label:"Anúncios e resultados",items:["/dashboard/google","/dashboard/analytics","/dashboard/seo","/dashboard/redes-sociais/publicacoes","/dashboard/redes-sociais/whatsapp"].map(href=>({href,label:href}))}];
     expect(sidebarNavigation(growth,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/redes-sociais/publicacoes"]);
     expect(sidebarNavigation([{label:"Conta",items:[{href:"/dashboard/meus-produtos",label:"Compras"}]}],"admin")).toEqual([]);

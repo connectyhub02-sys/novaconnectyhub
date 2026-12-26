@@ -2,6 +2,13 @@
   {
     "date": "2026-12-26",
     "path": "/dashboard/google",
+    "title": "Central Google em Site e buscas",
+    "detail": "A Central Google saiu de Contas conectadas e virou uma aba de Site e buscas, ao lado de Visitas do site e Busca orgânica, no painel administrativo e no do cliente. O endereço, as conexões e as configurações são os mesmos.",
+    "client": "A Central Google agora fica em Site e buscas, junto das visitas e da busca orgânica."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/dashboard/google",
     "title": "Central Google com gráficos",
     "detail": "A Central Google abre com visitas, busca, de onde as pessoas vieram e a situação de cada serviço em palavras simples, inclusive o AdSense: conta aprovada e site em análise são ditos separadamente. As configurações ficaram na aba Configurar.",
     "client": "Central Google: gráficos de visitas e da busca na abertura, e as configurações em uma aba separada."

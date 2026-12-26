@@ -9,6 +9,7 @@ import {requireMetaCompanyAccess} from "@/lib/meta/company-access";
 import {cachedSocialInsights} from "@/lib/social/insights-storage";
 import {validSocialId} from "@/lib/social/insights-model";
 import {isSocialProvider} from "@/lib/social/policy";
+import {readHistory} from "@/lib/social/history-scan";
 import {loadInboxContext,readInboxPosts} from "@/lib/meta/inbox-content";
 import {readProviderContent} from "@/lib/social/provider-content";
 import {saveSocialDraft,publishingOverview,reviewSocialDestinations,approveSocialPost} from "@/lib/social/publishing";
@@ -60,13 +61,22 @@ export async function socialReport(client:SupabaseClient,actor:string,input:Soci
       const {network:target,id,fetchedAt,values,missingPermissions,unavailableReason,period,since,until,rangeMetrics}=item;
       return {network:target,externalId:id,fetchedAt,values,missingPermissions,unavailableReason,period,since,until,rangeMetrics};
     }
+    const offset=input.offset??0;
+    if(offset){
+      // Later pages come from the same full reading as social_scan, so no post repeats or goes missing.
+      const {entries,history:[state],reading}=await readHistory(client,org,[network]);
+      if(reading&&entries.length<offset+20)return {network,status:"reading",read:entries.length,note:"Ainda lendo o histórico. Repita a mesma consulta."};
+      const indexed=await networkGroups(client,org,network);
+      return {network,posts:entries.slice(offset,offset+20).map(p=>({externalId:p.id,groupId:indexed.get(p.id)?.id,timestamp:p.timestamp,title:p.title,caption:p.caption.slice(0,180)})),
+        total:entries.length,state:state.state,reason:state.reason,nextOffset:offset+20<entries.length?offset+20:null};
+    }
     const page=network==="facebook"||network==="instagram"
       ?await readInboxPosts(await loadInboxContext(client,org),network)
       :await readProviderContent(client,org,network);
     const indexed=await networkGroups(client,org,network);
     return {network,posts:page.posts.slice(0,20).map(p=>({externalId:p.id,groupId:indexed.get(p.id)?.id,timestamp:p.timestamp,
       title:"title" in p?p.title:undefined,caption:p.caption?.slice(0,180)})),
-      more:Boolean(page.after),missingPermissions:"missingPermissions" in page?page.missingPermissions:undefined};
+      more:Boolean(page.after)||page.posts.length>20,nextOffset:page.after||page.posts.length>20?20:null,missingPermissions:"missingPermissions" in page?page.missingPermissions:undefined};
   }
   if(input.action==="social_overview"){
     const s=await publishingOverview(client,org,"admin");

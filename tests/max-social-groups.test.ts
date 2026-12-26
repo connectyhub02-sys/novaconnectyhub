@@ -5,6 +5,7 @@ import * as refs from '@/lib/social/content-groups-model';
 import * as model from '@/lib/social/insights-model';
 import * as view from '@/lib/social/content-view';
 import * as policy from '@/lib/social/policy';
+import * as match from '@/lib/social/content-match';
 const members:refs.ContentReference[]=(['facebook','instagram','youtube','tiktok'] as const)
   .map((network,i)=>({network,id:network==='youtube'?'abc123def45':String(i+1),accountId:'a'}));
 const group={id:'g',members};
@@ -19,7 +20,8 @@ function fixture(fail='',account='a'){
   });
   const page=async(n:string,after:string)=>({posts:n==='youtube'&&after?[{...members[2],title:'Você está só passando o tempo?',media:[{type:'video'}],timestamp:'2026-12-03T14:00:00Z'}]:[],after:after?null:'next'});
   const api=serverModuleHarness<typeof import('@/lib/max-social-groups')>('src/lib/max-social-groups.ts',{
-    'node:crypto':crypto,'@/lib/social/content-groups-model':refs,'@/lib/social/insights-model':model,'@/lib/social/content-view':view,
+    'node:crypto':crypto,'@/lib/social/content-groups-model':refs,'@/lib/social/insights-model':model,'@/lib/social/content-view':view,'@/lib/social/content-match':match,
+    '@/lib/social/history-scan':{knownHistory:()=>[]},
     '@/lib/social/policy':policy,'@/lib/social/content-groups':{readContentGroups:async()=>[group],confirmContentGroup},
     '@/lib/social/insights-storage':{cachedSocialInsights,insightAuthorization:async()=>({account})},
     '@/lib/social/provider-content':{readProviderContent:(_:unknown,o:string,n:string,a:string)=>page(n,a)},
@@ -51,8 +53,8 @@ it('não mistura contas nem devolve dados da conta antiga',async()=>{
 it('separa sugestões, revisão e gravação e mantém membros originais ao ampliar',async()=>{
   const {api,confirmContentGroup}=fixture();
   const list=members.map(m=>({...m,kind:'video',title:'Uma abertura de vídeo',caption:'',timestamp:'2026-12-03T14:00:00Z'}));
-  expect(api.suggestions(list,[group])).toHaveLength(0);
-  expect(api.suggestions(list,[])[0].members).toHaveLength(4);
+  expect(match.matchContents(list,[group])).toEqual({suggestions:[],reposts:[]});
+  expect(match.matchContents(list,[]).suggestions[0].members).toHaveLength(4);
   const input={action:'social_group',groupId:'g',members:[{network:'threads',id:'9',accountId:'a'}]};
   const preview=await api.saveGroup(client,'o','u',input);
   expect(preview).toMatchObject({preview:true,members:[...members,...input.members],expected:members});

@@ -9,13 +9,13 @@ import {contentReferenceKey as key,extendGroupSelection,parseContentReferences,
   type ConfirmedContentGroup as Group,type ContentReference as Ref} from '@/lib/social/content-groups-model';
 import {cachedSocialInsights,insightAuthorization} from '@/lib/social/insights-storage';
 import {aggregateInsights,finiteMetric,type SocialInsight,type SocialRemotePost} from '@/lib/social/insights-model';
-import {remoteKind,CROSS_POST_WINDOW_MS} from '@/lib/social/content-view';
+import {remoteKind} from '@/lib/social/content-view';
+import {matchContents,plainText as normalized,type HistoryEntry as Entry} from '@/lib/social/content-match';
+import {knownHistory,readHistory} from '@/lib/social/history-scan';
 
 export type GroupRequest={action:string;query?:string;groupId?:string;members?:unknown;expected?:unknown;
   individual?:boolean;offset?:number};
-type Entry=Ref & {title:string;caption:string;timestamp:string;kind:string;mediaId?:string};
 const ref=({network,id,accountId}:Ref)=>({network,id,accountId});
-const normalized=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const dateBR=(s:string)=>Number.isFinite(Date.parse(s))?new Date(s).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';
 const label=(e:Entry)=>(e.title||e.caption).slice(0,180);
 const networks=['facebook','instagram','youtube','tiktok','threads','x','linkedin'] as const;
@@ -88,18 +88,22 @@ async function receipts(client:SupabaseClient,org:string){
   }
   return entries;
 }
-async function catalogue(client:SupabaseClient,org:string,groups:Group[],scan:boolean){
+// Titles of the saved groups only. The whole history belongs to social_scan.
+async function catalogue(client:SupabaseClient,org:string,groups:Group[]){
   const entries=new Map<string,Entry>(),incomplete:string[]=[];
   const refs=groups.flatMap(g=>g.members);
   const saved=await bounded(receipts(client,org),2500).catch(()=>{incomplete.push('recibos');return []});
+  const known=knownHistory(org);
   const until=Date.now()+9500;
   await Promise.all(networks.map(async network=>{
     const needed=new Set(refs.filter(m=>m.network===network).map(key));
-    if(!scan&&!needed.size)return;
+    if(!needed.size)return;
     const wait=<T>(p:Promise<T>)=>bounded(p,Math.max(1,until-Date.now()));
     try{
       const {account}=await wait(insightAuthorization(client,org,network));
       for(const e of saved)if(e.network===network&&e.accountId===account)entries.set(key(e),e);
+      for(const e of known)if(e.network===network&&e.accountId===account){entries.set(key(e),{...e,mediaId:entries.get(key(e))?.mediaId});needed.delete(key(e))}
+      if(!needed.size)return;
       const ctx=isSocialProvider(network)?null:await wait(loadInboxContext(client,org));
       let after='';
       for(let page=0;page<6&&Date.now()<until;page++){
@@ -115,7 +119,7 @@ async function catalogue(client:SupabaseClient,org:string,groups:Group[],scan:bo
             caption:p.caption||old?.caption||'',mediaId:old?.mediaId});
           needed.delete(key(m));
         }
-        if(!response.after||(!scan&&!needed.size))return;
+        if(!response.after||!needed.size)return;
         if(after===response.after)break;
         after=response.after;
       }
@@ -125,28 +129,41 @@ async function catalogue(client:SupabaseClient,org:string,groups:Group[],scan:bo
   return {entries,incomplete};
 }
 
-export function suggestions(entries:Entry[],groups:Group[]){
-  const used=new Set(groups.flatMap(g=>g.members.map(key)));
-  const candidates=entries.filter(e=>!used.has(key(e))&&e.kind==='video')
-    .sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));
-  const result=[];
-  for(const a of candidates){
-    if(used.has(key(a)))continue;
-    const members=[a];
-    const texts=[a.title,a.caption].map(normalized).filter(t=>t.length>=12);
-    for(const b of candidates){
-      if(used.has(key(b))||members.some(m=>m.network===b.network))continue;
-      const sameFile=a.mediaId&&a.mediaId===b.mediaId;
-      const near=Math.abs(Date.parse(a.timestamp)-Date.parse(b.timestamp))<=CROSS_POST_WINDOW_MS;
-      if(sameFile||near&&[b.title,b.caption].some(t=>texts.includes(normalized(t))))members.push(b);
-    }
-    if(members.length<2)continue;
-    members.forEach(m=>used.add(key(m)));
-    result.push({basis:members.every(m=>m.mediaId&&m.mediaId===a.mediaId)?'mesma mídia na biblioteca':'texto semelhante e horário próximo',
-      members:members.map(e=>({...ref(e),title:label(e),timestamp:e.timestamp}))});
+/** Every video each network still offers, compared by content and not by date. */
+async function scanHistory(client:SupabaseClient,org:string,groups:Group[],input:GroupRequest){
+  const [{entries:read,history,reading},saved]=await Promise.all([readHistory(client,org,networks),receipts(client,org).catch(()=>[])]);
+  const progress={savedGroups:groups.length,scanned:read.length,networks:history};
+  if(reading)return {...progress,status:'reading',saved:false,
+    note:'Ainda lendo o histórico. Repita social_scan com os mesmos campos para continuar; as listas saem só com tudo lido, para não repetir itens.'};
+  const entries=new Map(read.map(e=>[key(e),e]));
+  const accounts=new Map(read.map(e=>[e.network,e.accountId]));
+  for(const e of saved){
+    const old=entries.get(key(e));
+    if(old)entries.set(key(e),{...old,title:old.title||e.title,mediaId:e.mediaId});
+    else if(accounts.get(e.network)===e.accountId)entries.set(key(e),e);
   }
-  return result;
+  const all=[...entries.values()],matches=matcher(input.query);
+  const grouped=new Set(groups.flatMap(g=>g.members.map(key)));
+  const {suggestions,reposts}=matchContents(all,groups);
+  const show=(e:Entry)=>({...ref(e),title:label(e),timestamp:e.timestamp});
+  const used=new Set([...suggestions,...reposts].flatMap(p=>p.members.map(key)));
+  const pick=<T extends {members:Entry[]}>(list:T[])=>list.filter(p=>p.members.some(matches)).map(p=>({...p,members:p.members.map(show)}));
+  const separate=all.filter(e=>!grouped.has(key(e))&&!used.has(key(e))&&(e.kind==='video'||e.kind==='unknown')&&matches(e))
+    .sort((a,b)=>b.timestamp.localeCompare(a.timestamp)||key(a).localeCompare(key(b))).map(show);
+  const page=pager(input.offset);
+  return {...progress,scanned:all.length,status:history.every(h=>h.state==='complete')?'complete':'partial',saved:false,
+    groups:page(groups.map(g=>({groupId:g.id,members:g.members,title:label(g.members.map(m=>entries.get(key(m))).find(Boolean)??{title:'',caption:''} as Entry)||null}))),
+    suggestions:page(pick(suggestions)),reposts:page(pick(reposts)),ungrouped:page(separate),
+    note:'Sugestões para revisão, da mais segura para a menos segura (basis). Com groupId é ampliação de um grupo já salvo. reposts são repetições que não devem virar outro grupo. Depois de gravar um grupo recomece em offset 0, pois a lista encolhe. Em networks, state e reason dizem até onde cada rede deixou ler.'};
 }
+const matcher=(query='')=>{
+  const words=normalized(query).split(' ').filter(Boolean);
+  return (e:Entry)=>{
+    const text=normalized([e.title,e.caption,dateBR(e.timestamp)].join(' ')).split(' ');
+    return words.every(w=>text.includes(w));
+  };
+};
+const pager=(offset=0)=><T>(a:T[])=>({count:a.length,items:a.slice(offset,offset+20),nextOffset:offset+20<a.length?offset+20:null});
 
 export async function findGroups(client:SupabaseClient,org:string,input:GroupRequest){
   const groups=await readContentGroups(client,org);
@@ -154,15 +171,10 @@ export async function findGroups(client:SupabaseClient,org:string,input:GroupReq
     const g=groups.find(g=>g.id===input.groupId);
     return g?groupMetrics(client,org,g):{error:'Agrupamento não encontrado. Atualize a lista.'};
   }
-  const scan=input.action==='social_scan';
-  const {entries,incomplete}=await catalogue(client,org,groups,scan);
+  if(input.action==='social_scan')return scanHistory(client,org,groups,input);
+  const {entries,incomplete}=await catalogue(client,org,groups);
   const words=normalized(input.query||'').split(' ').filter(Boolean);
-  const matches=(e:Entry)=>{
-    const text=normalized([e.title,e.caption,dateBR(e.timestamp)].join(' ')).split(' ');
-    return words.every(w=>text.includes(w));
-  };
-  const offset=input.offset??0;
-  const page=<T>(a:T[])=>({count:a.length,items:a.slice(offset,offset+20),nextOffset:offset+20<a.length?offset+20:null});
+  const matches=matcher(input.query),page=pager(input.offset);
   const described=groups.map(g=>{
     const known=g.members.map(m=>entries.get(key(m))).filter((e):e is Entry=>!!e);
     const e=known.find(matches)??known[0];
@@ -171,16 +183,8 @@ export async function findGroups(client:SupabaseClient,org:string,input:GroupReq
   }).sort((a,b)=>(b.timestamp??'').localeCompare(a.timestamp??''));
   const results=described.filter(g=>g.match);
   const coverage={savedGroups:groups.length,unidentified:described.filter(g=>!g.title).length,incomplete};
-  if(!scan&&words.length&&results.length===1)
+  if(words.length&&results.length===1)
     return {...coverage,title:results[0].title,date:results[0].date,...await groupMetrics(client,org,groups.find(g=>g.id===results[0].groupId)!)};
-  if(scan){
-    const all=[...entries.values()],grouped=new Set(groups.flatMap(g=>g.members.map(key)));
-    const proposals=suggestions(all,groups).filter(p=>p.members.some(m=>matches(entries.get(key(m))!)));
-    const separate=all.filter(e=>!grouped.has(key(e))&&e.kind==='video'&&matches(e))
-      .map(e=>({...ref(e),title:label(e),timestamp:e.timestamp}));
-    return {...coverage,scanned:all.length,groups:page(results),suggestions:page(proposals),ungrouped:page(separate),saved:false,
-      note:'Sugestões para revisão. Vídeos com textos iguais podem ter conteúdos diferentes. A busca cobre até seis páginas por rede.'};
-  }
   return {...coverage,groups:page(results),note:'Use groupId para analisar um grupo. Redes incompletas podem limitar a busca pelo título.'};
 }
 

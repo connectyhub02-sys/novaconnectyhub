@@ -139,7 +139,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "c8d12a0dd8"
+      "stamp": "3b958630f0"
     },
     "/admin/conexoes": {
       "removed": false,
@@ -259,7 +259,7 @@
         "/api/dashboard/integrations/google/tag",
         "/api/dashboard/integrations/oauth/select"
       ],
-      "stamp": "83529f42d7"
+      "stamp": "cdd46b5f4c"
     },
     "/admin/infrastructure/[project]": {
       "removed": false,
@@ -382,7 +382,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "ac09e30760"
+      "stamp": "871bed12d2"
     },
     "/admin/operacao/automacoes": {
       "removed": false,
@@ -736,7 +736,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "80db8196b7"
+      "stamp": "6bc87e959c"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -772,7 +772,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "a82cbea5a6"
+      "stamp": "fc1c327af7"
     },
     "/dashboard/agenda": {
       "removed": false,
@@ -793,7 +793,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "5e65ecebae"
+      "stamp": "16b98c5459"
     },
     "/dashboard/agentes": {
       "removed": false,
@@ -835,7 +835,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "cc4e09fcb2"
+      "stamp": "76411dbb83"
     },
     "/dashboard/atendimento": {
       "removed": false,
@@ -992,7 +992,7 @@
         "/api/dashboard/integrations/google/tag",
         "/api/dashboard/integrations/oauth/select"
       ],
-      "stamp": "7b45f47674"
+      "stamp": "44bc717a80"
     },
     "/dashboard/infraestrutura": {
       "removed": false,
@@ -1012,7 +1012,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "0f2b4c6e42"
+      "stamp": "fb262eae31"
     },
     "/dashboard/integracoes": {
       "removed": false,
@@ -1056,7 +1056,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "9be947d707"
+      "stamp": "fe0b832a80"
     },
     "/dashboard/links": {
       "removed": false,

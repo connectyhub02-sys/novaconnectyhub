@@ -37,8 +37,8 @@ function youtubePost(item: Record<string, unknown>, accountId: string): SocialRe
   const snippet = record(item.snippet), thumb = record(record(snippet.thumbnails).medium);
   return { network: 'youtube', accountId, id: text(item.id), title: text(snippet.title), caption: text(snippet.description) || text(snippet.title), timestamp: text(snippet.publishedAt), permalink: `https://www.youtube.com/watch?v=${encodeURIComponent(text(item.id))}`, media: [{ type: 'video', url: null, thumbnail: safeImage(thumb.url) }], commentsCount: count(record(item.statistics).commentCount) };
 }
-export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '') {
-  if(isExtendedProvider(provider))return extendedContent(client,org,provider,after);
+export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '', large = false) {
+  if(isExtendedProvider(provider))return extendedContent(client,org,provider,after,large);
   const auth = await socialToken(client, org, provider);
   if (provider === 'tiktok') {
     if (!auth.scopes.includes('video.list')) return { posts: [], after: null, missingPermissions: ['video.list'], error: 'A leitura de vídeos do TikTok depende da permissão video.list. A conexão de publicação foi preservada.' };
@@ -51,7 +51,7 @@ export async function readProviderContent(client: SupabaseClient, org: string, p
   const channel = rows(channels.items).find(c => c.id === auth.accountId);
   const playlist = text(record(record(channel?.contentDetails).relatedPlaylists).uploads);
   if (!playlist) throw Error('O canal selecionado não está disponível nesta autorização.');
-  const page = await json(youtubeUrl('playlistItems', { part: 'contentDetails', playlistId: playlist, maxResults: '25', ...(after ? { pageToken: after } : {}) }), auth.token);
+  const page = await json(youtubeUrl('playlistItems', { part: 'contentDetails', playlistId: playlist, maxResults: large ? '50' : '25', ...(after ? { pageToken: after } : {}) }), auth.token);
   const ids = rows(page.items).map(v => text(record(v.contentDetails).videoId)).filter(id => validSocialId('youtube', id));
   if (!ids.length) return { posts: [], after: text(page.nextPageToken) || null };
   const videos = await json(youtubeUrl('videos', { part: 'snippet,statistics', id: ids.join(',') }), auth.token);

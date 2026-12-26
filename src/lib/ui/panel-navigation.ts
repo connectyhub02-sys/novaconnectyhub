@@ -438,15 +438,11 @@ export const clientAccountTabs: PanelContextLink[] = [
   { href: "/dashboard/creditos", label: "Saldo e créditos" },
   { href: "/dashboard/planos", label: "Planos" },
 ];
-/** Visitas (Analytics) e Busca orgânica são abas de um item só no menu: "Site e buscas". */
+/** Visitas (Analytics), Busca orgânica e a Central Google são abas de um item só no menu: "Site e buscas". */
 export const clientSiteTabs: PanelContextLink[] = [
   { href: "/dashboard/analytics", label: "Visitas do site" },
   { href: "/dashboard/seo", label: "Busca orgânica" },
-];
-/** A Central Google é a página do Google dentro de Conexões. */
-export const clientConnectionTabs: PanelContextLink[] = [
-  { href: "/dashboard/integracoes", label: "Todas as contas" },
-  { href: "/dashboard/google", label: "Google" },
+  { href: "/dashboard/google", label: "Central Google" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
 export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/presenca-ias", ...clientAccountTabs.map(t => operationHref(t.href))];
@@ -471,10 +467,9 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   if (mode === "admin" && active === "/admin/redes-sociais/contas") return "/admin/conexoes";
   const social = socialAreaHrefs(mode);
   if (social.includes(active)) return social[0];
-  if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
-  if (mode === "client" && active === "/dashboard/google") return "/dashboard/integracoes";
-  if (mode === "admin" && ["/admin/google", "/admin/meta/social"].includes(active)) return "/admin/conexoes";
-  if (mode === "admin" && ["/admin/seo", "/admin/presenca-ias"].includes(active)) return "/admin/analytics";
+  if (mode === "client" && ["/dashboard/seo", "/dashboard/google"].includes(active)) return "/dashboard/analytics";
+  if (mode === "admin" && active === "/admin/meta/social") return "/admin/conexoes";
+  if (mode === "admin" && ["/admin/seo", "/admin/google", "/admin/presenca-ias"].includes(active)) return "/admin/analytics";
   if (mode === "admin" && active === "/admin/operacao/loja-editor") return "/admin/operacao/loja";
   const channels = attendanceChannels(mode).map(c => c.href);
   // Exact match only: /admin/meta/publicacoes is not an attendance channel.
@@ -484,7 +479,7 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
 export function panelContextLinks(active: string, mode: PanelMode): { label: string; items: PanelContextLink[] } | null {
   const channels=attendanceChannels(mode);
   if (mode === "admin") {
-    for (const [label, tabs] of [["Minha conta", clientAccountTabs], ["Site e buscas", clientSiteTabs], ["Contas conectadas", clientConnectionTabs]] as const) {
+    for (const [label, tabs] of [["Minha conta", clientAccountTabs], ["Site e buscas", clientSiteTabs]] as const) {
       const items: PanelContextLink[] = tabs.map(t => ({ ...t, href: operationHref(t.href) }));
       if (tabs === clientSiteTabs) items.push({ href: "/admin/presenca-ias", label: "Presença nas IAs" });
       if (items.some(link => link.href === active)) return {label, items};
@@ -493,7 +488,6 @@ export function panelContextLinks(active: string, mode: PanelMode): { label: str
   if(channels.some(x=>x.href===active))return {label:"Canais de atendimento",items:channels};
   if(mode==="client"&&clientAccountTabs.some(x=>x.href===active))return {label:"Minha conta",items:clientAccountTabs};
   if(mode==="client"&&clientSiteTabs.some(x=>x.href===active))return {label:"Site e buscas",items:clientSiteTabs};
-  if(mode==="client"&&clientConnectionTabs.some(x=>x.href===active))return {label:"Contas conectadas",items:clientConnectionTabs};
   if(mode==="admin"&&["/admin/financeiro","/admin/planos"].includes(active))return {label:"Financeiro",items:[{href:"/admin/financeiro",label:"Visão geral"},{href:"/admin/planos",label:"Planos"},{href:"/admin/operacao/automacoes#financeiro",label:"Cobrança e renovação"}]};
   return null;
 }
