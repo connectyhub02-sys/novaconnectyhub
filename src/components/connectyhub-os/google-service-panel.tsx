@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sameWebsite, type GoogleService } from "@/lib/google/services-policy";
 import type { ServiceConnection } from "@/lib/google/services-store";
 import type { AdsenseAccount, AdsenseSite, AdsenseClient, AdsenseReport } from "@/lib/google/adsense-service";
+import { adsenseState } from "@/lib/google/hub-overview";
 import { GoogleStorePreparation } from "./google-store-preparation";
 type Part<T> = { data?: T; error?: string };
 type MerchantProduct = { name?: string; offerId?: string; productAttributes?: { title?: string }; productStatus?: { destinationStatuses?: { reportingContext?: string; approvedCountries?: string[]; disapprovedCountries?: string[]; pendingCountries?: string[] }[]; itemLevelIssues?: { description?: string; detail?: string }[] } };
@@ -16,7 +17,7 @@ const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-x
 const secondary = "rounded-lg border border-[var(--ch-border)] px-3 py-2 text-sm disabled:opacity-50";
 const card = "rounded-xl border border-[var(--ch-border)] p-3";
 const labels: Record<string, string> = { ESTIMATED_EARNINGS: "Receita estimada", PAGE_VIEWS: "Visualizações de página", IMPRESSIONS: "Impressões", CLICKS: "Cliques", PAGE_VIEWS_RPM: "Receita por mil páginas", PAGE_VIEWS_CTR: "Taxa de cliques", DATE: "Data" };
-const states: Record<string, string> = { READY: "Aprovado", NEEDS_ATTENTION: "Requer atenção", GETTING_READY: "Em preparação", REQUIRES_REVIEW: "Aguardando revisão", CLOSED: "Encerrado" };
+const states: Record<string, string> = { READY: "Aprovado", NEEDS_ATTENTION: "Requer atenção", GETTING_READY: "Em análise pelo Google", REQUIRES_REVIEW: "Falta pedir a análise", CLOSED: "Encerrado" };
 async function fetchService<T>(url: string, body?: unknown): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
   const data = await response.json(); if (!response.ok) throw new Error(data.error || "Consulta indisponível."); return data;
@@ -74,7 +75,7 @@ export function GoogleServicePanel({ service, companyId, onTrackingChange }: { s
         <div><div className="font-medium">Produtos processados pelo Google ({merchant?.products?.data?.length || 0})</div>{merchant?.products?.error && <p>{merchant.products.error}</p>}<div className="mt-2 max-h-96 space-y-2 overflow-auto">{merchant?.products?.data?.map((p, i) => <div className={card} key={p.name || i}><strong>{p.productAttributes?.title || p.offerId}</strong>{p.productStatus?.destinationStatuses?.map((s,j) => <p key={j}>{s.reportingContext}: {s.approvedCountries?.length || 0} país(es) aprovado(s), {s.pendingCountries?.length || 0} pendente(s), {s.disapprovedCountries?.length || 0} reprovado(s)</p>)}{p.productStatus?.itemLevelIssues?.map((issue,j) => <p key={j} className="text-amber-700">{issue.description || issue.detail}</p>)}</div>)}</div></div>
       </div>}
       {connection?.account_path && adsense && <div className="mt-5 space-y-4 text-sm">
-        <p>Conta: <strong>{states[adsense.account.state] || adsense.account.state}</strong></p>{adsense.account.pendingTasks?.map(t => <p className="text-amber-700" key={t}>{t}</p>)}
+        {(() => { const now = adsenseState(adsense.account, adsense.sites, String(config.domain || "") || null); return <div className={`rounded-xl p-4 ${now.state === "ok" ? "bg-emerald-50" : "bg-amber-50"}`}><strong className="text-slate-900">{now.title}</strong><p className="mt-1 text-slate-700">{now.detail}</p></div>; })()}{adsense.account.pendingTasks?.map(t => <p className="text-amber-700" key={t}>{t}</p>)}
         <div className="flex flex-wrap items-end gap-3"><label className="min-w-60 flex-1">Site<select aria-label="Site AdSense" className={`${field} mt-1`} value={domain} onChange={e => setDomain(e.target.value)}><option value="">Selecione o site da operação</option>{adsense.sites.map(s => <option key={s.name} value={s.domain}>{s.domain} · {states[s.state] || s.state}</option>)}</select></label><button className={button} disabled={busy || !domain} onClick={() => act("site", { domain })}>Usar site</button><label>Período<select aria-label="Período AdSense" className={`${field} mt-1`} value={range} onChange={e => { setError(""); setRange(e.target.value); }}><option value="LAST_7_DAYS">Últimos 7 dias</option><option value="LAST_30_DAYS">Últimos 30 dias</option><option value="MONTH_TO_DATE">Mês atual</option></select></label></div>
         {!adsense.sites.length && <p>Adicione seu site no AdSense e aguarde a revisão do Google. O acesso à API não aprova automaticamente um site.</p>}
         {adsense.notices.map(n => <p key={n} className="text-amber-700">{n}</p>)}

@@ -15,10 +15,11 @@ const looks = { ok: { icon: CheckCircle2, tone: "text-emerald-700" }, waiting: {
 
 function Tile({ metric: m, days }: { metric: Metric; days: number }) {
   // From few numbers a percentage says nothing, so the previous value is shown instead.
-  const change = m.previous >= (m.kind === "number" ? 10 : 0.0001) ? (m.value - m.previous) / m.previous * 100 : null, better = m.kind === "position" ? (change ?? 0) < 0 : (change ?? 0) > 0;
-  const flat = change === null || Math.abs(change) < 1, Icon = flat ? Minus : (change ?? 0) > 0 ? ArrowUpRight : ArrowDownRight;
+  const change = m.kind !== "position" && m.previous >= (m.kind === "number" ? 10 : 0.0001) ? (m.value - m.previous) / m.previous * 100 : null, better = (change ?? 0) > 0;
+  const moved = m.kind === "position" && m.previous && m.value ? m.value - m.previous : 0;
+  const flat = moved ? false : change === null || Math.abs(change) < 1, up = moved ? moved < 0 : better, Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
   return <div className={card}><p className="text-sm text-slate-600">{m.label}</p><p className="mt-1 text-2xl font-semibold text-slate-900">{show(m.value, m.kind)}</p>
-    <p className="mt-1 flex items-center gap-1 text-xs text-slate-600"><Icon aria-hidden size={14} className={flat ? "text-slate-400" : better ? "text-emerald-700" : "text-rose-700"} />{change === null ? `antes: ${show(m.previous, m.kind)}` : flat ? "igual aos" : `${Math.abs(change).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% ${change > 0 ? "a mais" : "a menos"} que nos`}{change !== null && ` ${days} dias antes`}</p></div>;
+    <p className="mt-1 flex items-center gap-1 text-xs text-slate-600"><Icon aria-hidden size={14} className={flat ? "text-slate-400" : up ? "text-emerald-700" : "text-rose-700"} />{change === null ? `antes: ${show(m.previous, m.kind)}` : flat ? "igual aos" : `${Math.abs(change).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% ${change > 0 ? "a mais" : "a menos"} que nos`}{change !== null && ` ${days} dias antes`}</p></div>;
 }
 function Chart({ title, note, rows, name, color }: { title: string; note: string; rows: { day: string; value: number }[]; name: string; color: string }) {
   const [table, setTable] = useState(false), id = `g-${color.slice(1)}`;

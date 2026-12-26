@@ -78,9 +78,9 @@ const sources: Record<keyof ConnectionRows, [string, string]> = {
 };
 
 export async function maxConnections(client: SupabaseClient, organizationId?: string) {
-  let companies = client.from("organizations").select("id,name,plan_code,status").order("name");
+  let companies = client.from("organizations").select("id,name,slug,plan_code,status").order("name");
   companies = organizationId ? companies.eq("id", organizationId) : companies.neq("status", "archived").limit(200);
-  const { data: list, error } = await companies.returns<{ id: string; name: string; plan_code: string; status: string }[]>();
+  const { data: list, error } = await companies.returns<{ id: string; name: string; slug: string | null; plan_code: string; status: string }[]>();
   if (error) throw new Error("Contas conectadas indisponíveis.");
   if (!list?.length) return { found: false };
   const failed: string[] = [];
@@ -92,10 +92,11 @@ export async function maxConnections(client: SupabaseClient, organizationId?: st
   const rows = Object.fromEntries(pairs) as unknown as ConnectionRows;
   // A table that did not answer must not read as "never configured".
   const incomplete = failed.length ? { incomplete: true, unavailable: failed } : {};
-  const describe = (o: { id: string; name: string; plan_code: string }) => ({ organizationId: o.id, name: o.name, connectyhub: o.plan_code === "internal", accounts: companyConnections(o.id, rows) });
+  // Internal test workspaces are neither the head office nor a client.
+  const describe = (o: { id: string; name: string; slug: string | null }) => ({ organizationId: o.id, name: o.name, connectyhub: o.slug === "connectyhub-platform-whatsapp", accounts: companyConnections(o.id, rows) });
   const guide = "Conectar uma conta nova exige o login do dono na tela: abra Contas conectadas e peça o que falta. Aqui não há chaves nem senhas.";
   if (organizationId) return { found: true, ...describe(list[0]), ...incomplete, guide };
-  const every = list.map(describe);
+  const every = list.filter(o => o.plan_code !== "internal" || o.slug === "connectyhub-platform-whatsapp").map(describe);
   return {
     connectyhub: every.filter(c => c.connectyhub),
     clients: every.filter(c => !c.connectyhub).map(({ organizationId: id, name, accounts }) => ({ organizationId: id, name,

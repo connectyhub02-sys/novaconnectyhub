@@ -78,6 +78,23 @@
   background: #eff4ff;
   color: #204de2;
 }
+/* A filled button keeps its colour here, over the outline used by the others. */
+.root button[data-tone],
+.root button[data-tone]:enabled:hover {
+  align-self: flex-start;
+  justify-content: center;
+  border-color: transparent;
+  color: white;
+  background: #047857;
+}
+.root button[data-tone="blue"],
+.root button[data-tone="blue"]:enabled:hover {
+  background: #1d4ed8;
+}
+.root button[data-tone="gray"],
+.root button[data-tone="gray"]:enabled:hover {
+  background: #475569;
+}
 .root button:disabled {
   opacity: 0.55;
   cursor: default;
