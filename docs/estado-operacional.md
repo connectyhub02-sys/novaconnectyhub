@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 25/12/2026 — Suporte da clone Eliane, ligação com recado, Central Google e contas para o Max
+
+- Releases `8c65cbde` e `81a3a3da` (correções visuais). Migrações `0359` (ligação com recado) e `0360` (`support_cases`, `support_actions`, RLS ativa). Receptor de voz `8c65cbde` ativo; anterior parado como `connectyhub-voice-receiver-pre-8c65cbde`.
+- **Clone Eliane:** só na linha da sede, em conversa privada. O número precisa ser de uma única conta. Consulta créditos, consumo, produtos e agentes; não concede créditos. Link de nova senha exige número confirmado por código, vale uma hora, uma vez, no máximo três por hora, e não fica no histórico. O que não resolve vira caso com provas e aviso ao Max. Lição nova para ela espera o sim do titular.
+- **Senha:** causa encontrada: não existia recuperação na tela de entrada. Agora `Esqueci minha senha` abre o WhatsApp da sede; `/nova-senha` cria a senha e desconecta os outros aparelhos.
+- **Max:** leituras `connections`, `conversations` e `support_cases`; as três responderam pela porta assinada deste computador. Ordem de ligação pelo dono não pede segunda confirmação; mensagem a uma pessoa continua esperando o sim.
+- **Telas:** Central Google aberta com dados reais; WhatsApp Business como última aba do Atendimento; botão único de bloqueio e Ficha do lead.
+- Max (repositório próprio, commit local `0ae0fd3`): autorização não cai mais quando a câmera vê um rosto sem nome; avisos da agenda só por voz; Gemini pelo Antigravity na rodada das IAs. Programa gerado em 25/12 às 21h37; entra no próximo reinício.
+- **Falta provar:** ligação com recado real, atendimento de suporte real, link de senha até o fim com uma conta de cliente e a conversa longa com o Max novo. O suporte por ligação ainda não consulta a conta; funciona no WhatsApp.
+
 ## 25/12/2026 — Agenda do Max, correções com aprovação e páginas novas (Etapas 5, 6 e 7)
 
 - Release `be1beb73` ativa no slot b; retorno em a com `87c6a1a4`, já incluída. Migração `0358` (`max_agenda_items`, `max_agenda_orders`, RLS ativa). Saúde, páginas, `/admin` (307), API da agenda sem sessão (403) e Inngest conferidos no endereço público.
