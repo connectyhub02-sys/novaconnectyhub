@@ -9,10 +9,10 @@ export const policySchema = z.object({
 export type VoicePolicy=z.infer<typeof policySchema>;
 export const defaults:VoicePolicy={scheduled:false,sdr:false,always:true,start:"09:00",end:"18:00",incoming:15,commercial:30,callback:10,daily:3,warn:60,voice:null};
 /** requested: o próprio contato escreveu "me liga" e confirmou em seguida. */
-export type Kind="incoming"|"commercial"|"callback"|"requested";
+export type Kind="incoming"|"commercial"|"callback"|"requested"|"guided";
 /** Teto técnico de cada ligação nesta fase, em minutos. A tela e o motor usam o mesmo número. */
 export const maxCallMinutes=10;
-export const minutesFor=(p:VoicePolicy,k:Kind)=>p[k==="requested"?"callback":k];
+export const minutesFor=(p:VoicePolicy,k:Kind)=>p[k==="requested"||k==="guided"?"callback":k];
 export const sessionCap=(p:VoicePolicy)=>Math.min(maxCallMinutes,Math.max(p.incoming,p.commercial,p.callback))*60;
 export function policyFor(raw:unknown){
  const p=policySchema.safeParse(raw);
@@ -25,7 +25,7 @@ export function withinReception(p:VoicePolicy,now=new Date()){
  return p.always||(local>=p.start&&local<p.end)
 }
 export function permits(p:VoicePolicy,k:Kind,now=new Date()){
- return p.daily>0&&(k==="requested"||(k==="incoming"?withinReception(p,now):p.scheduled&&(k==="callback"||p.sdr)))
+ return p.daily>0&&(k==="requested"||k==="guided"||(k==="incoming"?withinReception(p,now):p.scheduled&&(k==="callback"||p.sdr)))
 }
 export function callLimit(p:VoicePolicy,k:Kind,cap:number,used:number,available=Infinity){
  return Math.max(0,Math.floor(Math.min(minutesFor(p,k)*60,cap,p.daily*60-used,available)))

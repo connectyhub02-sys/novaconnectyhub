@@ -1312,15 +1312,27 @@ async function processWhatsappAgentRunWithScope(input: {
           await module.voiceCallsEnabled(client, organization.id, context.instance.id, callPhone) ? module : null).catch(() => null)
       : null;
     const callNowState = { started: false };
+    // Support to ConnectyHub's own clients: only at the head office, by the clone Eliane, in private.
+    const support = lead?.id && !isGroupChat && callPhone && isElianeRuntimeAgent(agent) && organization.slug === "connectyhub-platform-whatsapp"
+      ? await import("@/lib/support/client-support").then(async (module) => ({ ...module, person: await module.findSupportPerson(client, normalizeBrazilPhone(callPhone)), lessons: await module.supportLessons(client) })).catch(() => null) : null;
     // The agent recognizes a goodbye in any wording, typed or spoken. The fixed list above only answers the obvious ones.
     const goodbye = lead?.id && !isGroupChat && latestInbound && !agentClosing && mayBeGoodbye(stripRuntimeNotes(userText))
       && context.messages.some(message => message.direction === "outbound")
       ? { silent: agentSaidGoodbye(context.messages.filter(message => !isAgentSideDisplayMessage(message)), latestInbound.id), chosen: false } : null;
-    const extraTools: RuntimeExtraTools | null = goodbye || callNow || agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
-      declarations: [...(goodbye ? [endConversationToolDeclaration] : []), ...(callNow ? [callNow.callNowToolDeclaration] : []), ...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
+    const extraTools: RuntimeExtraTools | null = goodbye || support || callNow || agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
+      declarations: [...(goodbye ? [endConversationToolDeclaration] : []), ...(callNow ? [callNow.callNowToolDeclaration] : []), ...(support?.supportToolDeclarations ?? []), ...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
         ...(companyLocations.length ? [companyLocationToolDeclaration] : []), ...(menuByAgent ? [salesCatalogMenuToolDeclaration] : [])],
       execute: async (name, args) => {
         if (intelligenceTools?.declarations.some(tool => tool.name === name)) return intelligenceTools.execute(name, args);
+        if (support?.supportToolDeclarations.some(tool => tool.name === name)) {
+          return support.runSupportTool({ client, person: support.person, leadId: lead!.id, conversationId: context.conversationId, runId: run.id,
+            assertCurrent: () => assertRunStillTargetsLatestInbound(client, context, latestInbound),
+            sendText: async (text) => {
+              const providerResponse = await sendWhatsappText({ credentials: context.credentials, token: decryptCredentialValue(context.instance.instance_token_encrypted!), phone: callPhone!, text, trackId: `support_${run.id}`, linkPreview: false });
+              // The history keeps that it was sent, never the link itself.
+              await saveOutboundMessage(client, context, { text: "Link para criar uma nova senha enviado.", mode: "text", providerResponse: JSON.parse(support.hidePasswordCode(JSON.stringify(providerResponse ?? {}))), chunkIndex: 0, chunksTotal: 1 });
+            } }, name, args);
+        }
         if (goodbye && name === endConversationToolDeclaration.name) {
           goodbye.chosen = true;
           return { ok: true, aviso: goodbye.silent ? "Vocês já se despediram. Nada mais será enviado: responda apenas 'Combinado!'."
@@ -1421,7 +1433,7 @@ async function processWhatsappAgentRunWithScope(input: {
       conversationMetadata: context.conversationMetadata,
       humanHandoffTool: handoffByTool,
       extraTools,
-      extraToolLines: postSaleModule?.postSaleToolInstructionLines,
+      extraToolLines: support || postSaleModule ? [...(postSaleModule?.postSaleToolInstructionLines ?? []), ...(support ? [...support.lessons, ...support.supportToolInstructionLines] : [])] : undefined,
     };
     // A person waits while the other side is still typing or recording before answering.
     if (!cachedAiResponse) {

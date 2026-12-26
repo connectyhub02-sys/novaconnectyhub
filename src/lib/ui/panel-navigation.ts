@@ -19,7 +19,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "aliases": "Dashboard Operação"
   },
   "/admin/whatsapp/agentes": { group: "Atendimento", label: "Agentes WhatsApp", aliases: "Atendentes internos WhatsApp QR Code configurar agente" },
-  "/admin/whatsapp-business": { group: "Operação", label: "WhatsApp Business", aliases: "Perfil comercial respostas rápidas proteção" },
+  "/admin/whatsapp-business": { group: "Operação", label: "WhatsApp Business", aliases: "Atendimento bloqueados limites Perfil comercial respostas rápidas proteção" },
   "/admin/meta/social": { group: "Operação", label: "Instagram e Facebook", aliases: "Meta contas conectadas" },
   "/admin/meta/analise": { group: "Divulgação", label: "Análise orgânica", aliases: "Instagram alcance Meta" },
   "/admin/agentes": {
@@ -419,7 +419,7 @@ export function panelDockHrefs(mode: PanelMode) {
   return mode === "admin" ? ["/admin", "/admin/clientes", "/admin/whatsapp/atendimento", "/admin/infrastructure"] : ["/dashboard", "/dashboard/atendimento", "/dashboard/links", "/dashboard/whatsapp"];
 }
 
-export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct" | "visitors";
+export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct" | "visitors" | "settings";
 export type PanelContextLink = { href: string; label: string; icon?: AttendanceChannelIcon };
 /** Attendance channels live as tabs inside Atendimento; the first one is the sidebar entry. */
 /** ConnectyHub is a client of its own platform: the head office gets the same channels, at its own routes. */
@@ -428,6 +428,7 @@ export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
     { href: "/dashboard/atendimento", label: "WhatsApp, Direct e Messenger", icon: "whatsapp" },
     { href: "/dashboard/chat-meta", label: "WhatsApp oficial", icon: "whatsapp-official" },
     { href: "/dashboard/atendimento/visitantes", label: "Visitantes da loja", icon: "visitors" },
+    { href: "/dashboard/whatsapp-business", label: "WhatsApp Business", icon: "settings" },
   ];
   return mode === "admin" ? channels.map(channel => ({ ...channel, href: operationHref(channel.href) })) : channels;
 }
@@ -446,10 +447,9 @@ export const clientSiteTabs: PanelContextLink[] = [
 export const clientConnectionTabs: PanelContextLink[] = [
   { href: "/dashboard/integracoes", label: "Todas as contas" },
   { href: "/dashboard/google", label: "Google" },
-  { href: "/dashboard/whatsapp-business", label: "WhatsApp Business" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/presenca-ias", "/admin/whatsapp-business", ...clientAccountTabs.map(t => operationHref(t.href))];
+export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/presenca-ias", ...clientAccountTabs.map(t => operationHref(t.href))];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
@@ -459,7 +459,7 @@ export function socialAreaHrefs(mode: PanelMode) {
 export function sidebarNavigation<T extends { href: string }>(sections: { label: string; items: T[] }[], mode: PanelMode) {
   const [primary, ...secondary] = attendanceChannels(mode).map(c => c.href);
   // Admin: Início already summarizes executive view and approvals; sectors are created with internal agents.
-  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google", "/dashboard/whatsapp-business"] : adminSidebarHidden);
+  const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google"] : adminSidebarHidden);
   hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
   if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
   const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
@@ -472,8 +472,8 @@ export function sidebarActiveHref(active: string, mode: PanelMode) {
   const social = socialAreaHrefs(mode);
   if (social.includes(active)) return social[0];
   if (mode === "client" && active === "/dashboard/seo") return "/dashboard/analytics";
-  if (mode === "client" && (active === "/dashboard/google" || active === "/dashboard/whatsapp-business")) return "/dashboard/integracoes";
-  if (mode === "admin" && ["/admin/whatsapp-business", "/admin/google", "/admin/meta/social"].includes(active)) return "/admin/conexoes";
+  if (mode === "client" && active === "/dashboard/google") return "/dashboard/integracoes";
+  if (mode === "admin" && ["/admin/google", "/admin/meta/social"].includes(active)) return "/admin/conexoes";
   if (mode === "admin" && ["/admin/seo", "/admin/presenca-ias"].includes(active)) return "/admin/analytics";
   if (mode === "admin" && active === "/admin/operacao/loja-editor") return "/admin/operacao/loja";
   const channels = attendanceChannels(mode).map(c => c.href);

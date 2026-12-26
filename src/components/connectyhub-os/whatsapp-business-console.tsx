@@ -108,7 +108,7 @@ export function WhatsappBusinessConsole(props: {
           ) : null}
 
           <nav aria-label="Seções" className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-            {tabItems.map((item) => {
+            {tabItems.filter((item) => item.id !== "perfil" || overview?.business !== false).map((item) => {
               const Icon = item.icon;
               const active = item.id === tab;
               return (
@@ -119,6 +119,8 @@ export function WhatsappBusinessConsole(props: {
               );
             })}
           </nav>
+
+          {overview?.business === false ? <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-900">Este número usa o WhatsApp comum. O perfil comercial (descrição, endereço e e-mail) aparece aqui quando o número for do WhatsApp Business.</p> : null}
 
           {!selected?.connected ? (
             <section className={card}><p className="text-sm text-slate-600">Este número está desconectado. Conecte o WhatsApp em <Link className="font-semibold text-blue-700 underline" href={props.admin ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}>Agentes</Link> para ver e editar.</p></section>
@@ -185,10 +187,10 @@ function RepliesTab({ overview }: { overview: BusinessOverview }) {
         <label className="grid gap-1 text-sm font-semibold text-slate-900">Texto
           <textarea name="text" required rows={4} maxLength={4000} placeholder="Atendemos de segunda a sábado, das 9h às 18h." className={input} />
         </label>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        {overview.business && <label className="flex items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" name="onWhatsapp" defaultChecked className="size-4 accent-blue-600" />
           Criar também no app do celular (WhatsApp Business)
-        </label>
+        </label>}
         <button type="submit" className={primary}>Criar resposta</button>
       </form>
       <section className={card}>

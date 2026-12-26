@@ -433,7 +433,7 @@ async function run(orgId: string, lineId: string) {
           const current=await read();
           if(!updated.data||!current||current.session_id!==id||current.changed_at!==latest.changed_at||current.stop_session||!(await ticket.permission.stillConfirmed(id))||closed||shutdown)return fail("revoked");
           const brief=ticket.permission.brief;
-          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:brief.first,roteiro:"Você ligou para a pessoa, com a autorização dela. "+brief.prompt+schedule}}
+          return {url:link,phone:ticket.phone,seconds:cap,warn:policyFor(latest.policy).warn,variables:{saudacao:brief.first,roteiro:"Você ligou para a pessoa. "+brief.prompt+schedule}}
         }catch{
           await service.finish(ticket.event,"Saída bloqueada antes da discagem",0);
           eventId="";

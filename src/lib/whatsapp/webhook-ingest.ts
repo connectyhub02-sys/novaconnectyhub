@@ -2280,6 +2280,8 @@ const providerSecretKeys = new Set(["token", "Token", "instanceToken", "instance
  */
 export function redactProviderSecrets<T>(payload: T): T {
   if (Array.isArray(payload)) return payload.map(redactProviderSecrets) as T;
+  // The echo of a new password link: the message stays in the history, the one-time code does not.
+  if (typeof payload === "string") return payload.replace(/(\/nova-senha\?c=)[A-Za-z0-9_%-]+/g, "$1[protegido]") as T;
   if (!isRecord(payload)) return payload;
   return Object.fromEntries(Object.entries(payload).filter(([key]) => !providerSecretKeys.has(key))
     .map(([key, value]) => [key, redactProviderSecrets(value)])) as T;

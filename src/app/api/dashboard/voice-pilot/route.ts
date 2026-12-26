@@ -50,6 +50,8 @@ const requestSchema = z
       "recording-delete",
       "picker",
       "leads",
+      "order",
+      "order-status",
     ]),
     line: z.string().uuid().optional(),
     policy:policySchema.optional(),details:z.boolean().optional(),
@@ -63,6 +65,9 @@ const requestSchema = z
     call: z.string().uuid().optional(),
     booking: z.string().uuid().optional(),
     search: z.string().trim().max(60).optional(),
+    phone: z.string().trim().min(10).max(24).optional(),
+    name: z.string().trim().min(2).max(80).optional(),
+    guidance: z.string().trim().min(10).max(1500).optional(),
     note: z.string().trim().max(1600).optional(),
     presence: z.enum(["unknown", "confirmed", "absent"]).optional(),
     account: z.string().max(254).optional(),
@@ -77,6 +82,14 @@ async function execute(
     if(!rest.profile.isPlatformAdmin)throw Error("authorization");
     const {prospects}=await import("@/lib/voice-pilot/prospects");
     return {phones:await prospects(db,org)}
+  }
+  // Ligação com recado: só a sede, pelo número da própria ConnectyHub.
+  if(p.action==="order"||p.action==="order-status"){
+    if(!rest.profile.isPlatformAdmin)throw Error("role");
+    const {orderGuidedCall,guidedCallStatus}=await import("@/lib/voice-pilot/guided-call");
+    if(p.action==="order-status"){if(!p.call)throw Error("selection");return guidedCallStatus(db,org,p.call)}
+    if(!p.guidance||(!p.lead&&!p.phone))throw Error("order");
+    return orderGuidedCall(db,{org,user,line:p.line,lead:p.lead,phone:p.phone,name:p.name,guidance:p.guidance})
   }
   if (p.action==="receiver"){
     if(!p.line)throw Error("line");
@@ -423,7 +436,9 @@ export async function POST(request: Request) {
   try {
     return response(await execute(scope, body.data));
   } catch (error) {
+    if (error instanceof Error && error.name === "GuidedCallError") return response({ error: error.message }, 409);
     const messages: Record<string, string> = {
+      order: "Informe para quem ligar e o que dizer.",
       conflict:"O estado da linha mudou. Atualize antes de tentar novamente.",
       authorization:
         "Confira a autorização da conta Google e reconecte se necessário.",

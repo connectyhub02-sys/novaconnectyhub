@@ -35,6 +35,9 @@ export const maxActions: Record<string,string> = {
   agents:'Listar agentes',prompt:'Ler prompts',compliance:'Regras de compliance',operations:'Recibos deste dispositivo',
   marketing:'Divulgação',analytics:'Analytics',seo:'Busca orgânica',ai_presence:'Presença nas IAs · resultado e melhorias',ai_presence_save:'Presença nas IAs · guardar respostas das perguntas',meta_ads:'Meta Ads · prontidão, campanhas e resultados',
   voice_sdr:'SDR interno · preparar público e consultar ligações sem discar',agents_watch:'Agentes dos clientes · funcionamento e falhas',meta_campaign:'Meta Ads · preparar e criar campanha pausada',google_ads:'Google Ads · contas e resultados',
+  connections:'Contas conectadas · ConnectyHub e clientes, sem chaves',
+  conversations:'Atendimento · conversas e mensagens da ConnectyHub e dos clientes',
+  support_cases:'Suporte · casos que a clone Eliane passou',
   panel_map:'Painel · mapa das telas e novidades',
   grant:'Adicionar créditos de IA',remove_credits:'Retirar créditos de IA',agent_power:'Ligar ou desligar atendimento',block_access:'Suspender acesso pago',
   unblock_access:'Reativar acesso pago',edit_price:'Ajustar tarifa',edit_rule:'Editar compliance',edit_prompt:'Editar prompt',
@@ -55,6 +58,9 @@ export const maxPermissions={...maxActions,...Object.fromEntries(Object.entries(
 export const maxReads:Record<string,string>={
   panel_news:'Novidades do painel: o que mudou em cada publicação, com o caminho das telas.',
   ai_presence:'Presença nas IAs: em quantas respostas a ConnectyHub aparece, quem aparece no lugar, sites consultados, robôs, páginas no Google e melhorias.',
+  connections:'Contas conectadas: catálogo inteiro (WhatsApp, Meta, Google, Drive, Bing, redes, Asaas, Mercado Pago e outras), conectado ou não. Sem organizationId traz a ConnectyHub e o resumo de cada cliente; com organizationId, tudo daquele cliente.',
+  conversations:'Atendimento: conversas recentes, quem está atendendo e se o contato está bloqueado. query aceita nome, telefone ou o conversationId, que abre as mensagens. Sem organizationId é a ConnectyHub; com organizationId, aquele cliente.',
+  support_cases:'Casos de suporte que a clone Eliane não resolveu, com o que ela já conferiu e as provas. query: open (padrão), resolved ou all.',
 };
 export type MaxPolicy={operations_enabled?:boolean;full_access?:boolean;allowed_actions?:string[]};
 export function maxAllows(device:MaxPolicy,action:string,query?:unknown){
@@ -100,7 +106,7 @@ export function parseMaxOperation(body:string,digest:string){
     const input=JSON.parse(body);
     if(!input||typeof input.action!=='string'||![
       'clients','balance','plans','capacity','social_overview','social_metrics','social_groups','social_scan','social_group','social_group_confirm','social_draft','social_publish','social_confirm','overview','logs',...maxPriceActions,...maxControlActions,'compliance','grant','remove_credits','edit_rule','confirm','receipt','operations',
-      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save','panel_map','panel_news',maxAgendaSync,...maxPanelUse
+      'agents','prompt','edit_prompt','marketing','finance','seo','analytics','meta_ads','dashboard','resources','office','office_prepare','voice_sdr','agents_watch','meta_campaign','google_ads','ai_presence','ai_presence_save','panel_map','panel_news','connections','conversations','support_cases',maxAgendaSync,...maxPanelUse
     ].includes(input.action))return null;
     if(input.organizationId!==undefined&&!/^[0-9a-f-]{36}$/.test(input.organizationId))return null;
     if(input.action==='office'||input.action==='office_prepare'){
@@ -117,7 +123,9 @@ export function parseMaxOperation(body:string,digest:string){
     if(input.action===maxAgendaSync&&(input.organizationId||[input.items,input.applied].some(v=>v!==undefined&&(!Array.isArray(v)||v.length>300||v.some((i:unknown)=>!i||typeof i!=='object')))))return null;
     if((input.action.startsWith('ai_presence')||input.action.startsWith('panel_'))&&input.organizationId)return null;
     if(input.action==='ai_presence_save'&&(!Object.hasOwn(engines,input.engine??'')||typeof input.anonymous!=='boolean'||
-      !Array.isArray(input.answers)||!input.answers.length||input.answers.length>10||input.answers.some((a:unknown)=>!a||typeof a!=='object')))return null;
+      [input.answers,input.improvements].filter(v=>v!==undefined).length!==1||
+      [input.answers??input.improvements].some(v=>!Array.isArray(v)||!v.length||v.length>10||v.some((a:unknown)=>!a||typeof a!=='object'))))return null;
+    if(input.action==='conversations'&&input.query!==undefined&&(typeof input.query!=='string'||input.query.length>80))return null;
     if(input.action==='meta_ads'&&input.query!==undefined&&!['readiness','campaigns','insights','history','opportunities'].includes(input.query))return null;
     if(input.action==='meta_campaign'&&(!['prepare','create_paused','pause'].includes(input.op)||
       (input.op==='prepare'?!/^[0-9a-f-]{36}$/.test(input.proposalId??''):!/^[0-9a-f-]{36}$/.test(input.executionId??''))))return null;

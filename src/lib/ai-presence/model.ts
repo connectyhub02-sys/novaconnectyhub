@@ -1,6 +1,14 @@
 import questionList from "./questions.json";
+import variedList from "./varied.json";
 
 export const questions: { key: string; text: string }[] = questionList;
+/** Other ways a customer asks. Five rotate each round; they never enter the score, which only compares the fixed ten. */
+export const variedQuestions: { key: string; text: string }[] = variedList;
+export function variedOf(day: string, amount = 5) {
+  const start = Math.floor(Date.parse(`${day}T12:00:00Z`) / 86_400_000) * amount;
+  return Array.from({ length: amount }, (_, i) => variedQuestions[(start + i) % variedQuestions.length]);
+}
+const isVaried = (key: string) => key.startsWith("v_");
 /** Fixed order: the colour of each AI never changes with the filter or the ranking. */
 export const engines = {
   chatgpt: "ChatGPT", codex: "Codex (OpenAI)", claude: "Claude", gemini: "Gemini", perplexity: "Perplexity", copilot: "Copilot",
@@ -25,7 +33,7 @@ export function saoPauloDay(date = new Date()) {
 
 /** One answer ready to store; null when it is not about a known question or has nothing to read. */
 export function buildAnswer(input: Record<string, unknown>, context: { engine: Engine; day: string; anonymous: boolean; origin: "manual" | "max" }): NewAnswer | null {
-  const question = questions.find(q => q.key === input.key);
+  const question = [...questions, ...variedQuestions].find(q => q.key === input.key);
   const answer = clip(input.answer, 20000);
   const companies = (Array.isArray(input.companies) ? input.companies : []).slice(0, 30)
     // "Zenvia / Blip" is two companies sharing one line.
@@ -109,7 +117,9 @@ const together = (list: Round[]) => {
 };
 const companyKey = (name: string) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\(.*?\)/g, "").replace(/\b(ai|ia|app|brasil|crm|whatsapp|plataforma|go|agents)\b/g, "").replace(/[^a-z0-9]/g, "") || name.toLowerCase();
 
-export function summarize(answers: Answer[], improvements: Improvement[] = []) {
+export function summarize(everything: Answer[], improvements: Improvement[] = []) {
+  const answers = everything.filter(a => !isVaried(a.question_key));
+  const varied = newest(rounds(everything.filter(a => isVaried(a.question_key)))).flatMap(r => r.answers);
   const all = rounds(answers), latest = newest(all), current = latest.flatMap(r => r.answers);
   const rivals = new Map<string, { name: string; count: number; first: number }>();
   const hosts = new Map<string, number>();
@@ -131,6 +141,8 @@ export function summarize(answers: Answer[], improvements: Improvement[] = []) {
       return { engine, day: now?.day ?? null, total: now?.total ?? 0, hits: now?.hits ?? 0, share: now?.share ?? null, change: now && before ? now.share - before.share : null, anonymous: now ? now.answers.every(a => a.anonymous) : true };
     }),
     questions: questions.map(q => ({ ...q, answers: current.filter(a => a.question_key === q.key) })),
+    varied: { total: varied.length, hits: varied.filter(a => a.mentioned).length,
+      questions: variedQuestions.map(q => ({ ...q, answers: varied.filter(a => a.question_key === q.key) })).filter(q => q.answers.length) },
     rivals: [...rivals.values()].sort((a, b) => b.count - a.count || b.first - a.first || a.name.localeCompare(b.name)),
     hosts: [...hosts].map(([host, count]) => ({ host, count })).sort((a, b) => b.count - a.count || a.host.localeCompare(b.host)),
     evolution: days.map(day => ({ day, ...Object.fromEntries(all.filter(r => r.day === day).map(r => [r.engine, r.share])) })) as ({ day: string } & Partial<Record<Engine, number>>)[],
@@ -144,6 +156,20 @@ export function summarize(answers: Answer[], improvements: Improvement[] = []) {
   };
 }
 export type Summary = ReturnType<typeof summarize>;
+
+const wordsOf = (text: string) => new Set(text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]{4,}/g) ?? []);
+/** What Max proposes after a round: at most three, short, and never one the list already has in other words. */
+export function newImprovements(raw: unknown, existing: string[]) {
+  const known = existing.map(wordsOf), found: { title: string; detail: string }[] = [];
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const title = clip(item?.title, 160), detail = clip(item?.detail, 1000), words = wordsOf(title);
+    if (title.length < 10 || detail.length < 20 || !words.size || found.length === 3) continue;
+    const repeated = known.some(k => [...words].filter(w => k.has(w)).length / Math.min(words.size, k.size || 1) >= 0.6);
+    if (repeated) continue;
+    known.push(words); found.push({ title, detail });
+  }
+  return found;
+}
 
 const crawlers: [RegExp, string][] = [
   [/OAI-SearchBot/i, "ChatGPT (busca)"], [/ChatGPT-User/i, "ChatGPT (a pedido de alguém)"], [/GPTBot/i, "OpenAI (treino)"],

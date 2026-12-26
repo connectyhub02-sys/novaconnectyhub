@@ -139,7 +139,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "f656c5aa61"
+      "stamp": "c8d12a0dd8"
     },
     "/admin/conexoes": {
       "removed": false,
@@ -253,12 +253,13 @@
       "apiReferences": [
         "/api/dashboard/integrations/google/accounts",
         "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/overview",
         "/api/dashboard/integrations/google/preparation",
         "/api/dashboard/integrations/google/services",
         "/api/dashboard/integrations/google/tag",
         "/api/dashboard/integrations/oauth/select"
       ],
-      "stamp": "f9ba8e0b14"
+      "stamp": "83529f42d7"
     },
     "/admin/infrastructure/[project]": {
       "removed": false,
@@ -381,7 +382,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "1b4cb03821"
+      "stamp": "ac09e30760"
     },
     "/admin/operacao/automacoes": {
       "removed": false,
@@ -529,7 +530,7 @@
       "apiReferences": [
         "/api/admin/presenca-ias"
       ],
-      "stamp": "9d4cd7b6ac"
+      "stamp": "9901dc6437"
     },
     "/admin/producao-videos": {
       "removed": false,
@@ -699,7 +700,7 @@
       "removed": false,
       "title": "WhatsApp Business",
       "apiReferences": [],
-      "stamp": "9cff54ea33"
+      "stamp": "7538e905eb"
     },
     "/admin/whatsapp/agentes": {
       "removed": false,
@@ -725,7 +726,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "a8dac391c2"
+      "stamp": "063df8f3ba"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -735,7 +736,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "c78e87604c"
+      "stamp": "80db8196b7"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -752,9 +753,10 @@
         "/api/dashboard/leads/reset",
         "/api/dashboard/meta-social/reply",
         "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals"
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/whatsapp-business"
       ],
-      "stamp": "92b09f80b0"
+      "stamp": "1c9735eb87"
     },
     "/admin/whatsapp/atendimento/visitantes": {
       "removed": false,
@@ -770,7 +772,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "8bc875e68a"
+      "stamp": "a82cbea5a6"
     },
     "/dashboard/agenda": {
       "removed": false,
@@ -791,7 +793,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "b25160769c"
+      "stamp": "5e65ecebae"
     },
     "/dashboard/agentes": {
       "removed": false,
@@ -833,7 +835,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "5b2c18a446"
+      "stamp": "cc4e09fcb2"
     },
     "/dashboard/atendimento": {
       "removed": false,
@@ -849,9 +851,10 @@
         "/api/dashboard/leads/reset",
         "/api/dashboard/meta-social/reply",
         "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals"
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/whatsapp-business"
       ],
-      "stamp": "5d1b31c10a"
+      "stamp": "0c5a11d416"
     },
     "/dashboard/atendimento/visitantes": {
       "removed": false,
@@ -882,9 +885,10 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/social-approvals",
         "/api/dashboard/social-automations",
+        "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "93bf7f5abb"
+      "stamp": "8ea76245ac"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -982,12 +986,13 @@
       "apiReferences": [
         "/api/dashboard/integrations/google/accounts",
         "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/overview",
         "/api/dashboard/integrations/google/preparation",
         "/api/dashboard/integrations/google/services",
         "/api/dashboard/integrations/google/tag",
         "/api/dashboard/integrations/oauth/select"
       ],
-      "stamp": "d9861b5680"
+      "stamp": "7b45f47674"
     },
     "/dashboard/infraestrutura": {
       "removed": false,
@@ -1007,7 +1012,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "b7e43904de"
+      "stamp": "0f2b4c6e42"
     },
     "/dashboard/integracoes": {
       "removed": false,
@@ -1051,7 +1056,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "e293359d4c"
+      "stamp": "9be947d707"
     },
     "/dashboard/links": {
       "removed": false,
@@ -1125,9 +1130,10 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/social-approvals",
         "/api/dashboard/social-automations",
+        "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "8af2326e45"
+      "stamp": "c22d7e75e5"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1372,7 +1378,7 @@
       "removed": false,
       "title": "WhatsApp Business",
       "apiReferences": [],
-      "stamp": "3e886b4780"
+      "stamp": "a7f8acc173"
     },
     "/dashboard/whatsapp": {
       "removed": false,
@@ -1398,7 +1404,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "a65ff2f3ed"
+      "stamp": "dc82677f43"
     }
   },
   "routes": {
@@ -1647,6 +1653,10 @@
     "/api/admin/seo": [
       "GET"
     ],
+    "/api/admin/suporte": [
+      "GET",
+      "POST"
+    ],
     "/api/admin/users/access-link": [
       "POST"
     ],
@@ -1893,6 +1903,9 @@
     "/api/dashboard/integrations/google/merchant-store": [
       "GET",
       "POST"
+    ],
+    "/api/dashboard/integrations/google/overview": [
+      "GET"
     ],
     "/api/dashboard/integrations/google/pagespeed": [
       "POST"
@@ -2260,6 +2273,10 @@
       "POST"
     ],
     "/api/dashboard/voices/settings": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/whatsapp-business": [
       "GET",
       "POST"
     ],

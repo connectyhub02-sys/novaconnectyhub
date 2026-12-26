@@ -30,12 +30,20 @@ const rules: Record<string, Rule> = {
   "/api/dashboard/agenda/google": { read: ["connections"], free: ["configure", "retry"] },
   "/api/dashboard/automations": { free: ["set_window", "set_returns", "set_follow_up"] },
   "/api/dashboard/voice-pilot": {
-    read: ["status", "live", "calls", "recording", "leads", "connections", "prospects", "linked", "meet", "contacts", "files"],
+    read: ["status", "live", "calls", "recording", "leads", "connections", "prospects", "linked", "meet", "contacts", "files", "order-status"],
+    // The owner asking for the call is already the authorization; Max never places one on his own idea.
+    free: ["order"],
     when: (action, b) => action !== "receiver" ? null
       : !b.control && !b.policy ? "read"
       // Turning something off, or ending a call, never spends. Turning on does.
       : !b.policy && (b.control === "hangup" || (b.value === false && b.control !== "muted")) ? "free" : "confirm",
   },
+  // Taking a conversation over, giving it back and blocking are undone with one more order. A message is not.
+  // The scope keeps it to ConnectyHub's own inbox: a client's conversation asks first.
+  "/api/dashboard/conversations/handoff": { when: (_a, b) => b.panelScope === "platform_internal" ? "free" : null },
+  "/api/dashboard/whatsapp-business": { free: ["block", "unblock", "reply_create"] },
+  // Following a case is free. A lesson changes what the clone Eliane tells customers, so the owner hears it first.
+  "/api/admin/suporte": { when: (a, b) => a === "update" && !b.lesson ? "free" : null },
   "/api/dashboard/voice-agents": { free: ["sync"] },
   "/api/dashboard/meta-campaign-control": { read: ["preview"], free: ["pause"] },
   "/api/dashboard/meta-campaigns": { free: ["prepare", "pause"] },

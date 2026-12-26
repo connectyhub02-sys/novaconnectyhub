@@ -41,6 +41,9 @@ export async function WhatsappBusinessWorkspace({ searchParams, admin }: PagePro
     }
   }
 
+  // An ordinary number has no commercial profile; the other three work the same.
+  const shown = tab === "perfil" && overview?.business === false ? "respostas" : tab;
+
   return (
     <ConnectyShell
       activeHref={admin ? "/admin/whatsapp-business" : "/dashboard/whatsapp-business"}
@@ -54,7 +57,7 @@ export async function WhatsappBusinessWorkspace({ searchParams, admin }: PagePro
         admin={admin}
         numbers={numbers}
         selectedId={selected?.id ?? null}
-        tab={tab}
+        tab={shown}
         overview={overview}
         loadError={loadError}
         cities={cities}

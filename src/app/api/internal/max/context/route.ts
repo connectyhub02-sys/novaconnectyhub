@@ -80,6 +80,12 @@ export async function POST(request:Request){
       ? {data:await maxAgency(client,input,actor.id),error:null}
       : input.action==='ai_presence'||input.action==='ai_presence_save'
       ? {data:await (await import('@/lib/ai-presence/max')).maxAiPresence(client,input,actor.id),error:null}
+      : input.action==='connections'
+      ? {data:await (await import('@/lib/max-panel/connections')).maxConnections(client,input.organizationId),error:null}
+      : input.action==='support_cases'
+      ? {data:await (await import('@/lib/support/cases')).listSupportCases(client,typeof input.query==='string'?input.query:'open'),error:null}
+      : input.action==='conversations'
+      ? {data:await (await import('@/lib/max-panel/attendance')).maxConversations(client,input),error:null}
       : input.action==='panel_map'||input.action==='panel_news'
       ? {data:await (await import('@/lib/panel-map/releases')).maxPanel(client,input.action,receipt),error:null}
       : ['dashboard','seo','analytics'].includes(input.action)

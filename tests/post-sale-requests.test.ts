@@ -143,7 +143,7 @@ describe("runtime wiring of the post-sale tool", () => {
   const source = readFileSync("src/lib/whatsapp/agent-runtime.ts", "utf8").replace(/\r\n/g, "\n");
   it("opens the tool only on the v2 path with a paid order and puts the requests in the order memory", () => {
     expect(source).toContain('const postSaleByTool = agendaByTool && context.salesCatalogOrders.some(order => order.paymentStatus === "confirmed");');
-    expect(source).toContain("extraToolLines: postSaleModule?.postSaleToolInstructionLines,");
+    expect(source).toContain("...(postSaleModule?.postSaleToolInstructionLines ?? []),");
     expect(source).toContain("...describePostSaleRequests(order.postSaleRequests ?? [], formatRuntimeDate),");
   });
   it("is checked before the agent runs, like the other responsible buttons", () => {

@@ -791,6 +791,14 @@
  "/api/admin/seo": {
   "GET": {}
  },
+ "/api/admin/suporte": {
+  "GET": {
+   "params": [
+    "filter"
+   ]
+  },
+  "POST": {}
+ },
  "/api/admin/users/access-link": {
   "POST": {
    "fields": [
@@ -2121,6 +2129,13 @@
   "POST": {
    "fields": [
     "consent"
+   ]
+  }
+ },
+ "/api/dashboard/integrations/google/overview": {
+  "GET": {
+   "params": [
+    "days"
    ]
   }
  },
@@ -3655,6 +3670,37 @@
  "/api/dashboard/voices/settings": {
   "GET": {},
   "POST": {}
+ },
+ "/api/dashboard/whatsapp-business": {
+  "GET": {
+   "params": [
+    "leadId",
+    "instanceId"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "block": [
+     "instanceId"
+    ],
+    "unblock": [
+     "leadId",
+     "contact"
+    ],
+    "reply_create": [
+     "shortcut",
+     "text",
+     "onWhatsapp"
+    ],
+    "reply_delete": [
+     "replyId"
+    ],
+    "profile": [
+     "field",
+     "value"
+    ]
+   }
+  }
  },
  "/api/dashboard/whatsapp/channels": {
   "GET": {

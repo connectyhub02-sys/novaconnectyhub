@@ -235,6 +235,7 @@ export type ClientLeadHumanIntervention = {
 };
 
 export type ClientLeadRecord = {
+  whatsappBlocked?: boolean;
   phoneBusinesses?: ReturnType<typeof leadCompanies>;
   id: string;
   companyId: string;
@@ -1412,6 +1413,7 @@ function mapLeadRecord(input: {
     avatarUrl,
     name,
     phone: input.lead.phone_number,
+    whatsappBlocked: Boolean(readString(metadata.whatsapp_blocked_at)),
     phoneBusinesses: leadCompanies(readRecord(readRecord(metadata.intelligence_verifications)?.[COMPANY_PHONE_SERVICE])?.businesses, input.lead.phone_number),
     email,
     status: normalizeLeadStatus(input.lead.status),

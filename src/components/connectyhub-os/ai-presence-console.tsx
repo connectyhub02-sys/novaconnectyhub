@@ -41,7 +41,7 @@ export function AiPresenceConsole({ data }: { data: AiPresence }) {
   const router = useRouter(), { summary: s } = data;
   const [tab, setTab] = useState("resumo"), [busy, setBusy] = useState(""), [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [engine, setEngine] = useState<Engine>("chatgpt"), [text, setText] = useState(""), [question, setQuestion] = useState(s.questions[0].key);
-  const [idea, setIdea] = useState({ title: "", detail: "" });
+  const [varied, setVaried] = useState(false), [idea, setIdea] = useState({ title: "", detail: "" });
   async function send(name: string, body: object, done: (r: Record<string, number>) => string) {
     setBusy(name); setNotice(null);
     try {
@@ -51,7 +51,7 @@ export function AiPresenceConsole({ data }: { data: AiPresence }) {
     } catch (error) { setNotice({ ok: false, text: error instanceof Error && error.message ? error.message : "Não foi possível concluir agora." }); return false; }
     finally { setBusy(""); }
   }
-  const measured = s.engines.filter(e => e.share !== null), chosen = s.questions.find(q => q.key === question) ?? s.questions[0];
+  const measured = s.engines.filter(e => e.share !== null), list = varied ? s.varied.questions : s.questions, chosen = list.find(q => q.key === question) ?? list.at(0);
   const onGoogle = data.pages.filter(p => p.verdict === "PASS").length, visits = data.visits.reduce((n, v) => n + v.people, 0);
   const tile = (label: string, value: string, note: string) => <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-semibold text-slate-900">{value}</p><p className="mt-1 text-xs text-slate-500">{note}</p></div>;
 
@@ -89,15 +89,16 @@ export function AiPresenceConsole({ data }: { data: AiPresence }) {
       </div>
     </>}
 
-    {tab === "perguntas" && <Card title="As 10 perguntas" note="São sempre as mesmas, para a comparação ser justa. Nenhuma cita a ConnectyHub.">
-      <label className="block text-sm">Pergunta<select className={field} value={question} onChange={e => setQuestion(e.target.value)}>{s.questions.map((q, i) => <option key={q.key} value={q.key}>{i + 1}. {q.text}</option>)}</select></label>
-      <div className="mt-4 grid gap-3">{chosen.answers.length ? chosen.answers.map(a => <article key={a.id} className="min-w-0 rounded-xl border border-slate-200 p-4 text-sm">
+    {tab === "perguntas" && <Card title={varied ? "Perguntas variadas" : "As 10 perguntas fixas"} note={varied ? `Outros jeitos de um cliente perguntar. Cinco novas a cada rodada, fora da nota. Aparecemos em ${s.varied.hits} de ${s.varied.total} respostas.` : "São sempre as mesmas, para a comparação ser justa. Nenhuma cita a ConnectyHub."}>
+      <div className="mb-4 flex flex-wrap gap-2">{[["Fixas", false], ["Variadas", true]].map(([label, value]) => <button key={String(label)} type="button" aria-pressed={varied === value} className={`${button} ${varied === value ? "bg-blue-700" : "bg-slate-500"}`} onClick={() => { setVaried(Boolean(value)); setQuestion(""); }}>{label}</button>)}</div>
+      <label className="block text-sm">Pergunta<select className={field} value={chosen?.key ?? ""} onChange={e => setQuestion(e.target.value)}>{list.map((q, i) => <option key={q.key} value={q.key}>{i + 1}. {q.text}</option>)}</select></label>
+      <div className="mt-4 grid gap-3">{chosen?.answers.length ? chosen.answers.map(a => <article key={a.id} className="min-w-0 rounded-xl border border-slate-200 p-4 text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-slate-900">{engines[a.engine]} · {day(a.round_day)}</h3>
           <span className={`inline-flex items-center gap-1.5 font-medium ${a.mentioned ? "text-emerald-700" : "text-rose-700"}`}>{a.mentioned ? <CheckCircle2 size={16} /> : <XCircle size={16} />}{a.mentioned ? a.position ? `ConnectyHub em ${a.position}º` : "ConnectyHub citada" : "Não aparecemos"}</span></div>
         {a.companies.length > 0 && <ol className="mt-3 grid gap-1.5">{a.companies.map((c, i) => <li key={`${i}-${c.name}`} className="text-slate-700"><b className="text-slate-900">{i + 1}. {c.name}</b>{c.reason && ` — ${c.reason}`}</li>)}</ol>}
         <p className="mt-3 whitespace-pre-wrap break-words text-slate-600">{a.answer}</p>
         {a.sources.length > 0 && <ul className="mt-3 grid gap-1 text-xs">{a.sources.map(u => <li key={u} className="min-w-0 truncate"><a className="ch-link" href={u} target="_blank" rel="noreferrer nofollow">{u}</a></li>)}</ul>}
-      </article>) : <Empty>Nenhuma IA respondeu a esta pergunta ainda.</Empty>}</div>
+      </article>) : <Empty>{varied ? "As perguntas variadas entram na próxima rodada do Max." : "Nenhuma IA respondeu a esta pergunta ainda."}</Empty>}</div>
     </Card>}
 
     {tab === "visitas" && <div className="grid gap-4 lg:grid-cols-2">
@@ -122,7 +123,7 @@ export function AiPresenceConsole({ data }: { data: AiPresence }) {
           {i.status !== "done" ? <button type="button" className={`${button} bg-emerald-700`} disabled={Boolean(busy)} onClick={() => send(i.id, { action: "status", id: i.id, status: "done" }, () => "Melhoria concluída.")}>Concluir</button>
             : <button type="button" className={`${button} bg-blue-700`} disabled={Boolean(busy)} onClick={() => send(i.id, { action: "status", id: i.id, status: "doing" }, () => "Melhoria reaberta.")}>Reabrir</button>}</div></li>)}</ul>}</Paged> : <Empty>Nenhuma melhoria anotada ainda.</Empty>}</Card></>}
 
-    {tab === "colar" && <Card title="Colar respostas de uma IA" note="Para medir uma IA que o Max ainda não consulta, como o site do ChatGPT ou o Gemini.">
+    {tab === "colar" && <Card title="Colar respostas de uma IA" note="Para medir uma IA que o Max ainda não consulta, como o site do ChatGPT ou a Perplexity.">
       <ol className="grid gap-4 text-sm text-slate-700">
         <li><b>1.</b> Copie as perguntas e cole em uma conversa nova (de preferência temporária) da IA.<div className="mt-2"><button type="button" className={`${button} bg-blue-700`} onClick={() => navigator.clipboard.writeText(promptText()).then(() => setNotice({ ok: true, text: "Perguntas copiadas." }), () => setNotice({ ok: false, text: "O navegador não deixou copiar. Tente de novo." }))}><Copy size={16} />Copiar as 10 perguntas</button></div></li>
         <li><label><b>2.</b> Escolha qual IA respondeu.<select className={field} value={engine} onChange={e => setEngine(e.target.value as Engine)}>{Object.entries(engines).filter(([id]) => id !== "codex").map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label></li>

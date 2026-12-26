@@ -56,7 +56,6 @@ import {
   ShoppingBag,
   Target,
   Trash2,
-  Users,
   X,
   XCircle,
   Ban,
@@ -295,7 +294,6 @@ export function LeadCrmConsole({
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(workspace.leads[0]?.id ?? null);
   const [conversationPane, setConversationPane] = useState<"inbox" | "chat">("inbox");
   const [detailsLeadId, setDetailsLeadId] = useState<string | null>(null);
-  const [detailsView, setDetailsView] = useState<"details" | "crm">("details");
   const [socialApprovals, setSocialApprovals] = useState<ClientSocialApproval[]>(initialSocialApprovals);
   const [socialDispatchMonitor, setSocialDispatchMonitor] = useState<ClientSocialDispatchMonitor>(initialSocialDispatchMonitor);
   const resolvedLiveEndpoint = liveEndpoint !== undefined
@@ -551,8 +549,7 @@ export function LeadCrmConsole({
           selectedLeadId={selectedLead?.id ?? null}
           liveUpdatesEnabled={Boolean(resolvedLiveEndpoint)}
           setConversationPane={setConversationPane}
-          setDetailsLeadId={id => { setDetailsView("details"); setDetailsLeadId(id); }}
-          openLeadCrm={id => { setDetailsView("crm"); setDetailsLeadId(id); }}
+          setDetailsLeadId={setDetailsLeadId}
           setSearch={setSearch}
           setSelectedLeadId={setSelectedLeadId}
           workspace={workspace}
@@ -565,7 +562,6 @@ export function LeadCrmConsole({
           checkoutRecords={checkoutRecordsByLead.get(detailsLead.id) ?? []}
           contacts={workspace.leads}
           lead={detailsLead}
-          view={detailsView}
           onClose={() => setDetailsLeadId(null)}
         />
       ) : null}
@@ -1015,7 +1011,6 @@ function AttendanceCenterView({
   liveUpdatesEnabled,
   setConversationPane,
   setDetailsLeadId,
-  openLeadCrm,
   setSearch,
   setSelectedLeadId,
   workspace,
@@ -1032,7 +1027,6 @@ function AttendanceCenterView({
   liveUpdatesEnabled: boolean;
   setConversationPane: (pane: "inbox" | "chat") => void;
   setDetailsLeadId: (id: string) => void;
-  openLeadCrm: (id: string) => void;
   setSearch: (value: string) => void;
   setSelectedLeadId: (id: string) => void;
   workspace: ClientLeadCrmWorkspace;
@@ -1042,6 +1036,7 @@ function AttendanceCenterView({
   const [mobileBagOpen, setMobileBagOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<{ id: string; name: string } | null>(null);
   const [blockTarget, setBlockTarget] = useState<{ id: string; name: string } | null>(null);
+  const [blockChanges, setBlockChanges] = useState<Record<string, boolean>>({});
   const canResetLead = useAssistedLeadReset(!conversationPanelScope);
   const [resetLeadIds, setResetLeadIds] = useState<Set<string>>(() => new Set());
   const [inboxTab, setInboxTab] = useState<AttendanceInboxTab>("all");
@@ -1100,6 +1095,7 @@ function AttendanceCenterView({
   const activeConversation = activeThread?.conversation ?? null;
   const social = isSocialChat(activeConversation?.channel);
   const activeHumanIntervention = activeThread ? getThreadHumanIntervention(activeThread, handoffOverrides) : emptyClientHumanIntervention();
+  const whatsappBlocked = activeLead ? blockChanges[activeLead.id] ?? activeLead.whatsappBlocked === true : false;
   const socialBlocked = social && activeHumanIntervention.reason === "social_blocked";
   const [pendingSocial, setPendingSocial] = useState<ClientSocialApproval[]>([]);
   const [approvalRevision, setApprovalRevision] = useState(0);
@@ -1814,7 +1810,7 @@ function AttendanceCenterView({
 
   return (
     <div className="ch-attendance space-y-3" data-pane={conversationPane} onPointerDown={primeAttendanceSoundFromUserGesture}>
-      {blockTarget && <BlockLeadDialog leadId={blockTarget.id} name={blockTarget.name} onClose={() => setBlockTarget(null)} onBlocked={() => {}} />}
+      {blockTarget && <BlockLeadDialog leadId={blockTarget.id} name={blockTarget.name} onClose={() => setBlockTarget(null)} onChanged={blocked => setBlockChanges(now => ({ ...now, [blockTarget.id]: blocked }))} />}
       {canResetLead && resetTarget && <ResetLeadDialog leadId={resetTarget.id} name={resetTarget.name} panelScope={conversationPanelScope}
         onClose={() => setResetTarget(null)} onDeleted={(leadIds) => {
           setResetLeadIds((current) => new Set([...current, ...leadIds]));
@@ -1950,11 +1946,11 @@ function AttendanceCenterView({
                       type="button"
                     >
                       <FileText className="h-4 w-4" />
-                      Arquivo do lead
+                      Ficha do lead
                     </button>
-                    {conversationPanelScope !== "platform_internal" && activeConversation?.channel === "whatsapp" && activeConversation.whatsappInstanceId && <button type="button" onClick={() => setBlockTarget({ id: activeLead.id, name: activeLead.name })}
-                      className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700" title="Bloquear golpe, spam ou abuso">
-                      <Ban className="h-4 w-4" /> Bloquear
+                    {activeConversation?.channel === "whatsapp" && activeConversation.whatsappInstanceId && <button type="button" onClick={() => setBlockTarget({ id: activeLead.id, name: activeLead.name })}
+                      className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700" title={whatsappBlocked ? "Voltar a receber mensagens deste contato" : "Bloquear golpe, spam ou abuso"}>
+                      <Ban className="h-4 w-4" /> {whatsappBlocked ? "Desbloquear" : "Bloquear"}
                     </button>}
                     {social && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px] !text-red-700" disabled={handoffBusy || replyBusy}
                       title="Bloqueia o atendimento nesta conversa na ConnectyHub"
@@ -1968,9 +1964,6 @@ function AttendanceCenterView({
                     {!social && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px]" onClick={() => setMobileBagOpen(true)}>
                       <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                       {commerceEnabled ? "Pedido" : "Conta"}
-                    </button>}
-                    {conversationPanelScope === "platform_internal" && <button type="button" className="ch-btn ch-btn-secondary !min-h-9 !px-3 !text-[13px]" onClick={() => openLeadCrm(activeLead.id)}>
-                      <Users className="h-4 w-4" aria-hidden="true"/>CRM do lead
                     </button>}
                   </div>
                 </div>
@@ -3878,17 +3871,15 @@ function LeadDetailsModal({
   checkoutRecords,
   lead: liveLead,
   onClose,
-  view = "details",
 }: {
   checkoutRecords: LeadCheckoutRecord[];
   lead: ClientLeadRecord;
   contacts: ClientLeadRecord[];
   onClose: () => void;
-  view?: "details" | "crm";
 }) {
   const [mobileTab, setMobileTab] = useState<"details" | "messages">("details");
-  // A ficha abre no resumo; no CRM, abre direto na origem do lead.
-  const [fileSection, setFileSection] = useState<"resumo" | "qualificacao" | "origem" | "financeiro" | "historico">(view === "crm" ? "origem" : "resumo");
+  // Uma ficha só: resumo, qualificação, origem, financeiro e histórico.
+  const [fileSection, setFileSection] = useState<"resumo" | "qualificacao" | "origem" | "financeiro" | "historico">("resumo");
   const [linked,setLinked]=useState<LinkedChannel|null>(null);
   const history = useAttendanceHistory(liveLead.id, null, "events");
   const activities = mergeLeadActivities(history.activities, liveLead.activities);
@@ -3909,14 +3900,14 @@ function LeadDetailsModal({
     ?? null;
 
   return (
-    <DialogFrame onClose={onClose} aria-label={view === "crm" ? "CRM do lead da ConnectyHub" : "Arquivo inteligente do lead"} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-0 sm:p-4">
+    <DialogFrame onClose={onClose} aria-label="Ficha do lead" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-0 sm:p-4">
       <div className="connecty-lead-file-modal flex h-[100svh] max-h-[100svh] w-full max-w-[1280px] flex-col overflow-hidden border border-blue-100 bg-white text-slate-950 shadow-2xl sm:h-auto sm:max-h-[92svh] sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:gap-4 sm:px-5 sm:py-4">
           <div className="flex min-w-0 items-center gap-3">
             <LeadAvatar lead={lead} size="lg" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-[16px] font-bold text-slate-950 sm:text-[18px]">{view === "crm" ? "CRM do lead · ConnectyHub" : "Arquivo inteligente do lead"}</h2>
+                <h2 className="truncate text-[16px] font-bold text-slate-950 sm:text-[18px]">Ficha do lead</h2>
                 <StatusPill status={lead.status} />
               </div>
               <div className="mt-1 flex flex-wrap gap-3 text-[12px] text-slate-500">
@@ -3944,7 +3935,7 @@ function LeadDetailsModal({
           </button>
         </div>
 
-        <div role="tablist" aria-label="Seções do arquivo do lead" className="grid shrink-0 grid-cols-2 gap-1 border-b border-slate-200 p-2 lg:hidden">
+        <div role="tablist" aria-label="Seções da ficha do lead" className="grid shrink-0 grid-cols-2 gap-1 border-b border-slate-200 p-2 lg:hidden">
           {(["details", "messages"] as const).map(tab => <button key={tab} role="tab" aria-selected={mobileTab === tab} aria-controls={`lead-file-${tab}`} id={`lead-file-tab-${tab}`} tabIndex={mobileTab === tab ? 0 : -1} onKeyDown={event => { if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) { event.preventDefault(); const next = event.key === "Home" ? "details" : event.key === "End" ? "messages" : tab === "details" ? "messages" : "details"; setMobileTab(next); document.getElementById(`lead-file-tab-${next}`)?.focus(); } }} onClick={() => setMobileTab(tab)} className={cn("min-h-11 rounded-lg px-3 text-sm font-semibold", mobileTab === tab ? "ch-action" : "bg-slate-100 text-slate-700")}>{tab === "details" ? "Dados e jornada" : "Conversas"}</button>)}
         </div>
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[370px_minmax(0,1fr)] lg:overflow-hidden">

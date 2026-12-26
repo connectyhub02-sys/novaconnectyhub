@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import { aiCrawler, aiOrigin, buildAnswer, isUs, parseReport, promptText, questions, summarize, type Answer, type Engine } from "@/lib/ai-presence/model";
+import { newImprovements, variedOf, variedQuestions, aiCrawler, aiOrigin, buildAnswer, isUs, parseReport, promptText, questions, summarize, type Answer, type Engine } from "@/lib/ai-presence/model";
 import { maxAllows, parseMaxOperation } from "@/lib/max-internal";
 
 const context = { engine: "chatgpt" as Engine, day: "2026-12-25", anonymous: true, origin: "manual" as const };
@@ -42,6 +42,19 @@ describe("AI presence", () => {
     expect(s.improvements[0]).toMatchObject({ before: 0, after: 50 }); expect(s.improvements[1]).toMatchObject({ before: null, after: null });
     expect(summarize([])).toMatchObject({ share: null, total: 0 });
   });
+  it("varied questions rotate, are answered, and never move the score", () => {
+    expect(new Set([...questions, ...variedQuestions].map(q => q.key)).size).toBe(40);
+    for (const q of variedQuestions) { expect(q.key).toMatch(/^[a-z_]{3,40}$/); expect(isUs(q.text)).toBe(false); }
+    const week = ["2026-12-28", "2026-12-30", "2027-01-01"].flatMap(d => variedOf(d).map(q => q.key));
+    expect(new Set(week).size).toBe(15);
+    const s = summarize([row("claude", "2026-12-28", questions[0].key, ["Blip"]), row("claude", "2026-12-28", week[0], ["ConnectyHub"])]);
+    expect(s).toMatchObject({ total: 1, hits: 0, share: 0, varied: { total: 1, hits: 1 } }); expect(s.varied.questions).toHaveLength(1);
+  });
+  it("proposes only improvements the list does not have", () => {
+    const detail = "Um detalhe com tamanho suficiente.";
+    expect(newImprovements([{ title: "Criar página de comparação com Blip e Zenvia", detail }, { title: "Publicar caso real de clínica", detail }, { title: "curto", detail }, { title: "Publicar o caso real de uma clínica", detail }], ["Página de comparação com Blip, Zenvia, Octadesk"]).map(i => i.title)).toEqual(["Publicar caso real de clínica"]);
+    expect(newImprovements("x", [])).toEqual([]);
+  });
   it("a corrected paste on the same day replaces the earlier reading", () => {
     const older = row("chatgpt", "2026-12-25", questions[0].key, ["Blip"]), newer = { ...row("chatgpt", "2026-12-25", questions[0].key, ["ConnectyHub"]), created_at: "2026-12-25T13:00:00Z" };
     expect(summarize([newer, older])).toMatchObject({ total: 1, hits: 1 });
@@ -56,7 +69,7 @@ describe("AI presence", () => {
     const parse = (v: object) => { const body = JSON.stringify(v); return parseMaxOperation(body, createHash("sha256").update(body).digest("base64url")); };
     const ok = { action: "ai_presence_save", engine: "claude", anonymous: false, answers: [{ key: questions[0].key, answer: "x" }] };
     expect(parse(ok)).toMatchObject({ engine: "claude" }); expect(parse({ action: "ai_presence" })).not.toBeNull();
-    for (const bad of [{ engine: "outra" }, { answers: [] }, { answers: Array(11).fill({}) }, { answers: ["x"] }, { anonymous: "não" }, { engine: "constructor" }]) expect(parse({ ...ok, ...bad })).toBeNull();
+    for (const bad of [{ engine: "outra" }, { answers: [] }, { answers: Array(11).fill({}) }, { answers: ["x"] }, { anonymous: "não" }, { improvements: [{}] }, { engine: "constructor" }]) expect(parse({ ...ok, ...bad })).toBeNull();
     expect(maxAllows({ operations_enabled: true, allowed_actions: ["ai_presence"] }, "ai_presence_save")).toBe(false);
   });
 });

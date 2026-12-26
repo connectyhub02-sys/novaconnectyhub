@@ -1,6 +1,39 @@
 [
   {
     "date": "2026-12-26",
+    "path": "/dashboard/google",
+    "title": "Central Google com gráficos",
+    "detail": "A Central Google abre com visitas, busca, de onde as pessoas vieram e a situação de cada serviço em palavras simples, inclusive o AdSense: conta aprovada e site em análise são ditos separadamente. As configurações ficaram na aba Configurar.",
+    "client": "Central Google: gráficos de visitas e da busca na abertura, e as configurações em uma aba separada."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/dashboard/atendimento",
+    "title": "Conversa com menos botões",
+    "detail": "Um botão só para bloquear ou desbloquear o contato, ao lado de Assumir, e um botão só para a Ficha do lead. O WhatsApp Business saiu de Contas conectadas e virou a última aba do Atendimento; o Perfil comercial aparece só em número do Business.",
+    "client": "Atendimento: bloquear e desbloquear no mesmo botão da conversa, e o WhatsApp Business agora é uma aba do Atendimento."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/admin/whatsapp/ligacoes",
+    "title": "Ligar com um recado",
+    "detail": "A clone Eliane liga para um número com a orientação escrita na hora, pelo botão Ligar com um recado ou por ordem do Max. Depois mostra o resumo do que foi conversado."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/dashboard/minha-conta",
+    "title": "Clone Eliane dá suporte",
+    "detail": "Para o cliente que chama do número da própria conta, a clone Eliane consulta créditos, consumo, produtos e agentes, explica e orienta. Ela envia o link de nova senha só para número confirmado, não dá créditos e passa ao Max, com provas, o que não resolve. A tela de entrada ganhou Esqueci minha senha.",
+    "client": "Esqueceu a senha? A tela de entrada tem o botão, e o link chega no WhatsApp da sua conta."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/admin/max",
+    "title": "Max vê contas, conversas e casos de suporte",
+    "detail": "O Max lê todas as contas conectadas, da ConnectyHub e dos clientes, conectadas ou não; lê conversas, assume, devolve, bloqueia e acompanha os casos passados pela clone Eliane."
+  },
+  {
+    "date": "2026-12-26",
     "path": "/admin/operacao/agenda",
     "title": "Compromissos do Max",
     "detail": "A Agenda da administração ganhou a aba Compromissos do Max: ligações, lembretes, esperas e rotinas dele, com pausar, remarcar e cancelar pela tela. Três vezes por semana ele faz as 10 perguntas às IAs e atualiza Presença nas IAs."

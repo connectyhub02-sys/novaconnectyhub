@@ -248,7 +248,11 @@ export function SdrHistory({
                 ? "Entrada"
                 : e.kind === "callback"
                   ? "Retorno"
-                  : "SDR"}{" "}
+                  : e.kind === "guided"
+                    ? "Recado da equipe"
+                    : e.kind === "requested"
+                      ? "Pedida pelo contato"
+                      : "SDR"}{" "}
               · {e.result} {e.seconds != null ? duration(e.seconds) : ""}
             </div>
           ))

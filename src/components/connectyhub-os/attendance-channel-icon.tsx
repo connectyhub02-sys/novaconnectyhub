@@ -1,3 +1,4 @@
+import { Settings2 } from "lucide-react";
 import { MetaLogo } from "@/components/brand/meta-logo";
 import {
   InstagramBrandIcon,
@@ -24,6 +25,7 @@ export function AttendanceChannelIconMark({ icon }: { icon?: AttendanceChannelIc
         <MessengerBrandIcon size={20} />
       </span>
     );
+  if (icon === "settings") return <Settings2 size={16} aria-hidden="true" />;
   if (icon === "visitors")
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

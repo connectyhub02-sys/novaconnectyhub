@@ -36,6 +36,8 @@ export type BusinessOverview = {
   number: OrgNumber;
   profile: BusinessProfile | null;
   profileError: string | null;
+  /** False only when WhatsApp says this is an ordinary number. */
+  business: boolean;
   replies: QuickReply[];
   blocks: string[];
   protection: InboxProtection | null;
@@ -151,6 +153,7 @@ export async function loadBusinessOverview(client: SupabaseClient, organizationI
   return {
     number,
     profile: profile.status === "fulfilled" ? readBusinessProfile(profile.value) : null,
+    business: !(profile.status === "rejected" && profile.reason instanceof OrkesioError && (profile.reason.status === 404 || profile.reason.code === "not_admin")),
     profileError: profile.status === "rejected" ? errorText(profile.reason) : null,
     replies: replies.status === "fulfilled" ? readQuickReplies(replies.value) : [],
     blocks: blocks.status === "fulfilled" ? (blocks.value.blocks ?? []) : [],

@@ -6,6 +6,7 @@ import { getMetaWorkspace } from "@/lib/meta/company-access";
 import { createServiceClient } from "@/lib/supabase/service";
 import { callOrkesio, OrkesioError } from "./client";
 import { inboxForOrganization, toWhatsappContactId } from "./business";
+import { noteBlockedPhone } from "./lead-block";
 
 const profileFields = new Set(["description", "address", "email"]);
 
@@ -24,7 +25,8 @@ async function context(formData: FormData) {
     if (!data || workspace.organization?.planCode !== "internal") throw new Error("Número interno indisponível.");
   }
   const inbox = await inboxForOrganization(client, organizationId, instanceId);
-  return { inbox, instanceId, pagePath };
+  const note = (contactId: string, blocked: boolean) => noteBlockedPhone(client, organizationId, contactId, blocked, workspace?.user?.id ?? null);
+  return { inbox, instanceId, pagePath, note };
 }
 
 function back(pagePath: string, instanceId: string, tab: string, outcome: { ok?: string; erro?: string }): never {
@@ -92,13 +94,14 @@ export async function deleteQuickReply(formData: FormData) {
 }
 
 export async function blockWhatsappContact(formData: FormData) {
-  const { inbox, instanceId, pagePath } = await context(formData);
+  const { inbox, instanceId, pagePath, note } = await context(formData);
   const contactId = toWhatsappContactId(String(formData.get("contact") ?? ""));
   const tab = String(formData.get("returnTab") ?? "bloqueados");
   if (!contactId || contactId.replace(/\D/g, "").length < 10) back(pagePath, instanceId, tab, { erro: "Informe o número com DDD (e DDI, se não for do Brasil)." });
   let outcome: { ok?: string; erro?: string };
   try {
     await callOrkesio(inbox, { method: "PUT", path: "/blocks", body: { contact_id: contactId } });
+    await note(contactId, true);
     outcome = { ok: "Contato bloqueado no WhatsApp." };
   } catch (error) {
     outcome = { erro: failure(error) };
@@ -107,11 +110,12 @@ export async function blockWhatsappContact(formData: FormData) {
 }
 
 export async function unblockWhatsappContact(formData: FormData) {
-  const { inbox, instanceId, pagePath } = await context(formData);
+  const { inbox, instanceId, pagePath, note } = await context(formData);
   const contactId = String(formData.get("contact") ?? "");
   let outcome: { ok?: string; erro?: string };
   try {
     await callOrkesio(inbox, { method: "DELETE", path: `/blocks/${encodeURIComponent(contactId)}` });
+    await note(contactId, false);
     outcome = { ok: "Contato desbloqueado." };
   } catch (error) {
     outcome = { erro: failure(error) };

@@ -13,6 +13,7 @@ import {
 import { next } from "@/lib/voice-pilot/control";
 import {VoiceActivity,SdrHistory} from "./voice-activity";
 import { VoiceLive } from "./voice-live";
+import { VoiceOrder } from "./voice-order";
 import {VoiceAudience} from "./voice-audience";
 import type {Call} from "@/lib/voice-pilot/activity";
 import { useCallback, useEffect, useState } from "react";
@@ -195,6 +196,7 @@ export function VoicePilot({
     setHistory({ calls: r.calls, id: line });
     setNotice(old=>old.startsWith("Histórico indisponível")?"":old);
   }, [post, line]);
+  const ended = useCallback(() => void refresh().catch(() => {}), [refresh]);
   useEffect(() => {
     if (tab !== "calls" || !line) return;
     let pending = false;
@@ -437,6 +439,7 @@ export function VoicePilot({
                     <button onClick={()=>setAuto(!auto)}>{auto?"Pausar atualização":"Atualizar a cada 15 s"}</button>
                     <button aria-label="Atualizar" onClick={()=>run(refresh)}><RefreshCw size={16}/></button></>}
                   </div>
+                  {admin&&tab==="calls"&&<VoiceOrder post={post} line={line} onDone={ended}/>}
                   {tab==="calls"&&<VoiceLive post={post} onEnd={()=>void refresh().catch(()=>{})}/>}
                   {tab==="calls"&&(history?.id===line?<VoiceActivity post={post} key={line} calls={visible} status={status}/>:!notice&&<p>Consultando chamadas…</p>)}
                   {tab==="sdr"&&admin&&<SdrHistory key={line} line={line} post={post}/>}

@@ -626,6 +626,10 @@ export function AuthCard({
             </form>
           ) : null}
 
+          {!isSignup ? <p className="mt-5 text-center text-sm">
+            <a className="font-semibold text-[#00f3ff] hover:text-white" href="/contato/senha" target="_blank" rel="noreferrer">Esqueci minha senha</a>
+          </p> : null}
+
           <p className="mt-5 text-center text-sm text-zinc-500">
             {isSignup ? "Ja tem conta?" : "Ainda nao tem conta?"}{" "}
             <Link
