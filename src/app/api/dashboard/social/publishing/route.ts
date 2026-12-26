@@ -11,6 +11,8 @@ import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-acces
 import {assertPublishingContract} from '@/lib/billing/publishing-service-access';
 import {publishingOverview,saveSocialDraft,approveSocialPost,analyzeSocialVideo,reviewSocialDestinations} from '@/lib/social/publishing';
 import {republishSource,republishContent,removeDraft} from '@/lib/social/republish';
+import {republishDestinations} from '@/lib/social/republish-check';
+import {progressResponse} from '@/lib/social/progress-stream';
 import {socialToken,creatorInfo} from '@/lib/social/publishers';
 import {boundedBytes,uploadSocialVideo,checkStoredVideo,maxVideoBytes} from '@/lib/social/media';
 export const runtime='nodejs';
@@ -54,6 +56,8 @@ export async function POST(request:NextRequest){
    }
   }
   await assertOrganicPublishingAccess(client,org);await assertPublishingContract(org,client);
+  if(b.stream===true&&b.action==='republish-source')return progressResponse(report=>republishSource(client,org,user,b,report));
+  if(b.stream===true&&b.action==='republish-check')return progressResponse(report=>republishDestinations(client,org,b,report));
   let result:unknown;
   if(upload){if(!request.body)throw Error('Envie um vídeo.');result=await uploadSocialVideo(client,org,user,String(b.name??'video.mp4').slice(0,200),await boundedBytes(request.body),b.keepFile!=='false');}
   else if(b.action==='retention')result=await setMediaRetention(client,org,b.mediaId,b.keepFile);
@@ -64,6 +68,7 @@ export async function POST(request:NextRequest){
   else if(b.action==='analyze')result=await analyzeSocialVideo(client,org,user,b.mediaId);
   else if(b.action==='creator'){const c=await socialToken(client,org,'tiktok');result={accountId:c.accountId,info:await creatorInfo(c.token)};}
   else if(b.action==='republish-source')result=await republishSource(client,org,user,b);
+  else if(b.action==='republish-check')result=await republishDestinations(client,org,b);
   else if(b.action==='republish')result=await republishContent(client,org,user,b,b.shell);
   else if(b.action==='delete-draft')result=await removeDraft(client,org,user,b.id);
   else if(b.action==='cancel'){const r=await client.rpc('cancel_social_post',{p_org:org,p_id:b.id});if(r.error)throw Error('Não foi possível cancelar: pode haver um envio em andamento.');result={message:'Envios pendentes cancelados. Publicações já entregues permanecem nas redes.'};}

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
-const m = vi.hoisted(() => ({ save: vi.fn(), review: vi.fn(), approve: vi.fn(), check: vi.fn(), media: vi.fn(), groups: vi.fn(), confirm: vi.fn(), create: vi.fn(), approveMeta: vi.fn(), publishMeta: vi.fn(), archive: vi.fn(), post: vi.fn() }));
+const m = vi.hoisted(() => ({ save: vi.fn(), review: vi.fn(), approve: vi.fn(), groups: vi.fn(), confirm: vi.fn(), create: vi.fn(), approveMeta: vi.fn(), publishMeta: vi.fn(), archive: vi.fn(), source: vi.fn(), places: vi.fn() }));
 vi.mock('../src/lib/social/publishing', () => ({ saveSocialDraft: m.save, reviewSocialDestinations: m.review, approveSocialPost: m.approve }));
-vi.mock('../src/lib/social/media', () => ({ checkStoredVideo: m.check, socialMedia: m.media, boundedBytes: vi.fn(), uploadSocialVideo: vi.fn(), maxVideoBytes: 1 }));
+vi.mock('../src/lib/social/republish-source', () => ({ republishSource: m.source }));
+vi.mock('../src/lib/social/republish-check', () => ({ republishDestinations: m.places }));
 vi.mock('../src/lib/social/content-groups', () => ({ readContentGroups: m.groups, confirmContentGroup: m.confirm }));
-vi.mock('../src/lib/social/extended-content', () => ({ readThreadsPost: vi.fn() }));
-vi.mock('../src/lib/meta/inbox-content', () => ({ loadInboxContext: vi.fn(), readInboxPost: m.post }));
 vi.mock('../src/lib/meta/organic-publishing', () => ({ createClientMetaOrganicDraft: m.create, approveClientMetaOrganicPost: m.approveMeta, publishClientMetaOrganicPost: m.publishMeta, archiveClientMetaOrganicPost: m.archive, uploadClientMetaOrganicMedia: vi.fn() }));
-import { republishContent, republishSource, removeDraft } from '../src/lib/social/republish';
+import { republishContent, removeDraft } from '../src/lib/social/republish';
+import { duplicateMessage } from '../src/lib/social/republish-state';
 import { joinOriginGroup } from '../src/lib/social/origin-group';
 import { adaptCaption, republishNetworks, republishOptions, republishTimes, republishTitle, scheduleIssue } from '../src/lib/social/republish-plan';
 import { captionIssue, parseSocialDraft, type VideoCheck } from '../src/lib/social/publishing-policy';
@@ -27,7 +27,8 @@ function db(tables: Record<string, unknown[]> = {}, rpc: unknown = true) {
 const text = (target: string) => ({ target, title: 'Título', caption: 'Legenda' });
 beforeEach(() => {
   vi.clearAllMocks();
-  m.check.mockResolvedValue(short); m.media.mockResolvedValue({ id: 'v', url: 'https://x/v.mp4' }); m.groups.mockResolvedValue([]);
+  m.source.mockResolvedValue({ kind: 'video', mediaId: 'v', url: 'https://x/v.mp4', check: short, from: '' });
+  m.places.mockImplementation(async (_c, _o, b) => ({ destinations: Object.fromEntries(b.networks.map((n: string) => [n, { state: 'free', note: '' }])) })); m.groups.mockResolvedValue([]);
   m.save.mockImplementation(async () => ({ id: `p${m.save.mock.calls.length}`, revision: 1 })); m.review.mockResolvedValue(['conta']); m.create.mockResolvedValue({ id: 'meta1' }); m.publishMeta.mockResolvedValue({ lastError: null });
 });
 
@@ -63,7 +64,7 @@ describe('what each network accepts', () => {
 });
 describe('republishing', () => {
   it('creates one publication per network, with its own text and the origin, and never approves a draft', async () => {
-    const r = await republishContent(db(), org, user, { origin: [yt], mediaId: 'v', mode: 'draft', networks: [text('instagram'), text('threads')] }, 'client');
+    const r = await republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'draft', networks: [text('instagram'), text('threads')] }, 'client');
     expect(r.results.map(x => x.state)).toEqual(['draft', 'draft']);
     expect(m.save.mock.calls.map(c => c[3].targets)).toEqual([['instagram'], ['threads']]);
     expect(m.save.mock.calls[0][3].origin).toEqual([yt]);
@@ -72,28 +73,44 @@ describe('republishing', () => {
   it('leaves the other networks alone when one is refused, saying which stayed as a draft', async () => {
     m.approve.mockRejectedValueOnce(Error('Conta pausada.'));
     const when = new Date(Date.now() + 3600000).toISOString();
-    const r = await republishContent(db(), org, user, { origin: [yt], mediaId: 'v', mode: 'schedule', scheduledFor: when, networks: [text('instagram'), text('threads')] }, 'client');
-    expect(r.results).toEqual([{ target: 'instagram', state: 'draft', message: 'Ficou em rascunho: Conta pausada.' }, { target: 'threads', state: 'scheduled', message: 'Agendada.' }]);
+    const r = await republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'schedule', scheduledFor: when, networks: [text('instagram'), text('threads')] }, 'client');
+    expect(r.results).toEqual([{ target: 'instagram', state: 'draft', message: 'Ficou em rascunho: Conta pausada.', postId: 'p1' }, { target: 'threads', state: 'scheduled', message: 'Agendada.', postId: 'p2' }]);
     expect(m.approve.mock.calls[1][5]).toBe(when);
   });
-  it('skips networks that already have the content, have it prepared, or are not for the client', async () => {
-    m.groups.mockResolvedValue([{ id: 'g', members: [yt, ig] }]);
-    const client = db({ social_posts: [{ id: 'd', state: 'draft', draft: { origin: [yt], targets: ['threads'] } }] });
-    const r = await republishContent(client, org, user, { origin: [yt], mediaId: 'v', mode: 'now', networks: ['instagram', 'threads', 'x', 'youtube'].map(text) }, 'client');
-    expect(r.results.map(x => x.state)).toEqual(['skipped', 'skipped', 'skipped', 'skipped']);
+  it('refuses a file nobody looked at, or another file than the one confirmed', async () => {
+    for (const reviewed of [undefined, true, 'b'.repeat(64)]) await expect(republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed, mode: 'now', networks: [text('instagram')] }, 'client')).rejects.toThrow('Confira a prévia');
+    m.source.mockResolvedValue({ kind: 'missing', message: 'marca do TikTok' });
+    await expect(republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'now', networks: [text('instagram')] }, 'client')).rejects.toThrow('marca do TikTok');
     expect(m.save).not.toHaveBeenCalled();
   });
-  it('asks for the file when only networks that do not return it have the content', async () => {
-    expect(await republishSource(db(), org, user, { origin: [yt] })).toMatchObject({ kind: 'missing' });
-    await expect(republishContent(db(), org, user, { origin: [yt], mode: 'now', networks: [text('instagram')] }, 'client')).rejects.toThrow('biblioteca');
+  it('never sends to a network that is published, on its way, in doubt or not for the client', async () => {
+    m.places.mockResolvedValue({ destinations: { instagram: { state: 'published', note: 'Já publicado nesta rede.' }, threads: { state: 'pending', note: 'Já está agendado para esta rede.' }, facebook: { state: 'doubt', note: 'Encontrei uma publicação parecida nesta rede.' }, x: { state: 'free', note: '' } } });
+    const r = await republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'now', networks: ['instagram', 'threads', 'facebook', 'x', 'linkedin'].map(text) }, 'client');
+    expect(r.results.map(x => x.state)).toEqual(Array(5).fill('skipped')); expect(m.save).not.toHaveBeenCalled();
   });
-  it('sends a carousel to Facebook in the same order, from copies already in the library', async () => {
-    m.post.mockResolvedValue({ media: [{ type: 'image', url: 'https://a.fbcdn.net/1' }, { type: 'image', url: 'https://a.fbcdn.net/2' }] });
-    const rows = [1, 0].map(i => ({ id: `m${i}`, metadata: { source_index: i, storage_url: `https://s/${i}.jpg` } }));
-    // The same table answers the duplicate check: these rows carry no origin.
-    const r = await republishContent(db({ content_pipeline_items: rows }), org, user, { origin: [ig], mode: 'now', networks: [text('facebook'), text('youtube')] }, 'client');
-    expect(r.results.map(x => x.state)).toEqual(['queued', 'skipped']);
+  it('answers a repeated request with the first publication, even while two arrive together', async () => {
+    const requestId = '99999999-9999-4999-8999-999999999999', input = { origin: [yt], mediaId: 'v', reviewed: short.sha256, requestId, mode: 'now', networks: [text('instagram')] };
+    await republishContent(db(), org, user, input, 'client'); await republishContent(db(), org, user, input, 'client');
+    const ids = m.save.mock.calls.map(c => c[7]); expect(ids[0]).toMatch(/^[a-f0-9-]{36}$/); expect(ids[1]).toBe(ids[0]);
+    m.save.mockClear(); m.approve.mockClear(); m.places.mockResolvedValue({ destinations: { instagram: { state: 'pending', note: 'Na fila' } } });
+    const again = await republishContent(db({ social_posts: [{ state: 'approved', scheduled_for: null }] }), org, user, input, 'client');
+    expect(again.results).toEqual([{ target: 'instagram', state: 'queued', message: expect.stringContaining('Nada foi repetido'), postId: ids[0] }]);
+    expect(m.save).not.toHaveBeenCalled(); expect(m.approve).not.toHaveBeenCalled();
+  });
+  it('drops its own draft when another request takes the network first', async () => {
+    m.approve.mockRejectedValueOnce(Error(duplicateMessage)); const client = db();
+    const r = await republishContent(client, org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'now', networks: [text('instagram'), text('threads')] }, 'client');
+    expect(r.results.map(x => x.state)).toEqual(['skipped', 'queued']); expect(r.results[0]).not.toHaveProperty('postId');
+    expect((client as { rpc: ReturnType<typeof vi.fn> }).rpc).toHaveBeenCalledWith('archive_social_draft', { p_org: org, p_id: 'p1', p_actor: user });
+  });
+  it('sends a carousel to Facebook in the same order and only calls it published when Facebook says so', async () => {
+    m.source.mockResolvedValue({ kind: 'carousel', from: '', items: [{ id: 'm0', url: 'https://s/0.jpg', type: 'image' }, { id: 'm1', url: 'https://s/1.jpg', type: 'image' }] });
+    const go = (reviewed: string) => republishContent(db(), org, user, { origin: [ig], reviewed, mode: 'now', networks: [text('facebook'), text('youtube')] }, 'client');
+    m.publishMeta.mockResolvedValueOnce({ lastError: null, status: 'published' });
+    expect((await go('m0,m1')).results.map(x => x.state)).toEqual(['published', 'skipped']);
+    expect((await go('m0,m1')).results[0].state).toBe('processing');
     expect(m.create.mock.calls[0][0]).toMatchObject({ format: 'carousel', surfaces: ['facebook_page'], media: [{ url: 'https://s/0.jpg' }, { url: 'https://s/1.jpg' }], origin: [ig] });
+    await expect(go('m1,m0')).rejects.toThrow('Confira a prévia');
   });
 });
 describe('removing a draft', () => {

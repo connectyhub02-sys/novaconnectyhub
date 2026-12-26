@@ -2,6 +2,13 @@
   {
     "date": "2026-12-26",
     "path": "/dashboard/redes-sociais/publicacoes",
+    "title": "Republicar nas outras redes pelos detalhes da publicação",
+    "detail": "A janela de detalhes e métricas ganhou o botão Republicar nas outras redes; os três pontos continuam. O painel procura o original na biblioteca, depois o arquivo na própria rede e depois uma cópia do mesmo vídeo nas outras redes, mostrando cada etapa. Vídeo com a marca do TikTok ou de baixa resolução não é liberado, e a prévia precisa ser conferida antes do envio. Só aparecem redes que ainda não têm o conteúdo, contando fila, agendamento e rascunho; se houver dúvida, a rede fica bloqueada até o titular responder. O resultado aparece por rede e só falha confirmada pode ser repetida. TikTok e YouTube não entregam o arquivo pela conexão oficial, e o Instagram retém vídeos em checagem de direitos autorais.",
+    "client": "Abra os detalhes de uma publicação e use Republicar nas outras redes. O painel procura o vídeo limpo, mostra a prévia e só oferece as redes que ainda não têm o conteúdo."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/dashboard/redes-sociais/publicacoes",
     "title": "Publicar nas redes que faltam",
     "detail": "Em Publicações, o botão Publicar nas redes que faltam (e o menu de cada linha) leva conteúdos já publicados, inclusive antigos, às outras redes: escolhe as redes compatíveis, ajusta o texto de cada uma e publica agora, agenda em lote ou deixa em rascunho. Formato incompatível fica desmarcado com o motivo. Quando vai ao ar, entra no grupo do conteúdo original. YouTube, TikTok, X e LinkedIn não devolvem o arquivo: aí é preciso escolher o vídeo na biblioteca. Rascunhos ganharam Excluir rascunho, que não toca em publicações, grupos, métricas nem arquivos. Carrosséis abrem com todas as mídias, uma a uma.",
     "client": "Leve um conteúdo já publicado às redes que faltam, com texto por rede e agendamento em lote. Rascunhos podem ser excluídos e carrosséis mostram todas as mídias."

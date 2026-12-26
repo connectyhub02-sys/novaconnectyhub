@@ -12,7 +12,7 @@ beforeEach(() => vi.resetAllMocks());
 it('reads every item of a Threads carousel, in order', async () => {
   const post = { id: '5', owner: { id: '9' }, media_type: 'CAROUSEL_ALBUM', children: { data: [{ media_type: 'IMAGE', media_url: 'https://a.cdninstagram.com/1' }, { media_type: 'VIDEO', media_url: 'https://a.cdninstagram.com/2', thumbnail_url: 'https://a.cdninstagram.com/2t' }] } };
   m.json.mockResolvedValue(post);
-  expect((await readThreadsPost(client, 'o', '5')).map(i => i.type)).toEqual(['image', 'video']);
+  expect((await readThreadsPost(client, 'o', '5')).media.map(i => i.type)).toEqual(['image', 'video']);
   m.json.mockResolvedValue({ ...post, owner: { id: '8' } });
   await expect(readThreadsPost(client, 'o', '5')).rejects.toThrow('outra conta');
 });

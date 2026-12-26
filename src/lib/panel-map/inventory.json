@@ -580,7 +580,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "3960435da3"
+      "stamp": "e3dc6cf5a4"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -1283,7 +1283,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "e03dfb4612"
+      "stamp": "7b8a2de8ab"
     },
     "/dashboard/redes-sociais": {
       "removed": false,

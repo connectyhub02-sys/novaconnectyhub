@@ -3446,11 +3446,19 @@
     "save": [
      "draft",
      "id",
-     "name",
-     "keepFile",
+     "stream",
      "*",
      "revision",
      "shell"
+    ],
+    "republish-source": [
+     "stream",
+     "*"
+    ],
+    "republish-check": [
+     "name",
+     "keepFile",
+     "*"
     ],
     "retention": [
      "mediaId",
@@ -3474,9 +3482,6 @@
      "mediaId"
     ],
     "creator": [],
-    "republish-source": [
-     "*"
-    ],
     "republish": [
      "shell",
      "*",

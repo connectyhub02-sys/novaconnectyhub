@@ -75,7 +75,7 @@ const rules: Record<string, Rule> = {
   "/api/admin/office-skills": { free: [""] },
   "/api/dashboard/social/publishing": {
     read: ["review", "check", "creator"],
-    free: ["save", "retention", "republish-source"],
+    free: ["save", "retention", "republish-source", "republish-check"],
     // Leaving drafts is preparation; publishing, scheduling and deleting ask.
     when: (a, b) => a === "republish" && b.mode === "draft" ? "free" : null,
   },

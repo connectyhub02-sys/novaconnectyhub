@@ -37,20 +37,42 @@ if(republishFixture){
  const ago=d=>new Date(Date.now()-d*86400000).toISOString(),post=(network,id,caption,days,media)=>({network,id,accountId:'fixture',caption,timestamp:ago(days),permalink:null,media,commentsCount:2});
  const film={type:'video',url:null,thumbnail:'/slide1.svg'};
  imported.youtube=[{...post('youtube','abcdefghij1','Três erros que fazem o cliente desistir da conversa no WhatsApp',20,[film]),title:'3 erros no WhatsApp #shorts'},{...post('youtube','abcdefghij2','Agenda cheia sem depender de indicação',40,[film]),title:'Agenda cheia'}];
- imported.instagram=[post('instagram','901','Carrossel: cinco passos para responder rápido',3,[...pictures.slice(0,4),{type:'video',url:'/fixture.mp4',thumbnail:'/slide5.svg'}]),post('instagram','902','Agenda cheia sem depender de indicação',39,[{type:'video',url:'/fixture.mp4',thumbnail:'/slide2.svg'}]),post('instagram','903','Fotos do evento',5,pictures.slice(0,3))];
+ imported.instagram=[post('instagram','901','Carrossel: cinco passos para responder rápido',3,[...pictures.slice(0,4),{type:'video',url:'/fixture.mp4',thumbnail:'/slide5.svg'}]),post('instagram','902','Agenda cheia sem depender de indicação',39,[{type:'video',url:'/fixture.mp4',thumbnail:'/slide2.svg'}]),post('instagram','903','Fotos do evento',5,pictures.slice(0,3)),post('instagram','905','A inteligência artificial está avançando mais rápido do que muitas pessoas imaginavam.',10,[{type:'video',url:null,thumbnail:'/slide3.svg'}]),post('instagram','904','Busca travada de propósito',11,[{type:'video',url:null,thumbnail:'/slide4.svg'}])];
  imported.linkedin=[post('linkedin','urn:li:share:1','Texto sem mídia',6,[])];
  overview.posts.push({id:'rascunho',draft:{...draft,title:'Rascunho para excluir',targets:['tiktok']},revision:1,state:'draft',created_at:ago(1),scheduled_for:null});
  overview.accounts=Object.fromEntries(['instagram','facebook','youtube','tiktok','threads','x','linkedin'].map(t=>[t,{target:t,ready:t!=='x',availability:{enabled:true}}]));
 }
 function republishAnswer(body){
- if(body.action==='republish-source'){const o=body.origin?.[0];
-  if(body.mediaId||o?.id==='902')return {kind:'video',mediaId:body.mediaId??cutId,url:'/fixture.mp4',check:{...check,width:1080,height:1920,duration:30},from:body.mediaId?'Arquivo escolhido por você':'Arquivo da publicação no Instagram'};
-  const media=imported.instagram.find(p=>p.id===o?.id)?.media;
-  return media?{kind:'carousel',items:media.map((m,i)=>({id:String(i),url:m.url,type:m.type})),from:'Arquivo da publicação no Instagram'}:{kind:'missing',message:'YouTube, TikTok, X e LinkedIn não entregam o arquivo de volta. Escolha o vídeo na biblioteca ou envie do computador.'};}
- if(body.action==='republish'){actions.push(body);console.log('REPUBLISH',JSON.stringify(body));return {results:body.networks.map((n,i)=>i===1?{target:n.target,state:'draft',message:'Ficou em rascunho: falha simulada.'}:{target:n.target,state:body.mode==='draft'?'draft':'scheduled',message:body.mode==='draft'?'Rascunho salvo.':'Agendada.'})};}
+ if(body.action==='republish-source'||body.action==='republish-check')return null;
+ if(body.action==='republish'){actions.push(body);console.log('REPUBLISH',JSON.stringify(body));return {results:body.networks.map((n,i)=>{
+  if(i===3)return {target:n.target,state:'draft',message:'Ficou em rascunho: falha simulada.'};
+  const postId=`sim-${body.requestId}-${n.target}`,state=body.mode==='draft'?'draft':body.mode==='now'?'queued':'scheduled';
+  // Simulated deliveries: the first goes live, the second fails once, the third stays unconfirmed.
+  if(body.mode==='now'&&!overview.deliveries.some(d=>d.post_id===postId))overview.deliveries.push({id:`d-${postId}`,post_id:postId,target:n.target,account_id:'fixture',status:'queued',born:Date.now(),end:['published','failed','uncertain'][i]??'published',provider_id:null,result_url:null,api_data_deleted_at:null,error_message:null});
+  return {target:n.target,state,postId,message:{draft:'Rascunho salvo.',queued:'Na fila de envio.',scheduled:'Agendada.'}[state]};})};}
+ if(body.action==='retry'){const d=overview.deliveries.find(d=>d.id===body.id);if(d?.status!=='failed')throw Error('Somente falhas confirmadas podem ser retomadas.');Object.assign(d,{status:'queued',born:Date.now(),end:'published',error_message:null});actions.push(body);return {message:'ok'};}
  if(body.action==='creator')return {accountId:'fixture',info:{creator_nickname:'Conta fictícia',creator_username:'ficticia',privacy_level_options:['PUBLIC_TO_EVERYONE','SELF_ONLY'],max_video_post_duration_sec:600,comment_disabled:false}};
  if(body.action==='delete-draft'){overview.posts=overview.posts.filter(p=>p.id!==body.id);return {message:'Rascunho excluído. Publicações, grupos, métricas e arquivos continuam como estavam.'};}
  return null;
+}
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),vertical={...check,width:1080,height:1920,duration:30};
+/** The long answers, line by line, with the same messages of the real server. */
+async function republishStream(body,line){
+ const say=(step,text,network,percent)=>line({progress:{step,text,network,percent}}),o=body.origin?.[0],clean=from=>({kind:'video',mediaId:cutId,url:'/fixture.mp4',check:vertical,from});
+ if(body.action==='republish-check'){
+  say('networks','Procurando este conteúdo nas redes que faltam · 120 publicações lidas');await wait(1200);
+  return {destinations:Object.fromEntries(body.networks.map(n=>[n,n==='facebook'&&o.id==='902'?{state:'doubt',note:'Encontrei uma publicação parecida nesta rede. Diga se é o mesmo conteúdo.',ids:['1_9'],matches:[{id:'1_9',date:new Date(Date.now()-39*86400000).toISOString(),title:'Agenda cheia sem depender de indicação'}]}:n==='x'?{state:'doubt',ids:['unread'],matches:[],note:'O X cobra por leitura, então não procurei no perfil. Confirme que este conteúdo ainda não está lá.'}:n==='threads'&&o.id==='902'?{state:'pending',note:'Já está agendado para esta rede.'}:{state:'free',note:''}]))};
+ }
+ say('library','Procurando o original na biblioteca');await wait(700);
+ if(body.mediaId)return clean('Arquivo escolhido por você');
+ if(body.use)return {...clean('Cópia escolhida por você no Facebook'),use:body.use};
+ if(o.id==='904'){await new Promise(()=>{});}
+ say('origin',`Consultando a publicação`,o.network);await wait(700);
+ const media=imported.instagram.find(p=>p.id===o.id)?.media;
+ if(o.id==='902'){for(const p of [10,40,80,100]){say('download','Baixando o arquivo do Instagram','instagram',p);await wait(300);}say('check','Conferindo medidas, qualidade e marca de outra rede','instagram');await wait(500);return clean('Arquivo da publicação no Instagram');}
+ if(o.id==='905'){say('copies','Procurando o mesmo conteúdo nas outras redes · 340 publicações lidas');await wait(700);return {kind:'missing',message:'Nenhuma fonte limpa foi comprovada para este conteúdo, por isso o envio ficou bloqueado. Escolha uma cópia limpa na biblioteca ou envie o original.',candidates:[],tried:[{reason:'Este conteúdo não foi publicado pela ConnectyHub, então o original não está ligado a ele na biblioteca.'},{network:'instagram',reason:'O Instagram ainda não entrega o arquivo deste vídeo: a checagem de direitos autorais dele consta como em andamento. Não é falha da sua conexão.'},{reason:'Não encontrei cópia deste conteúdo nas outras redes conectadas.'}]};}
+ if(media)return {kind:'carousel',use:o,items:media.map((m,i)=>({id:String(i),url:m.url,type:m.type})),from:'Arquivo da publicação no Instagram'};
+ return {kind:'missing',message:'Não consegui comprovar sozinho uma cópia limpa. Veja se uma destas é o mesmo vídeo, escolha outra na biblioteca ou envie o original.',tried:[{network:o.network,reason:'Esta rede não permite baixar o vídeo pela conexão oficial. Ela informa só capa, texto e duração.'},{network:'instagram',reason:'Esta cópia não serve: o vídeo tem a marca do TikTok nos cantos.'}],candidates:[{network:'facebook',id:'1_7',accountId:'fixture',date:new Date(Date.now()-39*86400000).toISOString(),title:'Agenda cheia sem depender de indicação',note:'O texto ou o horário combina, mas a imagem não comprovou que é o mesmo vídeo.'}]};
 }
 const reports={retention:{status:'available',rows:[{label:'0',value:125},{label:'50',value:80},{label:'100',value:45}]},traffic:{status:'available',rows:[{label:'YT_SEARCH',value:180}]},countries:{status:'available',rows:[{label:'BR',value:250}]},demographics:{status:'empty',rows:[]}};
 const middleware={name:'safe-fixture-api',configureServer(server){server.middlewares.use('/api/',async(req,res)=>{
@@ -59,6 +81,11 @@ const middleware={name:'safe-fixture-api',configureServer(server){server.middlew
  if(req.method==='POST'){let raw='';for await(const c of req)raw+=c;body=JSON.parse(raw);}
  const shell=url.searchParams.get('shell')??body.shell;if(!['admin','client'].includes(shell))throw Error('Invalid shell');
  let result;
+ if(republishFixture&&body.stream&&['republish-source','republish-check'].includes(body.action)){
+  res.setHeader('Content-Type','application/x-ndjson');res.write('');const line=v=>res.write(JSON.stringify(v)+'\n');
+  try{line({result:await republishStream(body,line)});}catch(e){line({error:e.message});}return res.end();
+ }
+ for(const d of overview.deliveries)if(d.born){const age=Date.now()-d.born;d.status=age<6000?'queued':age<14000?'processing':d.end;if(d.status==='failed')d.error_message='A rede recusou o vídeo (simulado).';if(d.status==='published')d.result_url='https://example.com/post';}
  if(url.pathname.endsWith('/groups')){
   if(req.method==='POST'){
    actions.push({shell,action:body.action});

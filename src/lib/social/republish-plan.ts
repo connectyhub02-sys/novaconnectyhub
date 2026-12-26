@@ -4,11 +4,21 @@ import { autoAdaptSpec, youtubeKind } from './video-capabilities';
 /** Networks where a content stays on the profile. Stories and WhatsApp disappear or go to people, so they are not "missing". */
 export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin'] as const satisfies readonly Target[];
 export type RepublishNetwork = typeof republishNetworks[number];
+export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn' };
 export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
 export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
 export type RepublishOption = { target: RepublishNetwork; state: 'published' | 'blocked' | 'ready'; note: string; facebookFormat?: 'reel' | 'video' };
 export const maxRepublishItems = 20;
+/** What is really happening on the server, told while it happens. */
+export type RepublishProgress = { step: 'library' | 'origin' | 'copies' | 'download' | 'check' | 'networks'; network?: Target; text: string; percent?: number };
+export type RepublishAttempt = { network?: Target; reason: string };
+export type RepublishCandidate = { network: Target; id: string; accountId: string; date: string; title: string; note: string };
+/** What a network already has of a content. In doubt the network stays closed until the owner answers. */
+export type RepublishDestination = { state: 'free' | 'published' | 'pending' | 'doubt'; note: string; matches?: { id: string; date: string; title: string }[]; ids?: string[] };
+export type RepublishDestinations = Partial<Record<Target, RepublishDestination>>;
+/** Ties the owner's look at the preview to that exact file. */
+export const sourceStamp = (s: { kind: 'video'; mediaId: string; check: { sha256: string } } | { kind: 'image' | 'carousel'; items: { id: string }[] }) => s.kind === 'video' ? s.check.sha256 : s.items.map(i => i.id).join(',');
 
 export function republishOptions(input: {
   media: RepublishMedia; published: readonly Target[]; pending?: readonly Target[]; networks: readonly RepublishNetwork[];

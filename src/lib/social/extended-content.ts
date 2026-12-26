@@ -22,12 +22,31 @@ function threadsItems(p:Record<string,unknown>):InboxMedia[]{
     .map(m=>({type:m.media_type==='IMAGE'?'image':'video',url:https(m.media_url),thumbnail:https(m.thumbnail_url)}));
 }
 /** The files of one own Threads post, only from the addresses of Meta. */
-export async function readThreadsPost(client:SupabaseClient,org:string,id:string):Promise<InboxMedia[]>{
+export async function readThreadsPost(client:SupabaseClient,org:string,id:string):Promise<{media:InboxMedia[];caption:string;timestamp:string}>{
   if(!validSocialId('threads',id))throw Error('Publicação inválida.');
   const auth=await socialToken(client,org,'threads');
-  const post=await extendedJson(`https://graph.threads.com/v1.0/${encodeURIComponent(id)}?fields=id,owner,${threadsMedia},children{id,${threadsMedia}}`,{headers:{Authorization:`Bearer ${auth.token}`}});
+  const post=await extendedJson(`https://graph.threads.com/v1.0/${encodeURIComponent(id)}?fields=id,owner,text,timestamp,${threadsMedia},children{id,${threadsMedia}}`,{headers:{Authorization:`Bearer ${auth.token}`}});
   if(String(object(post.owner).id||post.owner)!==auth.accountId)throw Error('Post de outra conta.');
-  return threadsItems(post).map(m=>({...m,url:safeSocialUrl(m.url,true)}));
+  return {caption:text(post.text),timestamp:text(post.timestamp),media:threadsItems(post).map(m=>({...m,url:safeSocialUrl(m.url,true)}))};
+}
+const officialFile=(value:unknown,hosts:readonly string[])=>{try{const url=new URL(text(value));return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&hosts.some(h=>url.hostname===h||url.hostname.endsWith(`.${h}`))?url.href:null}catch{return null}};
+/** One own X or LinkedIn post, with its files only from the addresses of the network. */
+export async function readExtendedPost(client:SupabaseClient,org:string,provider:'x'|'linkedin',id:string):Promise<{media:InboxMedia[];caption:string;timestamp:string}>{
+  if(!validSocialId(provider,id))throw Error('Publicação inválida.');
+  const auth=await socialToken(client,org,provider),headers={Authorization:`Bearer ${auth.token}`,...(provider==='linkedin'?linkedinHeaders():{})};
+  if(provider==='x'){
+    const url=new URL(`https://api.x.com/2/tweets/${encodeURIComponent(id)}`);
+    url.search=new URLSearchParams({'tweet.fields':'created_at,author_id,attachments',expansions:'attachments.media_keys','media.fields':'url,preview_image_url,type,variants'}).toString();
+    const result=await extendedJson(url,{headers}),post=object(result.data);
+    if(post.author_id!==auth.accountId)throw Error('Post de outra conta.');
+    const files=new Map(rows(object(result.includes).media).map(m=>[text(m.media_key),m]));
+    return {caption:text(post.text),timestamp:text(post.created_at),media:xItems(post,files).map(m=>({...m,url:officialFile(m.url,['twimg.com'])}))};
+  }
+  const post=object(await extendedJson(`https://api.linkedin.com/rest/posts/${encodeURIComponent(id)}`,{headers}));
+  if(post.author!==auth.accountId)throw Error('Post de outra Página.');
+  const files=await linkedinFiles([post],headers);
+  return {caption:text(post.commentary),timestamp:typeof post.publishedAt==='number'?new Date(post.publishedAt).toISOString():'',
+    media:linkedinIds(post).map(file=>({type:file.startsWith('urn:li:video:')?'video':'image',url:officialFile(files.get(file),['licdn.com','linkedin.com']),thumbnail:null}))};
 }
 /** X sends the files apart from the posts, linked by key. */
 function xItems(p:Record<string,unknown>,files:Map<string,Record<string,unknown>>):InboxMedia[]{

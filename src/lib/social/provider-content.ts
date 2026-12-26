@@ -19,7 +19,7 @@ const safeImage = (value: unknown) => { try { const url = new URL(text(value)); 
 async function json(url: URL, token: string, body?: unknown) {
   const response = await fetch(url.toString(), { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000) });
   const data = record(await response.json().catch(() => null));
-  if (!response.ok || (data.error && record(data.error).code !== 'ok')) throw Error('A rede não disponibilizou os dados. Confira a autorização e tente novamente mais tarde.');
+  if (!response.ok || (data.error && record(data.error).code !== 'ok')) throw Error('A rede não disponibilizou os dados. Confira a autorização e tente novamente mais tarde.', { cause: { status: response.status } });
   return data;
 }
 function youtubeUrl(path: string, params: Record<string, string>) {
@@ -56,6 +56,25 @@ export async function readProviderContent(client: SupabaseClient, org: string, p
   if (!ids.length) return { posts: [], after: text(page.nextPageToken) || null };
   const videos = await json(youtubeUrl('videos', { part: 'snippet,statistics', id: ids.join(',') }), auth.token);
   return { posts: rows(videos.items).filter(v => record(v.snippet).channelId === auth.accountId).map(v => youtubePost(v, auth.accountId)), after: text(page.nextPageToken) || null };
+}
+
+/** One own TikTok or YouTube video. Neither network hands the file over; what comes back is only enough to recognise a copy. */
+export async function readVideoFacts(client: SupabaseClient, org: string, provider: 'tiktok' | 'youtube', id: string) {
+  if (!validSocialId(provider, id)) throw Error('Publicação inválida.');
+  const auth = await socialToken(client, org, provider);
+  if (provider === 'tiktok') {
+    const url = new URL('https://open.tiktokapis.com/v2/video/query/'); url.searchParams.set('fields', `${tiktokFields},duration`);
+    const item = rows(record((await json(url, auth.token, { filters: { video_ids: [id] } })).data).videos).find(v => v.id === id);
+    if (!item) throw Error(missingVideoReason);
+    const post = tiktokPost(item, auth.accountId);
+    return { title: post.title ?? '', caption: post.caption, timestamp: post.timestamp, duration: Number(item.duration) || null, covers: [safeImage(item.cover_image_url)] };
+  }
+  const item = rows((await json(youtubeUrl('videos', { part: 'snippet,contentDetails', id }), auth.token)).items).find(v => v.id === id && record(v.snippet).channelId === auth.accountId);
+  if (!item) throw Error(missingVideoReason);
+  const post = youtubePost(item, auth.accountId), thumbs = record(record(item.snippet).thumbnails);
+  const time = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(text(record(item.contentDetails).duration));
+  return { title: post.title ?? '', caption: post.caption, timestamp: post.timestamp, duration: time ? Number(time[1] ?? 0) * 3600 + Number(time[2] ?? 0) * 60 + Number(time[3] ?? 0) || null : null,
+    covers: ['maxres', 'standard', 'high', 'medium'].map(k => safeImage(record(thumbs[k]).url)).filter(Boolean) };
 }
 
 export const missingVideoReason = 'Publicação indisponível nesta conta.';

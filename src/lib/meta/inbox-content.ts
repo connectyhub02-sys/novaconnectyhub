@@ -38,7 +38,7 @@ export async function inboxGraph(ctx: InboxContext, network: InboxNetwork, path:
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
     ...(method === "POST" ? { body: new URLSearchParams(params) } : {}) });
   const data = metaRecord(await response.json().catch(() => null));
-  if (!response.ok || data.error) throw new Error("A Meta não disponibilizou este conteúdo. Confira a conexão e as permissões do perfil.");
+  if (!response.ok || data.error) throw new Error("A Meta não disponibilizou este conteúdo. Confira a conexão e as permissões do perfil.", { cause: { status: response.status, code: metaRecord(data.error).code } });
   return data;
 }
 const igFields = "id,owner,caption,media_type,media_url,thumbnail_url,permalink,timestamp,comments_count,children{id,media_type,media_url,thumbnail_url}";
@@ -51,7 +51,8 @@ export function mapInboxPost(value: Record<string, unknown>, network: InboxNetwo
   if (network === "instagram") media = rows(value.children).length ? rows(value.children).map(mapMedia) : [mapMedia(value)];
   else {
     const attachments = rows(value.attachments).flatMap(a => rows(a.subattachments).length ? rows(a.subattachments) : [a]);
-    media = attachments.map(a => ({ type: str(a.media_type).toLowerCase() === "video" && safeSocialUrl(metaRecord(a.media).source, true) ? "video" : "image", url: safeSocialUrl(metaRecord(a.media).source, true) || safeSocialUrl(metaRecord(metaRecord(a.media).image).src, true), thumbnail: safeSocialUrl(metaRecord(metaRecord(a.media).image).src, true) }));
+    // A video whose file Facebook left out stays a video without address: its cover is not a photo post.
+    media = attachments.map(a => ({ type: str(a.media_type).toLowerCase().startsWith("video") ? "video" : "image", url: str(a.media_type).toLowerCase().startsWith("video") ? safeSocialUrl(metaRecord(a.media).source, true) : safeSocialUrl(metaRecord(metaRecord(a.media).image).src, true), thumbnail: safeSocialUrl(metaRecord(metaRecord(a.media).image).src, true) }));
     if (!media.length && value.full_picture) media = [{ type: "image", url: safeSocialUrl(value.full_picture, true), thumbnail: null }];
   }
   const count = network === "instagram" ? value.comments_count : metaRecord(metaRecord(value.comments).summary).total_count;
@@ -69,6 +70,12 @@ export async function readInboxPost(ctx: InboxContext, network: InboxNetwork, po
   const owner = network === "instagram" ? metaRecord(data.owner).id : metaRecord(data.from).id;
   if (owner !== asset || data.id !== postId) throw new Error("Publicação fora do perfil selecionado.");
   return mapInboxPost(data, network);
+}
+/** Why Instagram keeps the file of an own video: its rights check. Null when it does not say. */
+export async function readInstagramRights(ctx: InboxContext, postId: string): Promise<"matched" | "checking" | null> {
+  const data = await inboxGraph(ctx, "instagram", postId, { fields: "id,copyright_check_information{status}" });
+  const status = metaRecord(metaRecord(data.copyright_check_information).status);
+  return status.matches_found === true ? "matched" : status.status === "in_progress" ? "checking" : null;
 }
 type CommentTarget = { org: string; network: InboxNetwork; asset: string; post: string; comment: string; authorId: string; author: string; timestamp: string; expires: number };
 function signTarget(ctx: InboxContext, target: Omit<CommentTarget, "expires">) {

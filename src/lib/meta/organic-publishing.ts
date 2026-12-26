@@ -244,6 +244,8 @@ export async function createClientMetaOrganicDraft(input: {
   surfaces?: unknown;
   /** Already published posts with this same content (see SocialDraft.origin). */
   origin?: { network: string; id: string; accountId: string }[];
+  /** Chosen by the caller so that repeating one request never creates a second post. */
+  id?: string;
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
@@ -276,6 +278,7 @@ export async function createClientMetaOrganicDraft(input: {
   const { data, error } = await client
     .from("content_pipeline_items")
     .insert({
+      ...(input.id ? { id: input.id } : {}),
       scope: "organization",
       organization_id: company.id,
       content_type: metaOrganicContentType,
@@ -307,7 +310,7 @@ export async function uploadClientMetaOrganicMedia(input: {
   keepFile?: boolean;
   client?: SupabaseClient;
   /** Where the file came from, e.g. a post imported from the company's Instagram. */
-  source?: { network: "instagram" | "facebook" | "threads"; postId: string; index: number };
+  source?: { network: "instagram" | "facebook" | "threads" | "x" | "linkedin"; postId: string; index: number };
 }) {
   const client = input.client ?? createServiceClient();
   const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
@@ -459,6 +462,7 @@ export async function approveClientMetaOrganicPost(input: {
     .single<ContentPipelineRow>();
 
   if (error || !data) {
+    if (error?.message.includes("duplicate_content_target")) throw new Error("Este conteúdo já está publicado ou a caminho desta rede. Nada foi enviado de novo.");
     throw new Error(error?.message ?? "Nao foi possivel aprovar publicacao Meta.");
   }
 
@@ -560,6 +564,7 @@ export async function publishClientMetaOrganicPost(input: {
     .maybeSingle<ContentPipelineRow>();
 
   if (claimError) {
+    if (claimError.message.includes("duplicate_content_target")) throw new Error("Este conteúdo já está publicado ou a caminho desta rede. Nada foi enviado de novo.");
     throw new Error(`Nao foi possivel iniciar publicacao Meta: ${claimError.message}`);
   }
 
@@ -727,6 +732,10 @@ async function publishClaimedMetaOrganicPost(
   const media = normalizeOrganicMedia(metadata.media, metadata.media_url);
   validateOrganicComposition(format, media, surfaces);
   const deliveries = (Array.isArray(metadata.deliveries) ? metadata.deliveries : []) as OrganicDelivery[];
+  if (Array.isArray(metadata.origin) && !deliveries.length) {
+    const { assertContentFree } = await import("@/lib/social/republish-state");
+    for (const s of surfaces) await assertContentFree(client, organizationId, metadata.origin, s === "facebook_page" ? "facebook" : "instagram", item.id);
+  }
   const persist = async (extra: JsonRecord = {}, complete = false) => {
     metadata = { ...metadata, publish_lease_until: new Date(Date.now() + 10 * 60000).toISOString(), ...extra, deliveries, provider_ids: deliveries.map(d => d.id).filter(Boolean) };
     const { data, error } = await client.from("content_pipeline_items").update({

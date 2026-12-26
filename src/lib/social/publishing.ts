@@ -20,6 +20,8 @@ import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from '.
 import { autoAdaptSpec } from './video-capabilities';
 import { ensureAdaptedVideoForDelivery } from './video-trim';
 import { joinOriginGroup,type Republished } from './origin-group';
+import {assertContentFree,duplicateMessage,isDuplicateError} from './republish-state';
+import {brandCheck} from './video-frames';
 
 export type SocialDestinationAccountSummary = {
  target: Target;
@@ -169,7 +171,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   resumableUploads:largeUploadsEnabled(org),
  };
 }
-export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client'){
+export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client',newId?:string){
  const draft=parseSocialDraft(raw);
  if(draft.targets.some(target=>!socialNetworkVisible(target,shell)))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
  if(draft.targets.includes('x')){const availability=socialProviderAvailability('x',org);if(!availability.enabled)throw Error(availability.reason!);}
@@ -179,7 +181,7 @@ export async function saveSocialDraft(client:SupabaseClient,org:string,user:stri
   const r=await client.from('social_posts').update({draft,revision:revision!+1,timezone:draft.timezone,approved_at:null,approved_by:null,updated_at:new Date().toISOString()}).eq('organization_id',org).eq('id',id).eq('revision',revision!).eq('state','draft').select('id,revision').maybeSingle();
   if(r.error||!r.data)throw Error('O rascunho mudou ou já foi aprovado. Atualize a página.');return r.data;
  }
- const r=await client.from('social_posts').insert({id:randomUUID(),organization_id:org,created_by:user,draft,timezone:draft.timezone}).select('id,revision').single();
+ const r=await client.from('social_posts').insert({id:newId??randomUUID(),organization_id:org,created_by:user,draft,timezone:draft.timezone}).select('id,revision').single();
  if(r.error)throw Error('Não foi possível salvar o rascunho.');return r.data;
 }
 export async function reviewSocialDestinations(client:SupabaseClient,org:string,id:string,shell:SocialShell='client'){
@@ -242,6 +244,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  if(!Array.isArray(reviewed)||expected.length!==reviewed.length||expected.some(e=>!reviewed.some(r=>r.target===e.target&&r.accountId===e.accountId&&r.connectionId===e.connectionId)))throw Error('As contas de destino mudaram. Revise novamente.');
  for(const target of draft.targets){
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
+  if(draft.origin?.length&&(await brandCheck(client,org,destinationMediaId(draft,target))).state==='marked')throw Error('Este vídeo tem a marca do TikTok nos cantos. Escolha uma cópia limpa ou o original.');
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
   if(typeof draft.trims?.[target]?.startSec==='number'&&draft.trims[target]!.startSec>Math.max(0,check.duration-3))throw Error('O início do corte ultrapassa a duração disponível do vídeo.');
@@ -267,6 +270,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
   }
  }
  const result=await client.rpc('approve_social_post',{p_org:org,p_id:id,p_revision:revision,p_actor:user,p_deliveries:deliveries,p_when:scheduled});
+ if(result.error&&isDuplicateError(result.error))throw Error(duplicateMessage);
  if(result.error)throw Error('A publicação mudou ou já foi aprovada. Atualize o histórico.');
  return {message:scheduled?'Publicação agendada.':'Publicação aprovada e colocada na fila.'};
 }
@@ -298,6 +302,8 @@ export async function processSocialDeliveries(){
    const post=await client.from('social_posts').select('draft,state,created_by').eq('id',d.post_id).eq('organization_id',d.organization_id).single();
    if(post.error||post.data.state!=='approved')throw new PublishError('A publicação não está aprovada.');
    const draft=parseSocialDraft(post.data.draft);
+   // Only before the first send: later rounds follow what this network already received.
+   if(draft.origin?.length&&Object.keys(d.progress??{}).every(k=>k==='adaptedMediaId'))await assertContentFree(client,d.organization_id,draft.origin,d.target,d.post_id).catch(e=>{throw new PublishError(e instanceof Error?e.message:'Não foi possível conferir a rede.',!(e instanceof Error&&e.message===duplicateMessage));});
    let media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
    if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat,true).length)throw new PublishError('O vídeo exige nova validação técnica.');
    if(d.progress.adaptedMediaId){

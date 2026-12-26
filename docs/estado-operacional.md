@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 26/12/2026 — Republicar a partir de qualquer rede, com fonte limpa e trava de duplicidade (NÃO PUBLICADO)
+
+- **Só no branch local** `codex/republicar-fonte-limpa-2612`, base `9d73894e` (sobre a versão no ar `c4c7adfa`). Migração **`0362` pendente**: aplicar antes de ativar o código, que recusa republicar sem ela.
+- **Caso do Instagram `18096043250573063` (14/08):** leitura autorizada respondeu 200, vídeo com capa e sem `media_url`; `copyright_check_information` em andamento. O Instagram retém o arquivo (limite externo). O defeito do painel era esconder o motivo, não procurar em outro lugar e pedir arquivo local.
+- **Fonte:** original da biblioteca, arquivo da rede de origem, depois cópia comprovada em outra rede. Baixam: Instagram (salvo retenção), Facebook, Threads, X e LinkedIn; os dois últimos e o Threads por publicação ainda sem prova com arquivo real. TikTok e YouTube informam só capa, texto e duração.
+- **Prova de identidade:** capa igual a uma cena não basta; vídeos reais diferentes têm a mesma abertura. Exige também texto ou duração; sem isso, o titular decide. A marca automática reconhece só a do TikTok que troca de canto; a prévia conferida é obrigatória.
+- **Duplicidade:** `social_content_state` e `assert_social_content_free` (trava por organização) no agendamento, na nova tentativa e antes da entrega. 200 pedidos simultâneos em Postgres 17 descartável, sem rede: 10 conteúdos, 10 envios, 190 recusas.
+- **Falta provar:** publicação real pelo novo caminho e detecção da marca em um vídeo real marcado.
+
 ## 26/12/2026 — Publicar nas redes que faltam, excluir rascunho e carrossel completo
 
 - Release `c4c7adfa` ativa no slot a; retorno em b com `82aa3239`, já incluída. Migração `0361` (`social_posts.archived_at/archived_by` e `archive_social_draft`, só para o serviço).

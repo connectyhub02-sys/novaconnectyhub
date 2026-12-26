@@ -44,8 +44,9 @@ export async function inspectVideoFile(path:string,size:number,sha256:string,max
   if(error instanceof Error && !('code' in error))throw error;throw Error('Não foi possível validar o vídeo. Verifique se o MP4 está íntegro ou tente novamente.');
  }
 }
-export async function uploadSocialVideo(client:SupabaseClient,org:string,user:string,name:string,bytes:Buffer,keepFile=true,source?:Parameters<typeof uploadClientMetaOrganicMedia>[0]['source']){
- const check=await inspectVideo(bytes);
+export async function uploadSocialVideo(client:SupabaseClient,org:string,user:string,name:string,bytes:Buffer,keepFile=true,source?:Parameters<typeof uploadClientMetaOrganicMedia>[0]['source'],known?:VideoCheck){
+ // `known` is the inspection of these same bytes made moments before.
+ const check=known??await inspectVideo(bytes);
  const media=await uploadClientMetaOrganicMedia({client,organizationId:org,userId:user,fileName:name,contentType:'video/mp4',bytes,keepFile,source});
  const row=await client.from('content_pipeline_items').select('metadata').eq('organization_id',org).eq('id',media.id).single();
  if(row.error)throw Error('Vídeo enviado, mas o diagnóstico não foi registrado. Atualize a biblioteca.');
