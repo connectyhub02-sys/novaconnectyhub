@@ -30,23 +30,31 @@ export function youtubeFormat(check:{duration:number;width:number;height:number}
 export function legacyContent(items:ClientMetaOrganicPost[]):{posts:ContentPost[];deliveries:ContentDelivery[]} {
  const posts:ContentPost[]=[],deliveries:ContentDelivery[]=[];
  for(const item of items){
+  // Removed drafts leave the list; what was sent before being archived stays in the history.
+  if(item.status==='archived'&&!item.deliveryStatus?.some(d=>d.phase==='published'))continue;
   const id=`meta:${item.id}`,targetList:Target[]=item.surfaces.map(s=>s==='facebook_page'?'facebook':'instagram');
   posts.push({id,revision:0,legacy:item,state:item.status==='draft'||(item.status==='review'&&!item.lastError)?'draft':item.status==='archived'?'cancelled':'approved',scheduled_for:item.scheduledFor,created_at:item.publishedAt??item.createdAt??'',draft:{mediaId:'',title:item.title,caption:item.caption,targets:targetList,captions:{},timezone:'America/Sao_Paulo',youtube:{privacy:'private',madeForKids:false,synthetic:false},tiktok:{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}}});
-  targetList.forEach((target,index)=>{const delivery=item.deliveryStatus.find(d=>d.surface===item.surfaces[index]);deliveries.push({id:`${id}:${target}`,post_id:id,target,status:delivery?.phase==='published'||item.status==='published'?'published':item.lastError?(delivery?.phase==='sending'?'uncertain':'failed'):item.status==='publishing'?'processing':'queued',result_url:null,error_message:item.lastError,provider_id:delivery?.id??null,api_data_deleted_at:null});});
+  targetList.forEach((target,index)=>{const delivery=item.deliveryStatus.find(d=>d.surface===item.surfaces[index]);deliveries.push({id:`${id}:${target}`,post_id:id,target,status:delivery?.phase==='published'||item.status==='published'?'published':item.lastError?(delivery?.phase==='sending'?'uncertain':'failed'):item.status==='publishing'?'processing':'queued',result_url:null,error_message:item.lastError,provider_id:delivery?.id??null,account_id:delivery?.accountId,api_data_deleted_at:null});});
  }
  return {posts,deliveries};
 }
 
 // ── Agrupamento da lista (uma linha por conteúdo) ─────────────────────────────
-export type ContentKind = 'video'|'image'|'carousel';
-export const contentKindLabels: Record<ContentKind,string> = {video:'Vídeo',image:'Imagem',carousel:'Carrossel'};
+export type ContentKind = 'video'|'image'|'carousel'|'text';
+export const contentKindLabels: Record<ContentKind,string> = {video:'Vídeo',image:'Imagem',carousel:'Carrossel',text:'Texto'};
 export const CROSS_POST_WINDOW_MS = 15*60*1000;
 export function normalizeCaption(caption:string) {
   return caption.normalize('NFKC').toLocaleLowerCase('pt-BR').replace(/\s+/g,' ').trim().slice(0,400);
 }
+/** What the panel stored about a post, completed with what the network still shows: link, cover, comments and files. */
+export function withLiveCopy<T extends Pick<InboxPost,'permalink'|'commentsCount'|'media'>>(own:T,live:Pick<InboxPost,'permalink'|'commentsCount'|'media'>|undefined):T {
+  if(!live)return own;
+  const media=!own.media.length?live.media:own.media.length===1&&live.media.length===1?[{...own.media[0],thumbnail:own.media[0].thumbnail??live.media[0].thumbnail}]:own.media;
+  return {...own,permalink:own.permalink??live.permalink,commentsCount:own.commentsCount??live.commentsCount,media};
+}
 export function remoteKind(post:Pick<InboxPost,'media'>):ContentKind {
   if(post.media.length>1)return 'carousel';
-  return post.media[0]?.type==='video'?'video':'image';
+  return post.media.length?post.media[0].type:'text';
 }
 /** Junta o mesmo conteúdo publicado em redes diferentes: legenda igual e horários até 15 minutos de distância.
  *  Sem legenda não há como afirmar que é o mesmo conteúdo, então cada post fica sozinho. */

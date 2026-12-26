@@ -60,6 +60,9 @@ export function videoOrientation(check: Pick<VideoCheck, 'width' | 'height'>) {
   return check.width === check.height ? 'Quadrado' : check.width > check.height ? 'Horizontal' : 'Vertical';
 }
 
+/** Shorts are square or vertical and last up to three minutes; YouTube has the final word. */
+export const youtubeKind = (check: Pick<VideoCheck, 'width' | 'height' | 'duration'>) => check.duration <= 180 && check.width <= check.height ? 'short' : 'video';
+
 export function videoDescription(check: Pick<VideoCheck, 'width' | 'height' | 'duration'>) {
   const seconds = Math.round(check.duration);
   return `${videoOrientation(check)} · ${check.width} × ${check.height} · ${Math.floor(seconds / 60)} min ${seconds % 60} s`;
@@ -150,6 +153,6 @@ export function videoCompatibility(
     if (creator && duration > creator.max_video_post_duration_sec) blocks.push(`Esta conta TikTok aceita até ${creator.max_video_post_duration_sec} segundos.`);
     if (!creator) recommendations.push('A duração e as opções finais dependem da conta TikTok selecionada.');
   }
-  if (target === 'youtube') recommendations.push(duration <= 180 && width <= height ? 'Provável Short. A classificação final é do YouTube.' : 'Vídeo convencional do YouTube.');
+  if (target === 'youtube') recommendations.push(youtubeKind(check) === 'short' ? 'Provável Short. A classificação final é do YouTube.' : 'Vídeo convencional do YouTube.');
   return { blocks, recommendations, policyVersion: videoPolicy.version };
 }

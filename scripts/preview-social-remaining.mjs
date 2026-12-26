@@ -30,6 +30,28 @@ if(historyFixture){
  const members=networks.map(network=>({network,id:['tiktok','youtube'].includes(network)?ids[network]:ids[network]+'9',accountId:'fixture'}));
  for(const shell of ['admin','client'])groups[shell].push({id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',members});
 }
+// Published contents missing on some networks, carousels and drafts: SOCIAL_REPUBLISH_FIXTURE=true.
+const republishFixture=process.env.SOCIAL_REPUBLISH_FIXTURE==='true', imported={};
+if(republishFixture){
+ const pictures=await Promise.all([1,2,3,4,5].map(async n=>{await writeFile(path.join(directory,`slide${n}.svg`),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="hsl(${n*60} 60% 45%)"/><text x="540" y="760" font-size="420" text-anchor="middle" fill="#fff">${n}</text></svg>`);return {type:'image',url:`/slide${n}.svg`,thumbnail:null};}));
+ const ago=d=>new Date(Date.now()-d*86400000).toISOString(),post=(network,id,caption,days,media)=>({network,id,accountId:'fixture',caption,timestamp:ago(days),permalink:null,media,commentsCount:2});
+ const film={type:'video',url:null,thumbnail:'/slide1.svg'};
+ imported.youtube=[{...post('youtube','abcdefghij1','Três erros que fazem o cliente desistir da conversa no WhatsApp',20,[film]),title:'3 erros no WhatsApp #shorts'},{...post('youtube','abcdefghij2','Agenda cheia sem depender de indicação',40,[film]),title:'Agenda cheia'}];
+ imported.instagram=[post('instagram','901','Carrossel: cinco passos para responder rápido',3,[...pictures.slice(0,4),{type:'video',url:'/fixture.mp4',thumbnail:'/slide5.svg'}]),post('instagram','902','Agenda cheia sem depender de indicação',39,[{type:'video',url:'/fixture.mp4',thumbnail:'/slide2.svg'}]),post('instagram','903','Fotos do evento',5,pictures.slice(0,3))];
+ imported.linkedin=[post('linkedin','urn:li:share:1','Texto sem mídia',6,[])];
+ overview.posts.push({id:'rascunho',draft:{...draft,title:'Rascunho para excluir',targets:['tiktok']},revision:1,state:'draft',created_at:ago(1),scheduled_for:null});
+ overview.accounts=Object.fromEntries(['instagram','facebook','youtube','tiktok','threads','x','linkedin'].map(t=>[t,{target:t,ready:t!=='x',availability:{enabled:true}}]));
+}
+function republishAnswer(body){
+ if(body.action==='republish-source'){const o=body.origin?.[0];
+  if(body.mediaId||o?.id==='902')return {kind:'video',mediaId:body.mediaId??cutId,url:'/fixture.mp4',check:{...check,width:1080,height:1920,duration:30},from:body.mediaId?'Arquivo escolhido por você':'Arquivo da publicação no Instagram'};
+  const media=imported.instagram.find(p=>p.id===o?.id)?.media;
+  return media?{kind:'carousel',items:media.map((m,i)=>({id:String(i),url:m.url,type:m.type})),from:'Arquivo da publicação no Instagram'}:{kind:'missing',message:'YouTube, TikTok, X e LinkedIn não entregam o arquivo de volta. Escolha o vídeo na biblioteca ou envie do computador.'};}
+ if(body.action==='republish'){actions.push(body);console.log('REPUBLISH',JSON.stringify(body));return {results:body.networks.map((n,i)=>i===1?{target:n.target,state:'draft',message:'Ficou em rascunho: falha simulada.'}:{target:n.target,state:body.mode==='draft'?'draft':'scheduled',message:body.mode==='draft'?'Rascunho salvo.':'Agendada.'})};}
+ if(body.action==='creator')return {accountId:'fixture',info:{creator_nickname:'Conta fictícia',creator_username:'ficticia',privacy_level_options:['PUBLIC_TO_EVERYONE','SELF_ONLY'],max_video_post_duration_sec:600,comment_disabled:false}};
+ if(body.action==='delete-draft'){overview.posts=overview.posts.filter(p=>p.id!==body.id);return {message:'Rascunho excluído. Publicações, grupos, métricas e arquivos continuam como estavam.'};}
+ return null;
+}
 const reports={retention:{status:'available',rows:[{label:'0',value:125},{label:'50',value:80},{label:'100',value:45}]},traffic:{status:'available',rows:[{label:'YT_SEARCH',value:180}]},countries:{status:'available',rows:[{label:'BR',value:250}]},demographics:{status:'empty',rows:[]}};
 const middleware={name:'safe-fixture-api',configureServer(server){server.middlewares.use('/api/',async(req,res)=>{
  try{
@@ -44,13 +66,15 @@ const middleware={name:'safe-fixture-api',configureServer(server){server.middlew
    else if(body.action==='edit'){const group=groups[shell].find(g=>g.id===body.id);if(!group||JSON.stringify(group.members)!==JSON.stringify(body.expected))throw Error('O grupo mudou. Atualize a lista.');group.members=body.members;}
    else if(body.action==='ungroup')groups[shell]=groups[shell].filter(g=>g.id!==body.id);else throw Error('Blocked mutation');
   }result={groups:groups[shell],savedGroupId:body.action==='edit'?body.id:body.action==='group'?'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa':null};
- }else if(req.method==='POST')throw Error('Publication and all other mutations blocked in visual fixture');
+ }else if(req.method==='POST'&&republishFixture&&(result=republishAnswer(body))){/* answered by the fixture */}
+ else if(req.method==='POST')throw Error('Publication and all other mutations blocked in visual fixture');
  else if(url.pathname.endsWith('/content'))result=url.searchParams.has('ids')?{metrics:Object.fromEntries(url.searchParams.get('ids').split(',').map(id=>[id,{...empty,...values[n]}]))}:{posts:!networks.includes(n)?[]:[{network:n,id:n==='youtube'?'abcdefghijl':ids[n]+'9',accountId:'fixture',caption:'Importado '+n+' para agrupar',timestamp:new Date().toISOString(),media:[],commentsCount:2}],after:null};
  else if(url.pathname.endsWith('/insights'))result={insights:Object.fromEntries(url.searchParams.get('ids').split(',').map(id=>[id,{network:n,id,accountId:'fixture',values:{...empty,...values[n]},period:'lifetime',fetchedAt:new Date().toISOString(),missingPermissions:[],advanced:n==='youtube'?Object.fromEntries(Object.entries(reports).map(([k,v])=>[k,{...v,since:'2026-11-01',until:'2026-11-28'}])):undefined}]))};
  else if(url.pathname.endsWith('/uploads'))result={enabled:false,uploads:[]};
  else result={...overview,facebookVideoEnabled:true};
  if(historyFixture&&url.pathname.endsWith('/content')&&!url.searchParams.has('ids')&&['tiktok','youtube'].includes(n))result={posts:[],after:null};
  if(historyFixture&&url.pathname.endsWith('/insights')&&n==='tiktok')for(const insight of Object.values(result.insights)){insight.missingPermissions=['video.list'];insight.unavailableReason='A leitura de vídeos do TikTok depende da permissão video.list. A publicação conhecida permanece neste grupo.';}
+ if(republishFixture&&url.pathname.endsWith('/content')&&!url.searchParams.has('ids'))result={posts:imported[n]??[],after:null};
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result));
  }catch(e){res.statusCode=403;res.end(JSON.stringify({error:e.message}));}
  });}};

@@ -72,7 +72,9 @@ Ela fala com clientes: não ponha valores internos, dados de outros clientes, no
   {
     name: "Redes sociais", words: "rede redes social publicacao publicar post video calendario instagram tiktok youtube linkedin",
     routes: ["/api/dashboard/social/publishing", "/api/dashboard/social/groups"],
-    text: `Prefira social_groups, social_draft e social_publish. Pelas telas: use shell:"admin" e companyId:"$company" no pedido. approve {id, revision, scheduledFor, accounts} publica ou agenda; cancel {id}; retry {id}.`,
+    text: `Prefira social_groups, social_draft e social_publish. Pelas telas: use shell:"admin" e companyId:"$company" no pedido. approve {id, revision, scheduledFor, accounts} publica ou agenda; cancel {id}; retry {id}.
+Levar um conteúdo já publicado às redes que faltam: origin é a lista de publicações dele [{network, id, accountId}] vinda de social_groups ou social_scan. Primeiro republish-source {origin}: acha o arquivo e as medidas; se vier kind "missing" (YouTube, TikTok, X e LinkedIn não devolvem o arquivo), peça o vídeo da biblioteca e mande mediaId. Depois republish {origin, mediaId, networks:[{target, title, caption}], mode: now|schedule|draft, scheduledFor, timezone, youtube:{privacy, madeForKids, synthetic}, tiktok}. Cada rede recebe texto próprio e o resultado vem por rede; formato incompatível e rede que já tem o conteúdo são recusados sozinhos. Pergunte sempre: publicar agora, agendar ou rascunho. Vários conteúdos: um pedido por conteúdo, com horários espaçados. Ao ir ao ar, entra no grupo do conteúdo original.
+delete-draft {id} exclui só rascunho que nunca foi enviado; publicações, grupos, métricas e arquivos ficam.`,
   },
   {
     name: "Presença nas IAs", words: "presenca ias chatgpt claude gemini busca",

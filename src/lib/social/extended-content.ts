@@ -4,6 +4,7 @@ import {socialToken} from './publishers';
 import {extendedJson,linkedinHeaders,type ExtendedProvider} from './extended-providers';
 import {emptyInsightValues,finiteMetric,validSocialId,type SocialInsight,type SocialRemotePost} from './insights-model';
 import {missingSocialInsightScopes} from './policy';
+import {safeSocialUrl,type InboxMedia} from '@/lib/meta/inbox-model';
 const rows=(v:unknown):Record<string,unknown>[]=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
 const object=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'?v as Record<string,unknown>:{};
 const text=(v:unknown)=>typeof v==='string'?v:'';
@@ -12,30 +13,74 @@ function permalink(provider:ExtendedProvider,id:string,value?:unknown){
   if(provider==='linkedin')return `https://www.linkedin.com/feed/update/${encodeURIComponent(id)}/`;
   const s=text(value);return /^https:\/\/(www\.)?threads\.(net|com)\//.test(s)?s:null;
 }
+const https=(v:unknown)=>text(v).startsWith('https://')?text(v):null;
+const threadsMedia='media_type,media_url,thumbnail_url';
+/** Every item of a Threads post, in order: a carousel keeps its files in the children. */
+function threadsItems(p:Record<string,unknown>):InboxMedia[]{
+  const children=rows(object(p.children).data);
+  return (children.length?children:[p]).filter(m=>['IMAGE','VIDEO'].includes(text(m.media_type))||https(m.media_url)||https(m.thumbnail_url))
+    .map(m=>({type:m.media_type==='IMAGE'?'image':'video',url:https(m.media_url),thumbnail:https(m.thumbnail_url)}));
+}
+/** The files of one own Threads post, only from the addresses of Meta. */
+export async function readThreadsPost(client:SupabaseClient,org:string,id:string):Promise<InboxMedia[]>{
+  if(!validSocialId('threads',id))throw Error('Publicação inválida.');
+  const auth=await socialToken(client,org,'threads');
+  const post=await extendedJson(`https://graph.threads.com/v1.0/${encodeURIComponent(id)}?fields=id,owner,${threadsMedia},children{id,${threadsMedia}}`,{headers:{Authorization:`Bearer ${auth.token}`}});
+  if(String(object(post.owner).id||post.owner)!==auth.accountId)throw Error('Post de outra conta.');
+  return threadsItems(post).map(m=>({...m,url:safeSocialUrl(m.url,true)}));
+}
+/** X sends the files apart from the posts, linked by key. */
+function xItems(p:Record<string,unknown>,files:Map<string,Record<string,unknown>>):InboxMedia[]{
+  const keys=object(p.attachments).media_keys;
+  return (Array.isArray(keys)?keys:[]).map(k=>files.get(String(k))).filter(m=>!!m).map(m=>{
+    const mp4=rows(m.variants).filter(v=>v.content_type==='video/mp4'&&https(v.url)).sort((a,b)=>Number(b.bit_rate??0)-Number(a.bit_rate??0))[0];
+    return m.type==='photo'?{type:'image',url:https(m.url),thumbnail:null}:{type:'video',url:https(mp4?.url),thumbnail:https(m.preview_image_url)};
+  });
+}
+const linkedinIds=(p:Record<string,unknown>)=>{
+  const content=object(p.content),many=rows(object(content.multiImage).images).map(i=>text(i.id));
+  return (many.length?many:[text(object(content.media).id)]).filter(id=>/^urn:li:(image|video|document):[A-Za-z0-9_-]+$/.test(id));
+};
+/** LinkedIn only names the files; their addresses come in a second reading. Without it the items still count. */
+async function linkedinFiles(items:Record<string,unknown>[],headers:Record<string,string>){
+  const files=new Map<string,string>(),ids=[...new Set(items.flatMap(linkedinIds))];
+  await Promise.all((['image','video'] as const).map(async kind=>{
+    const own=ids.filter(id=>id.startsWith(`urn:li:${kind}:`)).slice(0,100);
+    if(!own.length)return;
+    try{
+      const data=await extendedJson(`https://api.linkedin.com/rest/${kind}s?ids=List(${own.map(encodeURIComponent).join(',')})`,{headers});
+      for(const [id,file] of Object.entries(object(data.results))){const url=https(object(file).downloadUrl);if(url)files.set(id,url);}
+    }catch{/* the post is still listed, without its picture */}
+  }));
+  return files;
+}
 export async function extendedContent(client:SupabaseClient,org:string,provider:ExtendedProvider,after='',large=false) {
+  // The full history (large) is only for matching texts: it does not ask for the files of X and LinkedIn.
   const size=large?100:25;
   const auth=await socialToken(client,org,provider),headers={Authorization:`Bearer ${auth.token}`,...(provider==='linkedin'?linkedinHeaders():{})};
   if(after&&!/^[A-Za-z0-9_=-]{1,1500}$/.test(after))throw Error('Paginação inválida.');
-  let result,items:Record<string,unknown>[],next:string|null=null;
+  let result,items:Record<string,unknown>[],next:string|null=null,media=(p:Record<string,unknown>):InboxMedia[]=>threadsItems(p);
   if(provider==='threads'){
     const url=new URL(`https://graph.threads.com/v1.0/${encodeURIComponent(auth.accountId)}/threads`);
-    url.search=new URLSearchParams({fields:'id,text,timestamp,permalink,media_type,media_url,thumbnail_url',limit:String(size),...(after?{after}:{})}).toString();
+    url.search=new URLSearchParams({fields:`id,text,timestamp,permalink,${threadsMedia},children{id,${threadsMedia}}`,limit:String(size),...(after?{after}:{})}).toString();
     result=await extendedJson(url,{headers});items=rows(result.data);next=result.paging?.next?text(result.paging?.cursors?.after)||null:null;
   }else if(provider==='x'){
     const url=new URL(`https://api.x.com/2/users/${encodeURIComponent(auth.accountId)}/tweets`);
-    url.search=new URLSearchParams({'tweet.fields':'created_at,public_metrics,author_id',max_results:String(size),...(after?{pagination_token:after}:{})}).toString();
+    url.search=new URLSearchParams({'tweet.fields':'created_at,public_metrics,author_id,attachments',...(large?{}:{expansions:'attachments.media_keys','media.fields':'url,preview_image_url,type,variants'}),max_results:String(size),...(after?{pagination_token:after}:{})}).toString();
     result=await extendedJson(url,{headers});items=rows(result.data).filter(p=>p.author_id===auth.accountId);next=text(result.meta?.next_token)||null;
+    const files=new Map(rows(object(result.includes).media).map(m=>[text(m.media_key),m]));media=p=>xItems(p,files);
   }else{
     if(after&&!/^\d+$/.test(after))throw Error('Paginação inválida.');
     const url=new URL('https://api.linkedin.com/rest/posts');
     url.search=new URLSearchParams({q:'author',author:auth.accountId,count:String(size),start:after||'0',sortBy:'LAST_MODIFIED'}).toString();
     result=await extendedJson(url,{headers});items=rows(result.elements).filter(p=>p.author===auth.accountId);next=rows(result.elements).length===size?String(Number(after||0)+size):null;
+    const files=large?new Map<string,string>():await linkedinFiles(items,headers);
+    media=p=>linkedinIds(p).map(id=>({type:id.startsWith('urn:li:video:')?'video':'image',url:files.get(id)??null,thumbnail:null}));
   }
   const posts:SocialRemotePost[]=items.filter(p=>validSocialId(provider,text(p.id))).map(p=>{
     const id=text(p.id),caption=text(p.text)||text(p.commentary);
     const date=provider==='linkedin'&&typeof p.publishedAt==='number'?new Date(p.publishedAt).toISOString():text(p.timestamp)||text(p.created_at);
-    const mediaUrl=text(p.media_url),thumb=text(p.thumbnail_url);
-    return {network:provider,accountId:auth.accountId,id,title:caption.slice(0,100),caption,timestamp:date,permalink:permalink(provider,id,p.permalink),media:provider==='threads'?[{type:p.media_type==='IMAGE'?'image':'video',url:mediaUrl.startsWith('https://')?mediaUrl:null,thumbnail:thumb.startsWith('https://')?thumb:null}]:[],commentsCount:finiteMetric(object(p.public_metrics).reply_count)};
+    return {network:provider,accountId:auth.accountId,id,title:caption.slice(0,100),caption,timestamp:date,permalink:permalink(provider,id,p.permalink),media:media(p),commentsCount:finiteMetric(object(p.public_metrics).reply_count)};
   });
   return {posts,after:next};
 }

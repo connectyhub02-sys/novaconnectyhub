@@ -18,7 +18,12 @@ export function extendGroupSelection<T extends ContentReference>(members: T[], s
   return merged;
 }
 export function parseContentReferences(value: unknown): ContentReference[] {
-  if (!Array.isArray(value) || value.length < 2 || value.length > 7) throw Error('Selecione de duas a sete publicações, uma por rede.');
+  if (!Array.isArray(value) || value.length < 2) throw Error('Selecione de duas a sete publicações, uma por rede.');
+  return parseContentOrigin(value);
+}
+/** The published posts a new publication reuses: one is enough. */
+export function parseContentOrigin(value: unknown): ContentReference[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 7) throw Error('Selecione de duas a sete publicações, uma por rede.');
   const members = value.map(p => {
     if (!p || !groupableNetworks.includes(p.network) || typeof p.id !== 'string' || !validSocialId(p.network, p.id)
       || typeof p.accountId !== 'string' || !p.accountId || p.accountId.length > 200) throw Error('Publicação inválida. Atualize a lista.');
@@ -51,7 +56,7 @@ export function groupedPublicationHistory(remote: SocialRemotePost[], groups: Co
   const projected = new Map<string, { postId: string; remote: SocialRemotePost }>();
   for (const post of posts) {
     const ds = deliveries.filter(d => d.post_id === post.id);
-    if (post.legacy || post.draft.targets.length !== 1 || ds.length !== 1) continue;
+    if (post.draft.targets.length !== 1 || ds.length !== 1) continue;
     const d = ds[0];
     if (d.status !== 'published' || !d.provider_id || d.api_data_deleted_at || d.target !== post.draft.targets[0]) continue;
     const member = groups.flatMap(g => g.members).find(m => m.network === d.target && m.id === d.provider_id && m.accountId === d.account_id);
@@ -62,7 +67,7 @@ export function groupedPublicationHistory(remote: SocialRemotePost[], groups: Co
     projected.set(contentReferenceKey(reference), { postId: post.id, remote: {
       ...reference, caption: post.draft.captions[d.target] ?? post.draft.caption,
       title: post.draft.title, timestamp: post.scheduled_for ?? post.created_at,
-      permalink: d.result_url, media: url ? [{ type: 'video', url, thumbnail: null }] : [], commentsCount: null,
+      permalink: d.result_url, media: post.legacy ? post.legacy.media.map(m => ({ type: m.type, url: m.url, thumbnail: null })) : url ? [{ type: 'video', url, thumbnail: null }] : [], commentsCount: null,
     } });
   }
   const combined = confirmedRemoteGroups([...remote, ...[...projected.values()].map(p => p.remote)], groups.filter(g=>g.id!==options.expandedGroupId));

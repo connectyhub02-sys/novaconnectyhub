@@ -101,7 +101,7 @@ export type ClientMetaOrganicPost = {
   caption: string;
   format: MetaOrganicFormat;
   media: MetaOrganicMedia[];
-  deliveryStatus: { surface: MetaOrganicSurface; phase: string; id?: string }[];
+  deliveryStatus: { surface: MetaOrganicSurface; phase: string; id?: string; accountId?: string }[];
   mediaUrl: string | null;
   linkUrl: string | null;
   surfaces: MetaOrganicSurface[];
@@ -242,6 +242,8 @@ export async function createClientMetaOrganicDraft(input: {
   linkUrl?: unknown;
   scheduledFor?: unknown;
   surfaces?: unknown;
+  /** Already published posts with this same content (see SocialDraft.origin). */
+  origin?: { network: string; id: string; accountId: string }[];
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
@@ -263,6 +265,7 @@ export async function createClientMetaOrganicDraft(input: {
     surfaces: draft.surfaces,
     publish_status: "draft",
     created_by: input.userId,
+    ...(input.origin?.length ? { origin: input.origin } : {}),
   }, {
     at: createdAt,
     actorId: input.userId,
@@ -304,7 +307,7 @@ export async function uploadClientMetaOrganicMedia(input: {
   keepFile?: boolean;
   client?: SupabaseClient;
   /** Where the file came from, e.g. a post imported from the company's Instagram. */
-  source?: { network: "instagram" | "facebook"; postId: string; index: number };
+  source?: { network: "instagram" | "facebook" | "threads"; postId: string; index: number };
 }) {
   const client = input.client ?? createServiceClient();
   const company = await (input.resolvePublishingCompany ?? requireClientCompanyAccess)({publishing:true,
@@ -775,6 +778,11 @@ async function publishClaimedMetaOrganicPost(
   const published = await persist({ publish_status: "published", publish_error: null, published_by: actorId, published_at: new Date().toISOString() }, true);
   await recordAgentWork(client, { organizationId, roleId: "publish", kind: "post_published", dedupeKey: `post:${item.id}`,
     summary: `Publicou "${(item.title || "publicação").slice(0, 120)}" em ${surfaces.map((s) => s === "facebook_page" ? "Facebook" : "Instagram").join(" e ")}.`, ref: { contentId: item.id } });
+  if (Array.isArray(metadata.origin)) {
+    const { joinOriginGroup } = await import("@/lib/social/origin-group");
+    for (const d of deliveries) if (d.id) await joinOriginGroup(client, { organizationId, userId: readString(metadata.created_by) ?? null, origin: metadata.origin,
+      published: { network: d.surface === "facebook_page" ? "facebook" : "instagram", id: d.id, accountId: d.accountId } });
+  }
   return published;
 }
 
@@ -976,7 +984,7 @@ function mapPost(row: ContentPipelineRow, company: ClientCompany): ClientMetaOrg
     mediaUrl: readString(metadata.media_url),
     format: normalizeOrganicFormat(metadata.format),
     media: normalizeOrganicMedia(metadata.media, metadata.media_url),
-    deliveryStatus: Array.isArray(metadata.deliveries) ? (metadata.deliveries as OrganicDelivery[]).map(d => ({ surface: d.surface, phase: d.phase, id: d.id })) : [],
+    deliveryStatus: Array.isArray(metadata.deliveries) ? (metadata.deliveries as OrganicDelivery[]).map(d => ({ surface: d.surface, phase: d.phase, id: d.id, accountId: d.accountId })) : [],
     providerIds: readStringArray(metadata.provider_ids),
     publishedAt: row.published_at ?? readString(metadata.published_at),
     retryable: status === "review" && readString(metadata.publish_status) === "failed" && metadata.publish_uncertain !== true,

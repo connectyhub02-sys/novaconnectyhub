@@ -1,4 +1,5 @@
 import { videoCompatibility } from './video-capabilities';
+import { parseContentOrigin, type ContentReference } from './content-groups-model';
 export const targets = [
  'instagram',
  'instagram_story',
@@ -55,6 +56,8 @@ export type SocialDraft = {
  youtube: { privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean; paidPromotion?: boolean; categoryId?: string; tags?: string[] };
  tiktok: { privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?: string; isAigc?: boolean; coverTimestampMs?: number };
  timezone: string;
+ /** Already published posts with this same content: the new one joins their group when it goes live. */
+ origin?: ContentReference[];
 };
 export type CreatorInfo = {privateOnlyUntilAudit?:boolean;creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
 
@@ -148,6 +151,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   ...(ig?{instagram:{...(ig.shareToFeed!==undefined?{shareToFeed:ig.shareToFeed}:{}),...(igThumbOffsetMs!==undefined?{thumbOffsetMs:igThumbOffsetMs}:{})}}:{}),
   ...(waInstanceId||waTargetIds?{whatsapp:{...(waInstanceId?{instanceId:waInstanceId}:{}),...(waTargetIds?{targetIds:waTargetIds}:{})}}:{}),
   ...(Object.keys(trims).length?{trims}:{}),
+  ...(b.origin!==undefined?{origin:parseContentOrigin(b.origin)}:{}),
   mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,...(hashtags?{hashtags}:{}),targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,
   youtube:{...(b.youtube??{privacy:'private',madeForKids:false,synthetic:false}),...(tags!==undefined?{tags}:{})},
   tiktok:tt?{...tt,...(tiktokCoverMs!==undefined?{coverTimestampMs:tiktokCoverMs}:{})}:{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false},

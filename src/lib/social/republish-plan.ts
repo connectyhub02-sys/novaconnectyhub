@@ -1,0 +1,77 @@
+import { captionIssue, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
+import { autoAdaptSpec, youtubeKind } from './video-capabilities';
+
+/** Networks where a content stays on the profile. Stories and WhatsApp disappear or go to people, so they are not "missing". */
+export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin'] as const satisfies readonly Target[];
+export type RepublishNetwork = typeof republishNetworks[number];
+export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
+export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
+export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
+export type RepublishOption = { target: RepublishNetwork; state: 'published' | 'blocked' | 'ready'; note: string; facebookFormat?: 'reel' | 'video' };
+export const maxRepublishItems = 20;
+
+export function republishOptions(input: {
+  media: RepublishMedia; published: readonly Target[]; pending?: readonly Target[]; networks: readonly RepublishNetwork[];
+  accounts?: Partial<Record<Target, RepublishAccount>>; facebookVideo: boolean; tiktokMaxSeconds?: number;
+}): RepublishOption[] {
+  return input.networks.map(target => {
+    const blocked = (note: string): RepublishOption => ({ target, state: 'blocked', note });
+    if (input.published.includes(target)) return { target, state: 'published', note: 'Já publicado nesta rede.' };
+    if (input.pending?.includes(target)) return blocked('Já há um rascunho ou envio deste conteúdo para esta rede.');
+    const account = input.accounts?.[target];
+    if (account && account.availability?.enabled === false) return blocked(account.availability.reason || 'Rede indisponível nesta conta.');
+    if (account && !account.ready) return blocked('Conecte e escolha a conta em Contas conectadas.');
+    const { media } = input;
+    if (media.kind !== 'video') {
+      if (target !== 'instagram' && target !== 'facebook') return blocked('A ConnectyHub publica fotos e carrosséis no Instagram e no Facebook. Aqui, só vídeo.');
+      if (media.kind === 'carousel' && media.items.length > 10) return blocked('O carrossel aceita até 10 mídias.');
+      if (target === 'facebook' && media.items.some(m => m.type === 'video')) return blocked('O álbum do Facebook aceita só fotos, e este carrossel tem vídeo.');
+      return { target, state: 'ready', note: media.kind === 'carousel' ? `Carrossel com ${media.items.length} mídias, na mesma ordem.` : 'Foto no feed.' };
+    }
+    const { check } = media;
+    if (target === 'facebook') {
+      const reel = videoBlocks(check, target, 'reel', false);
+      if (!reel.length) return { target, state: 'ready', note: 'Entra como Reel.', facebookFormat: 'reel' };
+      // The whole video first; the 90 second cut only when there is no other way in.
+      if (input.facebookVideo && !videoBlocks(check, target, 'video', false).length) return { target, state: 'ready', note: 'Entra como vídeo completo da Página.', facebookFormat: 'video' };
+      const blocks = videoBlocks(check, target, 'reel', true);
+      if (blocks.length) return blocked(blocks.join(' '));
+      return { target, state: 'ready', note: `Entra como Reel, com ${autoAdaptSpec(check, target, 'reel')?.summary}.`, facebookFormat: 'reel' };
+    }
+    const blocks = videoBlocks(check, target, 'reel', true);
+    if (target === 'tiktok' && input.tiktokMaxSeconds && check.duration > input.tiktokMaxSeconds) blocks.push(`Esta conta TikTok aceita até ${input.tiktokMaxSeconds} segundos.`);
+    if (blocks.length) return blocked(blocks.join(' '));
+    const spec = autoAdaptSpec(check, target);
+    if (spec) return { target, state: 'ready', note: `Com ${spec.summary}.` };
+    if (target === 'youtube') return { target, state: 'ready', note: youtubeKind(check) === 'short' ? 'Entra como Short.' : 'Entra como vídeo comum, não como Short.' };
+    return { target, state: 'ready', note: 'O vídeo entra inteiro.' };
+  });
+}
+
+/** The caption as each network accepts it. Cuts at a word, and only when the text is over the limit. */
+export function adaptCaption(target: Target, text: string): string {
+  let result = target === 'youtube' ? text.replace(/[<>]/g, '') : text;
+  if (!captionIssue(target, result)) return result;
+  let low = 0, high = result.length;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (captionIssue(target, `${result.slice(0, middle)}…`)) high = middle - 1; else low = middle;
+  }
+  const cut = result.slice(0, low), word = cut.search(/\s\S*$/);
+  result = (word > low * 0.6 ? cut.slice(0, word) : cut).trimEnd().replace(/[\uD800-\uDBFF]$/, '');
+  return `${result}…`;
+}
+export function republishTitle(title: string, caption: string): string {
+  const source = (title.trim() || caption.split('\n').find(l => l.trim()) || 'Vídeo').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  return (source.length > 100 ? `${source.slice(0, 99).replace(/\s\S*$/, '').replace(/[\uD800-\uDBFF]$/, '')}…` : source) || 'Vídeo';
+}
+/** One time per content, in the order they were chosen. */
+export function republishTimes(start: number, count: number, everyMinutes: number): number[] {
+  return Array.from({ length: count }, (_, i) => start + i * everyMinutes * 60000);
+}
+export function scheduleIssue(times: number[], now: number): string | null {
+  if (times.some(t => !Number.isFinite(t))) return 'Escolha o dia e a hora da primeira publicação.';
+  if (times[0] < now + 120000) return 'O primeiro horário já passou ou está muito próximo.';
+  if (times[times.length - 1] > now + 28 * 86400000) return 'O último horário passa de 28 dias. Diminua o intervalo ou a quantidade.';
+  return null;
+}

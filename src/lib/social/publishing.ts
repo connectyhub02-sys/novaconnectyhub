@@ -19,6 +19,7 @@ import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Deliver
 import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from './whatsapp-delivery';
 import { autoAdaptSpec } from './video-capabilities';
 import { ensureAdaptedVideoForDelivery } from './video-trim';
+import { joinOriginGroup,type Republished } from './origin-group';
 
 export type SocialDestinationAccountSummary = {
  target: Target;
@@ -83,7 +84,7 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
 const deliveryFields='id,post_id,target,status,account_id,provider_id,result_url,error_message,updated_at,next_attempt_at,api_data_deleted_at';
 export async function publishingOverview(client:SupabaseClient,org:string,shell:SocialShell='client'){
  const [posts,deliveries,media,analyses,tariffs,retention,connections,metaIntegration,whatsappOverview]=await Promise.all([
-  client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).order('created_at',{ascending:false}).limit(100),
+  client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).is('archived_at',null).order('created_at',{ascending:false}).limit(100),
   client.from('social_deliveries').select(deliveryFields).eq('organization_id',org).order('created_at',{ascending:false}).limit(400),
   client.from('content_pipeline_items').select('id,title,metadata,created_at').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').contains('metadata',{content_type:'video/mp4'}).order('created_at',{ascending:false}).limit(100),
   client.from('meta_creative_jobs').select('id,status,result,charge_credits,error_message,brief').eq('organization_id',org).eq('mode','analysis').order('created_at',{ascending:false}).limit(100),
@@ -286,7 +287,8 @@ export async function processSocialDeliveries(){
  const client=createServiceClient();
  const claimed=await client.rpc('claim_social_deliveries',{p_limit:4});
  if(claimed.error)throw Error('Fila social indisponível.');
- return Promise.all(((claimed.data??[]) as Delivery[]).map(async d=>{
+ const republished:Republished[]=[];
+ const results=await Promise.all(((claimed.data??[]) as Delivery[]).map(async d=>{
   const save=async(progress:Progress,extra:Record<string,unknown>={})=>{
    const r=await client.from('social_deliveries').update({progress,updated_at:new Date().toISOString(),...extra}).eq('organization_id',d.organization_id).eq('id',d.id).eq('lease_id',d.lease_id).eq('status','processing').select('id').maybeSingle();
    if(r.error||!r.data)throw Error('Não foi possível registrar o progresso.');
@@ -318,6 +320,7 @@ export async function processSocialDeliveries(){
    if(Date.now()-Date.parse(d.created_at)>100*86400000||d.attempts>200)throw Error('O acompanhamento excedeu o limite. Confira o resultado na plataforma.');
    const result=await advanceSocialDelivery({client,delivery:d,draft,media,save});
    await save(d.progress,{status:result.done?'published':'processing',provider_id:result.id??null,result_url:result.url??null,error_message:null,lease_id:null,lease_until:null,next_attempt_at:new Date(Date.now()+(d.target==='tiktok'?15000:60000)).toISOString()});
+   if(result.done&&result.id&&draft.origin?.length)republished.push({organizationId:d.organization_id,userId:post.data.created_by,origin:draft.origin,published:{network:d.target,id:result.id,accountId:d.account_id}});
    return {id:d.id,status:result.done?'published':'processing'};
   }catch(error){
    if(error instanceof PublishError&&error.restartSafe)d.progress={phase:'ready',previousIds:[...(d.progress.previousIds??[]),d.progress.publishId??d.progress.videoId??''].filter(Boolean)};
@@ -330,4 +333,7 @@ export async function processSocialDeliveries(){
    return {id:d.id,status};
   }
  }));
+ // One at a time: two networks of the same content join the same group.
+ for(const item of republished)await joinOriginGroup(client,item);
+ return results;
 }

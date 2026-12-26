@@ -46,7 +46,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
   const selected = destinations.filter(d => tab === 'total' || tab === d.network);
   const values = selected.flatMap(d => { const v = data[`${d.network}:${d.id}`]; return v ? [v] : []; });
   const [previewNetwork,setPreviewNetwork]=useState<Target|null>(null);
-  const preview = selected.find(d=>d.network===previewNetwork) ?? selected.find(d=>d.media.some(m=>m.type==='video'&&m.url)) ?? selected.find(d=>publicationEmbed(d.network,d.id)) ?? destinations.find(d=>d.media.some(m=>m.type==='video'&&m.url)) ?? selected[0];
+  const preview = selected.find(d=>d.network===previewNetwork) ?? selected.find(d=>d.media.some(m=>m.type==='video'&&m.url)) ?? selected.find(d=>publicationEmbed(d.network,d.id)) ?? selected.find(d=>d.media.length) ?? destinations.find(d=>d.media.some(m=>m.type==='video'&&m.url)) ?? selected[0];
   const comparison = compareObservationSeries(values);
   return <div className="mt-4 min-w-0 space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">

@@ -3474,6 +3474,17 @@
      "mediaId"
     ],
     "creator": [],
+    "republish-source": [
+     "*"
+    ],
+    "republish": [
+     "shell",
+     "*",
+     "mode"
+    ],
+    "delete-draft": [
+     "id"
+    ],
     "cancel": [
      "id"
     ],

@@ -73,7 +73,12 @@ const rules: Record<string, Rule> = {
   "/api/admin/whatsapp/agents": { free: ["create_sector", "create_agent"] },
   "/api/admin/presenca-ias": { free: ["report", "pages", "improvement", "status"] },
   "/api/admin/office-skills": { free: [""] },
-  "/api/dashboard/social/publishing": { read: ["review", "check", "creator"], free: ["save", "retention"] },
+  "/api/dashboard/social/publishing": {
+    read: ["review", "check", "creator"],
+    free: ["save", "retention", "republish-source"],
+    // Leaving drafts is preparation; publishing, scheduling and deleting ask.
+    when: (a, b) => a === "republish" && b.mode === "draft" ? "free" : null,
+  },
   "/api/dashboard/social/groups": { free: ["group", "edit"] },
   "/api/dashboard/sales-catalog": { read: ["calculate_shipping_quote"] },
 };

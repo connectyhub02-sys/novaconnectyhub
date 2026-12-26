@@ -14,7 +14,7 @@ it.each([
     './uploads': uploads,
     '@/lib/meta/creative-studio': { creativeTariffs: async () => [] },
   });
-  const query = { select: () => query, eq: () => query, contains: () => query, order: () => query, limit: async () => ({ data: [], error: null }) };
+  const query = { select: () => query, eq: () => query, is: () => query, contains: () => query, order: () => query, limit: async () => ({ data: [], error: null }) };
   const overview = await publishing.publishingOverview({ from: () => query } as never, org);
   expect(overview.resumableUploads).toBe(expected);
 });
