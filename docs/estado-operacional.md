@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 26/12/2026 — Publicar nas redes que faltam, excluir rascunho e carrossel completo
+
+- Release `c4c7adfa` ativa no slot a; retorno em b com `82aa3239`, já incluída. Migração `0361` (`social_posts.archived_at/archived_by` e `archive_social_draft`, só para o serviço).
+- **Redes que faltam:** botão em Publicações e no menu de cada linha; até 20 conteúdos por vez; redes incompatíveis desmarcadas com motivo; texto por rede; agora, agendado com intervalo ou rascunho. Cria uma publicação por rede, com `draft.origin`; ao ir ao ar, entra no grupo do conteúdo original. O arquivo vem da biblioteca ou do Instagram, Facebook e Threads. YouTube, TikTok, X e LinkedIn não devolvem o arquivo: o titular escolhe o vídeo. Fotos e carrosséis só entre Instagram e Facebook.
+- **Excluir rascunho:** arquiva só rascunho sem nenhum envio. Publicações, grupos, métricas, histórico e mídia não são tocados.
+- **Carrossel:** Instagram, Facebook, Threads, X e LinkedIn mostram todas as mídias, em ordem. O TikTok entrega só a capa pela API; as fotos aparecem no player oficial.
+- **Prova real:** arquivo de um vídeo do Instagram recuperado, rascunho criado para o Threads, repetição recusada e rascunho excluído pela tela; carrosséis reais de Instagram, Facebook e Threads abertos; 92 grupos intactos. A cópia desse vídeo ficou na biblioteca.
+- Max (repositório próprio, commit local `1ddd4fd`, programa gerado em 26/12 às 17h09; entra no próximo reinício): segundo envio no mesmo chat, textos longos inteiros e fim do bloqueio que confundia recado com consulta de clientes. Provado com envio e resposta no Claude, Codex e Antigravity, curto e longo, chat novo e existente, tela e segundo plano. No Antigravity, o chat novo é criado em segundo plano.
+- **Falta provar:** publicação e agendamento reais por esse caminho, com a entrada automática no grupo, e os envios feitos por voz no Max reiniciado. Vídeo privado do TikTok não recebe identificador público e pode precisar de agrupamento manual.
+
 ## 26/12/2026 — Histórico completo das redes para o Max e Central Google em Site e buscas
 
 - Release `a20c7a6a` ativa no slot a; retorno em b com `81a3a3da`, já incluída. Sem migração. Saúde, home, login, rotas protegidas (307) e Inngest conferidos.
