@@ -1,9 +1,12 @@
 # Estado operacional da ConnectyHub
 
-## 26/12/2026 — Republicar a partir de qualquer rede, com fonte limpa e trava de duplicidade (NÃO PUBLICADO)
+## 26/12/2026 — Republicar a partir de qualquer rede, com fonte limpa e trava de duplicidade
 
-- **Só no branch local** `codex/republicar-fonte-limpa-2612`, base `9d73894e` (sobre a versão no ar `c4c7adfa`). Migração **`0362` pendente**: aplicar antes de ativar o código, que recusa republicar sem ela.
-- **Caso do Instagram `18096043250573063` (14/08):** leitura autorizada respondeu 200, vídeo com capa e sem `media_url`; `copyright_check_information` em andamento. O Instagram retém o arquivo (limite externo). O defeito do painel era esconder o motivo, não procurar em outro lugar e pedir arquivo local.
+- Release `52c37b50` ativa no slot b desde 26/12, às 18h54; retorno em a com `c4c7adfa`, já incluída e compatível com a migração. Migração **`0362`** (só acrescenta funções e dois gatilhos) ensaiada com retorno, aplicada uma vez e registrada antes do código; a `0361`, já aplicada, também foi registrada. Cópia anterior das quatro tabelas: `/opt/connectyhub/backups/social-0362-before-20261226T213853Z.dump`.
+- **Conferido em produção, sem envio:** caso do Instagram bloqueado com motivo; vídeo real recuperado e validado; grupo de 5 redes libera só Threads e LinkedIn; janela percorrida até a escolha de quando publicar; entrega repetida recusada no banco em transação desfeita. Publicações, entregas e 92 grupos idênticos antes e depois.
+- **Lentidão conhecida:** quando nenhuma cópia chega a 1080p, a busca lê todas as redes do grupo e levou 77 s.
+- **Cliente:** a tela não foi aberta em produção; a sessão de admin é redirecionada e a conta cliente dela está com o plano suspenso. Foi testada só com dados simulados.
+- **Caso do Instagram `18096043250573063` (14/08):** leitura autorizada respondeu 200, vídeo com capa e sem `media_url`; `copyright_check_information` em andamento (na conferência após publicar, passou a `error`; arquivo ainda retido). O Instagram retém o arquivo (limite externo). O defeito do painel era esconder o motivo, não procurar em outro lugar e pedir arquivo local.
 - **Fonte:** original da biblioteca, arquivo da rede de origem, depois cópia comprovada em outra rede. Baixam: Instagram (salvo retenção), Facebook, Threads, X e LinkedIn; os dois últimos e o Threads por publicação ainda sem prova com arquivo real. TikTok e YouTube informam só capa, texto e duração.
 - **Prova de identidade:** capa igual a uma cena não basta; vídeos reais diferentes têm a mesma abertura. Exige também texto ou duração; sem isso, o titular decide. A marca automática reconhece só a do TikTok que troca de canto; a prévia conferida é obrigatória.
 - **Duplicidade:** `social_content_state` e `assert_social_content_free` (trava por organização) no agendamento, na nova tentativa e antes da entrega. 200 pedidos simultâneos em Postgres 17 descartável, sem rede: 10 conteúdos, 10 envios, 190 recusas.
