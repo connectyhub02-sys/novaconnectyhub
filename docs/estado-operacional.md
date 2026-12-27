@@ -1,10 +1,11 @@
 # Estado operacional da ConnectyHub
 
-## 27/12/2026 — Leituras de grupo (no ar) e limpeza de arquivos, carrosséis e lead frio (aguardando aprovação)
+## 27/12/2026 — Leituras de grupo (no ar) e limpeza de arquivos, carrosséis e lead frio (no ar)
 
-- **No ar:** `797c6a2c`, slot b (retorno em a com `54dd66fa`), sem migração. Os recibos de grupo não trazem a hora da mensagem e eram descartados. Publicações, entregas e grupos iguais antes e depois. As leituras do teste em "Buffalo Administração" foram recuperadas dos avisos guardados: 4 pessoas viram, 3 cliques.
-- **Pronto, não publicado:** clique em link ou botão abre o arquivo do lead na hora (migração `0372`); Republicar sem "biblioteca", com envio do próprio vídeo; fotos e carrosséis para X (até 4), LinkedIn e Threads (até 20), ainda sem envio real; escolha de redes pelo bloco inteiro; tempo de chegada das visualizações dos Stories no Desempenho.
-- **Arquivos publicados (migração `0373`):** saem do Cloudflare 24 h depois da última rede. Cortes não seguram mais o original, e arquivo sem uso ou só em publicação cancelada também sai. Cópias de anúncios e rotinas ficam. Ensaio em produção com rollback: vídeos parados de Buffalo Mass e ConnectyHub entram na fila; nada foi apagado.
+- **No ar:** `4d827787`, slot a, 27/12/2026 às 16h42 (Brasília); retorno em b com `797c6a2c`. Migrações `0372` e `0373` aplicadas; cópia `social-0373-before-20261227T194209Z.dump`. Publicações, entregas e grupos iguais antes e depois.
+- **Leituras (`797c6a2c`):** Os recibos de grupo não trazem a hora da mensagem e eram descartados. Publicações, entregas e grupos iguais antes e depois. As leituras do teste em "Buffalo Administração" foram recuperadas dos avisos guardados: 4 pessoas viram, 3 cliques.
+- **Novo:** clique em link ou botão abre o arquivo do lead na hora (migração `0372`); Republicar sem "biblioteca", com envio do próprio vídeo; fotos e carrosséis para X (até 4), LinkedIn e Threads (até 20), ainda sem envio real; escolha de redes pelo bloco inteiro; tempo de chegada das visualizações dos Stories no Desempenho.
+- **Arquivos publicados (migração `0373`):** saem do Cloudflare 24 h depois da última rede. Cortes não seguram mais o original, e arquivo sem uso ou só em publicação cancelada também sai. Cópias de anúncios e rotinas ficam. Ensaio em produção com rollback: vídeos parados de Buffalo Mass e ConnectyHub entraram na fila e a limpeza automática os removeu após a ativação (10 arquivos removidos no total acumulado, 355 MB).
 - Pendente: texto da página de privacidade ainda fala em "biblioteca"; depende da aprovação do titular.
 
 ## 27/12/2026 — Publicação única com WhatsApp, botões, pesquisas e rotinas no Desempenho (no ar)
