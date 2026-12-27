@@ -6435,3 +6435,7 @@ Evidências, limites e minuta não enviada: [relatório da correção e GBP](goo
 - Branch `claude/docs-whatsapp-post-20261216` sobre `dd793800` (`codex/atendimento-unificado-1215`). Candidata validada no slot a (health/SHA, páginas, OpenAPI com os POST, Inngest 401 sem assinatura igual ao slot b) e ativada; `29ca32e1` preservado no slot b para retorno.
 - **Atenção:** o commit `ee80e818` não está em `codex/atendimento-unificado-1215`. A próxima publicação a partir daquele branch precisa incorporá-lo, ou a documentação volta ao estado anterior.
 - Plano da API e MCP Meta completos registrado em [plano-api-meta-completa-2026-12-16.md](plano-api-meta-completa-2026-12-16.md). Decisão do titular em 16/12: começar pelo que já está aprovado na Meta (fases 0 a 2 e o que mais estiver liberado); métricas orgânicas, catálogo e eventos de conversão do WhatsApp entram quando a Meta liberar.
+
+## Perfis públicos da ConnectyHub: 27/12/2026
+
+LinkedIn (Página connectyhub), YouTube (@connectyhub01), Facebook (id 61557770011165), Instagram e Threads (connectyhub.ai), TikTok (connectyhub.ia) e X (ConnectyHub) revisados com o posicionamento do clone digital integrado, a mesma foto do casal e capas da marca no LinkedIn, Facebook e X. Nenhum post publicado por esse trabalho além do aviso automático de foto do Facebook. Endereços divergentes entre Facebook e X aguardam o Magno.
