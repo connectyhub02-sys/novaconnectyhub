@@ -1,5 +1,6 @@
 "use client";
 
+import type { RoutinePost } from "@/lib/whatsapp/routine-post-model";
 import { WhatsappDailyTimes, dailyTimesError } from "./whatsapp-daily-times";
 import { useState } from "react";
 import { RefreshCcw, X } from "lucide-react";
@@ -66,7 +67,8 @@ export function CampaignEditor(props: {
   const productLimit = carousel ? carouselSize : 12;
   const stories = Boolean(draft.instagramStory || draft.facebookStory);
   const destinationReady = draft.postStatus || stories || draft.targetIds.length > 0;
-  const productReady = draft.productMode === "featured" ? !carousel || activeProducts.filter(hasMedia).length >= carouselSize
+  const own = draft.sourcePost ?? null, ownReady = !own || Boolean(own.text.trim() || (own.poll && destination === "groups"));
+  const productReady = own ? ownReady : draft.productMode === "featured" ? !carousel || activeProducts.filter(hasMedia).length >= carouselSize
     : (carousel ? new Set(draft.catalogItemIds).size === carouselSize : draft.catalogItemIds.length > 0) && draft.catalogItemIds.every(id => activeProducts.some(p => p.id === id && (!carousel || hasMedia(p))));
   const ready = destinationReady && productReady && draft.catalogItemIds.length <= 12 && draft.targetIds.length <= 50;
   const set = <K extends keyof CampaignDraft>(key: K, value: CampaignDraft[K]) => props.setDraft({ ...draft, [key]: value });
@@ -95,7 +97,7 @@ export function CampaignEditor(props: {
                 <label key={key} className={cn("flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium", draft[key] ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-300 text-slate-700")}>
                   <input type="checkbox" className="h-4 w-4 accent-emerald-700" checked={Boolean(draft[key])} onChange={() => set(key, !draft[key])} /><SocialBrandMark brand={brand} size={18} />{label}
                 </label>))}</div>}
-              {isStatus && stories && <p className="text-xs text-slate-500">Nos Stories, a foto do produto entra em pé com duas linhas de texto escritas pela IA. Todos os seguidores podem ver.</p>}
+              {isStatus && stories && !own && <p className="text-xs text-slate-500">Nos Stories, a foto do produto entra em pé com duas linhas de texto escritas pela IA. Todos os seguidores podem ver.</p>}
               {isMixed && <label className="flex gap-2 text-sm"><input type="checkbox" checked={draft.postStatus} onChange={() => set("postStatus", !draft.postStatus)} />Também publicar no Status</label>}
               {draft.postStatus && <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -104,9 +106,9 @@ export function CampaignEditor(props: {
                       <option value="all">Todos os contatos</option><option value="interested">Interessados nos produtos</option><option value="customers">Clientes que já compraram</option><option value="hot">Leads quentes</option>
                     </select>
                   </label>
-                  <label className="text-xs font-medium text-slate-700">Como publicar no Status
+                  {!own && <label className="text-xs font-medium text-slate-700">Como publicar no Status
                     <select className={field} value={draft.statusStyle} onChange={e => set("statusStyle", e.target.value as CampaignDraft["statusStyle"])}><option value="single">Uma publicação por vez</option><option value="story">Sequência de 3 Status</option></select>
-                  </label>
+                  </label>}
                 </div>
                 <p className="text-xs text-slate-500">{draft.statusStyle === "story" ? "Cada sequência reúne foto, benefício e oferta, com 2 minutos entre eles." : "Foto com legenda quando houver produto com mídia; texto quando não houver."} Status não tem botão de compra.</p>
                 <div><p className="text-xs font-medium text-slate-700">Cor de fundo das publicações em texto</p><div className="mt-2 flex flex-wrap gap-2">{colors.map(([id, label, color]) => <button key={id} type="button" aria-label={`Cor ${label}`} aria-pressed={draft.statusColor === id} onClick={() => set("statusColor", id)} className={cn("h-7 w-7 rounded-full border-2", draft.statusColor === id ? "border-slate-900 ring-2 ring-white" : "border-white shadow")} style={{ backgroundColor: color }} />)}</div></div>
@@ -125,6 +127,12 @@ export function CampaignEditor(props: {
           </Panel>
           <fieldset disabled={!destinationReady} className={cn("min-w-0", !destinationReady && "opacity-50")}>
             <Panel title={`2. O que publicar ${isStatus ? stories ? "no Status e nos Stories" : "no Status" : destination === "channels" ? "nos canais" : "nos grupos"}`}>
+              {own ? <>
+                <div className="flex gap-3"><RoutinePostThumb post={own} /><p className="min-w-0 text-xs text-slate-600">A rotina repete esta postagem como ela é{own.button ? `, com o botão “${own.button.label}”` : ""}{own.poll ? ", com a pesquisa" : ""}. {isStatus ? "Status e Stories não têm botão nem pesquisa." : destination === "channels" ? "Canal não tem botão nem pesquisa: o link vai no texto." : ""}</p></div>
+                <label className="text-xs font-medium text-slate-700">Texto<textarea className={field} rows={4} maxLength={2200} value={own.text} onChange={e => set("sourcePost", { ...own, text: e.target.value })} /></label>
+                {own.poll && <p className="text-xs text-slate-600">{own.poll.question} · {own.poll.options.join(", ")}</p>}
+                <button type="button" onClick={() => set("sourcePost", null)} className="min-h-9 justify-self-start rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">Usar produtos em vez desta postagem</button>
+              </> : <>
               {!isStatus && <label className="text-xs font-medium text-slate-700">Formato da publicação
                 <select className={field} value={formatValue} onChange={e => {
                   const format = parseFormat(e.target.value);
@@ -152,6 +160,7 @@ export function CampaignEditor(props: {
                 <textarea className={field} rows={2} maxLength={600} value={draft.idea} onChange={e => set("idea", e.target.value)} placeholder="Ex.: apresentar os benefícios, sem oferecer desconto" />
                 <span className="mt-1 block font-normal text-slate-500">A ideia orienta o texto; os produtos são os escolhidos acima.</span>
               </label>
+              </>}
             </Panel>
           </fieldset>
         </div>
@@ -162,7 +171,7 @@ export function CampaignEditor(props: {
             </label>
             {draft.scheduleMode === "once" ? <>
               <p className="text-xs text-slate-500">Uma publicação por destino selecionado, em instantes após confirmar.</p>
-              {draft.postFormat !== "poll" && <label className="text-xs font-medium text-slate-700">Legenda pronta (opcional)<textarea className={field} rows={3} value={draft.manualText} maxLength={1500} onChange={e => set("manualText", e.target.value)} placeholder="Deixe vazio para a IA escrever" /></label>}
+              {draft.postFormat !== "poll" && !own && <label className="text-xs font-medium text-slate-700">Legenda pronta (opcional)<textarea className={field} rows={3} value={draft.manualText} maxLength={1500} onChange={e => set("manualText", e.target.value)} placeholder="Deixe vazio para a IA escrever" /></label>}
             </> : <>
               <p className="text-xs text-slate-500">Publica diariamente durante o período escolhido. Não é uma publicação semanal ou mensal.</p>
               <WhatsappDailyTimes value={draft.dailyTimes} onChange={times => set("dailyTimes", times)} />
@@ -175,7 +184,7 @@ export function CampaignEditor(props: {
               </label>
               <p className="text-xs text-slate-500">As publicações são distribuídas nas 10 horas seguintes ao início. Se o horário de hoje já passou, o sistema usa o próximo horário disponível.</p></>}
             </>}
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950"><p className="font-semibold">Resumo antes de ativar</p><p className="mt-1">{isStatus ? [draft.postStatus && "Status", draft.instagramStory && "Stories do Instagram", draft.facebookStory && "Stories do Facebook"].filter(Boolean).join(", ") : `${draft.targetIds.length} destino(s) selecionado(s)`} · {isStatus ? !draft.postStatus ? "Foto do produto com texto" : draft.statusStyle === "story" ? "Sequência de 3 Status" : "Status único" : postFormats.find(([id]) => id === formatValue)?.[1]}</p><p className="mt-1">{schedules.find(([id]) => id === draft.scheduleMode)?.[1]}</p>{draft.scheduleMode !== "once" && draft.dailyTimes && <p className="mt-1">Às {draft.dailyTimes.join(", ")} (Brasília), por destino.{isStatus && draft.statusStyle === "story" ? " Cada horário inicia uma sequência de 3 Status, com 2 minutos entre eles." : ""}</p>}<p className="mt-1">{carousel ? `${carouselSize} produtos por carrossel · ` : ""}{draft.includeAudio || draft.postFormat === "product_audio" ? "Com áudio do agente" : "Sem áudio adicional"}</p><p className="mt-2">A geração pela IA utiliza os créditos da sua conta.</p></div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950"><p className="font-semibold">Resumo antes de ativar</p><p className="mt-1">{isStatus ? [draft.postStatus && "Status", draft.instagramStory && "Stories do Instagram", draft.facebookStory && "Stories do Facebook"].filter(Boolean).join(", ") : `${draft.targetIds.length} destino(s) selecionado(s)`} · {own ? "Esta postagem" : isStatus ? !draft.postStatus ? "Foto do produto com texto" : draft.statusStyle === "story" ? "Sequência de 3 Status" : "Status único" : postFormats.find(([id]) => id === formatValue)?.[1]}</p><p className="mt-1">{schedules.find(([id]) => id === draft.scheduleMode)?.[1]}</p>{draft.scheduleMode !== "once" && draft.dailyTimes && <p className="mt-1">Às {draft.dailyTimes.join(", ")} (Brasília), por destino.{!own && isStatus && draft.statusStyle === "story" ? " Cada horário inicia uma sequência de 3 Status, com 2 minutos entre eles." : ""}</p>}{!own && <p className="mt-1">{carousel ? `${carouselSize} produtos por carrossel · ` : ""}{draft.includeAudio || draft.postFormat === "product_audio" ? "Com áudio do agente" : "Sem áudio adicional"}</p>}<p className="mt-2">{own ? "Sem uso da IA: a postagem sai como está." : "A geração pela IA utiliza os créditos da sua conta."}</p></div>
             {draft.id && <p className="text-xs text-slate-500">Salvar substitui as publicações ainda agendadas desta rotina. Envios já realizados ficam no histórico.</p>}
           </Panel>
         </fieldset>
@@ -187,4 +196,11 @@ export function CampaignEditor(props: {
 
 function Panel(props: { title: string; children: React.ReactNode }) {
   return <section className="grid content-start gap-3 rounded-xl border border-slate-200 bg-white p-4"><h5 className="text-sm font-semibold text-slate-900">{props.title}</h5>{props.children}</section>;
+}
+
+/** The photo or video of the post a routine repeats. */
+export function RoutinePostThumb({ post }: { post: RoutinePost }) {
+  if (!post.mediaUrl) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- the company's own public file
+  return post.mediaKind === "video" ? <video src={post.mediaUrl} muted preload="metadata" className="h-14 w-14 shrink-0 rounded-lg bg-slate-900 object-cover" /> : <img src={post.mediaUrl} alt="" className="h-14 w-14 shrink-0 rounded-lg bg-slate-100 object-cover" />;
 }

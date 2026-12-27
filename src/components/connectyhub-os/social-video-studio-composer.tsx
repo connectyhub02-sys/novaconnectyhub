@@ -41,7 +41,9 @@ import { canSplit, isMoment, partsNeeded, tooLongToSplit } from '@/lib/social/vi
 import { youtubeFormat } from '@/lib/social/content-view';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
 import type { SocialDestinationAccountSummary } from '@/lib/social/publishing';
-import type { WhatsappPublishingOverview, WhatsappPublishingTarget } from '@/lib/social/whatsapp-delivery';
+import type { WhatsappPublishingOverview } from '@/lib/social/whatsapp-delivery';
+import { extraNames, type WhatsappChoice } from '@/lib/social/whatsapp-extra';
+import { useWhatsappPlaces, WhatsappExtraEditor, WhatsappPlacePicker } from './whatsapp-places';
 import {
   clearPendingUpload,
   formatBytesCompact,
@@ -238,15 +240,9 @@ export function SocialVideoStudioComposer({
   const [showIssues, setShowIssues] = useState(false);
   const [scheduleMode, setScheduleMode] = useState<'now' | 'schedule'>(() => (schedule ? 'schedule' : 'now'));
   const [reviewAccounts, setReviewAccounts] = useState<ReviewAccount[]>([]);
+  const [previewSeekMs, setPreviewSeekMs] = useState<number | null>(null);
   const [finalConfirm, setFinalConfirm] = useState(false);
   const [refreshRetryNeeded, setRefreshRetryNeeded] = useState(false);
-  const [waSearch, setWaSearch] = useState('');
-  const [waTypeFilter, setWaTypeFilter] = useState<'all' | 'group' | 'newsletter'>('all');
-  const [syncedWaTargets, setSyncedWaTargets] = useState<Record<string, WhatsappPublishingTarget[]>>({});
-  const [waSyncingId, setWaSyncingId] = useState<string | null>(null);
-  const [waSyncNotice, setWaSyncNotice] = useState('');
-  const [previewSeekMs, setPreviewSeekMs] = useState<number | null>(null);
-  const syncedWaOnceRef = useRef<Set<string>>(new Set());
 
   const uploadsUrl = `/api/dashboard/social/uploads?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
   const publishingUrl = `/api/dashboard/social/publishing?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
@@ -641,69 +637,20 @@ export function SocialVideoStudioComposer({
   const showCoverSelector = (draft.targets.includes('tiktok') || draft.targets.includes('instagram')) && effectiveDurationSec !== null && effectiveDurationSec > 0;
   const currentCoverMs = draft.tiktok.coverTimestampMs ?? draft.instagram?.thumbOffsetMs ?? 0;
 
-  const waInstances = data?.whatsapp?.instances ?? [];
-  const activeWaInstanceId =
-    draft.whatsapp?.instanceId && waInstances.some(i => i.id === draft.whatsapp?.instanceId)
-      ? draft.whatsapp.instanceId
-      : waInstances[0]?.id ?? '';
-  const activeWaInstance = waInstances.find(i => i.id === activeWaInstanceId) ?? null;
-  const waInstanceTargets: WhatsappPublishingTarget[] =
-    (activeWaInstanceId ? syncedWaTargets[activeWaInstanceId] : undefined)
-    ?? (data?.whatsapp?.targets ?? []).filter(t => !activeWaInstanceId || t.instanceId === activeWaInstanceId);
-  const waGroupTargets = waInstanceTargets.filter(t => t.type === 'group');
-  const waChannelTargets = waInstanceTargets.filter(t => t.type === 'newsletter');
-  const selectedWaTargetIds = [...new Set([...(draft.whatsapp?.targetIds ?? []), ...(draft.whatsapp?.channelIds ?? [])])].filter(id => waInstanceTargets.some(t => t.id === id));
   const waTargets: Target[] = ['whatsapp_status', 'whatsapp_groups', 'whatsapp_channel'];
   const waSelected = draft.targets.some(t => waTargets.includes(t));
-  /** Groups and channels are ticked in one list and leave as two destinations. */
-  const waPick = (ids: string[], base: Target[] = draft.targets): Pick<SocialDraft, 'targets' | 'whatsapp'> => {
-    const channelIds = ids.filter(id => waChannelTargets.some(t => t.id === id)), targetIds = ids.filter(id => !channelIds.includes(id));
-    const next = (['whatsapp_groups', 'whatsapp_channel'] as const).reduce<Target[]>((list, target) => {
-      const wanted = target === 'whatsapp_groups' ? targetIds.length > 0 : channelIds.length > 0;
-      return wanted === list.includes(target) ? list : wanted ? [...list, target] : list.filter(t => t !== target);
-    }, base);
-    // With nothing ticked the panel stays open, waiting for a choice.
-    return { targets: next.some(t => waTargets.includes(t)) ? next : [...next, 'whatsapp_groups'], whatsapp: { instanceId: activeWaInstanceId, targetIds, channelIds } };
+  const waPlaces = useWhatsappPlaces({ shell, companyId, active: waSelected, known: data?.whatsapp });
+  const waFirst = waPlaces.instances[0]?.id;
+  // Drafts saved before several numbers existed keep the number they had.
+  const waChoice: WhatsappChoice = { ...draft.whatsapp, statusIds: draft.whatsapp?.statusIds ?? (draft.targets.includes('whatsapp_status') ? [draft.whatsapp?.instanceId ?? waFirst].filter((id): id is string => Boolean(id)) : []) };
+  const waNumber = (id?: string) => waPlaces.instances.find(i => i.id === id)?.label;
+  /** What is marked decides the destinations; with nothing marked the panel stays open, waiting for a choice. */
+  const waPick = (choice: WhatsappChoice, base: Target[] = draft.targets): Pick<SocialDraft, 'targets' | 'whatsapp'> => {
+    const wanted = ([['whatsapp_status', choice.statusIds], ['whatsapp_groups', choice.targetIds], ['whatsapp_channel', choice.channelIds]] as const).filter(([, ids]) => ids?.length).map(([t]) => t as Target);
+    const next = [...base.filter(t => !waTargets.includes(t)), ...(wanted.length ? wanted : ['whatsapp_groups' as const])];
+    const { statusIds, extra, ...rest } = choice; delete rest.instanceId;
+    return { targets: next, whatsapp: { ...rest, ...(statusIds?.length ? { statusIds } : {}), ...(extra && (choice.targetIds?.length || choice.channelIds?.length) ? { extra } : {}) } };
   };
-
-  const syncWhatsappTargetsForInstance = useCallback(
-    async (instanceId: string, force = false) => {
-      if (!instanceId) return;
-      if (!force && syncedWaOnceRef.current.has(instanceId)) return;
-      syncedWaOnceRef.current.add(instanceId);
-      setWaSyncingId(instanceId);
-      setWaSyncNotice('');
-      try {
-        const res = await fetch('/api/dashboard/social/whatsapp-targets', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ shell, companyId, instanceId }),
-        });
-        const payload = (await res.json().catch(() => ({}))) as {
-          targets?: WhatsappPublishingTarget[];
-          warnings?: string[];
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(payload.error ?? 'Não foi possível buscar grupos e canais deste WhatsApp.');
-        }
-        setSyncedWaTargets(prev => ({ ...prev, [instanceId]: payload.targets ?? [] }));
-        if (payload.warnings?.length) setWaSyncNotice(payload.warnings[0]);
-      } catch (e) {
-        if (force) syncedWaOnceRef.current.delete(instanceId);
-        setWaSyncNotice(e instanceof Error ? e.message : 'Não foi possível atualizar a lista agora.');
-      } finally {
-        setWaSyncingId(prev => (prev === instanceId ? null : prev));
-      }
-    },
-    [companyId, shell],
-  );
-
-  // Automatically discover groups & channels linked to the connected number the moment WhatsApp is selected.
-  useEffect(() => {
-    if (!waSelected || !activeWaInstanceId) return;
-    void syncWhatsappTargetsForInstance(activeWaInstanceId, false);
-  }, [activeWaInstanceId, syncWhatsappTargetsForInstance, waSelected]);
 
   const handlePartsChange = (target: Target, on: boolean) => {
     onChangeDraft({ parts: [...(draft.parts ?? []).filter(t => t !== target), ...(on ? [target] : [])] });
@@ -727,13 +674,8 @@ export function SocialVideoStudioComposer({
     if (!data?.metaPaused) {
       next.push('instagram', 'instagram_story', 'facebook', 'facebook_story');
     }
-    if (activeWaInstanceId) {
-      next.push('whatsapp_status');
-    }
-    onChangeDraft({
-      targets: next,
-      ...(activeWaInstanceId ? waPick(selectedWaTargetIds, next) : {}),
-    });
+    const wa = waFirst ? waPick({ ...waChoice, statusIds: waChoice.statusIds?.length ? waChoice.statusIds : [waFirst] }, next) : null;
+    onChangeDraft(wa ?? { targets: next });
   };
 
   const focusField = (fieldId: string) => {
@@ -746,9 +688,6 @@ export function SocialVideoStudioComposer({
     const exists = draft.targets.includes(target);
     const nextTargets = exists ? draft.targets.filter(t => t !== target) : [...draft.targets, target];
     const patch: Partial<SocialDraft> = { targets: nextTargets };
-    if (!exists && waTargets.includes(target) && activeWaInstanceId) {
-      patch.whatsapp = waPick(selectedWaTargetIds).whatsapp;
-    }
     onChangeDraft(patch);
     if (!exists) setPreviewTarget(target);
   };
@@ -777,13 +716,7 @@ export function SocialVideoStudioComposer({
       return;
     }
     const waActive = waSelected;
-    const next = waActive
-      ? draft.targets.filter(t => !waTargets.includes(t))
-      : [...draft.targets, 'whatsapp_status' as const];
-    onChangeDraft({
-      targets: next,
-      ...(!waActive && activeWaInstanceId ? waPick(selectedWaTargetIds, next) : {}),
-    });
+    onChangeDraft(waActive ? { targets: draft.targets.filter(t => !waTargets.includes(t)) } : waFirst ? waPick({ ...waChoice, statusIds: [waFirst] }) : { targets: [...draft.targets, 'whatsapp_status'] });
     if (!waActive) setPreviewTarget('whatsapp_status');
   };
 
@@ -839,8 +772,9 @@ export function SocialVideoStudioComposer({
 
   const accountForPreview = (() => {
     if (previewTarget === 'tiktok' && creator?.creator_username) return `@${creator.creator_username}`;
-    if (waTargets.includes(previewTarget) && activeWaInstance) {
-      return activeWaInstance.label;
+    if (waTargets.includes(previewTarget)) {
+      const label = waNumber(waChoice.statusIds?.[0] ?? waFirst);
+      if (label) return label;
     }
     const summary = data?.accounts?.[previewTarget];
     if (summary?.username) return `@${summary.username}`;
@@ -1301,8 +1235,8 @@ export function SocialVideoStudioComposer({
                     const statusBadge = item.disabled
                       ? { text: 'Em breve · aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
                       : item.id === 'whatsapp'
-                        ? activeWaInstance
-                          ? { text: activeWaInstance.label, tone: 'text-emerald-700 bg-emerald-50' }
+                        ? waFirst
+                          ? { text: waPlaces.instances.length > 1 ? `${waPlaces.instances.length} números` : waPlaces.instances[0].label, tone: 'text-emerald-700 bg-emerald-50' }
                           : { text: 'Conectar WhatsApp', tone: 'text-slate-500 bg-slate-100' }
                         : item.account?.ready
                           ? { text: item.account.username ? `@${item.account.username}` : item.account.label ?? 'Conectada', tone: 'text-emerald-700 bg-emerald-50' }
@@ -1313,8 +1247,9 @@ export function SocialVideoStudioComposer({
                     const waSubSummary =
                       item.id === 'whatsapp' && waSelected
                         ? [
-                            draft.targets.includes('whatsapp_status') && 'Status',
-                            selectedWaTargetIds.length > 0 && `${selectedWaTargetIds.length} destino(s)`,
+                            waChoice.statusIds?.length && (waChoice.statusIds.length > 1 ? `${waChoice.statusIds.length} Status` : 'Status'),
+                            Boolean(waChoice.targetIds?.length) && `${waChoice.targetIds!.length} grupo(s)`,
+                            Boolean(waChoice.channelIds?.length) && `${waChoice.channelIds!.length} canal(is)`,
                           ]
                             .filter(Boolean)
                             .join(' + ') || 'Escolha ao lado'
@@ -1390,215 +1325,10 @@ export function SocialVideoStudioComposer({
                   })}
 
                   {/* Inline WhatsApp destinations panel RIGHT NEXT TO the WhatsApp card */}
-                  {waSelected && (() => {
-                    const hasWaStatus = draft.targets.includes('whatsapp_status');
-                    const normalizedWaQuery = waSearch.trim().toLocaleLowerCase('pt-BR');
-                    const typedTargets =
-                      waTypeFilter === 'group'
-                        ? waGroupTargets
-                        : waTypeFilter === 'newsletter'
-                          ? waChannelTargets
-                          : waInstanceTargets;
-                    const filteredWaTargets = normalizedWaQuery
-                      ? typedTargets.filter(t => t.name.toLocaleLowerCase('pt-BR').includes(normalizedWaQuery))
-                      : typedTargets;
-                    const whatsappConnectHref = shell === 'admin' ? '/admin/whatsapp/agentes' : '/dashboard/whatsapp';
-
-                    const toggleWaTargetItem = (targetId: string) => {
-                      const exists = selectedWaTargetIds.includes(targetId);
-                      const nextIds = exists
-                        ? selectedWaTargetIds.filter(id => id !== targetId)
-                        : [...selectedWaTargetIds, targetId].slice(0, 50);
-                      if (!exists) setPreviewTarget(waChannelTargets.some(t => t.id === targetId) ? 'whatsapp_channel' : 'whatsapp_groups');
-                      onChangeDraft(waPick(nextIds));
-                    };
-
-                    return (
-                      <div
-                        id="publication-whatsapp"
-                        tabIndex={-1}
-                        className="space-y-2.5 rounded-xl border border-emerald-300/80 bg-emerald-50/40 p-3.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#101828]">
-                            Destinos neste WhatsApp
-                          </span>
-                          {activeWaInstanceId && (
-                            <button
-                              type="button"
-                              disabled={waSyncingId === activeWaInstanceId}
-                              onClick={() => void syncWhatsappTargetsForInstance(activeWaInstanceId, true)}
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F5BEA] hover:underline disabled:opacity-50"
-                            >
-                              <RefreshCw size={11} className={waSyncingId === activeWaInstanceId ? 'animate-spin' : ''} aria-hidden="true" />
-                              {waSyncingId === activeWaInstanceId ? 'Buscando…' : 'Atualizar'}
-                            </button>
-                          )}
-                        </div>
-
-                        {waInstances.length === 0 ? (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-950">
-                            Conecte um WhatsApp em{' '}
-                            <Link href={whatsappConnectHref} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-                              {shell === 'admin' ? 'Agentes internos' : 'Conexão WhatsApp'}
-                            </Link>{' '}
-                            para carregar Status, grupos e canais aqui.
-                          </div>
-                        ) : (
-                          <>
-                            {waInstances.length > 1 && (
-                              <select
-                                aria-label="Escolher número do WhatsApp"
-                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#101828]"
-                                value={activeWaInstanceId}
-                                onChange={e =>
-                                  onChangeDraft({
-                                    targets: hasWaStatus ? draft.targets.filter(t => t === 'whatsapp_status' || !waTargets.includes(t)) : [...draft.targets.filter(t => !waTargets.includes(t)), 'whatsapp_groups'],
-                                    whatsapp: { instanceId: e.target.value, targetIds: [], channelIds: [] },
-                                  })
-                                }
-                              >
-                                {waInstances.map(inst => (
-                                  <option key={inst.id} value={inst.id}>
-                                    {inst.label}
-                                  </option>
-                                ))}
-                              </select>
-                            )}
-
-                            {/* Status toggle (always available on connected number) */}
-                            <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-[#101828]">
-                              <span className="inline-flex items-center gap-1.5">
-                                <input
-                                  type="checkbox"
-                                  className="h-3.5 w-3.5 accent-[#2F5BEA]"
-                                  checked={hasWaStatus}
-                                  onChange={() => toggleTarget('whatsapp_status')}
-                                />
-                                <span>Status (até 30s)</span>
-                                <InfoHint text="Publica no Status do WhatsApp conectado. Se o vídeo passar de 30 segundos, cortamos automaticamente em 30s (você pode ajustar o início no topo)." />
-                              </span>
-                              <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">24h</span>
-                            </label>
-
-                            {/* Groups & Channels discovered automatically for this number */}
-                            {waSyncingId === activeWaInstanceId && waInstanceTargets.length === 0 ? (
-                              <p className="flex items-center gap-2 py-2 text-xs text-slate-600" role="status">
-                                <Loader2 size={13} className="animate-spin text-[#2F5BEA]" />
-                                Buscando grupos e canais deste número…
-                              </p>
-                            ) : waInstanceTargets.length === 0 ? (
-                              <p className="text-[11px] leading-relaxed text-slate-600">
-                                Nenhum grupo ou canal encontrado neste número. O Status já está pronto para publicar.
-                              </p>
-                            ) : (
-                              <div className="space-y-2">
-                                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                  <div className="flex flex-wrap gap-1">
-                                    {([
-                                      { key: 'all' as const, label: `Todos (${waInstanceTargets.length})` },
-                                      ...(waGroupTargets.length > 0 ? [{ key: 'group' as const, label: `Grupos (${waGroupTargets.length})` }] : []),
-                                      ...(waChannelTargets.length > 0 ? [{ key: 'newsletter' as const, label: `Canais (${waChannelTargets.length})` }] : []),
-                                    ]).map(tab => (
-                                      <button
-                                        key={tab.key}
-                                        type="button"
-                                        onClick={() => setWaTypeFilter(tab.key)}
-                                        style={waTypeFilter === tab.key ? { backgroundColor: '#2F5BEA', color: '#FFFFFF' } : undefined}
-                                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
-                                          waTypeFilter === tab.key ? '' : 'border border-slate-200 bg-white text-slate-600 hover:text-[#101828]'
-                                        }`}
-                                      >
-                                        {tab.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                  <div className="flex items-center gap-2 text-[11px] font-semibold text-[#2F5BEA]">
-                                    <button
-                                      type="button"
-                                      className="hover:underline"
-                                      onClick={() => {
-                                        const ids = typedTargets.slice(0, 50).map(t => t.id);
-                                        onChangeDraft(waPick(ids));
-                                      }}
-                                    >
-                                      Todos
-                                    </button>
-                                    {selectedWaTargetIds.length > 0 && (
-                                      <button
-                                        type="button"
-                                        className="text-slate-500 hover:underline"
-                                        onClick={() =>
-                                          onChangeDraft(waPick([]))
-                                        }
-                                      >
-                                        Limpar
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {waInstanceTargets.length > 4 && (
-                                  <div className="relative">
-                                    <Search size={12} className="pointer-events-none absolute left-2.5 top-2 text-slate-400" aria-hidden="true" />
-                                    <input
-                                      type="search"
-                                      value={waSearch}
-                                      onChange={e => setWaSearch(e.target.value)}
-                                      placeholder="Filtrar grupos e canais…"
-                                      className="w-full rounded-lg border border-slate-200 bg-white py-1 pl-7 pr-2.5 text-xs text-[#101828] placeholder:text-slate-400 focus:border-[#2F5BEA] focus:outline-none"
-                                    />
-                                  </div>
-                                )}
-
-                                <div className="max-h-40 space-y-1 overflow-y-auto pr-0.5">
-                                  {filteredWaTargets.map(targetItem => {
-                                    const isPicked = selectedWaTargetIds.includes(targetItem.id);
-                                    return (
-                                      <label
-                                        key={targetItem.id}
-                                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs transition ${
-                                          isPicked ? 'border-[#2F5BEA]/50 bg-white ring-1 ring-[#2F5BEA]/30' : 'border-slate-200 bg-white hover:bg-slate-50'
-                                        }`}
-                                      >
-                                        <span className="flex min-w-0 items-center gap-2">
-                                          <input
-                                            type="checkbox"
-                                            className="h-3.5 w-3.5 shrink-0 accent-[#2F5BEA]"
-                                            checked={isPicked}
-                                            onChange={() => toggleWaTargetItem(targetItem.id)}
-                                          />
-                                          <span className="truncate font-medium text-[#101828]">{targetItem.name}</span>
-                                        </span>
-                                        <span
-                                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                                            targetItem.type === 'newsletter'
-                                              ? 'bg-blue-50 text-[#2F5BEA]'
-                                              : 'bg-slate-100 text-slate-600'
-                                          }`}
-                                        >
-                                          {targetItem.type === 'newsletter' ? 'Canal' : 'Grupo'}
-                                        </span>
-                                      </label>
-                                    );
-                                  })}
-                                  {filteredWaTargets.length === 0 && (
-                                    <p className="py-2 text-center text-[11px] text-slate-500">
-                                      Nenhum resultado para “{waSearch}”.
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-
-                            {waSyncNotice && (
-                              <p className="text-[11px] text-amber-800">{waSyncNotice}</p>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    );
-                  })()}
+                  {waSelected && <div id="publication-whatsapp" tabIndex={-1} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 outline-none sm:col-span-2">
+                    <WhatsappPlacePicker places={waPlaces} value={waChoice} shell={shell} onChange={next => { onChangeDraft(waPick(next)); setPreviewTarget(next.targetIds?.length ? 'whatsapp_groups' : next.channelIds?.length ? 'whatsapp_channel' : 'whatsapp_status'); }}/>
+                    {Boolean(waChoice.targetIds?.length || waChoice.channelIds?.length) && <WhatsappExtraEditor value={waChoice.extra} places={waPlaces} toChannel={Boolean(waChoice.channelIds?.length)} onChange={extra => onChangeDraft(waPick({ ...waChoice, extra }))}/>}
+                  </div>}
                 </div>
               </section>
 
@@ -2363,7 +2093,7 @@ export function SocialVideoStudioComposer({
             {/* Destination accounts summary */}
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {draft.targets.map(target => {
-                const confirmed = reviewAccounts.find(a => a.target === target);
+                const accounts = reviewAccounts.filter(a => a.target === target), confirmed = accounts[0] && { ...accounts[0], label: accounts.map(a => a.label).join('; ') };
                 const details: string[] = [];
                 if (target === 'tiktok') {
                   details.push(`Público: ${privacyLabels[draft.tiktok.privacy] ?? draft.tiktok.privacy}`);
@@ -2391,10 +2121,10 @@ export function SocialVideoStudioComposer({
                 } else if (target === 'whatsapp_status') {
                   details.push('Status do WhatsApp (24h)');
                 } else if (target === 'whatsapp_groups') {
-                  const pickedGroups = selectedWaTargetIds.filter(id => waGroupTargets.some(t => t.id === id)).length;
-                  details.push(`${pickedGroups || (draft.whatsapp?.targetIds?.length ?? 0)} grupo(s)`);
+                  details.push(`${draft.whatsapp?.targetIds?.length ?? 0} grupo(s)`);
+                  if (draft.whatsapp?.extra) details.push(extraNames[draft.whatsapp.extra.kind]);
                 } else if (target === 'whatsapp_channel') {
-                  details.push(waChannelTargets.filter(t => selectedWaTargetIds.includes(t.id)).map(t => t.name).join(', ') || 'Canal escolhido');
+                  details.push(waPlaces.targets.filter(t => draft.whatsapp?.channelIds?.includes(t.id)).map(t => t.name).join(', ') || 'Canal escolhido');
                 }
                 const adapt = autoAdaptSpec(effectiveCheckForAdapt, target, draft.facebookFormat);
                 if (adapt) {

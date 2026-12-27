@@ -1,4 +1,5 @@
 import 'server-only';
+import type { WhatsappFile } from './whatsapp-extra';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -60,6 +61,19 @@ export async function socialMedia(client:SupabaseClient,org:string,id:string){
  if(row.error||!m||m.content_type!=='video/mp4'||typeof m.storage_key!=='string'||!m.storage_key.startsWith(`meta/organic/${org}/`)||m.storage_key.includes('..')||!Number.isInteger(m.size)||m.size<=0||m.size>socialUploadMaxBytes||(m.size>maxVideoBytes&&m.social_video_check?.version!==2))throw Error('Selecione um vídeo da biblioteca desta empresa.');
  const config=await loadR2Config(client);if(!config.ok)throw Error('Armazenamento indisponível.');
  return {id,title:row.data.title,metadata:m,url:buildPublicObjectUrl(config.config.publicUrl,m.storage_key),size:m.size as number,check:m.social_video_check as VideoCheck|undefined};
+}
+/** Photos or the video of a WhatsApp publication, in the order they go. */
+export async function whatsappFiles(client:SupabaseClient,org:string,ids:string[]):Promise<(WhatsappFile&{id:string})[]>{
+ const wanted=[...new Set(ids.filter(Boolean))];if(!wanted.length)return [];
+ const found=await client.from('content_pipeline_items').select('id,metadata').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').in('id',wanted);
+ if(found.error)throw Error('Não foi possível consultar os arquivos.');
+ const files=wanted.map(id=>{
+  const m=found.data.find(r=>r.id===id)?.metadata as Record<string,unknown>|undefined,type=String(m?.content_type??'');
+  if(!m||m.storage_removed_at||typeof m.storage_url!=='string'||!m.storage_url.startsWith('https://')||typeof m.storage_key!=='string'||!m.storage_key.startsWith(`meta/organic/${org}/`)||!(type==='video/mp4'||type.startsWith('image/')))throw Error('Arquivo não encontrado nesta empresa. Envie de novo.');
+  return {id,url:m.storage_url,type:type==='video/mp4'?'video' as const:'image' as const};
+ });
+ if(files.length>1&&files.some(f=>f.type==='video'))throw Error('Use um vídeo ou até 10 fotos, sem misturar.');
+ return files;
 }
 export async function socialVideoBytes(media:Awaited<ReturnType<typeof socialMedia>>){
  if(media.size>maxVideoBytes)throw Error('Este arquivo exige leitura por blocos.');

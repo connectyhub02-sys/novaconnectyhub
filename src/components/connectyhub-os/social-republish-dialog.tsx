@@ -5,11 +5,14 @@ import { Dialog } from 'radix-ui';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, Film, Loader2, RefreshCw, Smartphone, X } from 'lucide-react';
 import type { ContentReference } from '@/lib/social/content-groups-model';
 import { captionIssue, type CreatorInfo, type Target } from '@/lib/social/publishing-policy';
-import { adaptCaption, placeName, republishOptions, republishTimes, republishTitle, scheduleIssue, sourceStamp, type RepublishAccount, type RepublishDestination, type RepublishDestinations, type RepublishTarget, type RepublishOption, type RepublishProgress } from '@/lib/social/republish-plan';
+import { adaptCaption, canRepeat, placeName, republishOptions, republishTimes, republishTitle, scheduleIssue, sourceStamp, type RepublishAccount, type RepublishDestination, type RepublishDestinations, type RepublishTarget, type RepublishOption, type RepublishProgress } from '@/lib/social/republish-plan';
 import { readProgress } from '@/lib/social/read-progress';
 import type { RepublishResult, RepublishSource } from '@/lib/social/republish';
 import { videoDescription } from '@/lib/social/video-capabilities';
 import { isMoment } from '@/lib/social/video-parts';
+import { isWhatsapp, type WhatsappChoice } from '@/lib/social/whatsapp-extra';
+import type { WhatsappPublishingOverview } from '@/lib/social/whatsapp-delivery';
+import { extraIssue, useWhatsappPlaces, WhatsappExtraEditor, WhatsappPlacePicker } from './whatsapp-places';
 import type { SocialShell } from '@/lib/social/policy';
 import { SocialBrandMark } from './social-brand-marks';
 import { SocialVideoUpload } from './social-video-upload';
@@ -24,7 +27,7 @@ type Places = { kind: 'loading' } | { kind: 'error'; message: string } | { kind:
 type Delivery = { id: string; post_id: string; status: string; result_url: string | null; error_message: string | null; parts?: { index: number; total: number } | null };
 type Mode = 'now' | 'schedule' | 'draft';
 type Text = { caption: string; title: string };
-const names: Record<RepublishTarget, string> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp', instagram_story: 'Stories do Instagram', facebook_story: 'Stories do Facebook', whatsapp_status: 'Status do WhatsApp' };
+const names: Record<RepublishTarget, string> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp', instagram_story: 'Stories do Instagram', facebook_story: 'Stories do Facebook', whatsapp_status: 'Status do WhatsApp', whatsapp_groups: 'Grupos do WhatsApp' };
 /** A Story has no written caption: the words have to be in the picture. */
 const wordless = (t: RepublishTarget) => t === 'instagram_story' || t === 'facebook_story';
 const label = (t: Target) => names[t as RepublishTarget] ?? t;
@@ -45,9 +48,9 @@ const moment = (v: number) => new Date(v).toLocaleString('pt-BR', { weekday: 'sh
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const tomorrowAtNine = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return localInput(d); };
 
-export function SocialRepublishDialog({ items, companyId, shell, networks, accounts, facebookVideo, uploads, library, channels = [], numbers = [], onClose, onDone }: {
+export function SocialRepublishDialog({ items, companyId, shell, networks, accounts, facebookVideo, uploads, library, whatsapp, onClose, onDone }: {
   items: RepublishItem[]; companyId: string; shell: SocialShell; networks: readonly RepublishTarget[]; accounts?: Partial<Record<Target, RepublishAccount>>;
-  facebookVideo: boolean; uploads: boolean; library: { id: string; title: string }[]; channels?: { id: string; name: string }[]; /** WhatsApp numbers whose Status can receive it. */ numbers?: { id: string; label: string }[]; onClose: () => void; onDone: () => void;
+  facebookVideo: boolean; uploads: boolean; library: { id: string; title: string }[]; whatsapp?: WhatsappPublishingOverview; onClose: () => void; onDone: () => void;
 }) {
   const [step, setStep] = useState(0), [sources, setSources] = useState<Record<string, Source>>({});
   const [toggled, setToggled] = useState<Record<string, boolean>>({}), [texts, setTexts] = useState<Record<string, Text>>({});
@@ -55,7 +58,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
   const [youtube, setYoutube] = useState<{ privacy: string; madeForKids: string; synthetic: boolean }>({ privacy: 'public', madeForKids: '', synthetic: false });
   const [creator, setCreator] = useState<{ accountId: string; info: CreatorInfo } | null>(null), [creatorError, setCreatorError] = useState('');
   const [tiktok, setTiktok] = useState({ privacy: '', comments: true, isAigc: false, consent: false });
-  const [channelId, setChannelId] = useState(''), [numberId, setNumberId] = useState(''), [split, setSplit] = useState(true);
+  const [marked, setMarked] = useState<WhatsappChoice>({}), [split, setSplit] = useState(true);
   const [mode, setMode] = useState<Mode | null>(null), [start, setStart] = useState(tomorrowAtNine), [every, setEvery] = useState(1440);
   const [results, setResults] = useState<Record<string, RepublishResult[] | string>>({}), [sending, setSending] = useState(false), [error, setError] = useState(''), [now, setNow] = useState(() => Date.now());
   const [progress, setProgress] = useState<Record<string, RepublishProgress>>({}), [places, setPlaces] = useState<Record<string, Places>>({});
@@ -103,16 +106,20 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
         if (o.state !== 'ready') return o;
         const p = list[o.target];
         if (!p) return { ...o, state: 'blocked', note: place?.kind === 'error' ? 'Ainda não conferida.' : 'Conferindo se já está nesta rede…' };
-        return p.state === 'pending' ? { ...o, state: 'blocked', note: p.note } : p.state === 'doubt' && !cleared[item.key]?.[o.target] ? { ...o, state: 'blocked', note: p.note } : p.note && isMoment(o.target) ? { ...o, note: `${o.note} ${p.note}` } : o;
+        return p.state === 'pending' ? { ...o, state: 'blocked', note: p.note } : p.state === 'doubt' && !cleared[item.key]?.[o.target] ? { ...o, state: 'blocked', note: p.note } : p.note && canRepeat(o.target) ? { ...o, note: `${o.note} ${p.note}` } : o;
       })];
   })), [items, sources, networks, accounts, facebookVideo, creator, places, same, cleared]);
   const stamp = (item: RepublishItem) => { const source = sources[item.key]; return found(source) ? sourceStamp(source) : null; };
-  const isOn = (item: RepublishItem, option: RepublishOption) => option.state === 'ready' && (toggled[`${item.key}:${option.target}`] ?? !isMoment(option.target));
+  const isOn = (item: RepublishItem, option: RepublishOption) => option.state === 'ready' && (toggled[`${item.key}:${option.target}`] ?? !canRepeat(option.target));
   const doubt = (item: RepublishItem, o: RepublishOption): RepublishDestination | null => { const p = places[item.key], d = p?.kind === 'done' ? p.list[o.target] : undefined; return o.state === 'blocked' && d?.state === 'doubt' && o.note === d.note ? d : null; };
   const chosen = items.map(item => ({ item, targets: (options[item.key] ?? []).filter(o => isOn(item, o)).map(o => o.target) })).filter(c => c.targets.length);
   const total = chosen.reduce((n, c) => n + c.targets.length, 0);
   const uses = (t: RepublishTarget) => chosen.some(c => c.targets.includes(t));
   const wantsTiktok = uses('tiktok');
+  const wantsWhatsapp = uses('whatsapp_status') || uses('whatsapp_groups') || uses('whatsapp_channel'), takesExtra = uses('whatsapp_groups') || uses('whatsapp_channel');
+  const waPlaces = useWhatsappPlaces({ shell, companyId, active: wantsWhatsapp, known: whatsapp }), onlyChannels = waPlaces.targets.filter(t => t.type === 'newsletter');
+  // With a single number or channel there is nothing to pick. Groups are always chosen on purpose.
+  const choice: WhatsappChoice = { ...marked, statusIds: marked.statusIds ?? (waPlaces.instances.length === 1 ? [waPlaces.instances[0].id] : []), channelIds: marked.channelIds ?? (onlyChannels.length === 1 ? [onlyChannels[0].id] : []) };
   const textOf = (item: RepublishItem, target: RepublishTarget): Text => texts[`${item.key}:${target}`] ?? { caption: adaptCaption(target, item.caption), title: republishTitle(item.title, item.caption) };
   const setText = (item: RepublishItem, target: RepublishTarget, patch: Partial<Text>) => setTexts(t => ({ ...t, [`${item.key}:${target}`]: { ...textOf(item, target), ...patch } }));
   useEffect(() => {
@@ -126,7 +133,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
   const looking = items.some(i => !sources[i.key] || sources[i.key].kind === 'loading' || !places[i.key] || places[i.key].kind === 'loading');
   const stamped = chosen.some(c => { const s = sources[c.item.key]; return found(s) && s.kind === 'video' && s.marked; }), blockedFile = !looking && items.some(i => sources[i.key].kind === 'missing'), nothingLeft = !looking && !blockedFile && !total && !items.some(i => (options[i.key] ?? []).some(o => o.state === 'ready' || doubt(i, o)));
   const textIssue = chosen.flatMap(c => c.targets.filter(t => !wordless(t)).map(t => { const v = textOf(c.item, t); return captionIssue(t, v.caption) ?? (!v.title.trim() ? `Falta o título para ${names[t]}.` : null); })).find(Boolean) ?? null;
-  const settingsIssue = uses('whatsapp_status') && numbers.length > 1 && !numberId ? 'Escolha o WhatsApp do Status.' : uses('whatsapp_channel') && channels.length > 1 && !channelId ? 'Escolha o canal do WhatsApp.' : uses('youtube') && !youtube.madeForKids ? 'Diga se o vídeo do YouTube é feito para crianças.'
+  const settingsIssue = uses('whatsapp_status') && !choice.statusIds?.length ? 'Escolha o WhatsApp do Status.' : uses('whatsapp_groups') && !choice.targetIds?.length ? 'Escolha os grupos.' : uses('whatsapp_channel') && !choice.channelIds?.length ? 'Escolha o canal do WhatsApp.' : takesExtra && extraIssue(choice.extra, uses('whatsapp_channel')) ? extraIssue(choice.extra, uses('whatsapp_channel')) : uses('youtube') && !youtube.madeForKids ? 'Diga se o vídeo do YouTube é feito para crianças.'
     : wantsTiktok && creatorError ? 'O TikTok não respondeu. Tire o TikTok da seleção ou tente de novo.'
     : wantsTiktok && !creator ? 'Aguarde as opções da conta TikTok.' : wantsTiktok && !tiktok.privacy ? 'Escolha quem pode ver no TikTok.' : null;
   const times = republishTimes(Date.parse(start), chosen.length, every);
@@ -149,7 +156,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
         const r = await call({ action: 'republish', origin: item.origin, requestId: requests.current[item.key] ??= crypto.randomUUID(), reviewed: reviewed[item.key], cleared: cleared[item.key] ?? {},
           ...(source.kind === 'video' ? { mediaId: source.mediaId } : { use: source.use }), mode,
           ...(mode === 'schedule' ? { scheduledFor: new Date(times[index]).toISOString() } : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          ...(targets.includes('whatsapp_channel') && channelId ? { channelId } : {}), ...(targets.includes('whatsapp_status') && numberId ? { statusInstanceId: numberId } : {}), splitVideo: split,
+          ...(targets.some(isWhatsapp) ? { whatsapp: { ...(targets.includes('whatsapp_status') ? { statusIds: choice.statusIds } : {}), ...(targets.includes('whatsapp_groups') ? { targetIds: choice.targetIds } : {}), ...(targets.includes('whatsapp_channel') ? { channelIds: choice.channelIds } : {}), ...(takesExtra && choice.extra && (targets.includes('whatsapp_groups') || targets.includes('whatsapp_channel')) ? { extra: choice.extra } : {}) } } : {}), splitVideo: split,
           networks: targets.map(target => ({ target, ...textOf(item, target) })),
           ...(targets.includes('youtube') ? { youtube: { privacy: youtube.privacy, madeForKids: youtube.madeForKids === 'yes', synthetic: youtube.synthetic, paidPromotion: false, categoryId: '22' } } : {}),
           ...(targets.includes('tiktok') ? { tiktok: { privacy: tiktok.privacy, comments: tiktok.comments, duet: false, stitch: false, ownBrand: false, branded: false, consent: tiktok.consent, isAigc: tiktok.isAigc, accountId: creator?.accountId } } : {}) });
@@ -173,7 +180,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the known deliveries only keep the finished ones on screen
   }, [waiting, sending, shell, companyId]);
   const lines = Object.fromEntries(chosen.map(({ item, targets }) => { const r = results[item.key]; return [item.key, (Array.isArray(r) ? r : targets.map(target => ({ target, state: 'waiting', message: 'Preparando…', postId: undefined }))).map(x => {
-    const d = x.postId ? deliveries.find(v => v.post_id === x.postId) : undefined, state = d && !(d.status === 'queued' && x.state === 'scheduled') ? d.status : x.state;
+    const all = x.postId ? deliveries.filter(v => v.post_id === x.postId) : [], d = all.find(v => v.status !== 'published') ?? all[0], state = d && !(d.status === 'queued' && x.state === 'scheduled') ? d.status : x.state;
     return { x, d, state: typeof r === 'string' ? 'failed' : state, text: d ? d.status === 'failed' ? `Falhou: ${d.error_message ?? 'a rede recusou o envio.'}` : d.status === 'queued' && x.state === 'scheduled' ? x.message : deliveryTexts[d.status] ?? x.message : x.message, part: d?.parts && d.parts.total > 1 && ['queued', 'processing'].includes(d.status) ? ` Parte ${d.parts.index + 1} de ${d.parts.total}.` : '' };
   })]; }));
   const allLines = Object.values(lines).flat(), running = allLines.filter(l => ['waiting', 'queued', 'processing'].includes(l.state)).length, ended = allLines.length - running;
@@ -231,7 +238,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
                 {source.kind === 'video' && source.marked && <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-950"><p className="flex items-start gap-2 font-medium"><AlertTriangle size={18} className="mt-0.5 shrink-0"/>Este vídeo tem a marca do TikTok. Quer publicar assim mesmo?</p><p className="mt-1 text-xs leading-5">Algumas redes, como o Instagram, costumam recomendar menos os vídeos com a marca de outra rede.</p>{phone !== item.key && <button type="button" className={`${plain} mt-2`} onClick={() => setPhone(item.key)}><Smartphone size={16}/><span className="md:hidden">Escolher outro deste celular</span><span className="hidden md:inline">Enviar outro pelo celular</span></button>}</div>}
               </div>
               {phone === item.key && <div className="w-full">{phoneBox(item)}</div>}</div>}
-            {list.length > 0 && !list.some(o => o.state !== 'published' && !isMoment(o.target)) && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Este conteúdo já está em todas as redes disponíveis. {list.some(o => isMoment(o.target) && o.state === 'ready') ? 'Ainda dá para levar aos Stories e ao Status.' : 'Não há o que enviar.'}</p>}
+            {list.length > 0 && !list.some(o => o.state !== 'published' && !canRepeat(o.target)) && <p className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">Este conteúdo já está em todas as redes disponíveis. {list.some(o => canRepeat(o.target) && o.state === 'ready') ? 'Ainda dá para levar aos grupos, aos Stories e ao Status.' : 'Não há o que enviar.'}</p>}
             {[false, true].map(moments => { const places = list.filter(o => o.state !== 'published' && isMoment(o.target) === moments), long = moments && places.some(o => o.parts); return places.length > 0 && <div key={String(moments)}>
               {moments && <h4 className="mt-4 text-sm font-semibold">Stories e Status <span className="font-normal text-slate-600">· somem em 24 horas</span></h4>}
               {long && <div role="radiogroup" aria-label="Vídeo longo nos Stories e no Status" className="mt-2 flex flex-wrap gap-2">{([[true, 'Vídeo inteiro, em partes'], [false, 'Só o começo']] as const).map(([value, name]) => <button key={name} type="button" role="radio" aria-checked={split === value} onClick={() => setSplit(value)} className={`min-h-9 rounded-lg border px-3 text-sm font-medium ${split === value ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-300 text-slate-700'}`}>{name}</button>)}</div>}
@@ -252,8 +259,9 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
               <label className="mt-3 block text-sm font-medium">{shown === 'youtube' ? 'Descrição' : 'Legenda'} no {placeName(shown)}<textarea rows={7} className={field} value={textOf(selected.item, shown).caption} onChange={e => setText(selected.item, shown, { caption: e.target.value })}/></label>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs"><span className={captionIssue(shown, textOf(selected.item, shown).caption) ? 'text-red-700' : 'text-slate-500'}>{captionIssue(shown, textOf(selected.item, shown).caption) ?? `${textOf(selected.item, shown).caption.length} caracteres${textOf(selected.item, shown).caption !== selected.item.caption && !texts[`${selected.item.key}:${shown}`] ? ' · encurtada para caber nesta rede' : ''}`}</span>
                 {written.length > 1 && <button type="button" className={plain} onClick={() => { const caption = textOf(selected.item, shown).caption; for (const t of written) if (t !== shown) setText(selected.item, t, { caption: adaptCaption(t, caption) }); }}>Usar este texto nas outras redes</button>}</div></>}</section>
-            {uses('whatsapp_status') && numbers.length > 0 && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="whatsapp_status" size={18}/>Status do WhatsApp{numbers.length === 1 ? ` · ${numbers[0].label}` : ''}</h3>{numbers.length > 1 && <label className="mt-2 block text-sm">De qual número<select className={field} value={numberId} onChange={e => setNumberId(e.target.value)}><option value="">Escolha</option>{numbers.map(n => <option key={n.id} value={n.id}>{n.label}</option>)}</select></label>}</section>}
-            {uses('whatsapp_channel') && channels.length > 0 && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="whatsapp_channel" size={18}/>Canal do WhatsApp{channels.length === 1 ? ` · ${channels[0].name}` : ''}</h3>{channels.length > 1 && <label className="mt-2 block text-sm">Em qual canal<select className={field} value={channelId} onChange={e => setChannelId(e.target.value)}><option value="">Escolha</option>{channels.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}</section>}
+            {wantsWhatsapp && <section className="space-y-3 rounded-xl border border-slate-200 p-3 sm:p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="whatsapp" size={18}/>Onde no WhatsApp</h3>
+              <WhatsappPlacePicker places={waPlaces} value={choice} onChange={setMarked} shell={shell} tabs={([['whatsapp_groups', 'group'], ['whatsapp_channel', 'newsletter'], ['whatsapp_status', 'status']] as const).filter(([t]) => uses(t)).map(([, tab]) => tab)}/>
+              {takesExtra && <WhatsappExtraEditor value={choice.extra} places={waPlaces} toChannel={uses('whatsapp_channel')} onChange={extra => setMarked(m => ({ ...m, extra }))}/>}</section>}
             {uses('youtube') && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="youtube" size={18}/>YouTube</h3><div className="mt-2 grid gap-3 sm:grid-cols-2"><label className="text-sm">Quem pode ver<select className={field} value={youtube.privacy} onChange={e => setYoutube(y => ({ ...y, privacy: e.target.value }))}><option value="public">Público</option><option value="unlisted">Não listado</option><option value="private">Privado</option></select></label><label className="text-sm">Feito para crianças?<select className={field} value={youtube.madeForKids} onChange={e => setYoutube(y => ({ ...y, madeForKids: e.target.value }))}><option value="">Escolha</option><option value="no">Não</option><option value="yes">Sim</option></select></label></div><label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={youtube.synthetic} onChange={e => setYoutube(y => ({ ...y, synthetic: e.target.checked }))}/>Tem cenas realistas feitas ou alteradas com IA</label></section>}
             {wantsTiktok && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="tiktok" size={18}/>TikTok{creator ? ` · ${creator.info.creator_nickname || creator.info.creator_username}` : ''}</h3>
               {creatorError ? <div className="mt-2 text-sm text-red-800"><p>{creatorError}</p><button type="button" className={`${plain} mt-2`} onClick={() => setCreatorError('')}>Tentar de novo</button></div> : !creator ? <p className="mt-2 text-sm text-slate-600">Consultando a conta…</p> : <><label className="mt-2 block text-sm">Quem pode ver<select className={field} value={tiktok.privacy} onChange={e => setTiktok(t => ({ ...t, privacy: e.target.value, consent: false }))}><option value="">Escolha</option>{creator.info.privacy_level_options.map(p => <option key={p} value={p}>{tiktokPrivacy[p] ?? p}</option>)}</select></label>{creator.info.privateOnlyUntilAudit && <p className="mt-1 text-xs text-amber-900">Até o TikTok liberar o aplicativo, os envios ficam visíveis só para você.</p>}

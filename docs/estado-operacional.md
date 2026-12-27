@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Publicação única com WhatsApp, botões, pesquisas e rotinas no Desempenho (pronto, ainda não publicado)
+
+- Criar publicação: menu novo (Foto, Vídeo, Só no WhatsApp) e uma página única para Instagram, Facebook, Stories, Status, grupos e canais de vários números, sem agente ligado. Rota `POST /api/dashboard/social/post`, idempotente por `requestId`, resultado por lugar. A análise com IA da página antiga ficou como pedido opcional e no Estúdio de criativos. A tela antiga (`MetaOrganicConsole`) continua só para as contas de avaliação da Meta.
+- WhatsApp: até 3 botões, lista ou pesquisa nos grupos; canal e Status recebem só texto e mídia. Usa a mesma fila de publicações (alvo `whatsapp_*`, uma entrega por número).
+- Medição (migração 0371): `whatsapp_post_stats`, `whatsapp_post_people`, `whatsapp_link_clicks`; leituras, reações, respostas, votos e cliques por lugar. Leitura só com confirmação ligada e só a partir da publicação. Visualização de canal ainda não foi comprovada com canal real.
+- Rotinas: Desempenho mostra cada rotina (`routine_id`, também em Stories e Status). "Criar rotina com esta postagem" repete texto, uma foto ou vídeo, um botão ou a pesquisa (`whatsapp_traffic_campaigns.source_post`), com cópia própria do arquivo e sem uso de IA. Lista e carrossel não são repetidos. Rotina continua exigindo agente ligado.
+- Max: guia, permissões e contratos atualizados; publicar pede o sim do titular.
+- Ensaio de 0370 e 0371 no banco de produção com rollback: 108 postagens de rotinas, 67 com link, 41 cliques. Nada foi gravado. Migrações, publicação e primeiro envio real pendentes.
+
 ## 27/12/2026 — Números dos Stories e do Status, corte único de 30 segundos (pronto, ainda não publicado)
 
 - **Corte:** Stories do Instagram, do Facebook e Status do WhatsApp usam o mesmo corte de até 30 s, um arquivo para os três. Vídeo de até 3 min vai inteiro (até 6 partes); acima disso, só um trecho, com aviso na tela. A legenda do Status sai só na primeira parte. YouTube acima de 15 min avisa que o canal precisa estar verificado.

@@ -202,10 +202,19 @@
       "removed": false,
       "title": "Estúdio de criativos",
       "apiReferences": [
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ad-preview",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-campaigns",
+        "/api/dashboard/meta-creative",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
+        "/api/dashboard/meta-trends",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "892ef07116"
+      "stamp": "44daec3397"
     },
     "/admin/desenvolvedores": {
       "removed": false,
@@ -573,16 +582,18 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/social/performance",
         "/api/dashboard/social/phone-upload",
+        "/api/dashboard/social/post",
         "/api/dashboard/social/publishing",
         "/api/dashboard/social/stories",
         "/api/dashboard/social/sync",
         "/api/dashboard/social/uploads",
+        "/api/dashboard/social/whatsapp-results",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "ecbca89af6"
+      "stamp": "58bc9fbb33"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -785,7 +796,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "c39cc85c08"
+      "stamp": "0a5efa8a68"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -890,7 +901,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "da8b835423"
+      "stamp": "0c6ca79394"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -960,10 +971,19 @@
       "removed": false,
       "title": "Estúdio de criativos",
       "apiReferences": [
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ad-preview",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-campaigns",
+        "/api/dashboard/meta-creative",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
+        "/api/dashboard/meta-trends",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "22a8dabea7"
+      "stamp": "75123fa514"
     },
     "/dashboard/crm": {
       "removed": false,
@@ -1133,7 +1153,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "e1bee7c59f"
+      "stamp": "7fc56b988d"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1278,16 +1298,18 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/social/performance",
         "/api/dashboard/social/phone-upload",
+        "/api/dashboard/social/post",
         "/api/dashboard/social/publishing",
         "/api/dashboard/social/stories",
         "/api/dashboard/social/sync",
         "/api/dashboard/social/uploads",
+        "/api/dashboard/social/whatsapp-results",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "8db6eaa3a6"
+      "stamp": "98d8d206aa"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -2222,6 +2244,9 @@
       "GET",
       "POST"
     ],
+    "/api/dashboard/social/post": [
+      "POST"
+    ],
     "/api/dashboard/social/publishing": [
       "GET",
       "POST"
@@ -2237,9 +2262,11 @@
       "GET",
       "POST"
     ],
+    "/api/dashboard/social/whatsapp-results": [
+      "GET"
+    ],
     "/api/dashboard/social/whatsapp-share": [
-      "GET",
-      "POST"
+      "GET"
     ],
     "/api/dashboard/social/whatsapp-targets": [
       "POST"

@@ -2,6 +2,8 @@ import "server-only";
 import { nextFixedRoutineDay, normalizeDailyTimes } from "@/lib/whatsapp/fixed-schedule";
 import { assertStoryAccounts, parseStoryWords, plainStoryWords, productPhoto, scheduleProductStory, type StoryProduct, type StoryWords } from "@/lib/social/routine-stories";
 
+import { keepRoutineMedia, planRoutinePost } from "./routine-post";
+import type { RoutinePost } from "./routine-post-model";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
 import { assertBillableAccess } from "@/lib/billing/trial";
@@ -47,10 +49,12 @@ export type TrafficCampaign = {
   carousel_size?: number | null; include_audio?: boolean; daily_times?: string[] | null;
   /** The Status routine may also publish to the Stories of the company's own accounts. */
   instagram_story?: boolean; facebook_story?: boolean; updated_by?: string | null;
+  /** The post this routine repeats as it is; without it, the AI writes about the products. */
+  source_post?: RoutinePost | null;
 };
 export type TrafficStatusAudience = "all" | "interested" | "customers" | "hot";
 export type TrafficCampaignInput = Partial<Pick<TrafficCampaign, "name" | "post_status" | "target_ids" | "product_mode" | "catalog_item_ids"
-  | "idea" | "manual_text" | "post_format" | "intensity" | "start_hour" | "schedule_mode" | "starts_at" | "status_audience" | "status_style" | "status_color" | "carousel_size" | "include_audio" | "daily_times" | "instagram_story" | "facebook_story">>;
+  | "idea" | "manual_text" | "post_format" | "intensity" | "start_hour" | "schedule_mode" | "starts_at" | "status_audience" | "status_style" | "status_color" | "carousel_size" | "include_audio" | "daily_times" | "instagram_story" | "facebook_story" | "source_post">>;
 
 const brtOffsetMs = 3 * 3600_000;
 const dayMs = 24 * 3600_000;
@@ -224,6 +228,8 @@ export async function saveTrafficCampaign(client: SupabaseClient, input: { organ
     await carouselProductsFor(client, agentContext, { product_mode: "featured", catalog_item_ids: [], ...merged, organization_id: input.organizationId, carousel_size: size } as TrafficCampaign);
   }
   if (merged.include_audio && (merged.post_status || hasStories(merged) || !["carousel", "poll", "text", "product_button", "product_audio"].includes(merged.post_format ?? ""))) throw new Error("Escolha um formato de grupo ou canal para adicionar áudio.");
+  if (changes.source_post) changes.source_post = await keepRoutineMedia(client, input.organizationId, input.userId, changes.source_post, current?.source_post);
+  if (hasStories(merged) && merged.source_post && (!(changes.source_post ?? merged.source_post).mediaUrl || (changes.source_post ?? merged.source_post).mediaKind === "video")) throw new Error("Para os Stories, a postagem precisa ter uma foto.");
   const now = new Date();
   const periodChanged = !current || (changes.schedule_mode !== undefined && changes.schedule_mode !== current.schedule_mode)
     || (changes.starts_at !== undefined && new Date(changes.starts_at).getTime() !== new Date(current.starts_at).getTime());
@@ -300,7 +306,7 @@ async function prepareCampaignCapabilities(client: SupabaseClient, campaign: Tra
   const rows = (targets ?? []) as Array<{ id: string; target_type: string; campaign_enabled: boolean }>;
   const context = await enableCapabilities(client, campaign.organization_id, campaign.agent_id, {
     status: campaign.post_status, campaigns: rows.some(row => row.target_type === "group"), newsletters: rows.some(row => row.target_type === "newsletter"),
-    interactive: rows.length > 0 && (buttonFormats.has(campaign.post_format) || campaign.post_format === "poll"),
+    interactive: rows.length > 0 && (buttonFormats.has(campaign.post_format) || campaign.post_format === "poll" || Boolean(campaign.source_post?.button || campaign.source_post?.poll)),
   }, userId);
   if (context.instance.status !== "connected") return;
   for (const row of rows.filter(target => !target.campaign_enabled)) {
@@ -404,7 +410,18 @@ async function countGroupTargets(client: SupabaseClient, campaign: TrafficCampai
   return ((data ?? []) as Array<{ target_type: string }>).filter(row => row.target_type === "group").length;
 }
 
+/** Repeats the chosen post. Everything already scheduled gets the mark of the routine, even when a later place fails. */
+async function planOwnPost(client: SupabaseClient, context: Context, campaign: TrafficCampaign, slots: string[]) {
+  const recipients = campaign.post_status ? await resolveStatusRecipients(client, campaign, []) : null, ids: string[] = [];
+  try { return { warning: await planRoutinePost(client, context, campaign, slots, recipients, ids), scheduled: ids.length }; }
+  finally { await tagItems(client, ids, ["traffic_campaign", campaignTag(campaign.id)]); }
+}
+
 async function planDay(client: SupabaseClient, context: Context, campaign: TrafficCampaign, dayStart: Date, postsOverride?: number, scheduledSlots?: string[]) {
+  if (campaign.source_post) {
+    const count = postsOverride ?? trafficPostsPerDay[campaign.intensity] ?? 2;
+    return planOwnPost(client, context, campaign, scheduledSlots ?? Array.from({ length: count }, (_, i) => new Date(dayStart.getTime() + i * Math.floor((postingWindowHours * 60) / count) * 60_000).toISOString()));
+  }
   const pool = campaign.post_format === "carousel" ? await carouselProductsFor(client, context, campaign) : await productsFor(client, campaign);
   const { format, list } = destinationsFor(campaign, await countGroupTargets(client, campaign));
   const postsPerDay = scheduledSlots?.length ?? postsOverride ?? trafficPostsPerDay[campaign.intensity] ?? 2;
@@ -646,6 +663,7 @@ async function planStories(client: SupabaseClient, campaign: TrafficCampaign, da
 /** "Uma vez agora": the owner's own text goes as written; without text the AI writes one post. */
 async function planOnce(client: SupabaseClient, context: Context, campaign: TrafficCampaign, now: Date) {
   const when = new Date(now.getTime() + 60_000).toISOString();
+  if (campaign.source_post) return planOwnPost(client, context, campaign, [when]);
   const text = campaign.manual_text?.trim();
   if (!text || campaign.post_format === "poll") return planDay(client, context, campaign, new Date(now.getTime() + 2 * 60_000), 1);
   if (campaign.post_format === "carousel") {
@@ -820,7 +838,7 @@ export async function copyTrafficRoutine(client: SupabaseClient, input: { organi
       organization_id: input.organizationId, agent_id: input.toAgentId, name: campaign.name, status: "paused", post_status: campaign.post_status,
       target_ids: targetIds, product_mode: campaign.product_mode, catalog_item_ids: campaign.catalog_item_ids, idea: campaign.idea,
       post_format: campaign.post_format, intensity: campaign.intensity, start_hour: campaign.start_hour, schedule_mode: campaign.schedule_mode,
-      carousel_size: campaign.carousel_size ?? null, include_audio: campaign.include_audio ?? false,
+      source_post: campaign.source_post ?? null, carousel_size: campaign.carousel_size ?? null, include_audio: campaign.include_audio ?? false,
       daily_times: campaign.daily_times ?? null,
       instagram_story: campaign.instagram_story ?? false, facebook_story: campaign.facebook_story ?? false,
       status_audience: campaign.status_audience, status_style: campaign.status_style, status_color: campaign.status_color,

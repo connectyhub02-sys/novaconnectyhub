@@ -83,7 +83,7 @@ describe('Stories & WhatsApp policy and capabilities', () => {
         targets: ['whatsapp_groups'],
         whatsapp: { instanceId, targetIds: [] },
       }),
-    ).toThrow(/grupo ou canal/i);
+    ).toThrow(/pelo menos um grupo/i);
   });
 
   it('ignores caption limits for Stories and enforces 2200 chars for WhatsApp', () => {

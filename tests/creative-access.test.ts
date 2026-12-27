@@ -27,25 +27,27 @@ it("does not fall back to a customer for the internal studio",async()=>{
   auth.internal.mockResolvedValue({profile:{isPlatformAdmin:true},organization:{id:"selected",planCode:"scale"}});
   await expect(AdminCreativePage()).rejects.toThrow();
   auth.internal.mockResolvedValue({profile:{isPlatformAdmin:true},organization:{id:"own",planCode:"internal"}});
-  expect((await AdminCreativePage()).props).toMatchObject({shell:"admin",companyId:"own"});
+  expect(studio(await AdminCreativePage())?.props).toMatchObject({shell:"admin",companyId:"own"});
   expect(auth.workspace).not.toHaveBeenCalled();
 });
+// The studio sits in the first tab of the page.
+const studio=(page:React.ReactElement)=>(page.props as {children?:React.ReactElement<Record<string,unknown>>}).children;
 it("derives the studio company from the authenticated workspace",async()=>{
   auth.billing.mockResolvedValue({planCode:"scale",state:"paid_active"});
   const page=await CreativePage();
   expect(auth.billing).toHaveBeenCalledWith({organizationId:"selected"});
-  expect(page.type).toBe(CreativeWorkbench);
-  expect(page.props.companyId).toBe("selected");
+  expect(studio(page)?.type).toBe(CreativeWorkbench);
+  expect(studio(page)?.props.companyId).toBe("selected");
 });
 it("includes manual templates with active paid plans and honors explicit restrictions",async()=>{
   for (const planCode of ["starter","pro","scale"]){
     auth.billing.mockResolvedValue({planCode,state:"paid_no_credits"});
-    expect((await CreativePage()).type).toBe(CreativeWorkbench);
+    expect(studio(await CreativePage())?.type).toBe(CreativeWorkbench);
     auth.billing.mockResolvedValue({planCode,state:"paid_active",featureOverrides:{creative_studio:false}});
-    expect((await CreativePage()).type).not.toBe(CreativeWorkbench);
+    expect(studio(await CreativePage())?.type).not.toBe(CreativeWorkbench);
   }
   for (const [planCode,state] of [["starter","paid_expired"],["scale","paid_expired"]]){
     auth.billing.mockResolvedValue({planCode,state});
-    expect((await CreativePage()).type).not.toBe(CreativeWorkbench);
+    expect(studio(await CreativePage())?.type).not.toBe(CreativeWorkbench);
   }
 });

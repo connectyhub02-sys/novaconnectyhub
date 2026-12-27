@@ -10,10 +10,11 @@ import { loadMetaOrganicCredentials } from '@/lib/meta/organic-publishing';
 import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { runCreativeJob,creativeTariffs } from '@/lib/meta/creative-studio';
 import { parseCreativeBrief } from '@/lib/meta/creative-policy';
-import { parseSocialDraft,validateCreator,videoBlocks,destinationMediaId,type Target } from './publishing-policy';
+import { parseSocialDraft,validateCreator,videoBlocks,destinationMediaId,type SocialDraft,type Target } from './publishing-policy';
 import type { SocialShell } from './policy';
 import { computeMediaRetentionDueAt,type RetentionRecord } from './retention-schedule';
-import { socialMedia,checkStoredVideo } from './media';
+import { socialMedia,checkStoredVideo,whatsappFiles } from './media';
+import { isWhatsapp } from './whatsapp-extra';
 import { largeUploadsEnabled } from './uploads';
 import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Delivery,type Progress } from './publishers';
 import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from './whatsapp-delivery';
@@ -112,6 +113,9 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
    deleted_at:row.deleted_at??null,
   };
  }
+ // Photos of WhatsApp publications are not in the video library: the list needs them to show what went out.
+ const listed=new Set(media.data.map(m=>m.id)),loose=[...new Set(posts.data.filter(p=>p.draft?.whatsapp&&p.draft.mediaId&&!listed.has(p.draft.mediaId)).map(p=>p.draft.mediaId as string))];
+ const photoRows=loose.length?await client.from('content_pipeline_items').select('id,metadata').eq('organization_id',org).eq('content_type','meta_organic_media').in('id',loose):{data:[],error:null};
  const metaAccounts=readMetaAccountLabels(metaIntegration.error?null:metaIntegration.data);
  const connRows=(connections.error?[]:connections.data??[]) as Array<{provider:string;status:string;accounts?:Array<{id:string;name:string;handle?:string|null}>;selected_account_id?:string|null}>;
  const providerSummary=(provider:SocialProvider):SocialDestinationAccountSummary=>{
@@ -163,6 +167,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
    retention:retentionByMediaId[m.id]??null,
    id:m.id,title:m.title,url:m.metadata?.storage_url,check:m.metadata?.social_video_check??null,
   })),
+  photos:(photoRows.data??[]).filter(p=>String(p.metadata?.content_type??'').startsWith('image/')&&!p.metadata?.storage_removed_at).map(p=>({id:p.id as string,url:p.metadata.storage_url as string})),
   retentionByMediaId,
   accounts,
   whatsapp:whatsappOverview,
@@ -173,11 +178,13 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   resumableUploads:largeUploadsEnabled(org),
  };
 }
+const whatsappMediaIds=(draft:SocialDraft)=>[draft.mediaId,...(draft.whatsapp?.gallery??[])];
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client',newId?:string){
  const draft=parseSocialDraft(raw);
  if(draft.targets.some(target=>!socialNetworkVisible(target,shell)))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
  if(draft.targets.includes('x')){const availability=socialProviderAvailability('x',org);if(!availability.enabled)throw Error(availability.reason!);}
- for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
+ if(draft.targets.every(isWhatsapp))await whatsappFiles(client,org,whatsappMediaIds(draft));
+ else for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
  if(id){
   if(!Number.isInteger(revision))throw Error('Atualize a versão do rascunho.');
   const r=await client.from('social_posts').update({draft,revision:revision!+1,timezone:draft.timezone,approved_at:null,approved_by:null,updated_at:new Date().toISOString()}).eq('organization_id',org).eq('id',id).eq('revision',revision!).eq('state','draft').select('id,revision').maybeSingle();
@@ -200,26 +207,22 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
   }).catch(()=>({error:true,data:null}));
   metaLabels=readMetaAccountLabels(metaRow.error?null:metaRow.data);
  }
- let channelNames:string[]=[];
- let waResolved:{id:string;label:string}|null=null;
+ // Any connected number can publish, with or without an agent answering on it.
+ const waPlaces:{target:Target;accountId:string;label:string}[]=[];
  if(hasWhatsapp){
-  const waOverview=await listWhatsappPublishingOverview(client,org,shell);
-  const chosen=draft.whatsapp?.instanceId
-   ? waOverview.instances.find(i=>i.id===draft.whatsapp?.instanceId)
-   : waOverview.instances[0];
-  if(!chosen)throw Error('Conecte uma instância WhatsApp antes de publicar em Status, Grupos ou Canais.');
-  if(draft.targets.includes('whatsapp_groups')){
-   const allowed=new Set(waOverview.targets.filter(t=>t.instanceId===chosen.id).map(t=>t.id));
-   const selectedIds=draft.whatsapp?.targetIds??[];
-   if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione grupos ou canais da instância WhatsApp conectada.');
+  const wa=await listWhatsappPublishingOverview(client,org,shell),choice=draft.whatsapp??{};
+  if(!wa.instances.length)throw Error('Conecte uma instância WhatsApp antes de publicar em Status, Grupos ou Canais.');
+  const numbers=(ids:string[])=>ids.map(id=>{const found=wa.instances.find(i=>i.id===id);if(!found)throw Error('Um dos números de WhatsApp escolhidos não está mais conectado.');return found;});
+  if(draft.targets.includes('whatsapp_status'))for(const n of numbers(choice.statusIds??[choice.instanceId??wa.instances[0].id]))waPlaces.push({target:'whatsapp_status',accountId:n.id,label:`WhatsApp · ${n.label}`});
+  for(const [target,ids] of [['whatsapp_groups',choice.targetIds],['whatsapp_channel',choice.channelIds]] as const){
+   if(!draft.targets.includes(target))continue;
+   const places=(ids??[]).map(id=>wa.targets.find(t=>t.id===id&&(target==='whatsapp_groups'||t.type==='newsletter')));
+   if(!places.length||places.some(p=>!p))throw Error(target==='whatsapp_groups'?'Selecione grupos ou canais da instância WhatsApp conectada.':'Selecione um canal que este WhatsApp administra.');
+   for(const n of numbers([...new Set(places.map(p=>p!.instanceId))])){
+    const mine=places.filter(p=>p!.instanceId===n.id).map(p=>p!.name);
+    waPlaces.push({target,accountId:n.id,label:`WhatsApp · ${n.label} · ${target==='whatsapp_groups'?`${mine.length} grupo(s)`:mine.join(', ')}`});
+   }
   }
-  if(draft.targets.includes('whatsapp_channel')){
-   const allowed=new Map(waOverview.targets.filter(t=>t.instanceId===chosen.id&&t.type==='newsletter').map(t=>[t.id,t.name]));
-   const selectedIds=draft.whatsapp?.channelIds??[];
-   if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione um canal que este WhatsApp administra.');
-   channelNames=selectedIds.map(tid=>allowed.get(tid)!);
-  }
-  waResolved={id:chosen.id,label:chosen.label};
  }
  for(const target of draft.targets){
   if(isSocialProvider(target)){
@@ -230,8 +233,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
    if(r.error||r.data.status!=='connected'||!account)throw Error(`Selecione a conta ${target} em Contas conectadas.`);
    results.push({target,accountId:account.id as string,connectionId:r.data.id as string,label:account.name as string});
   }else if(target==='whatsapp_status'||target==='whatsapp_groups'||target==='whatsapp_channel'){
-   const extra=target==='whatsapp_groups'?` · ${(draft.whatsapp?.targetIds??[]).length} grupo(s)`:target==='whatsapp_channel'?` · ${channelNames.join(', ')}`:'';
-   results.push({target,accountId:waResolved!.id,connectionId:null,label:`WhatsApp · ${waResolved!.label}${extra}`});
+   results.push(...waPlaces.filter(p=>p.target===target).map(p=>({...p,connectionId:null})));
   }else{
    const isFb=target==='facebook'||target==='facebook_story';
    const config=await loadMetaOrganicCredentials(client,org),accountId=isFb?config.pageId:config.instagramBusinessId;
@@ -252,6 +254,12 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
  const expected=await reviewSocialDestinations(client,org,id,shell);
  if(!Array.isArray(reviewed)||expected.length!==reviewed.length||expected.some(e=>!reviewed.some(r=>r.target===e.target&&r.accountId===e.accountId&&r.connectionId===e.connectionId)))throw Error('As contas de destino mudaram. Revise novamente.');
  for(const target of draft.targets){
+  if(isWhatsapp(target)){
+   const files=await whatsappFiles(client,org,draft.mediaIds?.[target]?[draft.mediaIds[target]!]:whatsappMediaIds(draft));
+   if(files[0]?.type==='video'){const blocks=videoBlocks(await checkStoredVideo(client,org,files[0].id),target,draft.facebookFormat,!draft.mediaIds?.[target]);if(blocks.length)throw Error(blocks.join(' '));}
+   for(const e of expected.filter(e=>e.target===target)){await loadAuthorizedWhatsappInstance(client,org,e.accountId,shell==='admin');deliveries.push({target,accountId:e.accountId});}
+   continue;
+  }
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
@@ -264,11 +272,6 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
    if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
    if(target==='tiktok'){if(draft.tiktok.accountId!==connection.accountId)throw Error('Carregue as opções atuais e confirme a conta TikTok.');validateCreator(draft,await creatorInfo(connection.token),check);}
    deliveries.push({target,accountId:connection.accountId,connectionId:connection.connectionId});
-  }else if(target==='whatsapp_status'||target==='whatsapp_groups'||target==='whatsapp_channel'){
-   const exp=expected.find(e=>e.target===target);
-   if(!exp)throw Error('A instância WhatsApp mudou durante a revisão.');
-   await loadAuthorizedWhatsappInstance(client,org,exp.accountId,shell==='admin');
-   deliveries.push({target,accountId:exp.accountId});
   }else{
    if(metaFeatureLaunchPaused)throw Error('A publicação Meta ainda aguarda liberação. Desmarque as redes Meta para testar as demais.');
    const isFb=target==='facebook'||target==='facebook_story';
@@ -314,6 +317,13 @@ export async function processSocialDeliveries(){
    const draft=parseSocialDraft(post.data.draft);
    // Only before the first send: later rounds follow what this network already received.
    if(draft.origin?.length&&Object.keys(d.progress??{}).every(k=>k==='adaptedMediaId'||(k==='parts'&&!d.progress.parts?.index)))await assertContentFree(client,d.organization_id,draft.origin,d.target,d.post_id).catch(e=>{throw new PublishError(e instanceof Error?e.message:'Não foi possível conferir a rede.',!(e instanceof Error&&e.message===duplicateMessage));});
+   const files=isWhatsapp(d.target)&&!draft.mediaIds?.[d.target]?await whatsappFiles(client,d.organization_id,whatsappMediaIds(draft)):null;
+   if(files&&files[0]?.type!=='video'){
+    // Photos, a text, a list or a poll: there is no video to check, adapt or cut.
+    const sent=await advanceSocialDelivery({client,delivery:d,draft,media:null,files,save});
+    await save(d.progress,{status:sent.done?'published':'processing',provider_id:sent.id??null,result_url:null,error_message:null,lease_id:null,lease_until:null});
+    return {id:d.id,status:sent.done?'published':'processing'};
+   }
    let media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
    if(!media.check||videoBlocks(media.check,d.target,draft.facebookFormat,true).length)throw new PublishError('O vídeo exige nova validação técnica.');
    const split=Boolean(draft.parts?.includes(d.target)&&canSplit(media.check,d.target));

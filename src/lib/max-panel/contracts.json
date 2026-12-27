@@ -3441,6 +3441,22 @@
   "GET": {},
   "POST": {}
  },
+ "/api/dashboard/social/post": {
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId",
+    "requestId",
+    "places",
+    "scheduledFor",
+    "media",
+    "text",
+    "link",
+    "whatsapp",
+    "timezone"
+   ]
+  }
+ },
  "/api/dashboard/social/publishing": {
   "GET": {},
   "POST": {
@@ -3537,20 +3553,11 @@
    }
   }
  },
+ "/api/dashboard/social/whatsapp-results": {
+  "GET": {}
+ },
  "/api/dashboard/social/whatsapp-share": {
-  "GET": {},
-  "POST": {
-   "fields": [
-    "shell",
-    "companyId",
-    "mediaUrl",
-    "mediaType",
-    "caption",
-    "sendStatus",
-    "targetIds",
-    "instanceId"
-   ]
-  }
+  "GET": {}
  },
  "/api/dashboard/social/whatsapp-targets": {
   "POST": {

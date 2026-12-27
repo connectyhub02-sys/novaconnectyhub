@@ -59,8 +59,8 @@ begin
  select o.organization_id,'whatsapp_status',o.whatsapp_instance_id::text,o.provider_message_id,d.post_id,left(coalesce(o.text_content,''),200),left(o.message_type,40),
   coalesce(least(d.part,50),1),coalesce(least(d.parts,50),1),o.created_at,o.created_at+interval '24 hours'
  from whatsapp_outbound_deliveries o
- left join lateral (select s.post_id,(i.n)::integer part,jsonb_array_length(coalesce(s.progress->'parts'->'cuts','[0,0]'))-1 parts
-  from social_deliveries s cross join lateral jsonb_array_elements_text(coalesce(s.progress->'parts'->'ids',jsonb_build_array(s.provider_id))) with ordinality i(id,n)
+ left join lateral (select s.post_id,(i.n)::integer part,coalesce(jsonb_array_length(s.progress->'parts'->'cuts')-1,jsonb_array_length(s.progress->'whatsapp'->'providerIds'),1) parts
+  from social_deliveries s cross join lateral jsonb_array_elements_text(coalesce(s.progress->'parts'->'ids',s.progress->'whatsapp'->'providerIds',jsonb_build_array(s.provider_id))) with ordinality i(id,n)
   where s.organization_id=o.organization_id and s.target='whatsapp_status' and i.id=o.provider_message_id limit 1) d on true
  where o.path='/send/status' and o.status='sent' and o.provider_message_id is not null and o.whatsapp_instance_id is not null and o.created_at>now()-interval '24 hours'
  on conflict(organization_id,target,account_id,story_id) do update set post_id=coalesce(excluded.post_id,social_stories.post_id),

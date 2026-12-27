@@ -13,7 +13,7 @@ export type RetentionPostRef = {
   id: string;
   state: string;
   scheduled_for: string | null;
-  draft: Pick<SocialDraft, 'mediaId' | 'mediaIds' | 'targets'>;
+  draft: Pick<SocialDraft, 'mediaId' | 'mediaIds' | 'targets' | 'whatsapp'>;
 };
 
 export type RetentionDeliveryRef = {
@@ -25,6 +25,7 @@ export type RetentionDeliveryRef = {
 
 function postUsesMedia(post: RetentionPostRef, mediaId: string): boolean {
   if (post.draft?.mediaId === mediaId) return true;
+  if (post.draft?.whatsapp?.gallery?.includes(mediaId)) return true;
   if (post.draft?.mediaIds && Object.values(post.draft.mediaIds).includes(mediaId)) return true;
   return false;
 }
@@ -54,7 +55,8 @@ export function computeMediaRetentionDueAt(
     if (!targets.length) return null;
 
     const postDeliveries = deliveries.filter(d => d.post_id === post.id);
-    if (postDeliveries.length !== targets.length) return null;
+    // WhatsApp may have one delivery per number.
+    if (new Set(postDeliveries.map(d => d.target)).size !== targets.length) return null;
     if (postDeliveries.some(d => d.status !== 'published')) return null;
 
     for (const delivery of postDeliveries) {

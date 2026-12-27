@@ -1,10 +1,12 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { approveClientMetaOrganicPost, archiveClientMetaOrganicPost, createClientMetaOrganicDraft, publishClientMetaOrganicPost } from '@/lib/meta/organic-publishing';
 import { parseContentOrigin } from './content-groups-model';
 import { approveSocialPost, reviewSocialDestinations, saveSocialDraft } from './publishing';
-import { captionIssue } from './publishing-policy';
+import { captionIssue, type Target } from './publishing-policy';
+import { channelAccepts, channelExtraIssue, isWhatsapp, parseWhatsappChoice, type WhatsappChoice } from './whatsapp-extra';
+import { publishWhatsappPost } from './whatsapp-post';
 import { isRepublishTarget, networkNames, republishOptions, republishTargets, sourceStamp, type RepublishTarget } from './republish-plan';
 import { isMoment } from './video-parts';
 import { republishDestinations } from './republish-check';
@@ -26,7 +28,7 @@ function readNetworks(value: unknown): NetworkInput[] {
   if (new Set(list.map(n => n.target)).size !== list.length) throw Error('Cada rede entra uma vez.');
   return list;
 }
-const idFor = (value: string) => { const h = createHash('sha256').update(value).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
+export const idFor = (value: string) => { const h = createHash('sha256').update(value).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
 
 /** Creates one publication per network, so each has its own text, result and place in the group. */
 export async function republishContent(client: SupabaseClient, org: string, user: string, raw: Record<string, unknown>, shell: SocialShell): Promise<{ results: RepublishResult[] }> {
@@ -43,11 +45,12 @@ export async function republishContent(client: SupabaseClient, org: string, user
   const { destinations } = await republishDestinations(client, org, { origin, networks: networks.map(n => n.target), mediaId: source.kind === 'video' ? source.mediaId : undefined, use: source.use, cleared: raw.cleared });
   const options = republishOptions({ media: source.kind === 'video' ? { kind: 'video', check: source.check } : { kind: source.kind, items: source.items },
     published: [], networks: networks.map(n => n.target), facebookVideo: process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED === 'true' });
-  const channel = networks.some(n => n.target === 'whatsapp_channel') ? await chosenChannel(client, org, shell, raw.channelId) : null;
-  const statusFrom = networks.some(n => n.target === 'whatsapp_status') ? await chosenStatusNumber(client, org, shell, raw.statusInstanceId) : null;
+  const whatsapp = networks.some(n => isWhatsapp(n.target)) ? await chosenPlaces(client, org, shell, networks.map(n => n.target), raw) : null;
   const results: RepublishResult[] = [];
   for (const { target, caption, title } of networks) {
     const option = options.find(o => o.target === target)!, place = destinations[target];
+    // Videos and everything for WhatsApp use the same queue; photos of the other networks have their own.
+    const queued = source.kind === 'video' || isWhatsapp(target);
     let postId: string | undefined, saved = false;
     const add = (state: RepublishResult['state'], message: string) => results.push({ target, state, message, ...(postId ? { postId } : {}) });
     if (!socialNetworkVisible(target, shell)) { add('skipped', 'X é exclusivo do painel administrativo da ConnectyHub.'); continue; }
@@ -57,16 +60,15 @@ export async function republishContent(client: SupabaseClient, org: string, user
     const id = typeof raw.requestId === 'string' ? idFor(`republish:${org}:${raw.requestId}:${target}`) : undefined;
     try {
       if (id) {
-        const before = await sameRequest(client, org, id, source.kind === 'video');
-        if (before) { postId = source.kind === 'video' ? id : `meta:${id}`; add(before, 'Este pedido já tinha sido recebido. Nada foi repetido.'); continue; }
+        const before = await sameRequest(client, org, id, queued);
+        if (before) { postId = queued ? id : `meta:${id}`; add(before, 'Este pedido já tinha sido recebido. Nada foi repetido.'); continue; }
         if (place?.state !== 'free') { add('skipped', place!.note); continue; }
       }
       if (source.kind === 'video') {
         const draft = { mediaId: source.mediaId, title, caption, captions: { [target]: caption }, targets: [target], timezone, origin,
           facebookFormat: option.facebookFormat, instagram: { shareToFeed: true },
           ...(target === 'youtube' ? { youtube: raw.youtube } : {}), ...(target === 'tiktok' ? { tiktok: raw.tiktok } : {}),
-          ...(target === 'whatsapp_channel' && channel ? { whatsapp: { instanceId: channel.instanceId, channelIds: [channel.id] } } : {}),
-          ...(target === 'whatsapp_status' && statusFrom ? { whatsapp: { instanceId: statusFrom.id } } : {}),
+          ...(whatsapp && isWhatsapp(target) ? { whatsapp: whatsapp[target] } : {}),
           ...(isMoment(target) && option.parts && raw.splitVideo !== false ? { parts: [target] } : {}) };
         const post = await saveSocialDraft(client, org, user, draft, undefined, undefined, shell, id);
         saved = true; postId = post.id;
@@ -74,10 +76,11 @@ export async function republishContent(client: SupabaseClient, org: string, user
           const accounts = await reviewSocialDestinations(client, org, post.id, shell);
           await approveSocialPost(client, org, user, post.id, post.revision, when, accounts, shell);
         }
-      } else if (target === 'whatsapp_status') {
-        if (mode === 'draft') { add('skipped', 'Foto no Status não fica em rascunho. Publique agora ou agende.'); continue; }
-        await queuePhotoStatus(client, org, user, { instance: statusFrom!, url: source.items[0].url, caption, when, tag: `republish:${id ?? randomUUID()}` });
-        add('scheduled', when ? 'Agendada.' : 'Sai no Status em instantes.'); continue;
+      } else if (isWhatsapp(target)) {
+        if (mode === 'draft') { add('skipped', 'Foto para o WhatsApp não fica em rascunho. Publique agora ou agende.'); continue; }
+        const photos = source.items.every(i => i.type === 'image') ? source.items : source.items.slice(0, 1);
+        const sent = await publishWhatsappPost(client, org, user, shell, { mediaIds: photos.map(p => p.id), text: caption, title, choice: whatsapp![target]!, when, timezone, origin, id });
+        saved = true; postId = sent.id;
       } else {
         const item = await createClientMetaOrganicDraft({ client, organizationId: org, userId: user, title, caption: caption.trim() || title, origin, id,
           media: (isMoment(target) ? source.items.slice(0, 1) : source.items).map(({ url, type }) => ({ url, type })), format: isMoment(target) ? 'story' : source.kind === 'carousel' ? 'carousel' : 'feed',
@@ -100,45 +103,33 @@ export async function republishContent(client: SupabaseClient, org: string, user
         add('skipped', reason); continue;
       }
       // The very same request, arriving twice at once: the other one is taking care of it.
-      const twin = !saved && id ? await sameRequest(client, org, id, source.kind === 'video').catch(() => null) : null;
-      if (twin) { postId = source.kind === 'video' ? id : `meta:${id}`; add(twin, 'Este pedido já tinha sido recebido. Nada foi repetido.'); continue; }
+      const twin = !saved && id ? await sameRequest(client, org, id, queued).catch(() => null) : null;
+      if (twin) { postId = queued ? id : `meta:${id}`; add(twin, 'Este pedido já tinha sido recebido. Nada foi repetido.'); continue; }
       add(saved ? 'draft' : 'failed', saved ? `Ficou em rascunho: ${reason}` : reason);
     }
   }
   return { results };
 }
-/** The channel the owner picked; with a single one there is nothing to pick. */
-async function chosenChannel(client: SupabaseClient, org: string, shell: SocialShell, id: unknown) {
-  const channels = (await listWhatsappPublishingOverview(client, org, shell)).targets.filter(t => t.type === 'newsletter');
-  const channel = id === undefined || id === '' ? channels.length === 1 ? channels[0] : null : channels.find(c => c.id === id) ?? null;
-  if (!channel) throw Error(channels.length ? 'Escolha em qual canal do WhatsApp publicar.' : 'Nenhum canal administrado por este WhatsApp foi encontrado.');
-  return channel;
+/** The numbers, groups and channels the owner picked; with a single number or channel there is nothing to pick. */
+async function chosenPlaces(client: SupabaseClient, org: string, shell: SocialShell, targets: Target[], raw: Record<string, unknown>): Promise<Partial<Record<Target, WhatsappChoice>>> {
+  const picked = parseWhatsappChoice(raw.whatsapp, []) ?? {}, one = (v: unknown) => typeof v === 'string' && v ? [v] : undefined;
+  const { instances, targets: places } = await listWhatsappPublishingOverview(client, org, shell), channels = places.filter(t => t.type === 'newsletter'), groups = places.filter(t => t.type === 'group');
+  const choose = (wanted: string[] | undefined, all: { id: string }[], ask: string, none: string, alone = true) => {
+    const ids = wanted?.length ? wanted : alone && all.length === 1 ? [all[0].id] : [];
+    if (!ids.length || ids.some(id => !all.some(a => a.id === id))) throw Error(all.length ? ask : none);
+    return ids;
+  };
+  const extra = picked.extra, result: Partial<Record<Target, WhatsappChoice>> = {};
+  if (targets.includes('whatsapp_status')) result.whatsapp_status = { statusIds: choose(picked.statusIds ?? one(raw.statusInstanceId), instances, 'Escolha em qual WhatsApp publicar o Status.', 'Conecte um WhatsApp para publicar no Status.') };
+  // Groups reach people: even a single one is chosen on purpose.
+  if (targets.includes('whatsapp_groups')) result.whatsapp_groups = { targetIds: choose(picked.targetIds, groups, 'Escolha em quais grupos publicar.', 'Nenhum grupo foi encontrado nos números conectados.', false), ...(extra ? { extra } : {}) };
+  if (targets.includes('whatsapp_channel')) {
+    if (!channelAccepts(extra)) throw Error(channelExtraIssue);
+    result.whatsapp_channel = { channelIds: choose(picked.channelIds ?? one(raw.channelId), channels, 'Escolha em qual canal do WhatsApp publicar.', 'Nenhum canal administrado por este WhatsApp foi encontrado.'), ...(extra ? { extra } : {}) };
+  }
+  return result;
 }
-/** The number whose Status receives it; with a single one there is nothing to pick. */
-async function chosenStatusNumber(client: SupabaseClient, org: string, shell: SocialShell, id: unknown) {
-  const { instances } = await listWhatsappPublishingOverview(client, org, shell);
-  const found = id === undefined || id === '' ? instances.length === 1 ? instances[0] : null : instances.find(i => i.id === id) ?? null;
-  if (!found) throw Error(instances.length ? 'Escolha em qual WhatsApp publicar o Status.' : 'Conecte um WhatsApp para publicar no Status.');
-  return found;
-}
-/** A photo goes through the same queue as the Status of the agents, which also waits for the chosen time. */
-async function queuePhotoStatus(client: SupabaseClient, org: string, user: string, input: { instance: { id: string }; url: string; caption: string; when: string | null; tag: string }) {
-  const before = await client.from('content_pipeline_items').select('id').eq('content_type', 'whatsapp_status').contains('tags', [input.tag]).limit(1);
-  if (before.error) throw Error('Não foi possível conferir se este pedido já foi recebido. Nada foi enviado.');
-  if (before.data.length) return;
-  const row = await client.from('whatsapp_instances').select('organization_id,metadata').eq('id', input.instance.id).single();
-  if (row.error) throw Error('Este WhatsApp não foi encontrado. Atualize a página.');
-  const zap = await import('@/lib/whatsapp/channel-operations');
-  const load = () => row.data.metadata?.admin_whatsapp ? zap.resolvePlatformWhatsappOperationalContext(client, String(row.data.metadata.sector_id ?? '')) : zap.resolveClientWhatsappOperationalContext(client, org, row.data.metadata?.agent_id ?? null);
-  let context = await load();
-  if (context.instance.id !== input.instance.id) throw Error('Este WhatsApp mudou. Atualize a página e escolha de novo.');
-  if (!zap.isOperationalAgentEnabled(context)) throw Error(zap.agentDisabledMessage);
-  if (!context.behavior.statusBroadcasts) { await zap.enableWhatsappAutomationCapability(client, context, { capability: 'status', enabled: true, updatedBy: user }); context = await load(); }
-  const item = await zap.queueWhatsappStatusBroadcast(client, context, { text: input.caption, mediaUrl: input.url, statusType: 'image', mediaCaption: input.caption, scheduledFor: input.when });
-  const tagged = await client.from('content_pipeline_items').update({ tags: ['whatsapp', 'uazapi', 'status', input.tag] }).eq('id', item.id);
-  if (tagged.error) console.warn('Status photo queued without its request mark.');
-}
-async function sameRequest(client: SupabaseClient, org: string, id: string, video: boolean): Promise<RepublishResult['state'] | null> {
+export async function sameRequest(client: SupabaseClient, org: string, id: string, video: boolean): Promise<RepublishResult['state'] | null> {
   const row = video ? await client.from('social_posts').select('state,scheduled_for').eq('organization_id', org).eq('id', id).maybeSingle()
     : await client.from('content_pipeline_items').select('status,scheduled_for').eq('organization_id', org).eq('id', id).maybeSingle();
   if (row.error) throw Error('Não foi possível conferir se este pedido já foi recebido. Nada foi enviado.');

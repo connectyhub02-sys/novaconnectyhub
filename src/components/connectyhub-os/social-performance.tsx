@@ -1,9 +1,10 @@
 'use client';
 import {useEffect,useState,type ReactNode} from 'react';
-import {ArrowDown,ArrowUp,ChartColumn,Clock,ExternalLink,Eye,Heart,MessageCircle,Minus,CircleDashed,PlayCircle,Radar,Send,Share2,TrendingUp,Trophy,UserPlus,Users,Zap,type LucideIcon} from 'lucide-react';
+import {ArrowDown,ArrowUp,ChartColumn,Clock,ExternalLink,Eye,Heart,MessageCircle,Minus,CircleDashed,PlayCircle,Radar,Send,Share2,TrendingUp,Trophy,UserPlus,Users,Zap,type LucideIcon,Repeat} from 'lucide-react';
 import {Area,CartesianGrid,ComposedChart,Line,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {bestSlots,blocks,compact,performanceChart,performanceLabels,performanceMetrics,performancePeriods,performanceTotal,topPosts,weekdays,type NetworkPerformance,type Performance,type PerformanceMetric,type Share} from '@/lib/social/performance-model';
 import {storyNames,type StorySummary} from '@/lib/social/stories-model';
+import type {RoutineResult,WhatsappPerformance} from '@/lib/social/whatsapp-posts-model';
 import type {MomentTarget} from '@/lib/social/video-parts';
 import {socialProviderLabels,type SocialShell} from '@/lib/social/policy';
 import {syncAge,type SyncNetwork} from '@/lib/social/sync-model';
@@ -59,6 +60,36 @@ function StoriesPanel({data,all,wanted}:{data:StorySummary;all:boolean;wanted:Sy
     <p className="mt-2 text-xs text-slate-500">O Instagram só informa a partir de 5 pessoas. No Status, o WhatsApp só conta quem deixa a confirmação de leitura ligada.</p></>}</Panel>;
 }
 
+/** Posts in WhatsApp groups and channels, one-off and from the routines. */
+function WhatsappPanel({data:whole,all}:{data:WhatsappPerformance;all:boolean}){
+  const [origin,setOrigin]=useState<'all'|'publication'|'routine'>('all'),data=origin==='all'?whole:whole.byOrigin[origin];
+  const totals=([['Postagens',data.posts],['Viram',data.seen],['Cliques',data.clicks],['Pessoas que clicaram',data.clickers],['Responderam',data.answers],['Reações',data.reactions]] as const),top=Math.max(1,...data.places.map(p=>p.seen??0));
+  const [page,setPage]=useState(0),pages=Math.ceil(data.places.length/10),shown=data.places.slice(page*10,page*10+10);
+  const facts=(p:{seen:number|null;clicks:number|null;answers:number|null})=>[p.seen!==null&&`${compact(p.seen)} viram`,p.clicks!==null&&`${compact(p.clicks)} ${p.clicks===1?'clique':'cliques'}`,p.answers!==null&&`${compact(p.answers)} ${p.answers===1?'resposta':'respostas'}`].filter(Boolean).join(' · ');
+  return <Panel icon={[Users,'#059669']} title="Grupos e canais do WhatsApp" hint={whole.since?`contando desde ${longDay(whole.since)}`:undefined}>{whole.publications>0&&whole.routines>0&&<div role="group" aria-label="Origem das postagens" className="mb-3 flex flex-wrap gap-1.5">{([['all','Tudo'],['publication','Publicações'],['routine','Rotinas']] as const).map(([v,name])=><button key={v} type="button" aria-pressed={origin===v} className="ch-mini" onClick={()=>{setOrigin(v);setPage(0);}}>{name}</button>)}</div>}{!data.posts?<Empty>Nenhuma postagem em grupos ou canais{all?'':' neste período'}. As próximas entram aqui sozinhas.</Empty>:<>
+    <dl className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-6">{totals.map(([name,v])=><div key={name} className="min-w-0"><dt className="truncate text-xs text-slate-500" title={name}>{name}</dt><dd className="text-lg font-semibold tabular-nums text-slate-900">{compact(v)}</dd></div>)}</dl>
+    <div className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
+      <div><h3 className="mb-1 text-xs font-medium text-slate-500">Por grupo e canal</h3><ul className="space-y-2">{shown.map(p=><li key={p.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2 text-xs"><SocialBrandMark brand={p.kind==='channel'?'whatsapp_channel':'whatsapp_groups'} size={18}/><span className="min-w-0"><span className="block truncate text-slate-700">{p.name}<span className="text-slate-500"> · {p.posts} {p.posts===1?'postagem':'postagens'}{p.audience?` · ${full(p.audience)} pessoas`:''}</span></span><span className="mt-1 block h-1.5 overflow-hidden rounded-sm" style={{background:'#eef2f7'}}><span className="block h-full rounded-sm" style={{width:`${(p.seen??0)/top*100}%`,background:'#059669'}}/></span></span><span className="text-right tabular-nums text-slate-800">{facts(p)||'—'}</span></li>)}</ul>
+        {pages>1&&<div className="mt-2 flex items-center gap-2 text-xs text-slate-600"><button type="button" className="ch-mini" disabled={!page} onClick={()=>setPage(page-1)}>Anterior</button>{page+1} de {pages}<button type="button" className="ch-mini" disabled={page>=pages-1} onClick={()=>setPage(page+1)}>Próxima</button></div>}</div>
+      <div><h3 className="mb-1 text-xs font-medium text-slate-500">Melhores postagens</h3>{data.top.length?<ol className="space-y-1.5">{data.top.map(t=><li key={t.key} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1"><span className="block truncate text-slate-700">{t.title}</span><span className="text-slate-500">{day(t.date.slice(0,10))} · {t.places} {t.places===1?'lugar':'lugares'}</span></span><span className="text-right tabular-nums text-slate-900">{facts(t)}</span></li>)}</ol>:<p className="text-xs text-slate-500">Ainda sem cliques, respostas ou leituras.</p>}
+        <p className="mt-2 text-xs text-slate-500">{data.publications} {data.publications===1?'publicação avulsa':'publicações avulsas'} e {data.routines} de rotinas.</p></div>
+    </div><p className="mt-2 text-xs text-slate-500">O traço quer dizer que o WhatsApp não informou. Só conta quem deixa a confirmação de leitura ligada.</p></>}</Panel>;
+}
+/** What each automation brings back, so the owner knows which ones to keep. */
+function RoutinesPanel({rows,all}:{rows:RoutineResult[];all:boolean}){
+  const [page,setPage]=useState(0),pages=Math.ceil(rows.length/10),top=Math.max(1,...rows.map(r=>(r.clicks??0)+(r.answers??0)));
+  const cells=(r:RoutineResult)=>[['Viram',r.seen],['Cliques',r.clicks],['Clicaram',r.clickers],['Respostas',r.answers],['Stories',r.storyViews]] as const;
+  return <Panel icon={[Repeat,'#7c3aed']} title="Rotinas" hint="o que cada automação trouxe">{!rows.length?<Empty>Nenhuma rotina postou{all?' ainda':' neste período'}.</Empty>:<>
+    <ul className="divide-y divide-slate-100">{rows.slice(page*10,page*10+10).map(r=><li key={r.id} className="grid gap-x-4 gap-y-1.5 py-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center">
+      <div className="min-w-0"><p className="flex items-center gap-2 text-sm"><span className="truncate font-medium text-slate-900">{r.name}</span><span className={`shrink-0 rounded px-1.5 text-[11px] font-medium ${r.active?'bg-emerald-50 text-emerald-800':'bg-slate-100 text-slate-600'}`}>{r.active?'Ativa':'Parada'}</span></p>
+        <p className="truncate text-xs text-slate-500">{[r.posts>0&&`${r.posts} ${r.posts===1?'postagem':'postagens'}`,r.stories>0&&`${r.stories} em Stories e Status`,r.bestPlace&&`melhor lugar: ${r.bestPlace}`].filter(Boolean).join(' · ')}</p>
+        <span className="mt-1 block h-1.5 overflow-hidden rounded-sm" style={{background:'#eef2f7'}}><span className="block h-full rounded-sm" style={{width:`${((r.clicks??0)+(r.answers??0))/top*100}%`,background:'#7c3aed'}}/></span></div>
+      <div><dl className="grid grid-cols-5 gap-1">{cells(r).map(([name,v])=><div key={name} className="min-w-0"><dt className="truncate text-[11px] text-slate-500" title={name}>{name}</dt><dd className="text-sm font-semibold tabular-nums text-slate-900">{compact(v)}</dd></div>)}</dl>
+        {r.options.length>0&&<p className="mt-0.5 truncate text-xs text-slate-600">Mais escolhidas: {r.options.slice(0,3).map(o=>`${o.label} (${o.count})`).join(', ')}</p>}</div></li>)}</ul>
+    {pages>1&&<div className="mt-2 flex items-center gap-2 text-xs text-slate-600"><button type="button" className="ch-mini" disabled={!page} onClick={()=>setPage(page-1)}>Anterior</button>{page+1} de {pages}<button type="button" className="ch-mini" disabled={page>=pages-1} onClick={()=>setPage(page+1)}>Próxima</button></div>}
+    <p className="mt-2 text-xs text-slate-500">Clicaram é o número de pessoas que chegaram ao destino do botão ou do link.</p></>}</Panel>;
+}
+
 export function SocialPerformanceView({data,busy=false,onPeriod,now}:{data:Performance;busy?:boolean;onPeriod:(days:number)=>void;now:number}){
   const [wanted,setWanted]=useState<SyncNetwork|''>(''),[metric,setMetric]=useState<PerformanceMetric>('views');
   const network=data.networks.some(n=>n.network===wanted)?wanted:'',shown=network?data.networks.filter(n=>n.network===network):data.networks;
@@ -98,6 +129,8 @@ export function SocialPerformanceView({data,busy=false,onPeriod,now}:{data:Perfo
       <Panel icon={[ChartColumn,'#7c3aed']} title="Redes lado a lado" hint={performanceLabels[metric]}><ul className="space-y-0.5">{ranking.map(({n,t})=><li key={n.network}><button type="button" onClick={()=>setWanted(network===n.network?'':n.network)} aria-pressed={network===n.network} title={`${names[n.network]}: ${full(t.value)}`} className="ch-tight grid w-full grid-cols-[1.25rem_minmax(0,1fr)_3.75rem_3.25rem] items-center gap-2 rounded-md px-1 py-1.5 text-left hover:bg-slate-50" style={network&&network!==n.network?{opacity:.45}:undefined}>
         <SocialBrandMark brand={n.network} size={18}/><span className="min-w-0"><span className="block truncate text-xs text-slate-700">{names[n.network]}{n.followers!==null&&<span className="text-slate-500"> · {compact(n.followers)} seg.</span>}</span><span className="mt-1 block h-1.5 overflow-hidden rounded-sm" style={{background:'#eef2f7'}}><span className="block h-full rounded-sm" style={{width:`${(t.value??0)/top*100}%`,background:nowColor}}/></span></span><b className="text-right text-sm font-semibold tabular-nums text-slate-900">{compact(t.value)}</b><span className="flex justify-end"><Change value={t.change}/></span></button></li>)}</ul></Panel>
       {data.stories&&(!network||data.stories.networks.some(n=>n.target===`${network}_story`))&&<div className="min-w-0 lg:col-span-2"><StoriesPanel data={data.stories} all={Boolean(data.all)} wanted={network}/></div>}
+      {data.whatsapp&&!network&&<div className="min-w-0 lg:col-span-2"><WhatsappPanel data={data.whatsapp} all={Boolean(data.all)}/></div>}
+      {data.whatsapp&&!network&&<div id="rotinas" className="min-w-0 scroll-mt-4 lg:col-span-2"><RoutinesPanel rows={data.whatsapp.byRoutine} all={Boolean(data.all)}/></div>}
       <Panel icon={[Trophy,'#d97706']} title="Melhores publicações" hint="por visualizações">{best.length?<ol className="divide-y divide-slate-100">{best.map(p=><li key={`${p.network}:${p.id}`} className="flex items-center gap-2 py-1.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- addresses of the networks, already checked when stored */}
         <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md" style={{background:'#eef2f7'}}>{p.thumb&&<img src={p.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={e=>{e.currentTarget.style.display='none'}}/>}</span>

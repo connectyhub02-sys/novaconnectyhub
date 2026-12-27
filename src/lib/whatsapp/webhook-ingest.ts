@@ -134,6 +134,13 @@ export async function ingestUazapiWebhook(input: {
         leadId: null, conversationId: null, messageId: null, agentRunId: null, status: "processed" };
     }
   }
+  // Who read, reacted, tapped, chose or voted in a post of a group. It only feeds the numbers of the posts; the message goes on.
+  if (!archiveOnlyReason && instance && isRecord(payload)) {
+    const { readGroupAnswer, readGroupReceipt, recordGroupAnswer, recordGroupReceipt } = await import("@/lib/social/whatsapp-posts");
+    const receipt = readGroupReceipt(payload), answer = isRecord(payload.message) ? readGroupAnswer(payload.message) : null;
+    if (receipt) await recordGroupReceipt(client, instance, receipt).catch(() => undefined);
+    if (answer) await recordGroupAnswer(client, instance, answer).catch(() => undefined);
+  }
   // A contact's status post is not a conversation: it only feeds the status interaction.
   if (!archiveOnlyReason && instance && isStatusBroadcastChat(message.providerChatId ?? extractStatusChatId(payload))) {
     const { captureStatusFromWebhook } = await import("./lead-status-watch");

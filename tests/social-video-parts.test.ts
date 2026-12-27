@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canSplit, partCuts, partsNeeded, readPauses } from '../src/lib/social/video-parts';
+import * as whatsappExtra from '../src/lib/social/whatsapp-extra';
 import { parseSocialDraft, type SocialDraft, type VideoCheck } from '../src/lib/social/publishing-policy';
 import { republishOptions } from '../src/lib/social/republish-plan';
 import { serverModuleHarness } from './helpers/server-module-harness';
@@ -48,7 +49,7 @@ it('sends one part at a time, in order, and stops at the one that failed', async
   const publishing = serverModuleHarness<typeof import('../src/lib/social/publishing')>('src/lib/social/publishing.ts', {
     '@/lib/supabase/service': { createServiceClient: () => client }, '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: async () => {} }, '@/lib/billing/publishing-service-access': { assertPublishingContract: async () => {} },
     './publishing-policy': { parseSocialDraft: (x: unknown) => x, videoBlocks: () => [], destinationMediaId: () => 'media' },
-    './media': { socialMedia: async () => ({ check: check(75) }) },
+    './whatsapp-extra': whatsappExtra, './media': { socialMedia: async () => ({ check: check(75) }), whatsappFiles: async () => [] },
     './video-capabilities': { autoAdaptSpec: () => ({ needsTrim: true }) },
     './video-parts': { canSplit, partsNeeded, maxVideoParts: 10 },
     './video-trim': { planVideoCuts: async () => partCuts(75, 30), ensureAdaptedVideoForDelivery: async (i: { startSec: number; part: { number: number; seconds: number } }) => { cutsAsked.push([i.startSec, i.part.number, i.part.seconds]); return { id: `cut${i.part.number}`, check: check(25) }; } },

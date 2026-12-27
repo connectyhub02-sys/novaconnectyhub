@@ -4,6 +4,7 @@ import { decryptCredentialValue } from '@/lib/security/credentials-crypto';
 import { loadUazapiCredentials } from '@/lib/whatsapp/uazapi-credentials';
 import { fetchWhatsappOutbound } from '@/lib/whatsapp/outbound-delivery';
 import type { SocialShell } from './policy';
+import { statusText, whatsappSteps, type WhatsappExtra, type WhatsappFile } from './whatsapp-extra';
 
 export type WhatsappPublishingInstance = {
   id: string;
@@ -30,6 +31,8 @@ export type WhatsappPublishingOverview = {
 export type WhatsappDeliveryProgress = {
   phase?: 'ready' | 'sending' | 'published';
   sentTargetIds?: string[];
+  /** Messages already received by each place, when it takes more than one. */
+  steps?: Record<string, number>;
   providerIds?: string[];
 };
 
@@ -93,7 +96,7 @@ export async function listWhatsappPublishingOverview(
       .eq('organization_id', organizationId)
       .eq('status', 'connected')
       .order('updated_at', { ascending: false })
-      .limit(10),
+      .limit(30),
   ];
 
   if (shell === 'admin') {
@@ -105,7 +108,7 @@ export async function listWhatsappPublishingOverview(
         .contains('metadata', { admin_whatsapp: true })
         .eq('status', 'connected')
         .order('updated_at', { ascending: false })
-        .limit(10),
+        .limit(30),
     );
   }
 
@@ -136,7 +139,7 @@ export async function listWhatsappPublishingOverview(
     .in('whatsapp_instance_id', instances.map(i => i.id))
     .in('target_type', ['group', 'newsletter'])
     .order('display_name', { ascending: true })
-    .limit(250);
+    .limit(1000);
 
   const targets: WhatsappPublishingTarget[] = (targetRes.error ? [] : (targetRes.data ?? []) as TargetRow[]).filter(canPost).map(mapTargetRow);
   return { instances, targets };
@@ -344,6 +347,17 @@ export async function syncWhatsappPublishingTargets(
   return { instanceId: instance.id, targets, warnings };
 }
 
+/** The last posts of a channel, with the views only WhatsApp knows. */
+export async function readWhatsappChannel(client: SupabaseClient, organizationId: string, instanceId: string, jid: string): Promise<unknown> {
+  const { token, baseUrl } = await loadAuthorizedWhatsappInstance(client, organizationId, instanceId, true);
+  const response = await fetch(`${baseUrl}/newsletter/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', token }, body: JSON.stringify({ jid, count: 50 }), signal: AbortSignal.timeout(25000), cache: 'no-store' });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+/** WhatsApp answered no: nothing was delivered, so trying again later repeats nothing. */
+export class WhatsappRefused extends Error {}
+
 async function callUazapiPost(
   baseUrl: string,
   token: string,
@@ -367,7 +381,8 @@ async function callUazapiPost(
   );
   const data = await response.json().catch(() => null) as Record<string, unknown> | null;
   if (!response.ok) {
-    const detail = typeof data?.error === 'string' ? data.error : typeof data?.message === 'string' ? data.message : `HTTP ${response.status}`;
+    const detail = typeof data?.message === 'string' ? data.message : typeof data?.error === 'string' ? data.error : `HTTP ${response.status}`;
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) throw new WhatsappRefused(`WhatsApp recusou o envio (${detail.slice(0, 160)}).`);
     throw new Error(`WhatsApp não confirmou o envio (${detail.slice(0, 120)}).`);
   }
   // A Status answers with "Id", unlike every other message.
@@ -381,16 +396,16 @@ export async function advanceWhatsappSocialDelivery(input: {
   target: 'whatsapp_status' | 'whatsapp_groups' | 'whatsapp_channel';
   instanceId: string;
   targetIds?: string[];
-  mediaUrl: string;
-  mediaType?: 'video' | 'image';
+  /** Photos or the video, in order. A text, a list or a poll may go without any. */
+  files: WhatsappFile[];
+  extra?: WhatsappExtra;
   caption: string;
   postId: string;
   progress: WhatsappDeliveryProgress;
   save: (progress: WhatsappDeliveryProgress) => Promise<void>;
   allowPlatformAdminInstance?: boolean;
 }): Promise<{ done: boolean; id: string | null; url: string | null }> {
-  const { client, organizationId, target, instanceId, mediaUrl, caption, postId, progress, save } = input;
-  const mediaKind = input.mediaType ?? 'video';
+  const { client, organizationId, target, instanceId, files, caption, postId, progress, save } = input;
 
   if (progress.phase === 'sending') {
     throw new Error('Resultado do envio no WhatsApp incerto. Confira o aparelho antes de reenviar; o sistema bloqueou repetição automática.');
@@ -406,26 +421,32 @@ export async function advanceWhatsappSocialDelivery(input: {
     input.allowPlatformAdminInstance ?? true,
   );
   const outboundScope = { instanceId: instance.id, client };
-
-  if (target === 'whatsapp_status') {
+  /** One message. A clear refusal frees the delivery; anything else stays in doubt and is never repeated alone. */
+  const send = async (path: string, body: Record<string, unknown>) => {
     progress.phase = 'sending';
     await save(progress);
-    const res = await callUazapiPost(
-      baseUrl,
-      token,
-      '/send/status',
-      {
-        type: mediaKind,
-        file: mediaUrl,
-        ...(caption.trim() ? { text: caption.trim() } : {}),
-        track_source: 'social_publishing_human',
-      },
-      outboundScope,
-    );
-    progress.phase = 'published';
-    progress.providerIds = [...(progress.providerIds ?? []), ...(res.providerId ? [res.providerId] : [])];
-    await save(progress);
-    return { done: true, id: res.providerId ?? `status:${postId}`, url: null };
+    try {
+      return await callUazapiPost(baseUrl, token, path, { ...body, track_source: 'social_publishing_human' }, outboundScope);
+    } catch (error) {
+      if (error instanceof WhatsappRefused) { progress.phase = 'ready'; await save(progress); }
+      throw error;
+    }
+  };
+
+  if (target === 'whatsapp_status') {
+    const text = statusText(caption), posts = files.length
+      ? files.map((f, i) => ({ type: f.type, file: f.url, ...(i === 0 && text ? { text } : {}) }))
+      : [{ type: 'text', text, background_color: 7, font: 1 }];
+    if (!files.length && !text) throw new Error('Escreva um texto ou escolha uma foto para o Status.');
+    let sent = progress.steps?.status ?? 0;
+    for (const post of posts.slice(sent)) {
+      const res = await send('/send/status', post);
+      progress.steps = { ...progress.steps, status: ++sent };
+      progress.providerIds = [...(progress.providerIds ?? []), ...(res.providerId ? [res.providerId] : [])];
+      progress.phase = sent < posts.length ? 'ready' : 'published';
+      await save(progress);
+    }
+    return { done: true, id: progress.providerIds?.[0] ?? `status:${postId}`, url: null };
   }
 
   const requestedIds = [...new Set((input.targetIds ?? []).filter(Boolean))];
@@ -433,6 +454,7 @@ export async function advanceWhatsappSocialDelivery(input: {
     throw new Error(target === 'whatsapp_channel' ? 'Selecione o canal do WhatsApp.' : 'Selecione ao menos um grupo ou canal do WhatsApp.');
   }
 
+  // Several numbers may share one publication: each delivery takes only the places of its own number.
   const targetsRes = await client
     .from('whatsapp_channel_targets')
     .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, is_admin, enabled')
@@ -448,36 +470,33 @@ export async function advanceWhatsappSocialDelivery(input: {
     throw new Error('Os grupos ou canais selecionados não pertencem à instância WhatsApp conectada.');
   }
 
-  const sent = new Set(progress.sentTargetIds ?? []);
-  const providerIds = [...(progress.providerIds ?? [])];
+  const sent = new Set(progress.sentTargetIds ?? []), refused: string[] = [];
+  let reason = '';
 
   for (const row of rows) {
     if (sent.has(row.id)) continue;
-    progress.phase = 'sending';
-    await save(progress);
-    const res = await callUazapiPost(
-      baseUrl,
-      token,
-      '/send/media',
-      {
-        number: row.provider_jid,
-        type: mediaKind,
-        file: mediaUrl,
-        ...(caption.trim() ? { text: caption.trim() } : {}),
-        track_source: 'social_publishing_human',
-        track_id: `social_${postId}_${row.id}`,
-      },
-      outboundScope,
-    );
+    const steps = whatsappSteps({ files, text: caption, extra: input.extra, channel: row.target_type === 'newsletter' });
+    let done = progress.steps?.[row.id] ?? 0;
+    try {
+      for (const step of steps.slice(done)) {
+        const res = await send(step.path, { number: row.provider_jid, ...step.body, track_id: `social_${postId}_${row.id}_${done}` });
+        progress.steps = { ...progress.steps, [row.id]: ++done };
+        if (res.providerId) progress.providerIds = [...(progress.providerIds ?? []), res.providerId];
+        progress.phase = 'ready';
+        await save(progress);
+      }
+    } catch (error) {
+      // One group that refuses does not cost the others theirs.
+      if (!(error instanceof WhatsappRefused)) throw error;
+      refused.push((row.display_name ?? '').trim() || row.provider_jid); reason = error.message; continue;
+    }
     sent.add(row.id);
-    if (res.providerId) providerIds.push(res.providerId);
-    progress.phase = 'ready';
     progress.sentTargetIds = Array.from(sent);
-    progress.providerIds = providerIds;
     await save(progress);
   }
+  if (refused.length) throw new Error(`${sent.size ? `Entrou em ${sent.size} de ${rows.length}. ` : ''}Não entrou em ${refused.slice(0, 3).join(', ')}${refused.length > 3 ? ` e mais ${refused.length - 3}` : ''}: ${reason}`);
 
   progress.phase = 'published';
   await save(progress);
-  return { done: true, id: providerIds[0] ?? `${target === 'whatsapp_channel' ? 'channel' : 'groups'}:${postId}`, url: null };
+  return { done: true, id: progress.providerIds?.[0] ?? `${target === 'whatsapp_channel' ? 'channel' : 'groups'}:${postId}`, url: null };
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CreativeStudioTabs } from "@/components/connectyhub-os/creative-studio-tabs";
 import { CreativeWorkbench } from "@/components/connectyhub-os/creative-workbench";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { getOrganizationBillingAccess } from "@/lib/billing/trial";
@@ -22,5 +23,5 @@ export default async function CreativePage() {
         <Link className="rounded-lg border border-slate-200 px-4 py-2" href="/dashboard/redes-sociais/publicacoes">Ir a Publicações</Link></div>
     </section>;
   }
-  return <CreativeWorkbench key={org.id} brand={org.name} companyId={org.id} />;
+  return <CreativeStudioTabs companyId={org.id} publicationsHref="/dashboard/redes-sociais/publicacoes"><CreativeWorkbench key={org.id} brand={org.name} companyId={org.id} /></CreativeStudioTabs>;
 }

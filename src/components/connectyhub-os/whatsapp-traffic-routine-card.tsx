@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2, MessagesSquare, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { socialPath } from "@/lib/social/policy";
+import { BarChart3, Loader2, MessagesSquare, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import type { ClientSalesCatalogItem } from "@/lib/sales-catalog/shared";
-import { CampaignEditor, campaignDestination, campaignFormatValue, destinationLabels, postFormats, trafficToday } from "./whatsapp-traffic-campaign-editor";
+import { CampaignEditor, RoutinePostThumb, campaignDestination, campaignFormatValue, destinationLabels, postFormats, trafficToday } from "./whatsapp-traffic-campaign-editor";
 import { cn } from "@/lib/utils";
+import { parseRoutinePost, type RoutinePost } from "@/lib/whatsapp/routine-post-model";
 import { IconTile, Switch } from "./ui-kit";
 import { CircleDot, Radio, Users } from "lucide-react";
 
@@ -24,6 +28,8 @@ export type TrafficCampaignView = {
   scheduleMode: "once" | "week" | "month" | "continuous"; endsAt: string | null; plannedUntil: string | null; lastError: string | null; sent: number; scheduled: number;
   startsAt?: string;
   carouselSize?: number | null; includeAudio?: boolean; dailyTimes?: string[] | null;
+  /** The post this routine repeats, when it was made from one. */
+  sourcePost?: RoutinePost | null;
   statusAudience: "all" | "interested" | "customers" | "hot"; statusStyle: "single" | "story"; statusColor: number;
 };
 export type TrafficPayload = {
@@ -76,6 +82,7 @@ export function WhatsappTrafficRoutineCard(props: {
   section?: "rotinas" | "leads" | "sala";
 }) {
   const show = (part: "rotinas" | "leads" | "sala") => !props.section || props.section === part;
+  const shell = usePathname()?.startsWith("/admin") ? "admin" as const : "client" as const;
   const [editor, setEditor] = useState<CampaignDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const campaigns = props.traffic?.campaigns ?? [];
@@ -91,7 +98,19 @@ export function WhatsappTrafficRoutineCard(props: {
     return result;
   }
 
-  const agentOff = props.traffic?.agentEnabled === false;
+  const agentOff = props.traffic?.agentEnabled === false, loaded = Boolean(props.traffic) && !agentOff && show("rotinas");
+  // "Criar rotina com esta postagem" leaves the post here: the owner only chooses where it repeats.
+  const [post, setPost] = useState<{ name: string; post: RoutinePost } | null>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const kept = JSON.parse(sessionStorage.getItem("connecty:rotina") ?? "null") as { name?: unknown; post?: unknown } | null;
+      sessionStorage.removeItem("connecty:rotina");
+      const read = parseRoutinePost(kept?.post);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the browser when the page is ready
+      if (read) setPost({ name: typeof kept?.name === "string" ? kept.name : "", post: read });
+    } catch { /* nothing to repeat */ }
+  }, [loaded]);
   return (
     <section className="grid grid-cols-1 gap-4">
       {agentOff ? (
@@ -99,12 +118,19 @@ export function WhatsappTrafficRoutineCard(props: {
           Este agente está desativado. Ative o agente para usar campanhas e a sala de dúvidas: enquanto ele estiver desligado, nada é postado nem respondido.
         </p>
       ) : null}
-      <div className={cn("grid gap-4", agentOff && "pointer-events-none select-none opacity-50 grayscale")} aria-disabled={agentOff || undefined}>
+      <div className={cn("grid grid-cols-1 gap-4", agentOff && "pointer-events-none select-none opacity-50 grayscale")} aria-disabled={agentOff || undefined}>
       {show("rotinas") ? <>
+      {post && !editor ? (
+        <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+          <RoutinePostThumb post={post.post} />
+          <p className="min-w-0 flex-1"><b className="block truncate">{post.name || post.post.poll?.question || "Sua postagem"}</b>Escolha abaixo onde repetir esta postagem.</p>
+          <button type="button" aria-label="Desistir desta postagem" onClick={() => setPost(null)} className="rounded-lg p-2"><X className="h-4 w-4" /></button>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {(["status", "groups", "channels"] as const).map(destination => (
           <button key={destination} type="button" disabled={props.disabled || Boolean(busy)}
-            onClick={() => setEditor({ ...newCampaign, destination, postStatus: destination === "status", startDate: trafficToday() })}
+            onClick={() => setEditor({ ...newCampaign, destination, postStatus: destination === "status", startDate: trafficToday(), ...(post ? { name: post.name, sourcePost: post.post, postFormat: "text" as const } : {}) })}
             className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow disabled:opacity-50">
             <IconTile icon={destinationIcons[destination]} tone={destination === "status" ? "teal" : destination === "groups" ? "blue" : "indigo"} />
             <span className="mt-3 font-semibold text-slate-900">{destinationLabels[destination]}</span>
@@ -131,19 +157,20 @@ export function WhatsappTrafficRoutineCard(props: {
           onSave={async () => {
             const { id, ...campaign } = editor;
             const result = await run("save", "save_traffic_campaign", { campaignId: id, campaign: { ...campaign, ...(campaign.postFormat === "carousel" ? { carouselSize: campaign.carouselSize ?? 4, productMode: campaign.productMode === "single" ? "selected" : campaign.productMode } : {}) } });
-            if (result) setEditor(null);
+            if (result) { setEditor(null); setPost(null); }
           }} />
       ) : null}
 
       {campaigns.length ? (
         <div className="grid grid-cols-1 gap-2">
+          <Link href={socialPath(shell, "desempenho") + "#rotinas"} className="inline-flex min-h-9 items-center gap-2 justify-self-end rounded-lg px-3 text-sm font-semibold" style={{ backgroundColor: "#2F5BEA", color: "#FFFFFF" }}><BarChart3 className="h-4 w-4" />Ver resultados das rotinas</Link>
           {campaigns.map(campaign => {
             const [statusText, statusClass] = statusStyle[campaign.status];
             const statusLabel = campaign.postStatus
               ? `Status${campaign.statusStyle === "story" ? " em sequência" : ""}${campaign.statusAudience !== "all" ? ` (${statusAudiences.find(([id]) => id === campaign.statusAudience)?.[1].replace("Só ", "") ?? ""})` : ""}`
               : null;
             const where = [destinationLabels[campaignDestination(campaign, props.targets)], statusLabel, campaign.instagramStory ? "Stories do Instagram" : null, campaign.facebookStory ? "Stories do Facebook" : null, ...campaign.targetIds.map(id => targetName.get(id) ?? "grupo/canal")].filter(Boolean);
-            const what = campaign.productMode === "featured" ? "IA escolhe os produtos"
+            const what = campaign.sourcePost ? `Repete a postagem “${(campaign.sourcePost.text || campaign.sourcePost.poll?.question || "").split("\n")[0].slice(0, 60)}”` : campaign.productMode === "featured" ? "IA escolhe os produtos"
               : campaign.catalogItemIds.map(id => productName.get(id) ?? "produto").slice(0, 3).join(", ");
             return (
               <div key={campaign.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">

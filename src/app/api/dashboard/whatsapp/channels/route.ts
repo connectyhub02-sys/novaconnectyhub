@@ -1,3 +1,4 @@
+import { parseRoutinePost } from "@/lib/whatsapp/routine-post-model";
 import { normalizeDailyTimes } from "@/lib/whatsapp/fixed-schedule";
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientAgentsWorkspace, type ClientAgent } from "@/lib/client-os/agents";
@@ -213,7 +214,7 @@ function toClientCampaign(campaign: TrafficCampaign, counts: { sent: number; sch
   return {
     id: campaign.id, name: campaign.name, status: campaign.status, postStatus: campaign.post_status, instagramStory: campaign.instagram_story ?? false, facebookStory: campaign.facebook_story ?? false, targetIds: campaign.target_ids,
     productMode: campaign.product_mode, catalogItemIds: campaign.catalog_item_ids, idea: campaign.idea ?? "", manualText: campaign.manual_text ?? "",
-    dailyTimes: campaign.daily_times ?? null,
+    dailyTimes: campaign.daily_times ?? null, sourcePost: campaign.source_post ?? null,
     carouselSize: campaign.carousel_size ?? null, includeAudio: campaign.include_audio ?? false,
     postFormat: campaign.post_format, intensity: campaign.intensity, startHour: campaign.start_hour, scheduleMode: campaign.schedule_mode,
     startsAt: campaign.starts_at, endsAt: campaign.ends_at, plannedUntil: campaign.planned_until, lastError: campaign.last_error, sent: counts.sent, scheduled: counts.scheduled,
@@ -246,6 +247,7 @@ function readCampaignChanges(value: unknown): TrafficCampaignInput {
     if (typeof record.carouselSize !== "number" || !Number.isInteger(record.carouselSize) || record.carouselSize < 2 || record.carouselSize > 4) throw new Error("Escolha 2, 3 ou 4 produtos por carrossel.");
     changes.carousel_size = record.carouselSize;
   }
+  if ("sourcePost" in record) changes.source_post = parseRoutinePost(record.sourcePost);
   if (typeof record.includeAudio === "boolean") changes.include_audio = record.includeAudio;
   if (typeof record.name === "string") changes.name = record.name.slice(0, 80);
   if (typeof record.postStatus === "boolean") changes.post_status = record.postStatus;

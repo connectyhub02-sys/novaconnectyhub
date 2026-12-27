@@ -15,6 +15,7 @@ import { metaFeatureLaunchPaused } from '@/lib/meta/launch-status';
 import { advanceFacebookVideo, type FacebookVideoProgress } from './facebook-video';
 import { advanceWhatsappSocialDelivery, type WhatsappDeliveryProgress } from './whatsapp-delivery';
 import type { Target } from './publishing-policy';
+import type { WhatsappFile } from './whatsapp-extra';
 
 export type Progress = {extended?:ExtendedProgress;phase?:string;publishId?:string;session?:string;videoId?:string;offset?:number;adaptedMediaId?:string;meta?:OrganicDelivery;facebookVideo?:FacebookVideoProgress;whatsapp?:WhatsappDeliveryProgress;/** A long video in parts: the one on its way and what is already live. */parts?:{index:number;total:number;cuts:number[];ids:string[];url?:string|null};creatorUsername?:string;previousIds?:string[]};
 export type Delivery = {id:string;organization_id:string;post_id:string;target:Target;account_id:string;connection_id:string|null;progress:Progress;lease_id:string;attempts:number;created_at:string};
@@ -57,9 +58,27 @@ async function youtubeResponse(r:Response){
  const data=await r.json().catch(()=>null);
  if(!r.ok){const code=String(data?.error?.errors?.[0]?.reason??`http_${r.status}`).replace(/[^a-zA-Z0-9_]/g,'').slice(0,90);throw new PublishError(`YouTube: ${code}. Confira a autorização ou a cota do projeto.`,r.status===429||r.status>=500||code==='quotaExceeded');}return data;
 }
-export async function advanceSocialDelivery(input:{client:SupabaseClient;delivery:Delivery;draft:SocialDraft;media:Awaited<ReturnType<typeof socialMedia>>;save:(progress:Progress)=>Promise<void>}){
- const {client,delivery:d,draft,media,save}=input,p=d.progress;
+export async function advanceSocialDelivery(input:{client:SupabaseClient;delivery:Delivery;draft:SocialDraft;media:Awaited<ReturnType<typeof socialMedia>>|null;/** What goes to WhatsApp when it is not the video above. */files?:WhatsappFile[];save:(progress:Progress)=>Promise<void>}){
+ const {client,delivery:d,draft,save}=input,p=d.progress;
  const caption=composeNetworkCaption(draft,d.target);
+ if(d.target==='whatsapp_status'||d.target==='whatsapp_groups'||d.target==='whatsapp_channel'){
+  p.whatsapp??={phase:'ready'};
+  return advanceWhatsappSocialDelivery({
+   client,
+   organizationId:d.organization_id,
+   target:d.target,
+   instanceId:d.account_id,
+   targetIds:d.target==='whatsapp_channel'?draft.whatsapp?.channelIds:draft.whatsapp?.targetIds,
+   files:input.files??(input.media?[{url:input.media.url,type:'video'}]:[]),
+   extra:draft.whatsapp?.extra,
+   // In parts, the text goes once: with the first one.
+   caption:d.target==='whatsapp_status'&&p.parts?.index?'':caption,
+   postId:d.post_id,
+   progress:p.whatsapp,
+   save:async next=>{p.whatsapp=next;await save(p);},
+  });
+ }
+ const media=input.media;if(!media)throw new PublishError('O vídeo exige nova validação técnica.');
  if(isExtendedProvider(d.target)){
   const {token}=await socialToken(client,d.organization_id,d.target,d.connection_id,d.account_id);
   p.extended??={};
@@ -141,23 +160,6 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
    const result=await youtubeResponse(r);if(!result.id)throw Error('O resultado do envio exige conferência.');p.videoId=result.id;p.phase='processing';await save(p);return {done:false};
   }
   return {done:false};
- }
- if(d.target==='whatsapp_status'||d.target==='whatsapp_groups'||d.target==='whatsapp_channel'){
-  p.whatsapp??={phase:'ready'};
-  return advanceWhatsappSocialDelivery({
-   client,
-   organizationId:d.organization_id,
-   target:d.target,
-   instanceId:d.account_id,
-   targetIds:d.target==='whatsapp_channel'?draft.whatsapp?.channelIds:draft.whatsapp?.targetIds,
-   mediaUrl:media.url,
-   mediaType:'video',
-   // In parts, the text goes once: with the first one.
-   caption:d.target==='whatsapp_status'&&p.parts?.index?'':caption,
-   postId:d.post_id,
-   progress:p.whatsapp,
-   save:async next=>{p.whatsapp=next;await save(p);},
-  });
  }
  if(metaFeatureLaunchPaused)throw new PublishError('A publicação Meta ainda está aguardando liberação.');
  if(d.target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw new PublishError('Vídeo convencional Facebook aguarda homologação. Use Reels ou outro destino.');

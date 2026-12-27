@@ -36,7 +36,7 @@ beforeEach(() => {
 describe('what each network accepts', () => {
   it('keeps photos and carousels out of the video-only networks and out of the ones already published', () => {
     const o = republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'image' }] }, published: ['instagram'], networks: republishNetworks, facebookVideo: true });
-    expect(Object.fromEntries(o.map(x => [x.target, x.state]))).toEqual({ instagram: 'published', facebook: 'ready', youtube: 'blocked', tiktok: 'blocked', threads: 'blocked', x: 'blocked', linkedin: 'blocked', whatsapp_channel: 'blocked' });
+    expect(Object.fromEntries(o.map(x => [x.target, x.state]))).toEqual({ instagram: 'published', facebook: 'ready', youtube: 'blocked', tiktok: 'blocked', threads: 'blocked', x: 'blocked', linkedin: 'blocked', whatsapp_channel: 'ready' });
     expect(republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'video' }] }, published: ['instagram'], networks: ['facebook'], facebookVideo: true })[0].state).toBe('blocked');
   });
   it('offers a Short everywhere, and refuses what has a draft or no account', () => {
@@ -83,7 +83,7 @@ describe('republishing', () => {
     const send = (extra = {}) => republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'draft', networks: [text('whatsapp_channel')], ...extra }, 'client');
     m.overview.mockResolvedValue({ instances: [], targets: [group, channel('c1')] });
     expect((await send()).results[0]).toMatchObject({ target: 'whatsapp_channel', state: 'draft' });
-    expect(m.save.mock.calls[0][3]).toMatchObject({ targets: ['whatsapp_channel'], whatsapp: { instanceId: 'w1', channelIds: ['c1'] }, origin: [yt] });
+    expect(m.save.mock.calls[0][3]).toMatchObject({ targets: ['whatsapp_channel'], whatsapp: { channelIds: ['c1'] }, origin: [yt] });
     m.overview.mockResolvedValue({ instances: [], targets: [group, channel('c1'), channel('c2')] });
     await expect(send()).rejects.toThrow('Escolha em qual canal');
     await expect(send({ channelId: 'g' })).rejects.toThrow('Escolha em qual canal');

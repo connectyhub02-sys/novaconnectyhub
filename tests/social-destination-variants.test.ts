@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { serverModuleHarness } from './helpers/server-module-harness';
+import * as whatsappExtra from '@/lib/social/whatsapp-extra';
 import * as policy from '@/lib/social/publishing-policy';
 const original = '11111111-1111-4111-8111-111111111111', cut = '22222222-2222-4222-8222-222222222222';
 const draft = { mediaId: original, title: 'Original longo', caption: 'Legenda', targets: ['youtube', 'facebook'], captions: {}, mediaIds: { facebook: cut }, timezone: 'America/Sao_Paulo', youtube: { privacy: 'private', madeForKids: false, synthetic: false } };
@@ -15,7 +16,7 @@ function fixture(raw: unknown = draft) {
   const client = { from, rpc };
   const mod = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {
     '@/lib/billing/publishing-service-access': {assertPublishingContract:async()=>{}},
-    './publishing-policy': policy, './media': { checkStoredVideo: inspect, socialMedia: media },
+    './publishing-policy': policy, './whatsapp-extra': whatsappExtra, './media': { checkStoredVideo: inspect, socialMedia: media, whatsappFiles: vi.fn() },
     './publishers': { socialToken: async () => ({ accountId: 'channel', connectionId: 'connection' }) },
     '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: async () => {} }, '@/lib/billing/contract-access': { assertContractAccess: async () => {} },
     '@/lib/meta/organic-publishing': { loadMetaOrganicCredentials: async () => ({ pageId: 'page' }) }, '@/lib/meta/launch-status': { metaFeatureLaunchPaused: false },

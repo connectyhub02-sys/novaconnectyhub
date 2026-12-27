@@ -23,7 +23,7 @@ export function composerIssues(draft: SocialDraft, options: {
     issues.push({ field: 'publication-youtube', message: 'Informe se o vídeo do YouTube foi feito para crianças.' });
   }
   if (draft.targets.includes('whatsapp_groups') && !(draft.whatsapp?.targetIds?.length)) {
-    issues.push({ field: 'publication-whatsapp', message: 'Selecione pelo menos um grupo ou canal do WhatsApp.' });
+    issues.push({ field: 'publication-whatsapp', message: 'Escolha onde publicar no WhatsApp: Status, grupos ou canais.' });
   }
   if (draft.targets.includes('whatsapp_channel') && !(draft.whatsapp?.channelIds?.length)) {
     issues.push({ field: 'publication-whatsapp', message: 'Selecione o canal do WhatsApp.' });

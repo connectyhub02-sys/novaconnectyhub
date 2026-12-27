@@ -3,8 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
 import { type SocialDraft, type Target } from './publishing-policy';
 import { likeness, type OriginFacts } from './republish-match';
-import { isReadableNetwork, isRepublishNetwork, isRepublishTarget, networkNames, republishTargets, type RepublishDestination, type RepublishDestinations, type RepublishProgress, type RepublishTarget } from './republish-plan';
-import { isMoment } from './video-parts';
+import { canRepeat, isReadableNetwork, isRepublishNetwork, isRepublishTarget, networkNames, republishTargets, type RepublishDestination, type RepublishDestinations, type RepublishProgress, type RepublishTarget } from './republish-plan';
 import { historyOf, postFacts } from './republish-source';
 import { contentState } from './republish-state';
 
@@ -29,7 +28,7 @@ export async function republishDestinations(client: SupabaseClient, org: string,
   const state = await contentState(client, org, origin), result: RepublishDestinations = {};
   for (const n of networks) { const found = strength.find(s => state.targets.some(t => t.target === n && t.state === s)); if (found) result[n] = known[found]; }
   // What lasts 24 hours may go again: only one still on its way closes the place.
-  for (const n of networks.filter(isMoment)) if (!result[n] || ['published', 'uncertain'].includes(strength.find(s => state.targets.some(t => t.target === n && t.state === s)) ?? '')) result[n] = { state: 'free', note: result[n] ? 'Já saiu aqui antes. Pode sair de novo.' : '' };
+  for (const n of networks.filter(canRepeat)) if (!result[n] || ['published', 'uncertain'].includes(strength.find(s => state.targets.some(t => t.target === n && t.state === s)) ?? '')) result[n] = { state: 'free', note: result[n] ? 'Já saiu aqui antes. Pode sair de novo.' : '' };
   // The file came from a post of this network, so the content is there even when nobody grouped the two.
   if (raw.use) { const [ref] = parseContentOrigin([raw.use]); if (networks.some(n => n === ref.network)) result[ref.network] = known.published; }
   if (typeof raw.mediaId === 'string' && raw.mediaId) {

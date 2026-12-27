@@ -1,5 +1,6 @@
 import type {SyncNetwork} from './sync-model';
 import {storiesForMax,type StorySummary} from './stories-model';
+import {whatsappPostsForMax,type WhatsappPerformance} from './whatsapp-posts-model';
 
 /** What the performance dashboard shows, the same for the screen and for Max. A missing number is null, never zero. */
 export const performanceMetrics=['views','reach','engagement','likes','comments','shares','published'] as const;
@@ -21,7 +22,7 @@ export type NetworkPerformance={
   perPost:PerformanceMetric[];
   top:TopPost[];slots:Slot[];audience:{age?:Share[];gender?:Share[];country?:Share[]};retention:Share[];averageWatchSeconds:number|null;
 };
-export type Performance={days:number;all?:boolean;from:string;to:string;networks:NetworkPerformance[];stories?:StorySummary};
+export type Performance={days:number;all?:boolean;from:string;to:string;networks:NetworkPerformance[];stories?:StorySummary;/** Posts in WhatsApp groups and channels. */whatsapp?:WhatsappPerformance};
 
 const halves=(n:NetworkPerformance,m:PerformanceMetric)=>{const s=n.series[m],half=s.length/2;return {before:s.slice(0,half),now:s.slice(half)}};
 export const known=(n:NetworkPerformance,m:PerformanceMetric)=>halves(n,m).now.some(v=>v!==null);
@@ -84,5 +85,6 @@ export function performanceSummary(p:Performance,names:Partial<Record<SyncNetwor
     melhoresPublicacoes:topPosts(p.networks).map(t=>({rede:names[t.network]??t.network,titulo:t.title,data:t.date.slice(0,10),visualizacoes:t.views,link:t.permalink})),
     melhorHorario:slot?{dia:weekdays[slot.weekday],faixa:blocks[slot.block],mediaPorPost:Math.round(slot.average),posts:slot.posts}:null,
     ...(p.stories?{storiesEStatus:storiesForMax(p.stories)}:{}),
+    ...(p.whatsapp?{gruposECanaisDoWhatsapp:whatsappPostsForMax(p.whatsapp)}:{}),
     avisos:['O alcance somado pode contar a mesma pessoa em dias e redes diferentes.','null quer dizer que a rede não informou; não é zero.']};
 }

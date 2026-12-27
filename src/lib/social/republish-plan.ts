@@ -1,15 +1,18 @@
 import { captionIssue, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
 import { autoAdaptSpec, youtubeKind, youtubeLongWarning } from './video-capabilities';
+import { isWhatsapp } from './whatsapp-extra';
 import { canSplit, isMoment, momentTargets, partsNeeded, type MomentTarget } from './video-parts';
 
 /** Places where a content stays on a profile. Stories, Status and groups disappear or go to people, so they are not "missing". */
 export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin', 'whatsapp_channel'] as const satisfies readonly Target[];
 export type RepublishNetwork = typeof republishNetworks[number];
 /** Everything one content can be sent to: the networks where it stays and the places where it lasts 24 hours. */
-export const republishTargets = [...republishNetworks, ...momentTargets] as const;
-export type RepublishTarget = RepublishNetwork | MomentTarget;
+export const republishTargets = [...republishNetworks, ...momentTargets, 'whatsapp_groups'] as const;
+export type RepublishTarget = RepublishNetwork | MomentTarget | 'whatsapp_groups';
+/** Places that may receive the same content again: it is gone in a day, or it goes to other people. */
+export const canRepeat = (t: unknown) => isMoment(t) || t === 'whatsapp_groups';
 export const isRepublishTarget = (v: unknown): v is RepublishTarget => republishTargets.includes(v as RepublishTarget);
-export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp', instagram_story: 'Stories do Instagram', facebook_story: 'Stories do Facebook', whatsapp_status: 'Status do WhatsApp' };
+export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp', instagram_story: 'Stories do Instagram', facebook_story: 'Stories do Facebook', whatsapp_status: 'Status do WhatsApp', whatsapp_groups: 'Grupos do WhatsApp' };
 /** With its article: "no Instagram", "no canal do WhatsApp". */
 export const placeName = (t: Target) => t === 'whatsapp_channel' ? 'canal do WhatsApp' : networkNames[t] ?? t;
 /** Profiles whose posts the panel reads back. A channel receives, but its messages are not read. */
@@ -42,11 +45,15 @@ export function republishOptions(input: {
     if (account && !account.ready) return blocked('Conecte e escolha a conta em Contas conectadas.');
     const { media } = input;
     if (isMoment(target)) {
-      if (media.kind !== 'video') return media.items[0]?.type === 'image' ? { target, state: 'ready', note: media.kind === 'carousel' ? 'Entra a primeira foto do carrossel.' : target === 'whatsapp_status' ? 'Foto com a legenda.' : 'Foto em pé, sem corte.' } : blocked('A primeira mídia do carrossel é um vídeo. Aqui entra só foto.');
+      if (media.kind !== 'video') return media.items[0]?.type === 'image' ? { target, state: 'ready', note: media.kind === 'carousel' ? target === 'whatsapp_status' && media.items.every(i => i.type === 'image') ? `As ${media.items.length} fotos, uma por Status.` : 'Entra a primeira foto do carrossel.' : target === 'whatsapp_status' ? 'Foto com a legenda.' : 'Foto em pé, sem corte.' } : blocked('A primeira mídia do carrossel é um vídeo. Aqui entra só foto.');
       const blocks = videoBlocks(media.check, target, 'reel', true); if (blocks.length) return blocked(blocks.join(' '));
       const parts = partsNeeded(media.check, target);
       if (parts > 1 && !canSplit(media.check, target)) return { target, state: 'ready', warning: true, note: 'Passa de 3 minutos, então não é dividido. Se marcar, entram só os primeiros 30 segundos.' };
       return { target, state: 'ready', note: parts > 1 ? `Em ${parts} partes de até 30 segundos, na ordem.` : 'O vídeo entra inteiro.', ...(parts > 1 ? { parts } : {}) };
+    }
+    if (media.kind !== 'video' && isWhatsapp(target)) {
+      if (media.items.length > 10 || (media.items.length > 1 && media.items.some(i => i.type === 'video'))) return blocked('No WhatsApp entra um vídeo ou até 10 fotos, sem misturar.');
+      return { target, state: 'ready', note: media.items.length > 1 ? `As ${media.items.length} fotos, na mesma ordem.` : 'Foto com o texto.' };
     }
     if (media.kind !== 'video') {
       if (target !== 'instagram' && target !== 'facebook') return blocked('A ConnectyHub publica fotos e carrosséis no Instagram e no Facebook. Aqui, só vídeo.');
