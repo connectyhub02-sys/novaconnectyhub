@@ -16,7 +16,7 @@ beforeAll(async()=>{
   await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create table organizations(id uuid primary key);
    create table social_connections(id uuid primary key default gen_random_uuid(),organization_id uuid,provider text,status text,selected_account_id text);
    create table organization_integrations(id uuid primary key,organization_id uuid,provider_id text,status text,metadata jsonb);`);
-  await db.exec(readFileSync('supabase/migrations/0364_social_content_sync.sql','utf8'));
+  for(const f of ['0364_social_content_sync','0368_social_removed_posts'])await db.exec(readFileSync(`supabase/migrations/${f}.sql`,'utf8'));
 },60000);
 afterAll(()=>db.close());
 beforeEach(async()=>{await db.exec(`delete from organizations;delete from social_connections;delete from organization_integrations;insert into organizations values('${org}');`);});
@@ -58,10 +58,10 @@ it('conta recém-conectada: a rodada traz o histórico inteiro, continuando de o
   expect(await f.api.runDueSync(f.client)).toMatchObject({read:0});
 });
 it('no dia seguinte acha o que foi postado pelo celular lendo só o começo',async()=>{
-  await connect('youtube');const f=setup('youtube',60);await f.api.runDueSync(f.client);f.read.mockClear();
-  f.remote.posts.unshift(post('youtube',61));await due();
+  await connect('youtube');const f=setup('youtube',600,60);await f.api.runDueSync(f.client);f.read.mockClear();
+  f.remote.posts.unshift(post('youtube',601));await due();
   expect(await f.api.runDueSync(f.client)).toMatchObject({done:1});
-  expect(await count()).toBe(61);expect(f.read).toHaveBeenCalledTimes(2);
+  expect(await count()).toBe(601);expect(f.read).toHaveBeenCalledTimes(2);
   await due();f.read.mockClear();await f.api.runDueSync(f.client);expect(f.read).toHaveBeenCalledTimes(1);
 });
 it('no X só pede o que é mais novo que o último guardado, inclusive depois de uma semana',async()=>{
@@ -74,10 +74,15 @@ it('no X só pede o que é mais novo que o último guardado, inclusive depois de
 it('só diz que saiu da rede depois de duas leituras completas, e volta atrás se reaparecer',async()=>{
   await connect('tiktok');const f=setup('tiktok',30);await f.api.runDueSync(f.client);
   const [gone]=f.remote.posts.splice(5,1);const week=()=>db.exec("update social_sync_state set full_at=now()-interval '8 days',next_at=now()-interval '1 minute'");
-  await week();await f.api.runDueSync(f.client);expect(await count('removed_at is not null')).toBe(0);expect(await count('missed=1')).toBe(1);
-  await due();await f.api.runDueSync(f.client);expect(await count('removed_at is not null')).toBe(1);expect(await count()).toBe(30);
+  await due();f.read.mockClear();await f.api.runDueSync(f.client);expect(await count('removed_at is not null')).toBe(1);expect(await count()).toBe(30);expect(f.read).toHaveBeenCalledTimes(6);
   const seen=await f.api.storedContent(f.client,org,()=>true);expect(seen.posts.filter(p=>'removed' in p).map(p=>p.id)).toEqual([gone.id]);
   f.remote.posts.splice(5,0,gone);await week();await f.api.runDueSync(f.client);expect(await count('removed_at is not null or missed>0')).toBe(0);
+});
+it('perfil grande: a falta de hoje espera outra leitura completa, e a publicação mais antiga também conta',async()=>{
+  await connect('tiktok');const f=setup('tiktok',510,60);await f.api.runDueSync(f.client);f.remote.posts.pop();
+  const week=()=>db.exec("update social_sync_state set full_at=now()-interval '8 days',next_at=now()-interval '1 minute'");
+  await week();await f.api.runDueSync(f.client);expect(await count('removed_at is not null')).toBe(0);expect(await count('missed=1')).toBe(1);
+  await due();await f.api.runDueSync(f.client);expect(await count('removed_at is not null')).toBe(1);expect(await count()).toBe(510);
 });
 it('uma resposta vazia da rede não marca nada como removido',async()=>{
   await connect('tiktok');const f=setup('tiktok',10);await f.api.runDueSync(f.client);f.remote.posts=[];

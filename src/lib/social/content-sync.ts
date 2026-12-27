@@ -13,9 +13,10 @@ import {isSyncNetwork,syncNetworks,type SyncNetwork,type SyncStatus} from './syn
 
 /**
  * Keeps in the database what each connected profile has published. A new profile has its whole history read; after that
- * a short reading a day finds what was posted outside the panel, and a complete one a week finds what left the network.
+ * it is read once a day and whenever the person asks. Up to WHOLE posts every reading is complete, so what was deleted in the
+ * network leaves the list at once; a bigger profile has a short reading a day and a complete one a week.
  */
-const DAY=86_400_000,HOUR=3_600_000,WEEK=7*DAY,PAGES_PER_RUN=12,RUN_MS=100_000,MAX_PAGES=600,X_PAGES=40,LISTED=1000;
+const DAY=86_400_000,HOUR=3_600_000,WEEK=7*DAY,PAGES_PER_RUN=12,RUN_MS=100_000,MAX_PAGES=600,X_PAGES=40,LISTED=1000,WHOLE=500;
 type Grant=Awaited<ReturnType<typeof insightAuthorization>>;
 type State={account_id:string;mode:'full'|'recent';cursor:string;scan_started_at:string|null;pages:number;completed_at:string|null;full_at:string|null;next_at:string;failures:number;error:string|null;lease_until:string|null};
 const owner=(org:string,network:SyncNetwork,grant:Grant)=>({organization_id:org,network,account_id:grant.account,connection_id:grant.connection,integration_id:grant.integration});
@@ -84,8 +85,10 @@ export async function syncAccount(client:SupabaseClient,org:string,network:SyncN
     .eq('organization_id',org).eq('network',network).eq('account_id',grant.account).eq('lease_id',lease);
   const now=Date.now(),resumes=Boolean(state.scan_started_at&&state.cursor);
   // X charges for every post it returns: after the first time it is only asked for what is newer than the last one.
-  const mode=resumes?state.mode:!state.full_at||(network!=='x'&&now-Date.parse(state.full_at)>=WEEK)?'full':'recent';
-  const started=resumes?state.scan_started_at!:new Date(now).toISOString();
+  const kept=resumes||network==='x'?null:await client.from('social_remote_posts').select('external_id',{count:'exact',head:true}).eq('organization_id',org).eq('network',network).eq('account_id',grant.account);
+  const small=Boolean(kept&&!kept.error&&(kept.count??0)<=WHOLE);
+  const mode=resumes?state.mode:!state.full_at||(network!=='x'&&(small||now-Date.parse(state.full_at)>=WEEK))?'full':'recent';
+  let checked=false,started=resumes?state.scan_started_at!:new Date(now).toISOString();
   let cursor=resumes?state.cursor:'',pages=resumes?state.pages:0;
   const limit=network==='x'?X_PAGES:MAX_PAGES;
   try{
@@ -113,10 +116,12 @@ export async function syncAccount(client:SupabaseClient,org:string,network:SyncN
         const whole=mode==='full'&&!page.after&&pages<limit&&!(network==='facebook'&&pages>=10);
         let missing=0;
         if(whole){const closed=await client.rpc('close_social_sync_scan',{p_org:org,p_network:network,p_account:grant.account,p_started:started});missing=closed.error?0:Number(closed.data)||0;}
+        // Something did not come back: a second complete reading right away confirms it.
+        if(missing&&!checked&&small&&Date.now()-now<RUN_MS/2){checked=true;cursor='';pages=0;started=new Date().toISOString();continue;}
         const done=new Date().toISOString();
         await save({mode,cursor:'',scan_started_at:null,pages:0,failures:0,error:null,completed_at:done,
-          // Something did not come back: a second complete reading tomorrow confirms it.
-          ...(mode==='full'?{full_at:missing?new Date(Date.now()-WEEK).toISOString():done}:{}),next_at:new Date(Date.now()+DAY).toISOString()});
+          // Without the second reading now, it waits for tomorrow's.
+          ...(mode==='full'?{full_at:missing&&!checked?new Date(Date.now()-WEEK).toISOString():done}:{}),next_at:new Date(Date.now()+DAY).toISOString()});
         return 'done' as const;
       }
       cursor=page.after;
