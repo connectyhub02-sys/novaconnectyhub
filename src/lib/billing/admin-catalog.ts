@@ -113,7 +113,20 @@ type WalletRow = {
   lifetime_used_credits: number | string | null;
 };
 
-/** Every tariff, page by page: the database answers at most 1000 rows, and a missing source tariff takes the whole Finance screen down. */
+/** Cost shown in the catalogue. An expired tariff keeps its own recorded cost: its source expired with it. One broken
+ *  tariff in force is logged and shown with its own cost, because this screen is where it gets fixed. Charging stays strict. */
+export function catalogProviderCost(rate: RateRow, rows: RateRow[], now = Date.now()) {
+  const own = { providerCostPerUnit: toNumber(rate.provider_cost_per_unit) };
+  if (!rate.active || (rate.effective_to && Date.parse(rate.effective_to) <= now)) return own;
+  try {
+    return resolveSharedProviderCost(rate, rows.filter(source => source.active && source.cost_center_id === rate.cost_center_id));
+  } catch {
+    console.error("[billing-catalog] shared cost source unavailable", { rateId: rate.id });
+    return own;
+  }
+}
+
+/** Every tariff, page by page: the database answers at most 1000 rows, and rows left out would hide tariffs. */
 export async function loadEveryRate(supabase: SupabaseClient) {
   const rows: Record<string, unknown>[] = [];
   for (;;) {
@@ -185,7 +198,8 @@ export async function getBillingCommercialCatalog(
     return map;
   }, new Map<string, WalletRow>());
 
-  const rates = ((ratesResult.data ?? []) as RateRow[]).map((rate) => {
+  const allRates = (ratesResult.data ?? []) as RateRow[];
+  const rates = allRates.map((rate) => {
     const costCenter = costCenters.get(rate.cost_center_id);
     const feature = rate.feature_id ? features.get(rate.feature_id) : null;
     const model = rate.model_id ? models.get(rate.model_id) : null;
@@ -200,7 +214,7 @@ export async function getBillingCommercialCatalog(
       modelName: model?.display_name ?? null,
       planCode: rate.plan_code,
       unit: rate.unit,
-      ...resolveSharedProviderCost(rate, ((ratesResult.data ?? []) as RateRow[]).filter(source => source.active && source.cost_center_id === rate.cost_center_id)),
+      ...catalogProviderCost(rate, allRates),
       connectyPricePerUnit: toNumber(rate.connecty_price_per_unit),
       marginMultiplier: rate.margin_multiplier === null ? null : toNumber(rate.margin_multiplier),
       minimumChargeCredits: toNumber(rate.minimum_charge_credits),
