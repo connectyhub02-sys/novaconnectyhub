@@ -12,7 +12,7 @@ export const isReadableNetwork = (v: unknown): v is RepublishNetwork => isRepubl
 export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
 export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
-export type RepublishOption = { target: RepublishNetwork; state: 'published' | 'blocked' | 'ready'; note: string; facebookFormat?: 'reel' | 'video' };
+export type RepublishOption = { target: RepublishNetwork; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
 export const maxRepublishItems = 20;
 /** What is really happening on the server, told while it happens. */
 export type RepublishProgress = { step: 'library' | 'origin' | 'copies' | 'download' | 'check' | 'networks'; network?: Target; text: string; percent?: number };
@@ -56,8 +56,9 @@ export function republishOptions(input: {
     if (target === 'tiktok' && input.tiktokMaxSeconds && check.duration > input.tiktokMaxSeconds) blocks.push(`Esta conta TikTok aceita até ${input.tiktokMaxSeconds} segundos.`);
     if (blocks.length) return blocked(blocks.join(' '));
     const spec = autoAdaptSpec(check, target);
-    if (spec) return { target, state: 'ready', note: `Com ${spec.summary}.` };
-    if (target === 'youtube') return { target, state: 'ready', note: youtubeKind(check) === 'short' ? 'Entra como Short.' : 'Entra como vídeo comum, não como Short.' };
+    const place = target === 'youtube' ? { place: youtubeKind(check) === 'short' ? 'YouTube Shorts' : 'YouTube Vídeos' } : {};
+    if (spec) return { target, state: 'ready', note: `Com ${spec.summary}.`, ...place };
+    if (target === 'youtube') return { target, state: 'ready', note: youtubeKind(check) === 'short' ? 'Entra como Short.' : 'Entra como vídeo comum, não como Short.', ...place };
     return { target, state: 'ready', note: 'O vídeo entra inteiro.' };
   });
 }

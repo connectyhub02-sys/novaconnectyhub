@@ -62,7 +62,7 @@ export function videoOrientation(check: Pick<VideoCheck, 'width' | 'height'>) {
 }
 
 /** Shorts are square or vertical and last up to three minutes; YouTube has the final word. */
-export const youtubeKind = (check: Pick<VideoCheck, 'width' | 'height' | 'duration'>) => check.duration <= 180 && check.width <= check.height ? 'short' : 'video';
+export const youtubeKind = (check: Pick<VideoCheck, 'width' | 'height' | 'duration'>): 'short' | 'video' => check.duration <= 180 && check.width <= check.height ? 'short' : 'video';
 
 export function videoDescription(check: Pick<VideoCheck, 'width' | 'height' | 'duration'>) {
   const seconds = Math.round(check.duration);

@@ -27,15 +27,30 @@ function youtubeUrl(path: string, params: Record<string, string>) {
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   return url;
 }
-const tiktokFields = 'id,title,video_description,create_time,cover_image_url,share_url,view_count,like_count,comment_count,share_count';
+const tiktokFields = 'id,title,video_description,create_time,cover_image_url,duration,share_url,view_count,like_count,comment_count,share_count';
 function tiktokPost(item: Record<string, unknown>, accountId: string): SocialRemotePost {
   const share = safeImage(item.share_url);
   const permalink = share && ['tiktok.com', 'www.tiktok.com'].includes(new URL(share).hostname) ? share : null;
-  return { network: 'tiktok', accountId, id: text(item.id), title: text(item.title), caption: text(item.video_description) || text(item.title), timestamp: new Date(Number(item.create_time) * 1000).toISOString(), permalink, media: [{ type: 'video', url: null, thumbnail: safeImage(item.cover_image_url) }], commentsCount: count(item.comment_count) };
+  return { network: 'tiktok', accountId, id: text(item.id), title: text(item.title), caption: text(item.video_description) || text(item.title), timestamp: new Date(Number(item.create_time) * 1000).toISOString(), permalink, media: [{ type: 'video', url: null, thumbnail: safeImage(item.cover_image_url), ...(Number(item.duration) > 0 ? { duration: Number(item.duration) } : {}) }], commentsCount: count(item.comment_count) };
 }
-function youtubePost(item: Record<string, unknown>, accountId: string): SocialRemotePost {
+/** "PT1M5S" as seconds; null for lives that have not ended and for anything else. */
+export function isoSeconds(value: unknown): number | null {
+  const time = /^P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(text(value));
+  return time ? Number(time[1] ?? 0) * 86400 + Number(time[2] ?? 0) * 3600 + Number(time[3] ?? 0) * 60 + Number(time[4] ?? 0) || null : null;
+}
+type Size = { width: number; height: number };
+/** YouTube does not say what is a Short: it gives the length and, to the owner, the measures of the file that was sent. */
+export function youtubeShape(item: Record<string, unknown>, file?: Record<string, unknown>) {
+  const duration = isoSeconds(record(item.contentDetails).duration), stream = rows(record(file?.fileDetails).videoStreams)[0] ?? {}, player = record(item.player);
+  const turned = stream.rotation === 'clockwise' || stream.rotation === 'counterClockwise', sent: Size = { width: Number(stream.widthPixels), height: Number(stream.heightPixels) };
+  const size = sent.width > 0 && sent.height > 0 ? turned ? { width: sent.height, height: sent.width } : sent : { width: Number(player.embedWidth), height: Number(player.embedHeight) };
+  // The player may answer with a wide box for a vertical video: without the file, only an upright one says something.
+  const known = size.width > 0 && size.height > 0 && (sent.width > 0 || size.width <= size.height);
+  return { ...(duration ? { duration } : {}), ...(known ? { ratio: Math.round(size.width / size.height * 1000) / 1000 } : {}) };
+}
+function youtubePost(item: Record<string, unknown>, accountId: string, file?: Record<string, unknown>): SocialRemotePost {
   const snippet = record(item.snippet), thumb = record(record(snippet.thumbnails).medium);
-  return { network: 'youtube', accountId, id: text(item.id), title: text(snippet.title), caption: text(snippet.description) || text(snippet.title), timestamp: text(snippet.publishedAt), permalink: `https://www.youtube.com/watch?v=${encodeURIComponent(text(item.id))}`, media: [{ type: 'video', url: null, thumbnail: safeImage(thumb.url) }], commentsCount: count(record(item.statistics).commentCount) };
+  return { network: 'youtube', accountId, id: text(item.id), title: text(snippet.title), caption: text(snippet.description) || text(snippet.title), timestamp: text(snippet.publishedAt), permalink: `https://www.youtube.com/watch?v=${encodeURIComponent(text(item.id))}`, media: [{ type: 'video', url: null, thumbnail: safeImage(thumb.url), ...youtubeShape(item, file) }], commentsCount: count(record(item.statistics).commentCount) };
 }
 export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '', large = false, since = '') {
   if(isExtendedProvider(provider))return extendedContent(client,org,provider,after,large,since);
@@ -54,8 +69,10 @@ export async function readProviderContent(client: SupabaseClient, org: string, p
   const page = await json(youtubeUrl('playlistItems', { part: 'contentDetails', playlistId: playlist, maxResults: large ? '50' : '25', ...(after ? { pageToken: after } : {}) }), auth.token);
   const ids = rows(page.items).map(v => text(record(v.contentDetails).videoId)).filter(id => validSocialId('youtube', id));
   if (!ids.length) return { posts: [], after: text(page.nextPageToken) || null };
-  const videos = await json(youtubeUrl('videos', { part: 'snippet,statistics', id: ids.join(',') }), auth.token);
-  return { posts: rows(videos.items).filter(v => record(v.snippet).channelId === auth.accountId).map(v => youtubePost(v, auth.accountId)), after: text(page.nextPageToken) || null };
+  const videos = await json(youtubeUrl('videos', { part: 'snippet,statistics,contentDetails,player', maxHeight: '1000', id: ids.join(',') }), auth.token);
+  // Asked apart: a channel that does not hand over these details still lists its videos.
+  const files = await json(youtubeUrl('videos', { part: 'fileDetails', id: ids.join(',') }), auth.token).then(r => new Map(rows(r.items).map(v => [text(v.id), v])), () => new Map<string, Record<string, unknown>>());
+  return { posts: rows(videos.items).filter(v => record(v.snippet).channelId === auth.accountId).map(v => youtubePost(v, auth.accountId, files.get(text(v.id)))), after: text(page.nextPageToken) || null };
 }
 
 /** One own TikTok or YouTube video. Neither network hands the file over; what comes back is only enough to recognise a copy. */
@@ -63,7 +80,7 @@ export async function readVideoFacts(client: SupabaseClient, org: string, provid
   if (!validSocialId(provider, id)) throw Error('Publicação inválida.');
   const auth = await socialToken(client, org, provider);
   if (provider === 'tiktok') {
-    const url = new URL('https://open.tiktokapis.com/v2/video/query/'); url.searchParams.set('fields', `${tiktokFields},duration`);
+    const url = new URL('https://open.tiktokapis.com/v2/video/query/'); url.searchParams.set('fields', tiktokFields);
     const item = rows(record((await json(url, auth.token, { filters: { video_ids: [id] } })).data).videos).find(v => v.id === id);
     if (!item) throw Error(missingVideoReason);
     const post = tiktokPost(item, auth.accountId);
@@ -72,8 +89,7 @@ export async function readVideoFacts(client: SupabaseClient, org: string, provid
   const item = rows((await json(youtubeUrl('videos', { part: 'snippet,contentDetails', id }), auth.token)).items).find(v => v.id === id && record(v.snippet).channelId === auth.accountId);
   if (!item) throw Error(missingVideoReason);
   const post = youtubePost(item, auth.accountId), thumbs = record(record(item.snippet).thumbnails);
-  const time = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(text(record(item.contentDetails).duration));
-  return { title: post.title ?? '', caption: post.caption, timestamp: post.timestamp, duration: time ? Number(time[1] ?? 0) * 3600 + Number(time[2] ?? 0) * 60 + Number(time[3] ?? 0) || null : null,
+  return { title: post.title ?? '', caption: post.caption, timestamp: post.timestamp, duration: isoSeconds(record(item.contentDetails).duration),
     covers: ['maxres', 'standard', 'high', 'medium'].map(k => safeImage(record(thumbs[k]).url)).filter(Boolean) };
 }
 

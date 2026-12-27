@@ -1,5 +1,5 @@
 export type InboxNetwork = "instagram" | "facebook";
-export type InboxMedia = { type: "image" | "video"; url: string | null; thumbnail: string | null };
+export type InboxMedia = { type: "image" | "video"; url: string | null; thumbnail: string | null; /** Seconds, and width divided by height, when the network tells them. */ duration?: number; ratio?: number };
 export type InboxPost = {
   id: string; network: InboxNetwork; caption: string; timestamp: string;
   permalink: string | null; media: InboxMedia[]; commentsCount: number | null;

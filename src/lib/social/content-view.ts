@@ -49,8 +49,31 @@ export function normalizeCaption(caption:string) {
 /** What the panel stored about a post, completed with what the network still shows: link, cover, comments and files. */
 export function withLiveCopy<T extends Pick<InboxPost,'permalink'|'commentsCount'|'media'>>(own:T,live:Pick<InboxPost,'permalink'|'commentsCount'|'media'>|undefined):T {
   if(!live)return own;
-  const media=!own.media.length?live.media:own.media.length===1&&live.media.length===1?[{...own.media[0],thumbnail:own.media[0].thumbnail??live.media[0].thumbnail}]:own.media;
+  const media=!own.media.length?live.media:own.media.length===1&&live.media.length===1?[{...live.media[0],...own.media[0],thumbnail:own.media[0].thumbnail??live.media[0].thumbnail}]:own.media;
   return {...own,permalink:own.permalink??live.permalink,commentsCount:own.commentsCount??live.commentsCount,media};
+}
+// ── YouTube Shorts and long videos ─────────────────────────────────────────────
+export type YoutubeSection='short'|'video';
+export const youtubeSections:Record<YoutubeSection,string>={short:'YouTube Shorts',video:'YouTube Vídeos'};
+export const LONG_VIDEO_SECONDS=180;
+/** Rule of YouTube: square or vertical, up to 3 minutes. Before 15/10/2024 the limit was 1 minute. Null when the network did not tell enough. */
+export function youtubeSection(post:Pick<InboxPost,'media'|'timestamp'>):YoutubeSection|null {
+  const {duration,ratio}=post.media[0]??{};
+  if(!duration)return null;
+  if(duration>(Date.parse(post.timestamp)<Date.UTC(2024,9,15)?60:LONG_VIDEO_SECONDS))return 'video';
+  return ratio?ratio<=1.01?'short':'video':null;
+}
+export const lengthLabel=(seconds:number)=>{const s=Math.round(seconds),h=Math.floor(s/3600),m=Math.floor(s%3600/60),two=(n:number)=>String(n).padStart(2,'0');return h?`${h}:${two(m)}:${two(s%60)}`:`${m}:${two(s%60)}`;};
+/** Choices of the network filter: YouTube is two places in one. */
+export function inNetworkFilter(filter:string,networks:readonly string[],section:YoutubeSection|null) {
+  if(filter==='youtube:short'||filter==='youtube:video')return networks.includes('youtube')&&filter===`youtube:${section}`;
+  return !filter||networks.includes(filter);
+}
+/** Choices of the type filter: a video may be asked by its length, when some network told it. */
+export function inKindFilter(filter:string,kind:ContentKind,duration:number|null) {
+  if(filter==='video:short')return kind==='video'&&duration!==null&&duration<=LONG_VIDEO_SECONDS;
+  if(filter==='video:long')return kind==='video'&&duration!==null&&duration>LONG_VIDEO_SECONDS;
+  return !filter||filter===kind;
 }
 export function remoteKind(post:Pick<InboxPost,'media'>):ContentKind {
   if(post.media.length>1)return 'carousel';
