@@ -11,6 +11,7 @@ beforeAll(async () => {
     insert into auth.users values('${user}'); insert into organizations values('${org}'),('${other}');`);
   await db.exec(readFileSync("supabase/migrations/0220_social_connections.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0239_tiktok_single_account.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0365_social_reconnect_keeps_account.sql", "utf8"));
 }, 30000);
 beforeEach(async () => { await db.exec("delete from social_oauth_attempts; delete from social_connections;"); });
 afterAll(async () => { await db.close(); });
@@ -52,6 +53,15 @@ it("preserves the previous connection if a replacement authorization was cancell
   await db.exec("delete from social_oauth_attempts;");
   await expect(complete()).rejects.toThrow(/cancelled/);
   expect((await db.query("select * from social_connections")).rows).toHaveLength(1);
+});
+
+it("keeps the chosen account when the same login is redone, and forgets it when that account is gone", async () => {
+  await attempt(); await complete(); await db.exec("update social_connections set selected_account_id='channel'");
+  await attempt(); await complete();
+  const chosen = async () => (await db.query<{ selected_account_id: string | null }>("select selected_account_id from social_connections")).rows[0].selected_account_id;
+  expect(await chosen()).toBe("channel");
+  await db.exec("update social_connections set selected_account_id='old-channel'");
+  await attempt(); await complete(); expect(await chosen()).toBeNull();
 });
 
 it("binds the verified TikTok profile atomically on authorization and replacement", async () => {
