@@ -35,5 +35,5 @@ it("limits the review feed to a connected Threads profile and routes connection 
  const consoleSource = readFileSync("src/components/connectyhub-os/social-publishing-console.tsx","utf8");
  expect(consoleSource).toContain("allowedTargets={data.threadsReview?(data.accounts?.threads?.ready?threadsFeed:disconnectedFeed):undefined}");
  expect(consoleSource).toContain("threadsFeed:readonly Target[]=['threads']");
- expect(consoleSource).toContain("data?.threadsReview?'/dashboard/integracoes':socialPath(shell,'contas')");
+ expect(consoleSource).toContain("data?.threadsReview&&<Link className={buttonClass} href=\"/dashboard/integracoes\">");
 });

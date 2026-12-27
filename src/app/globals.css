@@ -4503,6 +4503,25 @@ html {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* Botão padrão do painel: pequeno à vista, com área de toque maior que o desenho. Regra em docs/diretrizes-interface.md. */
+[data-connecty-mode] .ch-mini {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  min-height: 32px; padding: 0 12px; border: 1px solid #dbe2ec; border-radius: 8px; background: #fff; color: #334155;
+  font-size: 13px; line-height: 1; font-weight: 500; white-space: nowrap;
+}
+[data-connecty-mode] .ch-mini:hover { background: #f8fafc; }
+[data-connecty-mode] .ch-mini[aria-pressed="true"] { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+[data-connecty-mode] .ch-mini:disabled { opacity: .5; }
+[data-connecty-mode] .ch-mini-primary, [data-connecty-mode] .ch-mini-success { color: #fff !important; font-weight: 600; }
+[data-connecty-mode] .ch-mini-primary { background: #2563eb; border-color: #2563eb; }
+[data-connecty-mode] .ch-mini-primary:hover { background: #1d4ed8; }
+[data-connecty-mode] .ch-mini-success { background: #047857; border-color: #047857; }
+[data-connecty-mode] .ch-mini-success:hover { background: #065f46; }
+[data-connecty-mode] .ch-mini-icon { width: 32px; padding: 0; }
+[data-connecty-mode] .ch-field { min-height: 34px; border-color: #dbe2ec; }
+@media (pointer: coarse) {
+  [data-connecty-mode] .ch-mini::after { content: ""; position: absolute; inset: -6px -3px; }
+}
 .ch-attendance-grid { height: var(--attendance-height, 70dvh); min-width: 0; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1280px) {
   .ch-attendance-grid { grid-template-columns: 320px minmax(0,1fr) 300px; }
@@ -4514,13 +4533,14 @@ html {
   .connecty-shell-content, .connecty-shell-content.connecty-shell-content--compact {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
-  [data-connecty-mode] button:not([role="switch"]):not([role="checkbox"]),
+  [data-connecty-mode] button:not([role="switch"]):not([role="checkbox"]):not([class~="ch-mini"]):not([class~="ch-tight"]),
   [data-connecty-mode] [role="tab"], [data-connecty-mode] summary {
     min-height: 44px;
   }
-  [data-connecty-mode] button[aria-label]:not([role="switch"]):not([role="checkbox"]) { min-width: 44px; }
+  [data-connecty-mode] button[aria-label]:not([role="switch"]):not([role="checkbox"]):not([class~="ch-mini"]):not([class~="ch-tight"]) { min-width: 44px; }
   [data-connecty-mode] button[class~="text-[11px]"] { font-size: 12px; }
-  [data-connecty-mode] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select) { min-height: 44px; }
+  [data-connecty-mode] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select):not([class~="ch-field"]) { min-height: 44px; }
+  [data-connecty-mode] .ch-field { min-height: 38px; }
   [data-connecty-mode] :is(input, textarea, select) { font-size: 16px !important; }
   [data-connecty-mobile-menu] { overscroll-behavior: contain; }
   .connecty-mobile-dock { padding-bottom: env(safe-area-inset-bottom); }

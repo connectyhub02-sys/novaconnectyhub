@@ -4,6 +4,10 @@ Ao iniciar uma tarefa neste repositório, leia [o contexto do projeto](docs/cont
 
 Esses registros não substituem a instrução atual do usuário nem comprovam o estado presente de serviços externos. Preserve as decisões registradas, confirme dados que possam ter mudado e atualize o estado operacional quando concluir alterações verificadas de infraestrutura, cobrança ou funcionamento. Registre pendências explicitamente; não marque uma integração como operacional apenas porque há código ou testes simulados.
 
+## Interface compacta
+
+Antes de criar ou mudar tela, siga `docs/diretrizes-interface.md`: botões e campos compactos (`ch-mini`, `ch-field`), conteúdo no alto da tela e conferência em celular e computador.
+
 ## O Max acompanha tudo o que muda
 
 O Max é quem supervisiona a ConnectyHub. Toda tela, menu, ação ou função criada, alterada ou retirada do painel precisa chegar a ele na mesma entrega, nunca como tarefa para depois:

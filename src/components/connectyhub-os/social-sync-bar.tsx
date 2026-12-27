@@ -38,13 +38,15 @@ export function useSocialSync(companyId:string,shell:SocialShell,enabled:boolean
 }
 export function SocialSyncBar({sync,names}:{sync:SocialSync;names:Partial<Record<SyncNetwork,string>>}){
  if(!sync.status?.length)return null;
- const reading=sync.status.filter(s=>s.state==='reading'&&!s.updatedAt||s.state==='waiting');
- return <section aria-label="Sincronização das redes" className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-  <div className="min-w-0"><p className="text-xs font-medium text-slate-600">Última atualização de cada rede</p>
-   <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{sync.status.map(s=><li key={s.network} className="inline-flex items-center gap-1.5 text-xs text-slate-600"><SocialBrandMark brand={s.network} size={15}/><span className="sr-only">{names[s.network]}: </span>
-    {s.state==='failed'?<span className="font-medium text-amber-800" title={s.error}>tentando de novo</span>:s.state==='waiting'||(s.state==='reading'&&!s.updatedAt)?<span className="font-medium text-blue-700">trazendo histórico{s.posts?` · ${s.posts}`:''}</span>:<span title={`${s.posts} publicações guardadas`}>{syncAge(s.updatedAt,sync.now)}</span>}</li>)}</ul>
-   {reading.length>0&&<p role="status" className="mt-2 text-xs text-slate-500">Conta recém-conectada: as publicações antigas vão aparecendo aqui. Você pode continuar usando o painel.</p>}
-   {sync.message&&<p role="alert" className="mt-2 text-xs text-red-700">{sync.message}</p>}</div>
-  <button type="button" disabled={sync.busy} onClick={()=>sync.run()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold hover:bg-emerald-800 disabled:opacity-60" style={{color:'#FFFFFF'}}><RefreshCw size={16} className={sync.busy?'animate-spin':''}/>{sync.busy?'Sincronizando…':'Sincronizar agora'}</button>
+ // Networks read at the same moment share one label, so the line stays short on the phone.
+ const lines=new Map<string,{tone:string;label:string;of:typeof sync.status}>();
+ for(const s of sync.status){
+  const failed=s.state==='failed',coming=s.state==='waiting'||(s.state==='reading'&&!s.updatedAt);
+  const label=failed?'tentando':coming?`histórico${s.posts?` · ${s.posts}`:''}`:syncAge(s.updatedAt,sync.now),line=lines.get(label);
+  if(line)line.of.push(s);else lines.set(label,{label,tone:failed?'font-medium text-amber-800':coming?'font-medium text-blue-700':'text-slate-600',of:[s]});
+ }
+ return <section aria-label="Sincronização das redes" className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
+  <button type="button" disabled={sync.busy} onClick={()=>sync.run()} title="Buscar agora o que foi publicado nas redes" className="ch-mini ch-mini-success"><RefreshCw size={14} className={sync.busy?'animate-spin':''}/>{sync.busy?'Sincronizando…':'Sincronizar'}</button>
+  <ul className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1">{[...lines.values()].map(line=><li key={line.label} className="inline-flex items-center gap-1 whitespace-nowrap text-xs">{line.of.map(s=><span key={s.network} title={`${names[s.network]??s.network}: ${s.error??`${line.label} · ${s.posts} publicações guardadas`}`}><SocialBrandMark brand={s.network} size={15}/><span className="sr-only">{names[s.network]} </span></span>)}<span className={`ml-0.5 ${line.tone}`}>{line.label}</span></li>)}{sync.message&&<li role="alert" className="text-xs text-red-700">{sync.message}</li>}</ul>
  </section>;
 }

@@ -64,7 +64,7 @@ export function PanelTabs<T extends string>({
               aria-current={active ? "true" : undefined}
               onClick={() => onChange(item.id)}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition",
+                "ch-tight inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-medium transition",
                 active
                   ? "border-blue-200 bg-blue-50 text-blue-700"
                   : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900",
