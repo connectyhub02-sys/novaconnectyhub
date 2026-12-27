@@ -29,7 +29,7 @@ export function ActivitySelect({ value, onChange, placeholder, label = "Atividad
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="start" sideOffset={5} collisionPadding={12} aria-label="Escolher profissão ou empresa"
-          className="z-[1000] flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border shadow-xl"
+          className="z-[10010] flex w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-xl border shadow-xl"
           style={{ background: "var(--ch-panel, white)", color: "var(--ch-text, #0f172a)", borderColor: "var(--ch-border)" }}
           onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}>
           <div className="flex shrink-0 items-center gap-2 border-b px-3">
@@ -41,7 +41,7 @@ export function ActivitySelect({ value, onChange, placeholder, label = "Atividad
                 if (event.key === "Enter" && matches.length === 1) { event.preventDefault(); choose(matches[0].id); }
               }} />
           </div>
-          <div ref={listRef} className="max-h-[min(320px,55dvh)] overflow-y-auto p-1"
+          <div ref={listRef} className="max-h-[min(320px,55dvh,calc(var(--radix-popover-content-available-height,100dvh)-46px))] overflow-y-auto p-1"
             onKeyDown={(event) => {
               if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
               const buttons = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
