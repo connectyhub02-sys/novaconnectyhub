@@ -6,6 +6,10 @@ export const connectyhubSocialProfiles = [
   { name: "Instagram", url: "https://www.instagram.com/connectyhub.ai" },
   { name: "YouTube", url: "https://www.youtube.com/@connectyhub01" },
   { name: "TikTok", url: "https://www.tiktok.com/@connectyhub.ia" },
+  { name: "LinkedIn", url: "https://www.linkedin.com/company/connectyhub/" },
+  { name: "Facebook", url: "https://www.facebook.com/profile.php?id=61557770011165" },
+  { name: "X", url: "https://x.com/ConnectyHub" },
+  { name: "Threads", url: "https://www.threads.com/@connectyhub.ai" },
 ];
 
 export const connectyhubSiteDescription =
