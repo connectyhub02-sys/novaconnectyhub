@@ -2,7 +2,9 @@
 
 ## 27/12/2026 — Painel compacto, todo o período e Financeiro
 
-- **Compactação:** regra única em `globals.css` para todas as telas do painel; conferida sobre as telas reais do admin a 1567 e 375 px, sem publicar. Falta conferir o painel de cliente logado.
+- Release `843f0c30` ativa no slot a; retorno em b com `59ec55d6`. Sem migração. Inngest registrado; posts, entregas e 92 grupos idênticos antes e depois. Falta ver o Financeiro aberto na tela do admin logado e testar em celular físico.
+
+- **Compactação:** regra única em `globals.css` para todas as telas do painel; conferida sobre as telas reais do admin a 1567 e 375 px. Conferida depois no ar no admin e no início do painel de cliente.
 - **Todo o período** é o padrão de Desempenho (`days=0`) e de Publicações. Os totais das publicações antigas passam a ser buscados em todas as redes, menos no X (custo por leitura, 90 dias). YouTube passa a ler desde o primeiro vídeo.
 - **LinkedIn:** a Página ConnectyHub foi escolhida e sincronizada. O próprio LinkedIn informa total de 2 publicações nela (criada em 03/12/2026); o histórico está completo. Perfil pessoal não é liberado pela rede.
 - **Financeiro:** `/admin/financeiro` caía com "Custo compartilhado indisponível" desde o reajuste de 20/12: uma tarifa de voz vencida aponta para outra vencida. A primeira correção (`59ec55d6`, ler mais de 1000 tarifas) não resolvia; a segunda usa o custo registrado nas vencidas. Antes de publicar, as nove consultas da tela foram rodadas com dados reais, só leitura. A cobrança não foi afetada.
