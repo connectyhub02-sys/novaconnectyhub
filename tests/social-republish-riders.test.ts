@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ridersByRow } from '../src/lib/social/republish-riders';
+import { comingFrom, ridersByRow } from '../src/lib/social/republish-riders';
 
 const now = Date.parse('2026-12-27T12:00:00Z'), ig = { network: 'instagram', id: '1', accountId: 'a' };
 const post = (id: string, over = {}) => ({ id, revision: 1, state: 'approved', scheduled_for: null, created_at: '2026-12-27T11:55:00Z', draft: { origin: [ig], targets: [] }, ...over }) as never;
@@ -22,4 +22,10 @@ it('waits for the group for a while and then respects one undone by hand, except
   expect(run([post('p1')], [sent('p1', 'threads', 'published')]).hidden.size).toBe(1);
   expect(run([post('p1', old)], [sent('p1', 'threads', 'published')]).hidden.size).toBe(0);
   expect(run([post('p1', old)], [sent('p1', 'whatsapp_channel', 'published')]).riders.get('host')![0].state).toBe('published');
+});
+it('tells the window of a content what is on its way, with its time', () => {
+  const when = '2026-12-28T12:00:00Z', draft = { state: 'draft', draft: { origin: [ig], targets: ['x'] } };
+  const list = comingFrom([ig] as never, ['youtube'], [post('p1', { scheduled_for: when }), post('p2', draft), post('p3'), post('p4'), post('p5')], [sent('p1', 'threads', 'queued'), sent('p3', 'linkedin', 'failed'), sent('p4', 'linkedin', 'processing'), sent('p5', 'youtube', 'failed')], now);
+  expect(list.map(c => [c.target, c.state, c.at])).toEqual([['threads', 'scheduled', when], ['x', 'draft', null], ['linkedin', 'publishing', null]]);
+  expect(comingFrom([{ ...ig, id: '2' }] as never, [], [post('p1')], [sent('p1', 'threads', 'queued')], now)).toEqual([]);
 });

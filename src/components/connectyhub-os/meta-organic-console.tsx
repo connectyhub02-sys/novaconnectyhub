@@ -24,6 +24,7 @@ import { MetaCreativeStudio } from "./meta-creative-studio";
 import Link from "next/link";
 import { socialPath, type SocialShell } from "@/lib/social/policy";
 import type { WhatsappPublishingOverview } from "@/lib/social/whatsapp-delivery";
+import { DateTimePicker } from "./date-time-picker";
 import { SocialBrandMark } from "./social-brand-marks";
 import type {
   ClientMetaOrganicMediaAsset,
@@ -415,16 +416,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
               />
             </label>
 
-            <label className="grid gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Agendar para</span>
-              <input
-                className="h-10 rounded-xl border border-white/10 bg-slate-950/60 px-3 font-mono text-[12px] text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-violet-300/45"
-                min={getDatetimeLocalMin()}
-                onChange={(event) => setDraft((current) => ({ ...current, scheduledFor: event.target.value }))}
-                type="datetime-local"
-                value={draft.scheduledFor}
-              />
-            </label>
+            <DateTimePicker label="Agendar para" maxDays={365} onChange={(value) => setDraft((current) => ({ ...current, scheduledFor: value }))} onClear={() => setDraft((current) => ({ ...current, scheduledFor: "" }))} value={draft.scheduledFor} />
 
             <div className="grid gap-2 sm:grid-cols-2">
               <ChannelToggle

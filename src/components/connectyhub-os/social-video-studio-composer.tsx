@@ -51,6 +51,7 @@ import {
 } from '@/lib/social/upload-session';
 import { SocialBrandMark } from './social-brand-marks';
 import { SocialVideoFilePicker } from './social-video-file-picker';
+import { DateTimePicker } from './date-time-picker';
 import { SocialVideoPhonePreview } from './social-video-phone-preview';
 
 export type StudioMediaItem = {
@@ -2209,17 +2210,10 @@ export function SocialVideoStudioComposer({
                 </div>
 
                 {scheduleMode === 'schedule' && (
-                  <label className="block space-y-1.5 pt-1 text-sm font-medium text-[#101828]">
-                    <span>Data e horário (até 28 dias)</span>
-                    <input
-                      id="publication-schedule"
-                      type="datetime-local"
-                      className={inputClass}
-                      value={schedule}
-                      onChange={e => onScheduleChange(e.target.value)}
-                    />
-                    <span className="block text-xs font-normal text-slate-500">Fuso horário: {draft.timezone}</span>
-                  </label>
+                  <div className="space-y-1.5 pt-1">
+                    <DateTimePicker id="publication-schedule" value={schedule} onChange={onScheduleChange} />
+                    <span className="block text-xs text-slate-500">Até 28 dias. Fuso horário: {draft.timezone}</span>
+                  </div>
                 )}
               </section>
 
