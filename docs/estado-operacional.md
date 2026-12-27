@@ -1,15 +1,17 @@
 # Estado operacional da ConnectyHub
 
-## 27/12/2026 — Publicação única com WhatsApp, botões, pesquisas e rotinas no Desempenho (pronto, ainda não publicado)
+## 27/12/2026 — Publicação única com WhatsApp, botões, pesquisas e rotinas no Desempenho (no ar)
 
 - Criar publicação: menu novo (Foto, Vídeo, Só no WhatsApp) e uma página única para Instagram, Facebook, Stories, Status, grupos e canais de vários números, sem agente ligado. Rota `POST /api/dashboard/social/post`, idempotente por `requestId`, resultado por lugar. A análise com IA da página antiga ficou como pedido opcional e no Estúdio de criativos. A tela antiga (`MetaOrganicConsole`) continua só para as contas de avaliação da Meta.
 - WhatsApp: até 3 botões, lista ou pesquisa nos grupos; canal e Status recebem só texto e mídia. Usa a mesma fila de publicações (alvo `whatsapp_*`, uma entrega por número).
 - Medição (migração 0371): `whatsapp_post_stats`, `whatsapp_post_people`, `whatsapp_link_clicks`; leituras, reações, respostas, votos e cliques por lugar. Leitura só com confirmação ligada e só a partir da publicação. Visualização de canal ainda não foi comprovada com canal real.
 - Rotinas: Desempenho mostra cada rotina (`routine_id`, também em Stories e Status). "Criar rotina com esta postagem" repete texto, uma foto ou vídeo, um botão ou a pesquisa (`whatsapp_traffic_campaigns.source_post`), com cópia própria do arquivo e sem uso de IA. Lista e carrossel não são repetidos. Rotina continua exigindo agente ligado.
 - Max: guia, permissões e contratos atualizados; publicar pede o sim do titular.
-- Ensaio de 0370 e 0371 no banco de produção com rollback: 108 postagens de rotinas, 67 com link, 41 cliques. Nada foi gravado. Migrações, publicação e primeiro envio real pendentes.
+- Ensaio de 0370 e 0371 no banco de produção com rollback: 108 postagens de rotinas, 67 com link, 41 cliques. Nada foi gravado no ensaio.
+- Publicado em 27/12/2026 às 15h03 (Brasília): `54dd66fa`, slot a; retorno em `e70ff3c2`, slot b. Migrações 0370 e 0371 aplicadas; cópia `social-0371-before-20261227T174957Z.dump`. Publicações, entregas e grupos idênticos antes e depois. Primeira leitura real: Stories do Instagram (8 visualizações na parte 1) e do Facebook (zero informado). Os 4 Status do dia foram ligados à publicação, ainda sem nenhuma leitura recebida.
+- Pendente: primeiro envio real com botão a um grupo, com aprovação do titular; primeiro recibo real de Status e de grupo; primeiro canal real.
 
-## 27/12/2026 — Números dos Stories e do Status, corte único de 30 segundos (pronto, ainda não publicado)
+## 27/12/2026 — Números dos Stories e do Status, corte único de 30 segundos (no ar)
 
 - **Corte:** Stories do Instagram, do Facebook e Status do WhatsApp usam o mesmo corte de até 30 s, um arquivo para os três. Vídeo de até 3 min vai inteiro (até 6 partes); acima disso, só um trecho, com aviso na tela. A legenda do Status sai só na primeira parte. YouTube acima de 15 min avisa que o canal precisa estar verificado.
 - **Coleta (migração 0370):** `social_stories` guarda cada Story ou Status para sempre; `social_story_state` marca a próxima leitura de cada perfil (de hora em hora e uma última cerca de 12 min antes de sair do ar); a função `connectyhub-social-stories` roda a cada 5 min e só lê quem está na hora. Entra também o que foi postado pelo celular.
