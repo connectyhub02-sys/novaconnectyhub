@@ -1,8 +1,8 @@
 # Estado operacional da ConnectyHub
 
-## 27/12/2026 — Stories, Status e vídeo longo em partes (pronto, NÃO publicado)
+## 27/12/2026 — Stories, Status e vídeo longo em partes
 
-- **Situação:** código e migração `0369` prontos, aguardando o ok do Magno. A migração foi ensaiada em produção com `rollback` e **não está aplicada**; aplicar antes de ativar o código, com cópia prévia. Nenhum envio real foi feito.
+- **Release `e70ff3c2` ativa no slot b (27/12/2026); retorno em a com `44bf0331`**, compatível com a migração. **Migração `0369`** ensaiada com retorno, aplicada uma vez e registrada antes do código; cópia em `/opt/connectyhub/backups/social-0369-before-20261227T145347Z.dump` e funções anteriores em `social-0369-before-functions.sql`. Inngest registrado; posts, entregas e grupos idênticos antes e depois. Gerador da imagem do Story conferido dentro da candidata. **Nenhum envio real a Stories ou Status foi feito por esta versão**: o primeiro será com o Magno.
 - **Republicar:** seção "Stories e Status · somem em 24 horas" (desmarcada por padrão) para Stories do Instagram, Stories do Facebook e Status do WhatsApp. Só bloqueia quando há outro a caminho; o que já saiu pode sair de novo. Um Story nunca entra no grupo do conteúdo.
 - **Vídeo em partes:** 60 s no Instagram, 30 s no Facebook e no Status, até 10 partes por destino, cortes em pausas da fala. A próxima parte só sai depois que a anterior está publicada; em falha, para e continua daquela parte. Acima de 10 partes entra só o começo.
 - **Fotos:** o publicador cria um segundo rascunho em formato Story; foto da biblioteca vira 1080 × 1920 sem corte.
