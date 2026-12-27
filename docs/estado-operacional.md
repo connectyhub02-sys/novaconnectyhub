@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Botões das janelas, redes que faltam e canal do WhatsApp
+
+- Release `e1d1522a` ativa no slot a; retorno em b com `f424d346`. Sem migração. Inngest registrado; posts, entregas e grupos idênticos antes e depois. Os botões compactos perdiam a cor dentro de janelas; cada publicação mostra "Falta em" e o botão de publicar fica dentro dela.
+- **Prontos na cópia, ainda não publicados:** `bfb85366` (canal do WhatsApp como destino próprio `whatsapp_channel`, separado dos grupos e incluído no "Falta em") e `6e0d80b3` (ícones, capa e botão azul na janela de agrupar). Exigem a migração `0367` **antes** do código.
+- **Canal:** só aparecem canais que o número administra. O painel não lê mensagens do canal, então pede confirmação antes do primeiro envio de cada conteúdo. O único canal cadastrado é o da Búffalo Mass (teste, conexão arquivada); a ConnectyHub ainda não tem canal. Nenhum envio real foi feito.
+
 ## 27/12/2026 — Painel compacto, todo o período e Financeiro
 
 - Release `843f0c30` ativa no slot a; retorno em b com `59ec55d6`. Sem migração. Inngest registrado; posts, entregas e 92 grupos idênticos antes e depois. Falta ver o Financeiro aberto na tela do admin logado e testar em celular físico.
