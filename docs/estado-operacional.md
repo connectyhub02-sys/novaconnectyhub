@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## LinkedIn fora das postagens até a aprovação (27/12/2026)
+
+- No ar: `960d529e` no slot a. Volta: slot b (`00ef6583`). Sem migração. Cópia `social-before-960d529e.dump`.
+- Motivo: o nível Development do LinkedIn respondeu HTTP 429 na criação do post "A Kodak não acompanhou a mudança" (18h27). O vídeo não saiu lá.
+- LinkedIn sai do criador, da republicação, do "Falta em" e das tentativas não concluídas da lista. Histórico e números continuam. Agendados saem da fila sem chamar a rede (dois para 28/12 às 9h de Brasília).
+- `LINKEDIN_POSTING_ORGANIZATIONS` mantém só a empresa da avaliação do LinkedIn publicando. Quando aprovarem: `LINKEDIN_OAUTH_ENABLED=true` em production.env e recriar o contêiner.
+- Conferido na tela real do admin: Kodak em uma linha com 6 redes, nenhuma "Conferência necessária", demais redes liberadas.
+
 ## 27/12/2026 — Republicações que ficavam fora do grupo das originais (no ar)
 
 - **Sintoma:** 4 entregas (LinkedIn de "É formado em quê?"; Facebook, LinkedIn e Threads de "E se você pudesse programar") apareciam como conteúdo separado, "faltando" nas outras redes. Nenhum outro caso com origem registrada.
