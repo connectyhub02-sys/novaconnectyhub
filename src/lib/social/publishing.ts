@@ -1,5 +1,5 @@
 import 'server-only';
-import {socialProviderAvailability} from './provider-availability';
+import {socialPostingPause,socialProviderAvailability} from './provider-availability';
 import {isSocialProvider,socialNetworkVisible,type SocialProvider} from './policy';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -32,7 +32,7 @@ export type SocialDestinationAccountSummary = {
  label: string | null;
  username: string | null;
  needsSelection: boolean;
- availability?: {enabled:boolean;reason:string|null};
+ availability?: {enabled:boolean;reason:string|null;/** Out of every place that publishes, for now. */paused?:boolean};
 };
 
 function readMetaAccountLabels(metaData: { status?: string | null; external_account_label?: string | null; metadata?: Record<string, unknown> | null } | null) {
@@ -126,7 +126,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   const ready=connected&&Boolean(row?.selected_account_id&&selected);
   return {
    target:provider,
-   availability:socialNetworkVisible(provider,shell)?socialProviderAvailability(provider,org):{enabled:false,reason:'X é exclusivo do painel administrativo da ConnectyHub.'},
+   availability:!socialNetworkVisible(provider,shell)?{enabled:false,reason:'X é exclusivo do painel administrativo da ConnectyHub.'}:socialPostingPause(provider,org)?{enabled:false,reason:socialPostingPause(provider,org),paused:true}:socialProviderAvailability(provider,org),
    connected,
    ready,
    accountId:selected?.id??null,
@@ -188,6 +188,7 @@ const whatsappMediaIds=(draft:SocialDraft)=>[draft.mediaId,...(draft.whatsapp?.g
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client',newId?:string){
  const draft=parseSocialDraft(raw);
  if(draft.targets.some(target=>!socialNetworkVisible(target,shell)))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+ const paused=draft.targets.map(t=>socialPostingPause(t,org)).find(Boolean);if(paused)throw Error(paused);
  if(draft.targets.includes('x')){const availability=socialProviderAvailability('x',org);if(!availability.enabled)throw Error(availability.reason!);}
  if(draft.targets.every(isWhatsapp))await whatsappFiles(client,org,whatsappMediaIds(draft));
  else if(draft.gallery)await photoFiles(client,org,draft);
@@ -234,6 +235,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
  for(const target of draft.targets){
   if(isSocialProvider(target)){
    if(!socialNetworkVisible(target,shell))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+   const paused=socialPostingPause(target,org);if(paused)throw Error(paused);
    const availability=socialProviderAvailability(target,org);if(!availability.enabled)throw Error(availability.reason!);
    const r=await client.from('social_connections').select('id,status,accounts,selected_account_id').eq('organization_id',org).eq('provider',target).single();
    const account=r.data?.accounts?.find((a:{id:string})=>a.id===r.data?.selected_account_id);
@@ -324,6 +326,9 @@ export async function processSocialDeliveries(){
    const r=await client.from('social_deliveries').update({progress,updated_at:new Date().toISOString(),...extra}).eq('organization_id',d.organization_id).eq('id',d.id).eq('lease_id',d.lease_id).eq('status','processing').select('id').maybeSingle();
    if(r.error||!r.data)throw Error('Não foi possível registrar o progresso.');
   };
+  // Scheduled before the pause: it leaves the queue without calling the network. One already started goes on to its end.
+  const paused=!Object.keys(d.progress??{}).length&&socialPostingPause(d.target,d.organization_id);
+  if(paused){await save(d.progress,{status:'cancelled',error_message:paused,lease_id:null,lease_until:null});return {id:d.id,status:'cancelled'};}
   try{
    await assertOrganicPublishingAccess(client,d.organization_id);await assertPublishingContract(d.organization_id,client);
    const post=await client.from('social_posts').select('draft,state,created_by').eq('id',d.post_id).eq('organization_id',d.organization_id).single();

@@ -132,6 +132,7 @@ describe('republishing', () => {
     await expect(go('m1,m0')).rejects.toThrow('Confira a prévia');
   });
   it('sends a carousel to X, LinkedIn and Threads by the queue, with only the 4 photos X takes', async () => {
+    vi.stubEnv('LINKEDIN_OAUTH_ENABLED', 'true');
     const items = [0, 1, 2, 3, 4].map(i => ({ id: `${i}`.repeat(8) + '-1111-4111-8111-111111111111', url: `https://s/${i}.jpg`, type: 'image' })), reviewed = items.map(i => i.id).join(',');
     m.source.mockResolvedValue({ kind: 'carousel', from: '', items });
     const r = await republishContent(db(), org, user, { origin: [ig], reviewed, mode: 'now', networks: [text('x'), text('linkedin'), text('threads')] }, 'admin');

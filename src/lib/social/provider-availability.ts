@@ -14,3 +14,11 @@ export function socialProviderAvailability(provider: SocialProvider, organizatio
   const funded=provider!=='x'||process.env.X_API_CONSUMPTION_ENABLED==='true';
   return {...(provider==='tiktok' && enabled && process.env.TIKTOK_DIRECT_POST_AUDITED!=='true' ? {privateOnlyUntilAudit:true} : {}),enabled:enabled&&funded,reason:!funded?'X aguarda saldo e autorização de consumo da API.':!enabled?'Em breve: aguardando aprovação da rede para conectar e publicar por esta empresa.':null};
 }
+
+/** LinkedIn gives an app under review so few daily calls that publishing stops halfway (HTTP 429, 27/12/2026). Until the
+ * approval (LINKEDIN_OAUTH_ENABLED=true) nothing goes there, except from the companies LinkedIn itself uses to review us. */
+export function socialPostingPause(provider: string, organizationId: string): string | null {
+  if (provider !== 'linkedin' || process.env.LINKEDIN_OAUTH_ENABLED === 'true') return null;
+  if ((process.env.LINKEDIN_POSTING_ORGANIZATIONS ?? '').split(',').map(v => v.trim()).includes(organizationId)) return null;
+  return 'O LinkedIn está fora das postagens até aprovar o nosso aplicativo.';
+}

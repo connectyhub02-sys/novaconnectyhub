@@ -15,6 +15,7 @@ export { republishSource, type RepublishSource } from './republish-source';
 import { duplicateMessage } from './republish-state';
 import { listWhatsappPublishingOverview } from './whatsapp-delivery';
 import { socialNetworkVisible, type SocialShell } from './policy';
+import { socialPostingPause } from './provider-availability';
 
 type NetworkInput = { target: RepublishTarget; caption: string; title: string };
 export type RepublishResult = { target: RepublishTarget; state: 'queued' | 'scheduled' | 'processing' | 'published' | 'draft' | 'skipped' | 'failed'; message: string; postId?: string };
@@ -54,6 +55,7 @@ export async function republishContent(client: SupabaseClient, org: string, user
     let postId: string | undefined, saved = false;
     const add = (state: RepublishResult['state'], message: string) => results.push({ target, state, message, ...(postId ? { postId } : {}) });
     if (!socialNetworkVisible(target, shell)) { add('skipped', 'X é exclusivo do painel administrativo da ConnectyHub.'); continue; }
+    const paused = socialPostingPause(target, org); if (paused) { add('skipped', paused); continue; }
     if (place?.state !== 'free' && !(raw.requestId && place?.state === 'pending')) { add('skipped', place?.note || 'Não foi possível conferir esta rede.'); continue; }
     if (option.state !== 'ready') { add('skipped', option.note); continue; }
     // The same request always names the same publication: repeating it finds the first one.

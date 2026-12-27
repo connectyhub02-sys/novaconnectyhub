@@ -19,7 +19,7 @@ export const placeName = (t: Target) => t === 'whatsapp_channel' ? 'canal do Wha
 export const isReadableNetwork = (v: unknown): v is RepublishNetwork => isRepublishNetwork(v) && v !== 'whatsapp_channel';
 export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
-export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
+export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null; paused?: boolean } };
 export type RepublishOption = { target: RepublishTarget; /** Parts the whole video needs in a place of short videos. */ parts?: number; /** Said out loud before sending: the network may refuse, or only a piece goes. */ warning?: boolean; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
 /** Networks where a photo or a carousel can go from here. */
 export const acceptsPhotos = (t: unknown) => t === 'instagram' || t === 'facebook' || t === 'whatsapp_channel' || takesQueuedPhotos(t);

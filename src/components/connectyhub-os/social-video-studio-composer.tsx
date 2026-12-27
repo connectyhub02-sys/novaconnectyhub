@@ -1231,7 +1231,7 @@ export function SocialVideoStudioComposer({
                       disabled: false,
                       pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
-                  ]).filter(item => data?.threadsReview ? item.id === "threads" : socialNetworkVisible(item.id, shell)).map(item => {
+                  ]).filter(item => data?.threadsReview ? item.id === "threads" : socialNetworkVisible(item.id, shell) && !item.account?.availability?.paused).map(item => {
                     const statusBadge = item.disabled
                       ? { text: 'Em breve · aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
                       : item.id === 'whatsapp'
