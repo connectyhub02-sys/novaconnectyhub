@@ -593,7 +593,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "58bc9fbb33"
+      "stamp": "771a553d06"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -775,7 +775,7 @@
       "removed": false,
       "title": "Visitantes da loja",
       "apiReferences": [],
-      "stamp": "3d75286c15"
+      "stamp": "308a13b664"
     },
     "/admin/whatsapp/ligacoes": {
       "removed": false,
@@ -873,7 +873,7 @@
       "removed": false,
       "title": "Visitantes da loja",
       "apiReferences": [],
-      "stamp": "aebc5d3751"
+      "stamp": "b1e6559718"
     },
     "/dashboard/automacoes": {
       "removed": false,
@@ -1309,7 +1309,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "98d8d206aa"
+      "stamp": "79f5517185"
     },
     "/dashboard/redes-sociais": {
       "removed": false,

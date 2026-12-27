@@ -4,6 +4,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { appendStoreHandoffCode, createStoreHandoffCode } from "@/lib/push/store-handoff-code";
 import { loadPlatformWhatsappOrganizationId, recordStoreWhatsappHandoff } from "@/lib/push/store-visitor";
 import { createOrganizationTrackingToken } from "@/lib/tracking/organization-attribution";
+import { lookupIpNetwork } from "@/lib/tracking/ip-geo";
+import { readRequestVisitor, readVisitorCookies } from "@/lib/tracking/request-visitor";
+import { detectSiteVisitorRobot, touchSiteVisitor } from "@/lib/tracking/site-visitors";
 import { appendLeadTrackingParams, applyTrackedLinkUtm, getPublicAppUrl } from "@/lib/tracking/tracked-links";
 
 export const dynamic = "force-dynamic";
@@ -83,13 +86,19 @@ export async function GET(
     ? await tagWhatsappHandoff(client, finalUrl, { linkOrganizationId: link.organization_id, visitorId: cookieTracking.visitor_cookie_id, sessionId: cookieTracking.session_cookie_id, pagePath: `/r/${link.id}` }).catch(() => finalUrl)
     : finalUrl;
   const finalCheckoutUrl = appendCheckoutPaymentMethod(handoffUrl, paymentMethod);
-  const tracking = extractTrackingData(request);
+  const tracking = { ...readRequestVisitor(request.headers), referrer: request.headers.get("referer") };
   const currentClicks = readNumber(metadata.click_count) ?? 0;
   const isPreviewBot = isLinkPreviewBotRequest(request);
   const eventScope = link.organization_id ? "organization" : "platform";
 
+  const browser = readVisitorCookies(request.headers, request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "");
+  const opensFile = !isPreviewBot && !browser.refused && !detectSiteVisitorRobot(tracking, lookupIpNetwork(tracking.ip_address));
+
   if (!isPreviewBot) {
     await Promise.all([
+      // The tap opens the visitor's file (cold lead) even when the link leaves our sites.
+      opensFile ? touchSiteVisitor(client, { organizationId: link.organization_id, visitorId: browser.visitor, eventType: "tracked_link.clicked",
+        payload: { ...tracking, session_cookie_id: browser.session, lead_id: readUuid(leadId), first_touch: { utm_source: "whatsapp", utm_medium: "link", utm_campaign: link.title } } }).catch(() => undefined) : null,
       client.from("intelligence_events").insert({
         scope: eventScope,
         organization_id: link.organization_id,
@@ -134,7 +143,13 @@ export async function GET(
     ]);
   }
 
-  return NextResponse.redirect(finalCheckoutUrl);
+  const response = NextResponse.redirect(finalCheckoutUrl);
+  if (opensFile) for (const cookie of browser.cookies) response.headers.append("Set-Cookie", cookie);
+  return response;
+}
+
+function readUuid(value: string | null) {
+  return value && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value) ? value : null;
 }
 
 function createPublicTrackingToken(organizationId: string | null) {
@@ -224,75 +239,6 @@ function readJsonCookie(request: NextRequest, name: string): JsonRecord | null {
   } catch {
     return null;
   }
-}
-
-function extractTrackingData(request: NextRequest) {
-  const userAgent = request.headers.get("user-agent") ?? "";
-  const parsed = parseUserAgent(userAgent);
-
-  return {
-    ip_address: getIpAddress(request),
-    user_agent: userAgent,
-    referrer: request.headers.get("referer"),
-    city: getDecodedHeader(request, ["x-vercel-ip-city", "cf-ipcity"]),
-    region: getDecodedHeader(request, ["x-vercel-ip-country-region", "cf-region"]),
-    country: getDecodedHeader(request, ["x-vercel-ip-country", "cf-ipcountry"]),
-    device_type: parsed.deviceType,
-    browser: parsed.browser,
-    os: parsed.os,
-  };
-}
-
-function getIpAddress(request: NextRequest) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip");
-}
-
-function getDecodedHeader(request: NextRequest, keys: string[]) {
-  for (const key of keys) {
-    const value = request.headers.get(key);
-
-    if (value) {
-      try {
-        return decodeURIComponent(value);
-      } catch {
-        return value;
-      }
-    }
-  }
-
-  return null;
-}
-
-function parseUserAgent(userAgent: string) {
-  const value = userAgent.toLowerCase();
-  const deviceType = /tablet|ipad/i.test(userAgent)
-    ? "tablet"
-    : /mobile|android|iphone|ipod/i.test(userAgent)
-      ? "mobile"
-      : "desktop";
-  const browser = value.includes("edg/")
-    ? "edge"
-    : value.includes("chrome/")
-      ? "chrome"
-      : value.includes("firefox/")
-        ? "firefox"
-        : value.includes("safari/")
-          ? "safari"
-          : "unknown";
-  const os = value.includes("android")
-    ? "android"
-    : value.includes("iphone") || value.includes("ipad") || value.includes("ios")
-      ? "ios"
-      : value.includes("windows")
-        ? "windows"
-        : value.includes("mac os")
-          ? "macos"
-          : value.includes("linux")
-            ? "linux"
-            : "unknown";
-
-  return { deviceType, browser, os };
 }
 
 function readRecord(value: unknown): JsonRecord | null {

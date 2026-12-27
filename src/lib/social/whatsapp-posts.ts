@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { networkDay, shiftDay } from './performance-collect';
 import { readWhatsappChannel } from './whatsapp-delivery';
+import { siteVisitorDevice, siteVisitorName } from '@/lib/tracking/site-visitor-names';
 import { pickedOptions } from './whatsapp-extra';
 import { summarizeRoutines, summarizeWhatsappPosts, type RoutineStory, type WhatsappPerformance, type WhatsappPostResults, type WhatsappPostRow } from './whatsapp-posts-model';
 
+type SiteVisitorClick = { visitor_cookie_id: string; lead_id: string | null; device_type: string | null; os: string | null; browser: string | null; city: string | null; region: string | null; last_seen_at: string };
 const text = (v: unknown) => typeof v === 'string' ? v.trim() : '';
 const record = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null;
 const messageId = /^[\w-]{8,80}$/;
@@ -77,6 +79,8 @@ export function readChannelMessages(data: unknown): ChannelMessage[] {
 export async function runDueWhatsappPosts(client: SupabaseClient, now = Date.now()) {
   const counted = await client.rpc('refresh_whatsapp_posts', {});
   if (counted.error) throw Error('Não foi possível atualizar os números dos grupos.');
+  const back = await client.rpc('refresh_whatsapp_returns', {});
+  if (back.error) throw Error('Não foi possível atualizar quem voltou.');
   const due = await client.from('whatsapp_post_stats').select('whatsapp_instance_id,key,target_jid,organization_id,title,message_ids,published_at,asked_at,views,reactions,curve')
     .eq('kind', 'channel').gte('published_at', new Date(now - 30 * 24 * HOUR).toISOString()).order('asked_at', { nullsFirst: true }).limit(200);
   if (due.error) throw Error('Não foi possível consultar os canais.');
@@ -98,7 +102,7 @@ export async function runDueWhatsappPosts(client: SupabaseClient, now = Date.now
   return { updated: counted.data as number, channels: channels.size, read };
 }
 
-const columns = 'whatsapp_instance_id,key,target_jid,kind,origin,post_id,routine_id,title,place,published_at,audience,extra,options,reads,views,reactions,replies,clicks,clickers,answers,choices';
+const columns = 'whatsapp_instance_id,key,target_jid,kind,origin,post_id,routine_id,title,place,published_at,audience,extra,options,reads,views,reactions,replies,clicks,clickers,answers,choices,returned,identified';
 async function numbersOf(client: SupabaseClient, ids: string[]): Promise<Record<string, string>> {
   if (!ids.length) return {};
   const found = await client.from('whatsapp_instances').select('id,display_name,phone_number').in('id', [...new Set(ids)]);
@@ -132,22 +136,28 @@ export async function whatsappPostResults(client: SupabaseClient, org: string, i
   const people = ids.length ? await client.from('whatsapp_post_people').select('message_id,choice,name,phone,at').in('whatsapp_instance_id', [...new Set(rows.map(r => r.whatsapp_instance_id))]).in('message_id', ids).eq('kind', 'choice').order('at', { ascending: false }).limit(300) : { data: [], error: null };
   const counts = new Map<string, number>(); for (const r of rows) for (const o of r.options) counts.set(o, (counts.get(o) ?? 0) + (r.choices[o] ?? 0));
   const byNumber = new Map<string, number | null>(); for (const s of status.data ?? []) { const v = (s.metrics as Record<string, unknown>)?.views; byNumber.set(s.account_id, typeof v === 'number' ? (byNumber.get(s.account_id) ?? 0) + v : byNumber.get(s.account_id) ?? null); }
-  const leads = rows.some(r => r.clicks) ? await clickedLeads(client, org, rows) : [];
+  const { leads, visitors } = rows.some(r => r.clicks) ? await clickedPeople(client, org, rows) : { leads: [], visitors: [] };
   return {
     places: [...[...byNumber].map(([n, seen]) => ({ id: `status:${n}`, kind: 'status' as const, name: 'Status', number: numbers[n] ?? '', audience: null, seen, clicks: null, clickers: null, reactions: null, replies: null, answers: null, hasLink: false })),
       ...rows.map(r => ({ id: `${r.whatsapp_instance_id}:${r.target_jid}`, kind: r.kind, name: r.place || (r.kind === 'channel' ? 'Canal' : 'Grupo'), number: numbers[r.whatsapp_instance_id] ?? '', audience: r.audience, seen: r.kind === 'channel' ? r.views : r.reads, clicks: r.clicks, clickers: r.clickers, reactions: r.reactions, replies: r.replies, answers: r.answers, hasLink: r.clicks !== null }))],
     extra: rows.find(r => r.extra)?.extra ?? null, options: [...counts].map(([label, count]) => ({ label, count })),
-    people: (people.data ?? []).map(p => ({ name: text(p.name) || 'Sem nome', phone: p.phone, choice: p.choice, place: placeOf.get(p.message_id) ?? '', at: p.at })), leads,
+    people: (people.data ?? []).map(p => ({ name: text(p.name) || 'Sem nome', phone: p.phone, choice: p.choice, place: placeOf.get(p.message_id) ?? '', at: p.at })), leads, visitors,
   };
 }
-/** People of the CRM recognised among the clicks. Everyone else is only counted. */
-async function clickedLeads(client: SupabaseClient, org: string, rows: { whatsapp_instance_id: string; target_jid: string; key: string; published_at: string }[]) {
+/** Everyone who clicked, browser by browser, and the contacts recognised among them. */
+async function clickedPeople(client: SupabaseClient, org: string, rows: { whatsapp_instance_id: string; target_jid: string; key: string; published_at: string }[]) {
   const sent = await client.from('whatsapp_outbound_deliveries').select('id,payload').eq('organization_id', org).in('whatsapp_instance_id', [...new Set(rows.map(r => r.whatsapp_instance_id))]).in('target', [...new Set(rows.map(r => r.target_jid))])
     .gte('created_at', new Date(Math.min(...rows.map(r => Date.parse(r.published_at))) - 1000).toISOString()).order('created_at').limit(500);
-  const ids = (sent.data ?? []).filter(d => rows.some(r => text((d.payload as Record<string, unknown>)?.track_id).startsWith(r.key))).map(d => d.id); if (!ids.length) return [];
-  const links = await client.from('whatsapp_outbound_links').select('id').in('delivery_id', ids); if (!links.data?.length) return [];
-  const clicks = await client.from('whatsapp_link_clicks').select('lead_id,at,leads(id,name)').in('link_id', links.data.map(l => l.id)).not('lead_id', 'is', null).order('at', { ascending: false }).limit(100);
-  const seen = new Map<string, { id: string; name: string; at: string }>();
-  for (const c of (clicks.data ?? []) as unknown as { lead_id: string; at: string; leads: { name: string | null } | null }[]) if (!seen.has(c.lead_id)) seen.set(c.lead_id, { id: c.lead_id, name: text(c.leads?.name) || 'Contato', at: c.at });
-  return [...seen.values()];
+  const ids = (sent.data ?? []).filter(d => rows.some(r => text((d.payload as Record<string, unknown>)?.track_id).startsWith(r.key))).map(d => d.id); if (!ids.length) return { leads: [], visitors: [] };
+  const links = await client.from('whatsapp_outbound_links').select('id').in('delivery_id', ids); if (!links.data?.length) return { leads: [], visitors: [] };
+  const clicks = await client.from('whatsapp_link_clicks').select('lead_id,at,leads(id,display_name),site_visitors(visitor_cookie_id,lead_id,device_type,os,browser,city,region,last_seen_at)').in('link_id', links.data.map(l => l.id)).order('at', { ascending: false }).limit(300);
+  const leads = new Map<string, { id: string; name: string; at: string }>(), visitors = new Map<string, WhatsappPostResults['visitors'][number]>();
+  for (const c of (clicks.data ?? []) as unknown as { lead_id: string | null; at: string; leads: { display_name: string | null } | null; site_visitors: SiteVisitorClick | null }[]) {
+    if (c.lead_id && !leads.has(c.lead_id)) leads.set(c.lead_id, { id: c.lead_id, name: text(c.leads?.display_name) || 'Contato', at: c.at });
+    const v = c.site_visitors; if (!v) continue;
+    // The list goes from the last click to the first, so the first one stays.
+    visitors.set(v.visitor_cookie_id, { id: v.visitor_cookie_id, name: text(c.leads?.display_name) || siteVisitorName(v.visitor_cookie_id), device: siteVisitorDevice(v), place: [v.city, v.region].filter(Boolean).join(' / '), at: c.at,
+      returned: Date.parse(v.last_seen_at) - Date.parse(c.at) >= 4 * HOUR, contact: Boolean(c.lead_id ?? v.lead_id) });
+  }
+  return { leads: [...leads.values()], visitors: [...visitors.values()].slice(0, 100) };
 }

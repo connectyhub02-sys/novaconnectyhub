@@ -32,6 +32,8 @@ export type SiteVisitorRow = {
   temperature: SiteVisitorTemperature;
   is_bot: boolean;
   bot_reason: string | null;
+  /** Only in the file, never in the list. */
+  ip_address?: string | null;
 };
 
 export type SiteVisitorJourneyStep = { at: string; title: string; detail: string | null };
@@ -59,17 +61,18 @@ export async function loadSiteVisitorsOverview(client: SupabaseClient, input: { 
 }
 
 export async function loadSiteVisitorFile(client: SupabaseClient, input: { organizationId: string; visitorId: string; includePlatformEvents?: boolean }) {
-  const { data: visitor } = await client.from("site_visitors").select(columns)
+  const { data: visitor } = await client.from("site_visitors").select(`id,ip_address,${columns}`)
     .eq("organization_id", input.organizationId).eq("visitor_cookie_id", input.visitorId).maybeSingle();
   if (!visitor) return null;
-  const row = visitor as SiteVisitorRow;
+  const row = visitor as unknown as SiteVisitorRow & { id: string };
   let events = client.from("intelligence_events").select("occurred_at,event_type,title,payload")
     .eq("source_id", input.visitorId).order("occurred_at", { ascending: false }).limit(60);
   events = input.includePlatformEvents
     ? events.or(`organization_id.eq.${input.organizationId},organization_id.is.null`)
     : events.eq("organization_id", input.organizationId);
-  const [{ data: eventRows }, lead] = await Promise.all([
+  const [{ data: eventRows }, { data: taps }, lead] = await Promise.all([
     events,
+    client.from("whatsapp_link_clicks").select("at,whatsapp_outbound_links(label,whatsapp_outbound_deliveries(target,whatsapp_instance_id))").eq("site_visitor_id", row.id).order("at", { ascending: false }).limit(40),
     row.lead_id
       ? client.from("leads").select("display_name,phone_number,channel").eq("organization_id", input.organizationId).eq("id", row.lead_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -77,7 +80,21 @@ export async function loadSiteVisitorFile(client: SupabaseClient, input: { organ
   const journey = ((eventRows ?? []) as Array<{ occurred_at: string; event_type: string; title: string | null; payload: Record<string, unknown> | null }>)
     .map(describeJourneyStep)
     .filter((step): step is SiteVisitorJourneyStep => Boolean(step));
+  journey.push(...await describeWhatsappTaps(client, (taps ?? []) as unknown as WhatsappTap[]));
+  journey.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { visitor: row, journey, lead: (lead.data ?? null) as { display_name: string | null; phone_number: string | null; channel: string | null } | null };
+}
+
+type WhatsappTap = { at: string; whatsapp_outbound_links: { label: string; whatsapp_outbound_deliveries: { target: string; whatsapp_instance_id: string | null } | null } | null };
+/** The links this browser tapped on WhatsApp, with the group or channel where each one was. */
+async function describeWhatsappTaps(client: SupabaseClient, taps: WhatsappTap[]): Promise<SiteVisitorJourneyStep[]> {
+  const sent = taps.map(t => t.whatsapp_outbound_links?.whatsapp_outbound_deliveries), shared = [...new Set(sent.map(d => d?.target ?? "").filter(t => /@(g\.us|newsletter)$/.test(t)))];
+  const { data } = shared.length ? await client.from("whatsapp_channel_targets").select("provider_jid,display_name").in("provider_jid", shared).in("whatsapp_instance_id", [...new Set(sent.flatMap(d => d?.whatsapp_instance_id ?? []))]) : { data: [] };
+  const names = new Map((data ?? []).map(t => [t.provider_jid as string, t.display_name as string]));
+  return taps.map((tap, i) => {
+    const target = sent[i]?.target ?? "", place = target.endsWith("@g.us") ? `Grupo ${names.get(target) ?? ""}`.trim() : target.endsWith("@newsletter") ? `Canal ${names.get(target) ?? ""}`.trim() : "Conversa";
+    return { at: tap.at, title: "Tocou num link no WhatsApp", detail: [place, tap.whatsapp_outbound_links?.label].filter(Boolean).join(" · ") };
+  });
 }
 
 /** Plain words for each step of the visitor's path; technical noise is left out. */
@@ -106,6 +123,7 @@ export function describeJourneyStep(event: { occurred_at: string; event_type: st
 }
 
 export function describeVisitorOrigin(row: Pick<SiteVisitorRow, "utm_source" | "utm_medium" | "referrer">) {
+  if (row.utm_source === "whatsapp") return ["WhatsApp", row.utm_medium && !["conversa", "link"].includes(row.utm_medium) ? row.utm_medium : null].filter(Boolean).join(" · ");
   if (row.utm_source) return [row.utm_source, row.utm_medium].filter(Boolean).join(" / ");
   if (!row.referrer) return "Acesso direto";
   try {

@@ -1,4 +1,3 @@
-import { lookupIpLocation } from "@/lib/tracking/ip-geo";
 import { randomUUID } from "node:crypto";
 import { sanitizePaymentAuditPayload } from "@/lib/security/payment-audit";
 import { NextResponse, type NextRequest } from "next/server";
@@ -10,9 +9,11 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { createClient } from "@/lib/supabase/server";
 import {
   decideOrganizationAttribution,
+  isPlatformPage,
   verifyOrganizationTrackingToken,
 } from "@/lib/tracking/organization-attribution";
 import { resolveLeadTrackingContext } from "@/lib/tracking/lead-context";
+import { readRequestVisitor } from "@/lib/tracking/request-visitor";
 import { touchSiteVisitor } from "@/lib/tracking/site-visitors";
 
 export const dynamic = "force-dynamic";
@@ -90,13 +91,14 @@ export async function POST(request: NextRequest) {
   const visitorId = readString(body.visitor_cookie_id) ?? randomUUID();
   const sessionId = readString(body.session_cookie_id);
   const eventType = normalizeEventType(readString(body.event_type) ?? "page_view");
-  const requestedOrganizationId = readUuid(readString(body.organization_id));
+  // ConnectyHub's own pages belong to ConnectyHub, even in a browser that remembers a client's store.
+  const requestedOrganizationId = isPlatformPage(readString(readRecord(body.last_touch)?.page_url)) ? null : readUuid(readString(body.organization_id));
   const requestedScope = readString(body.scope);
   const trackingToken = readString(body.tracking_token)
     ?? readString(request.headers.get("x-connectyhub-tracking-token"));
   const metadata = readRecord(sanitizePaymentAuditPayload(body.metadata)) ?? {};
   const publicTracking = readRecord(metadata.public_tracking) ?? {};
-  const tracking = extractTrackingData(request);
+  const tracking = readRequestVisitor(request.headers);
   const authUser = await getAuthUser();
   const firstTouch = readRecord(body.first_touch) ?? readRecord(metadata.first_touch);
   const lastTouch = readRecord(body.last_touch) ?? readRecord(metadata.last_touch);
@@ -369,81 +371,6 @@ async function getAuthUser() {
   }
 }
 
-function extractTrackingData(request: NextRequest) {
-  const userAgent = request.headers.get("user-agent") ?? "";
-  const parsed = parseUserAgent(userAgent);
-
-  const ipAddress = getIpAddress(request);
-  const city = getDecodedHeader(request, ["x-vercel-ip-city", "cf-ipcity"]);
-  const region = getDecodedHeader(request, ["x-vercel-ip-country-region", "cf-region"]);
-  const country = getDecodedHeader(request, ["x-vercel-ip-country", "cf-ipcountry"]);
-  // On the VPS there are no edge geo headers: the approximate location comes from the local IP database.
-  const fromIp = city || region || country ? null : lookupIpLocation(ipAddress);
-
-  return {
-    ip_address: ipAddress,
-    user_agent: userAgent,
-    city: city ?? fromIp?.city ?? null,
-    region: region ?? fromIp?.region ?? null,
-    country: country ?? fromIp?.country ?? null,
-    device_type: parsed.deviceType,
-    browser: parsed.browser,
-    os: parsed.os,
-  };
-}
-
-function getIpAddress(request: NextRequest) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip");
-}
-
-function getDecodedHeader(request: NextRequest, keys: string[]) {
-  for (const key of keys) {
-    const value = request.headers.get(key);
-
-    if (value) {
-      try {
-        return decodeURIComponent(value);
-      } catch {
-        return value;
-      }
-    }
-  }
-
-  return null;
-}
-
-function parseUserAgent(userAgent: string) {
-  const value = userAgent.toLowerCase();
-  const deviceType = /tablet|ipad/i.test(userAgent)
-    ? "tablet"
-    : /mobile|android|iphone|ipod/i.test(userAgent)
-      ? "mobile"
-      : "desktop";
-  const browser = value.includes("edg/")
-    ? "edge"
-    : value.includes("chrome/")
-      ? "chrome"
-      : value.includes("firefox/")
-        ? "firefox"
-        : value.includes("safari/")
-          ? "safari"
-          : "unknown";
-  const os = value.includes("android")
-    ? "android"
-    : value.includes("iphone") || value.includes("ipad") || value.includes("ios")
-      ? "ios"
-      : value.includes("windows")
-        ? "windows"
-        : value.includes("mac os")
-          ? "macos"
-          : value.includes("linux")
-            ? "linux"
-            : "unknown";
-
-  return { deviceType, browser, os };
-}
-
 function buildEventTitle(eventType: string, pagePath: string | null, sourceType: string) {
   if (eventType === "tracked_link.clicked") {
     return "Lead clicou em link rastreado";
@@ -464,7 +391,7 @@ function buildEventTitle(eventType: string, pagePath: string | null, sourceType:
   return pagePath ? `Visitante ConnectyHub: ${pagePath}` : `Visitante ConnectyHub: ${eventType}`;
 }
 
-function buildEventSummary(eventType: string, metadata: JsonRecord, tracking: ReturnType<typeof extractTrackingData>) {
+function buildEventSummary(eventType: string, metadata: JsonRecord, tracking: ReturnType<typeof readRequestVisitor>) {
   const pagePath = readString(metadata.page_path);
   const location = [tracking.city, tracking.region, tracking.country].filter(Boolean).join(", ");
   const commerceSurface = readString(metadata.commerce_surface);

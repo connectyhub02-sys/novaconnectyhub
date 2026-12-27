@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SiteVisitorFilter, SiteVisitorJourneyStep, SiteVisitorRow, SiteVisitorTemperature } from "@/lib/tracking/site-visitors-view";
+import { siteVisitorDevice, siteVisitorName } from "@/lib/tracking/site-visitor-names";
 import { describeVisitorOrigin } from "@/lib/tracking/site-visitors-view";
 
 const temperatureLabel: Record<SiteVisitorTemperature, string> = { frio: "Frio", morno: "Morno", quente: "Quente" };
@@ -23,17 +24,10 @@ function VisitorBadge({ row }: { row: SiteVisitorRow }) {
     : <span className={`ch-badge ${temperatureClass[row.temperature]}`}>{temperatureLabel[row.temperature]}</span>;
 }
 
-function visitorName(row: SiteVisitorRow) {
-  return `Visitante ${row.visitor_cookie_id.replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}`;
-}
+const visitorName = (row: SiteVisitorRow) => siteVisitorName(row.visitor_cookie_id);
 
 function place(row: Pick<SiteVisitorRow, "city" | "region" | "country">) {
   return [row.city, row.region, row.country].filter(Boolean).join(" / ") || "Não identificada";
-}
-
-function device(row: SiteVisitorRow) {
-  const kind = row.device_type === "mobile" ? "Celular" : row.device_type === "tablet" ? "Tablet" : row.device_type ? "Computador" : null;
-  return [kind, row.os, row.browser].filter(Boolean).join(" · ") || "—";
 }
 
 export function SiteVisitorsConsole(props: {
@@ -55,7 +49,7 @@ export function SiteVisitorsConsole(props: {
       <section className="ch-panel rounded-xl border border-slate-200 p-4">
         <h1 className="text-lg font-semibold text-slate-900">Visitantes da loja</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Todo mundo que entrou em {props.siteLabel} nos últimos 30 dias, mesmo sem deixar contato. Cada visitante tem um arquivo com o caminho que fez.
+          Todo mundo que entrou em {props.siteLabel} ou tocou num link seu no WhatsApp nos últimos 30 dias, mesmo sem deixar contato. Cada visitante tem um arquivo com o caminho que fez.
           O clique no WhatsApp indica interesse e marca o visitante como quente. A mensagem com o código vincula a visita à conversa.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -121,8 +115,9 @@ function VisitorFile({ file, closeHref, attendanceHref }: { file: NonNullable<Pa
     ...(row.utm_campaign ? [["Campanha", row.utm_campaign] as [string, string]] : []),
     ["Entrou por", row.landing_page ?? "—"],
     ["Localização aproximada (IP)", place(row)],
+    ...(row.ip_address ? [["Endereço IP", row.ip_address] as [string, string]] : []),
     ["Localização exata (GPS)", row.location_shared ? "Compartilhada" : "Não compartilhada"],
-    ["Aparelho", device(row)],
+    ["Aparelho", siteVisitorDevice(row)],
     ["Avisos no aparelho", row.push_granted ? "Aceitou" : "Não aceitou"],
     ["Páginas vistas", `${row.page_views} em ${row.sessions_count} ${row.sessions_count === 1 ? "visita" : "visitas"}`],
   ];

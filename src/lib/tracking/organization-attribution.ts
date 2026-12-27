@@ -18,6 +18,17 @@ type DecideOrganizationAttributionInput = {
   hasValidTrackingToken?: boolean;
 };
 
+const platformPages = /^\/(?:$|(?:login|cadastro|contato|solucoes|solucoes-personalizadas|consultas-e-pesquisa|contratar|docs|termos|privacidade|exclusao-de-dados)(?:\/|$))/;
+/** A page of ConnectyHub's own site, unless the address itself says it was opened for a company. */
+export function isPlatformPage(address: string | null) {
+  try {
+    const url = new URL(address ?? "");
+    return /^(www\.)?connectyhub\.com\.br$/i.test(url.hostname) && platformPages.test(url.pathname) && !url.searchParams.has("organization_id");
+  } catch {
+    return false;
+  }
+}
+
 const trackingTokenVersion = "v1";
 
 export function decideOrganizationAttribution(

@@ -27,6 +27,8 @@ describe("site visitor files (cold leads)", () => {
     expect(describeJourneyStep({ occurred_at: "x", event_type: "heartbeat", title: null, payload: {} })).toBeNull();
     expect(describeVisitorOrigin({ utm_source: null, utm_medium: null, referrer: "https://l.instagram.com/" })).toBe("Instagram");
     expect(describeVisitorOrigin({ utm_source: null, utm_medium: null, referrer: null })).toBe("Acesso direto");
+    expect(describeVisitorOrigin({ utm_source: "whatsapp", utm_medium: "Grupo Clientes", referrer: null })).toBe("WhatsApp · Grupo Clientes");
+    expect(describeVisitorOrigin({ utm_source: "whatsapp", utm_medium: "conversa", referrer: null })).toBe("WhatsApp");
     expect(describeVisitorOrigin({ utm_source: "meta_ads", utm_medium: "cpc", referrer: null })).toBe("meta_ads / cpc");
   });
   it("counts store page views and only real cart interest", () => {
