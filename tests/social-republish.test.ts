@@ -9,7 +9,7 @@ vi.mock('../src/lib/social/content-groups', () => ({ readContentGroups: m.groups
 vi.mock('../src/lib/meta/organic-publishing', () => ({ createClientMetaOrganicDraft: m.create, approveClientMetaOrganicPost: m.approveMeta, publishClientMetaOrganicPost: m.publishMeta, archiveClientMetaOrganicPost: m.archive, uploadClientMetaOrganicMedia: vi.fn() }));
 import { republishContent, removeDraft } from '../src/lib/social/republish';
 import { duplicateMessage } from '../src/lib/social/republish-state';
-import { joinOriginGroup } from '../src/lib/social/origin-group';
+import { joinOriginGroup, joinPendingOrigins } from '../src/lib/social/origin-group';
 import { adaptCaption, republishNetworks, republishOptions, republishTimes, republishTitle, scheduleIssue } from '../src/lib/social/republish-plan';
 import { captionIssue, parseSocialDraft, type VideoCheck } from '../src/lib/social/publishing-policy';
 
@@ -20,7 +20,7 @@ function db(tables: Record<string, unknown[]> = {}, rpc: unknown = true) {
   const from = (table: string) => {
     const result = { data: tables[table] ?? [], error: null };
     const q: Record<string, unknown> = { maybeSingle: async () => ({ data: result.data[0] ?? null, error: null }), then: (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok) };
-    for (const k of ['select', 'eq', 'in', 'neq', 'not', 'contains', 'limit', 'is']) q[k] = () => q;
+    for (const k of ['select', 'eq', 'in', 'neq', 'not', 'contains', 'limit', 'is', 'like', 'update', 'gte', 'order']) q[k] = () => q;
     return q;
   };
   return { from, rpc: vi.fn(async () => ({ data: rpc, error: null })) } as never;
@@ -167,7 +167,26 @@ describe('grouping the new publication with its origin', () => {
   it('never replaces a member, and a failure does not reach the delivery', async () => {
     m.groups.mockResolvedValue([{ id: 'g', members: [yt, { ...ig, id: '999' }] }]);
     expect(await joinOriginGroup(db(), input)).toBe(false); expect(m.confirm).not.toHaveBeenCalled();
-    m.groups.mockResolvedValue([]); m.confirm.mockRejectedValueOnce(Error('rede fora')); expect(await joinOriginGroup(db(), input)).toBe(false);
+    m.groups.mockResolvedValue([]); m.confirm.mockRejectedValue(Error('rede fora')); expect(await joinOriginGroup(db(), input)).toBe(false); expect(m.confirm).toHaveBeenCalledTimes(3);
+  });
+  it('reads the group again when another copy enters it at the same moment', async () => {
+    const fb = { network: 'facebook' as const, id: '1_2', accountId: 'p' };
+    m.confirm.mockReset(); m.confirm.mockRejectedValueOnce(Error('group changed')).mockResolvedValue('g');
+    m.groups.mockResolvedValueOnce([{ id: 'g', members: [yt] }]).mockResolvedValue([{ id: 'g', members: [yt, fb] }]);
+    expect(await joinOriginGroup(db(), input)).toBe(true); expect(m.confirm.mock.calls[1][3]).toEqual([yt, fb, ig]);
+  });
+  it('joins a Facebook video by the number of its post, and waits while the Page was not read', async () => {
+    m.confirm.mockReset(); m.confirm.mockResolvedValue('g'); const now = Date.parse('2026-12-27T20:00:00Z');
+    const sent = [{ target: 'facebook', provider_id: '1816302049434868', account_id: 'p', updated_at: '2026-12-27T19:30:00Z', social_posts: { draft: { origin: [yt] }, created_by: user } }];
+    expect(await joinPendingOrigins(db({ social_deliveries: sent, social_remote_posts: [{ external_id: 'p_9', permalink: 'https://www.facebook.com/reel/18163020494348681/' }] }), org, now)).toEqual({ joined: 0, waiting: true });
+    expect(m.confirm).not.toHaveBeenCalled();
+    expect(await joinPendingOrigins(db({ social_deliveries: sent, social_remote_posts: [{ external_id: 'p_9', permalink: 'https://www.facebook.com/reel/1816302049434868/' }] }), org, now)).toEqual({ joined: 1, waiting: false });
+    expect(m.confirm.mock.calls[0][3]).toEqual([yt, { network: 'facebook', id: 'p_9', accountId: 'p' }]);
+  });
+  it('checks only the copies that are out of a group', async () => {
+    m.confirm.mockReset(); m.groups.mockResolvedValue([{ id: 'g', members: [yt, ig] }]);
+    const sent = [{ target: 'instagram', provider_id: ig.id, account_id: ig.accountId, updated_at: '2026-12-27T19:30:00Z', social_posts: { draft: { origin: [yt] }, created_by: user } }];
+    expect(await joinPendingOrigins(db({ social_deliveries: sent }), org)).toEqual({ joined: 0, waiting: false }); expect(m.confirm).not.toHaveBeenCalled();
   });
 });
 it('keeps the origin through the draft and refuses an invalid one', () => {

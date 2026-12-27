@@ -2,7 +2,7 @@ import {after,NextResponse,type NextRequest} from 'next/server';
 import {socialAccess} from '@/lib/social/access';
 import {socialFailure} from '@/lib/social/oauth';
 import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-access';
-import {requestSync,storedContent,syncAccount} from '@/lib/social/content-sync';
+import {joinCopies,requestSync,storedContent,syncAccount} from '@/lib/social/content-sync';
 import {requestStats,syncStats} from '@/lib/social/performance-sync';
 import {isSyncNetwork} from '@/lib/social/sync-model';
 import {socialNetworkVisible,type SocialShell} from '@/lib/social/policy';
@@ -32,7 +32,8 @@ export async function POST(request:NextRequest){
     const networks=(await requestSync(a.client,a.organizationId,body.network?[body.network]:undefined,true)).filter(n=>socialNetworkVisible(n,shell));
     // Posts first, then their numbers: a post found now already comes with its results.
     after(async()=>{await requestStats(a.client,a.organizationId,networks,true).catch(()=>undefined);
-      await Promise.all(networks.map(async n=>{await syncAccount(a.client,a.organizationId,n).catch(()=>undefined);await syncStats(a.client,a.organizationId,n,true).catch(()=>undefined);}));});
+      const read=networks.map(n=>syncAccount(a.client,a.organizationId,n).catch(()=>undefined));
+      await Promise.all([Promise.all(read).then(()=>joinCopies(a.client,a.organizationId)),...networks.map(async(n,i)=>{await read[i];await syncStats(a.client,a.organizationId,n,true).catch(()=>undefined);})]);});
     return NextResponse.json({networks},{headers});
   }catch(error){return socialFailure(error)}
 }

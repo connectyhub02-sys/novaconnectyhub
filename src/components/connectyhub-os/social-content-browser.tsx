@@ -86,13 +86,15 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  },[base,calendar,allowedTargets]);
  // A republished content joins its group on the server right after going live: ask again so the row shows it.
  const arrived=deliveries.filter(d=>d.status==='published'&&posts.some(p=>p.id===d.post_id&&p.draft.origin?.length)).map(d=>d.id).sort().join(',');
- const seenArrived=useRef(arrived);
+ const seenArrived=useRef(arrived),wasSyncing=useRef(false);
  useEffect(()=>{
-  if(calendar||arrived===seenArrived.current)return;
+  // The same after a synchronization, which also puts together the copies that had stayed alone.
+  const synced=wasSyncing.current&&!sync.busy;wasSyncing.current=sync.busy;
+  if(calendar||(!synced&&arrived===seenArrived.current))return;
   seenArrived.current=arrived;
   const ask=()=>void fetch(base.replace('/content?','/groups?'),{cache:'no-store'}).then(async r=>{if(r.ok)setGroups((await r.json()).groups);}).catch(()=>{/* the next one may answer */});
   for(const wait of [1000,12000,45000])setTimeout(ask,wait);
- },[arrived,base,calendar]);
+ },[arrived,base,calendar,sync.busy]);
  async function changeGroup(action:'group'|'ungroup'|'edit',id?:string){
   setGroupBusy(true);setGroupMessage('');
   try{

@@ -33,6 +33,7 @@ function setup(network:string,total:number,size=10){
   const client=pgliteClient(db);
   const api=serverModuleHarness<typeof import('@/lib/social/content-sync')>('src/lib/social/content-sync.ts',{
     'node:crypto':{randomUUID},'./provider-content':{readProviderContent:read},'./policy':policy,'./insights-model':model,'./sync-model':sync,
+    './origin-group':{joinPendingOrigins:async()=>({joined:0,waiting:false}),recentlyRepublished:async()=>[]},
     './provider-availability':{socialProviderAvailability:()=>({enabled:true})},
     '@/lib/meta/inbox-content':{loadInboxContext:async()=>({}),inboxAsset:()=>'1',readInboxPosts:async(_c:unknown,_n:string,after:string)=>read(null,'','',after)},
     '@/lib/meta/organic-publishing-access':{assertOrganicPublishingAccess:async()=>{if(!remote.allowed)throw Error('Plano suspenso');}},

@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Republicações que ficavam fora do grupo das originais (aguardando aprovação)
+
+- **Sintoma:** 4 entregas (LinkedIn de "É formado em quê?"; Facebook, LinkedIn e Threads de "E se você pudesse programar") apareciam como conteúdo separado, "faltando" nas outras redes. Nenhum outro caso com origem registrada.
+- **Causas prováveis e fragilidades corrigidas:** a ligação consultava ao vivo todas as redes do grupo e era tentada uma vez só; uma cópia simultânea ou renovação de acesso a derrubava. O registro do servidor que estava no ar naquele horário já não existia para confirmar qual delas ocorreu. No Facebook, a entrega guardava o número do vídeo e a lista usa o número do post (comprovado).
+- **Correção:** post já lido da própria conta vale como prova; três tentativas; Facebook ligado pelo endereço do post; `joinPendingOrigins` refaz a ligação após cada sincronização e, na primeira hora, a cada 5 minutos. Sem migração.
+
 ## 27/12/2026 — Leituras de grupo (no ar) e limpeza de arquivos, carrosséis e lead frio (no ar)
 
 - **No ar:** `4d827787`, slot a, 27/12/2026 às 16h42 (Brasília); retorno em b com `797c6a2c`. Migrações `0372` e `0373` aplicadas; cópia `social-0373-before-20261227T194209Z.dump`. Publicações, entregas e grupos iguais antes e depois.

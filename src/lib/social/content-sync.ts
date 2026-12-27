@@ -9,6 +9,7 @@ import {insightAuthorization} from './insights-storage';
 import {isSocialProvider} from './policy';
 import {socialProviderAvailability} from './provider-availability';
 import {validSocialId,type SocialRemotePost} from './insights-model';
+import {joinPendingOrigins,recentlyRepublished} from './origin-group';
 import {isSyncNetwork,syncNetworks,type SyncNetwork,type SyncStatus} from './sync-model';
 
 /**
@@ -135,6 +136,12 @@ export async function syncAccount(client:SupabaseClient,org:string,network:SyncN
   }
 }
 
+/** After a reading, the republished posts that stayed alone join their group. Never fails the reading. */
+export async function joinCopies(client:SupabaseClient,org:string){
+  try{if((await joinPendingOrigins(client,org)).waiting)await requestSync(client,org,['facebook'],true)}
+  catch{console.warn('Republished posts were not checked against their groups.')}
+}
+
 /** Runs in the background: profiles just connected first in line, then the ones whose day has come. */
 export async function runDueSync(client:SupabaseClient,limit=6){
   const [social,meta,states]=await Promise.all([
@@ -158,6 +165,8 @@ export async function runDueSync(client:SupabaseClient,limit=6){
       await client.from('social_sync_state').update({next_at:new Date(Date.now()+DAY).toISOString()}).eq('organization_id',r.organization_id).eq('network',r.network).lte('next_at',new Date().toISOString());
       return 'failed';
     }}));
+  const orgs=new Set([...(due.data??[]).filter((_,i)=>results[i]==='done').map(r=>r.organization_id as string),...await recentlyRepublished(client)]);
+  for(const org of orgs)await joinCopies(client,org);
   return {read:results.length,done:results.filter(r=>r==='done').length,reading:results.filter(r=>r==='reading').length,failed:results.filter(r=>r==='failed').length};
 }
 

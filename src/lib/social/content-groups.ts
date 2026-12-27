@@ -23,7 +23,10 @@ export async function confirmContentGroup(client: SupabaseClient, org: string, u
     const receipt = await client.from('social_deliveries').select('id')
       .eq('organization_id',org).eq('target',member.network).eq('provider_id',member.id)
       .eq('account_id',grant.account).eq('status','published').is('api_data_deleted_at',null).limit(1);
-    if(receipt.error || !receipt.data?.length){
+    // So does having come in the reading of this very account: asking the network again would only add a way to fail.
+    const listed = receipt.error || !receipt.data?.length ? await client.from('social_remote_posts').select('external_id')
+      .eq('organization_id',org).eq('network',member.network).eq('external_id',member.id).eq('account_id',grant.account).is('removed_at',null).limit(1) : null;
+    if(listed && (listed.error || !listed.data?.length)){
       const insight = (await readSocialInsights(client, org, member.network, [member.id]))[member.id];
       if (!insight || insight.accountId !== grant.account || insight.unavailableReason || !Object.values(insight.values).some(v => typeof v === 'number')) throw Error('Não foi possível confirmar a publicação nesta conta. Confira as permissões de leitura.');
     }

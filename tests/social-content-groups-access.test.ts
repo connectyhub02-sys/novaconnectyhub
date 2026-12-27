@@ -62,3 +62,9 @@ it('rejects X grouping for clients and non-Meta grouping for reviewer sessions b
  expect((await post([{network:'x',id:'123',accountId:'own'},members[1]])).status).toBe(403);
  reviewer=true;expect((await post(members,'admin')).status).toBe(403);expect(confirm).not.toHaveBeenCalled();
 });
+it('takes a post already read from this very account without asking the network again',async()=>{
+ const f=fixture(),stored={data:[{external_id:'1'}],error:null};
+ f.query.limit.mockResolvedValueOnce({data:[],error:null}).mockResolvedValueOnce(stored as never).mockResolvedValueOnce({data:[],error:null}).mockResolvedValueOnce(stored as never);
+ await f.service.confirmContentGroup(f.client as never,'org','user',members);
+ expect(f.insights).not.toHaveBeenCalled();expect(f.query.is).toHaveBeenCalledWith('removed_at',null);
+});
