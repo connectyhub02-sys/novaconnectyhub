@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseContentOrigin, type ContentReference } from './content-groups-model';
 import type { Target } from './publishing-policy';
+import { isMoment } from './video-parts';
 
 export type ContentState = { refs: ContentReference[]; targets: { target: Target; state: string }[]; posts: string[] };
 export const duplicateMessage = 'Este conteúdo já está publicado ou a caminho desta rede. Nada foi enviado de novo.';
@@ -15,5 +16,5 @@ export async function contentState(client: SupabaseClient, org: string, origin: 
 }
 /** The last look before a network receives anything. */
 export async function assertContentFree(client: SupabaseClient, org: string, origin: unknown, target: Target, post: string) {
-  if ((await contentState(client, org, origin, post)).targets.some(t => t.target === target && busyStates.includes(t.state))) throw Error(duplicateMessage);
+  if ((await contentState(client, org, origin, post)).targets.some(t => t.target === target && busyStates.includes(t.state) && !(isMoment(target) && ['published', 'uncertain'].includes(t.state)))) throw Error(duplicateMessage);
 }

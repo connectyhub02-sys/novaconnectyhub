@@ -3,7 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
 import { type SocialDraft, type Target } from './publishing-policy';
 import { likeness, type OriginFacts } from './republish-match';
-import { isReadableNetwork, isRepublishNetwork, networkNames, republishNetworks, type RepublishDestination, type RepublishDestinations, type RepublishNetwork, type RepublishProgress } from './republish-plan';
+import { isReadableNetwork, isRepublishNetwork, isRepublishTarget, networkNames, republishTargets, type RepublishDestination, type RepublishDestinations, type RepublishProgress, type RepublishTarget } from './republish-plan';
+import { isMoment } from './video-parts';
 import { historyOf, postFacts } from './republish-source';
 import { contentState } from './republish-state';
 
@@ -22,11 +23,13 @@ export const unread = 'unread';
 /** The answer for each network: free, taken, or in doubt with what caused the doubt. */
 export async function republishDestinations(client: SupabaseClient, org: string, raw: { origin?: unknown; networks?: unknown; mediaId?: unknown; use?: unknown; cleared?: unknown }, report: (p: RepublishProgress) => void = () => {}, limitMs = 90000): Promise<{ destinations: RepublishDestinations }> {
   const origin = parseContentOrigin(raw.origin);
-  if (!Array.isArray(raw.networks) || raw.networks.length > republishNetworks.length || raw.networks.some(n => !isRepublishNetwork(n))) throw Error('Escolha as redes.');
-  const networks = [...new Set(raw.networks as RepublishNetwork[])], cleared = (raw.cleared ?? {}) as Partial<Record<Target, unknown>>;
+  if (!Array.isArray(raw.networks) || raw.networks.length > republishTargets.length || raw.networks.some(n => !isRepublishTarget(n))) throw Error('Escolha as redes.');
+  const networks = [...new Set(raw.networks as RepublishTarget[])], cleared = (raw.cleared ?? {}) as Partial<Record<Target, unknown>>;
   report({ step: 'networks', text: 'Conferindo publicações, fila e agendamentos deste conteúdo' });
   const state = await contentState(client, org, origin), result: RepublishDestinations = {};
   for (const n of networks) { const found = strength.find(s => state.targets.some(t => t.target === n && t.state === s)); if (found) result[n] = known[found]; }
+  // What lasts 24 hours may go again: only one still on its way closes the place.
+  for (const n of networks.filter(isMoment)) if (!result[n] || ['published', 'uncertain'].includes(strength.find(s => state.targets.some(t => t.target === n && t.state === s)) ?? '')) result[n] = { state: 'free', note: result[n] ? 'Já saiu aqui antes. Pode sair de novo.' : '' };
   // The file came from a post of this network, so the content is there even when nobody grouped the two.
   if (raw.use) { const [ref] = parseContentOrigin([raw.use]); if (networks.some(n => n === ref.network)) result[ref.network] = known.published; }
   if (typeof raw.mediaId === 'string' && raw.mediaId) {

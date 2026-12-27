@@ -1,5 +1,6 @@
 import { videoCompatibility } from './video-capabilities';
 import { parseContentOrigin, type ContentReference } from './content-groups-model';
+import { isMoment } from './video-parts';
 export const targets = [
  'instagram',
  'instagram_story',
@@ -51,6 +52,8 @@ export type SocialDraft = {
  mediaId: string; title: string; caption: string; hashtags?: string; targets: Target[];
  captions: Partial<Record<Target,string>>; mediaIds?: Partial<Record<Target,string>>; titles?: Partial<Record<Target,string>>;
  trims?: Partial<Record<Target,{ startSec: number }>>;
+ /** Stories and Status that receive the whole video, one part after the other, instead of only one cut. */
+ parts?: Target[];
  facebookFormat?: 'reel'|'video';
  facebook?: { isAiGenerated?: boolean };
  instagram?: { shareToFeed?: boolean; thumbOffsetMs?: number };
@@ -149,6 +152,8 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
    trims[target]={startSec:Math.round(trim.startSec*10)/10};
   }
  }
+ if(b.parts!==undefined&&(!Array.isArray(b.parts)||b.parts.some(t=>!isMoment(t))))throw Error('A divisão em partes vale para Stories e Status.');
+ const parts=[...new Set(b.parts??[])].filter(t=>b.targets.includes(t));
  if(b.facebookFormat!==undefined&&!['reel','video'].includes(b.facebookFormat))throw Error('Formato Facebook inválido.');
  return {
   facebookFormat:b.facebookFormat??'reel',
@@ -156,6 +161,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   ...(ig?{instagram:{...(ig.shareToFeed!==undefined?{shareToFeed:ig.shareToFeed}:{}),...(igThumbOffsetMs!==undefined?{thumbOffsetMs:igThumbOffsetMs}:{})}}:{}),
   ...(waInstanceId||waTargetIds||waChannelIds?{whatsapp:{...(waInstanceId?{instanceId:waInstanceId}:{}),...(waTargetIds?{targetIds:waTargetIds}:{}),...(waChannelIds?{channelIds:waChannelIds}:{})}}:{}),
   ...(Object.keys(trims).length?{trims}:{}),
+  ...(parts.length?{parts}:{}),
   ...(b.origin!==undefined?{origin:parseContentOrigin(b.origin)}:{}),
   mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,...(hashtags?{hashtags}:{}),targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,
   youtube:{...(b.youtube??{privacy:'private',madeForKids:false,synthetic:false}),...(tags!==undefined?{tags}:{})},

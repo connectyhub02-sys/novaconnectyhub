@@ -1,5 +1,6 @@
 import "server-only";
 import { nextFixedRoutineDay, normalizeDailyTimes } from "@/lib/whatsapp/fixed-schedule";
+import { assertStoryAccounts, parseStoryWords, plainStoryWords, productPhoto, scheduleProductStory, type StoryProduct, type StoryWords } from "@/lib/social/routine-stories";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
@@ -44,10 +45,12 @@ export type TrafficCampaign = {
   last_run_at: string | null; last_error: string | null; created_at: string;
   status_audience: TrafficStatusAudience; status_style: "single" | "story"; status_color: number | null;
   carousel_size?: number | null; include_audio?: boolean; daily_times?: string[] | null;
+  /** The Status routine may also publish to the Stories of the company's own accounts. */
+  instagram_story?: boolean; facebook_story?: boolean; updated_by?: string | null;
 };
 export type TrafficStatusAudience = "all" | "interested" | "customers" | "hot";
 export type TrafficCampaignInput = Partial<Pick<TrafficCampaign, "name" | "post_status" | "target_ids" | "product_mode" | "catalog_item_ids"
-  | "idea" | "manual_text" | "post_format" | "intensity" | "start_hour" | "schedule_mode" | "starts_at" | "status_audience" | "status_style" | "status_color" | "carousel_size" | "include_audio" | "daily_times">>;
+  | "idea" | "manual_text" | "post_format" | "intensity" | "start_hour" | "schedule_mode" | "starts_at" | "status_audience" | "status_style" | "status_color" | "carousel_size" | "include_audio" | "daily_times" | "instagram_story" | "facebook_story">>;
 
 const brtOffsetMs = 3 * 3600_000;
 const dayMs = 24 * 3600_000;
@@ -121,6 +124,11 @@ async function loadFeaturedProductIds(client: SupabaseClient, organizationId: st
     .sort((a, b) => Number(b.metadata?.store_featured === true) - Number(a.metadata?.store_featured === true))
     .map(row => row.id);
 }
+
+const storyPlaces = (campaign: Partial<TrafficCampaign>) => ({ instagram: campaign.instagram_story === true, facebook: campaign.facebook_story === true });
+const hasStories = (campaign: Partial<TrafficCampaign>) => campaign.instagram_story === true || campaign.facebook_story === true;
+/** Stories leave through Instagram and Facebook: only the other places need the WhatsApp on. */
+const usesWhatsapp = (campaign: TrafficCampaign) => campaign.post_status || campaign.target_ids.length > 0;
 
 export const campaignTag = (campaignId: string) => `traffic_campaign:${campaignId}`;
 export const roomTag = (routineId: string) => `group_room:${routineId}`;
@@ -202,9 +210,10 @@ export async function saveTrafficCampaign(client: SupabaseClient, input: { organ
   if (input.campaignId && !current) throw new Error("Campanha não encontrada.");
   const agentContext = await assertAgentEnabled(client, input.organizationId, input.agentId);
   const merged = { ...(current ?? {}), ...changes } as Partial<TrafficCampaign>;
-  if (!merged.post_status && !(merged.target_ids ?? []).length) throw new Error("Escolha onde divulgar: status, grupos ou canais.");
+  if (!merged.post_status && !hasStories(merged) && !(merged.target_ids ?? []).length) throw new Error("Escolha onde divulgar: Status, Stories, grupos ou canais.");
+  if (hasStories(merged)) await assertStoryAccounts(client, input.organizationId, storyPlaces(merged));
   if ((merged.product_mode === "single" || merged.product_mode === "selected") && !(merged.catalog_item_ids ?? []).length) throw new Error("Escolha os produtos da rotina.");
-  if (merged.post_format === "carousel" && (merged.post_status || !(merged.target_ids ?? []).length)) throw new Error("Crie uma rotina de grupos separada para o carrossel.");
+  if (merged.post_format === "carousel" && (merged.post_status || hasStories(merged) || !(merged.target_ids ?? []).length)) throw new Error("Crie uma rotina de grupos separada para o carrossel.");
   if (merged.post_format === "carousel") {
     const targets = await client.from("whatsapp_channel_targets").select("id, target_type").eq("organization_id", input.organizationId).eq("whatsapp_instance_id", agentContext.instance.id).in("id", merged.target_ids!);
     if (targets.error || targets.data?.length !== new Set(merged.target_ids).size || targets.data.some(row => row.target_type !== "group")) throw new Error("Carrossel nesta rotina está disponível somente para grupos da sua empresa.");
@@ -214,7 +223,7 @@ export async function saveTrafficCampaign(client: SupabaseClient, input: { organ
     changes.carousel_size = size;
     await carouselProductsFor(client, agentContext, { product_mode: "featured", catalog_item_ids: [], ...merged, organization_id: input.organizationId, carousel_size: size } as TrafficCampaign);
   }
-  if (merged.include_audio && (merged.post_status || !["carousel", "poll", "text", "product_button", "product_audio"].includes(merged.post_format ?? ""))) throw new Error("Escolha um formato de grupo ou canal para adicionar áudio.");
+  if (merged.include_audio && (merged.post_status || hasStories(merged) || !["carousel", "poll", "text", "product_button", "product_audio"].includes(merged.post_format ?? ""))) throw new Error("Escolha um formato de grupo ou canal para adicionar áudio.");
   const now = new Date();
   const periodChanged = !current || (changes.schedule_mode !== undefined && changes.schedule_mode !== current.schedule_mode)
     || (changes.starts_at !== undefined && new Date(changes.starts_at).getTime() !== new Date(current.starts_at).getTime());
@@ -349,10 +358,10 @@ export async function runTrafficCampaign(client: SupabaseClient, campaign: Traff
     }
     await prepareCampaignCapabilities(client, campaign, null);
     const context = await resolveClientWhatsappOperationalContext(client, campaign.organization_id, campaign.agent_id);
-    if (context.instance.status !== "connected") throw new Error("WhatsApp desconectado: reconecte para a campanha voltar a postar.");
+    if (usesWhatsapp(campaign) && context.instance.status !== "connected") throw new Error("WhatsApp desconectado: reconecte para a campanha voltar a postar.");
     if (campaign.schedule_mode === "once") {
-      const scheduled = await planOnce(client, context, campaign, now);
-      await client.from("whatsapp_traffic_campaigns").update({ status: "ended", planned_until: now.toISOString(), last_error: null }).eq("id", campaign.id);
+      const { scheduled, warning } = await planOnce(client, context, campaign, now);
+      await client.from("whatsapp_traffic_campaigns").update({ status: "ended", planned_until: now.toISOString(), last_error: warning }).eq("id", campaign.id);
       return { scheduled };
     }
     const fixed = campaign.daily_times ? nextFixedRoutineDay(now, campaign.starts_at, campaign.planned_until, campaign.daily_times) : null;
@@ -434,6 +443,13 @@ async function planDay(client: SupabaseClient, context: Context, campaign: Traff
     });
     scheduled += queued.count;
     await tagItems(client, queued.items.map(item => item.id), ["traffic_campaign", campaignTag(campaign.id)]);
+  }
+  // Last on purpose: a refusal above makes the whole day be planned again, and a Story already scheduled would repeat.
+  if (hasStories(campaign)) {
+    const stories = await planStories(client, campaign, dayStart, postsPerDay, catalogItemIds, scheduledSlots)
+      .catch((error: unknown) => ({ scheduled: 0, warning: `Stories: ${error instanceof Error ? error.message.slice(0, 200) : "não foi possível planejar"}` }));
+    scheduled += stories.scheduled;
+    warning = [warning, stories.warning].filter(Boolean).join(" ") || null;
   }
   return { scheduled, warning };
 }
@@ -589,17 +605,55 @@ async function planStatusDay(client: SupabaseClient, context: Context, campaign:
   return { scheduled: ids.length, warning: null };
 }
 
+/** One Story per time, each with one product: its photo in the vertical screen and two short lines by the AI. */
+async function planStories(client: SupabaseClient, campaign: TrafficCampaign, dayStart: Date, postsPerDay: number, catalogItemIds: string[], scheduledSlots?: string[], ownText?: string) {
+  const { data } = catalogItemIds.length ? await client.from("intelligence_memory").select("id, title, metadata").eq("organization_id", campaign.organization_id).in("id", catalogItemIds) : { data: [] };
+  const rows = new Map(((data ?? []) as StoryProduct[]).map(row => [row.id, row]));
+  const products = catalogItemIds.flatMap(id => { const row = rows.get(id); return row && productPhoto(row) ? [row] : []; });
+  if (!products.length) return { scheduled: 0, warning: "Stories: escolha produtos ativos com foto." };
+  const chosen = Array.from({ length: postsPerDay }, (_, index) => products[index % products.length]);
+  let words: StoryWords[] = ownText ? chosen.map(() => ({ title: ownText, text: "" })) : [];
+  if (!ownText) {
+    const systemInstruction = [
+      "Você escreve o texto que vai em cima da foto de Stories do Instagram e do Facebook de uma loja.",
+      "titulo: nome curto do produto com o valor, quando houver (até 60 caracteres). frase: um benefício e um convite para responder o Story ou chamar no direct (até 110 caracteres).",
+      "Português do Brasil, natural, sem emoji, sem hashtag, sem link e sem falar em botão. Não invente preço, desconto, prazo nem escassez que não estejam no pedido.",
+      `Responda só com JSON: uma lista com ${postsPerDay} objetos {"titulo","frase"}, na ordem dos produtos.`,
+    ].join("\n");
+    const prompt = [`Produtos, na ordem: ${chosen.map(row => `${row.title}${row.metadata?.price ? ` (R$ ${String(row.metadata.price)})` : ""}`).join("; ")}.`, campaign.idea ? `Ideia ou oferta: ${campaign.idea}` : ""].filter(Boolean).join("\n");
+    const generated = await generateWhatsappShortText(client, systemInstruction, prompt, { maxOutputTokens: 8192 }).catch(() => null);
+    if (generated) {
+      await meterGeminiGenerationUsage({
+        client, organizationId: campaign.organization_id, featureCode: "content_generation", modelId: generated.modelId, agentScope: "customer",
+        promptText: [systemInstruction, prompt], outputText: generated.text, responseData: generated.responseData,
+        debitDescription: "Stories da campanha de tráfego", metadata: { source: "whatsapp_traffic_campaign", campaignId: campaign.id, stories: true },
+      }).catch(() => null);
+      words = parseStoryWords(generated.text, postsPerDay);
+    }
+  }
+  const slotTime = (index: number) => scheduledSlots ? new Date(scheduledSlots[index]) : new Date(dayStart.getTime() + index * Math.floor((postingWindowHours * 60) / Math.max(1, postsPerDay)) * 60_000);
+  const ids: string[] = [], problems: string[] = [];
+  for (const [index, product] of chosen.entries()) {
+    try {
+      await scheduleProductStory(client, { organizationId: campaign.organization_id, userId: campaign.updated_by ?? "system:routine", product, places: storyPlaces(campaign),
+        words: words.length === chosen.length ? words[index] : plainStoryWords(product), when: slotTime(index).toISOString() }, ids);
+    } catch (error) { problems.push(error instanceof Error ? error.message.slice(0, 160) : "falha ao montar um Story"); }
+  }
+  await tagItems(client, ids, ["traffic_campaign", campaignTag(campaign.id)]);
+  return { scheduled: ids.length, warning: problems.length ? `Stories: ${problems[0]}` : null };
+}
+
 /** "Uma vez agora": the owner's own text goes as written; without text the AI writes one post. */
 async function planOnce(client: SupabaseClient, context: Context, campaign: TrafficCampaign, now: Date) {
   const when = new Date(now.getTime() + 60_000).toISOString();
   const text = campaign.manual_text?.trim();
-  if (!text || campaign.post_format === "poll") return (await planDay(client, context, campaign, new Date(now.getTime() + 2 * 60_000), 1)).scheduled;
+  if (!text || campaign.post_format === "poll") return planDay(client, context, campaign, new Date(now.getTime() + 2 * 60_000), 1);
   if (campaign.post_format === "carousel") {
     const products = (await carouselProductsFor(client, context, campaign)).slice(0, campaign.carousel_size ?? 4);
     if (!products.length) throw new Error("Escolha produtos ativos com mídia para o carrossel.");
     const item = await queueWhatsappTargetCarouselCampaign(client, context, { title: campaign.name, text, targetIds: campaign.target_ids, scheduledFor: when, catalogItemIds: products, carouselSize: campaign.carousel_size, includeAudio: campaign.include_audio });
     await tagItems(client, [item.id], ["traffic_campaign", campaignTag(campaign.id)]);
-    return 1;
+    return { scheduled: 1, warning: null };
   }
   const products = campaign.product_mode === "featured" ? [] : (await productsFor(client, campaign)).slice(0, 1);
   const ids: string[] = [];
@@ -617,7 +671,14 @@ async function planOnce(client: SupabaseClient, context: Context, campaign: Traf
     })).id);
   }
   await tagItems(client, ids, ["traffic_campaign", campaignTag(campaign.id)]);
-  return ids.length;
+  if (hasStories(campaign)) {
+    const pool = products.length ? products : pickRoutineProducts(await productsFor(client, campaign), now);
+    const stories = await planStories(client, campaign, new Date(now.getTime() + 3 * 60_000), 1, pool, undefined, text)
+      .catch((error: unknown) => ({ scheduled: 0, warning: `Stories: ${error instanceof Error ? error.message.slice(0, 200) : "não foi possível publicar"}` }));
+    if (!stories.scheduled && !ids.length) throw new Error(stories.warning ?? "Não foi possível montar o Story.");
+    return { scheduled: ids.length + stories.scheduled, warning: stories.warning };
+  }
+  return { scheduled: ids.length, warning: null };
 }
 
 /**
@@ -690,7 +751,7 @@ export async function listUpcomingTraffic(client: SupabaseClient, organizationId
   return ((data ?? []) as Array<{ id: string; content_type: string; title: string; body: string | null; scheduled_for: string | null; tags: string[] | null }>)
     .map(row => ({
       id: row.id, title: row.title, text: (row.body ?? "").slice(0, 400), scheduledFor: row.scheduled_for,
-      kind: row.content_type === "whatsapp_status" ? "status" as const : row.content_type === "whatsapp_group_window" ? "sala de dúvidas" as const : "grupos e canais" as const,
+      kind: row.content_type === "whatsapp_status" ? "status" as const : row.content_type === "meta_organic_post" ? "stories" as const : row.content_type === "whatsapp_group_window" ? "sala de dúvidas" as const : "grupos e canais" as const,
       campaign: (row.tags ?? []).map(tag => names.get(tag)).find(Boolean) ?? null,
     }));
 }
@@ -754,13 +815,14 @@ export async function copyTrafficRoutine(client: SupabaseClient, input: { organi
   }
   for (const campaign of sourceCampaigns.filter(item => item.status !== "ended" && item.schedule_mode !== "once")) {
     const targetIds = await mapTargets(campaign.target_ids);
-    if (!campaign.post_status && !targetIds.length) continue;
+    if (!campaign.post_status && !hasStories(campaign) && !targetIds.length) continue;
     await client.from("whatsapp_traffic_campaigns").insert({
       organization_id: input.organizationId, agent_id: input.toAgentId, name: campaign.name, status: "paused", post_status: campaign.post_status,
       target_ids: targetIds, product_mode: campaign.product_mode, catalog_item_ids: campaign.catalog_item_ids, idea: campaign.idea,
       post_format: campaign.post_format, intensity: campaign.intensity, start_hour: campaign.start_hour, schedule_mode: campaign.schedule_mode,
       carousel_size: campaign.carousel_size ?? null, include_audio: campaign.include_audio ?? false,
       daily_times: campaign.daily_times ?? null,
+      instagram_story: campaign.instagram_story ?? false, facebook_story: campaign.facebook_story ?? false,
       status_audience: campaign.status_audience, status_style: campaign.status_style, status_color: campaign.status_color,
       ends_at: campaign.ends_at, updated_by: input.userId,
     });

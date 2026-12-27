@@ -33,7 +33,7 @@ export function legacyContent(items:ClientMetaOrganicPost[]):{posts:ContentPost[
  for(const item of items){
   // Removed drafts leave the list; what was sent before being archived stays in the history.
   if(item.status==='archived'&&!item.deliveryStatus?.some(d=>d.phase==='published'))continue;
-  const id=`meta:${item.id}`,targetList:Target[]=item.surfaces.map(s=>s==='facebook_page'?'facebook':'instagram');
+  const id=`meta:${item.id}`,targetList:Target[]=item.surfaces.map(s=>(`${s==='facebook_page'?'facebook':'instagram'}${item.format==='story'?'_story':''}`) as Target);
   posts.push({id,revision:0,legacy:item,state:item.status==='draft'||(item.status==='review'&&!item.lastError)?'draft':item.status==='archived'?'cancelled':'approved',scheduled_for:item.scheduledFor,created_at:item.publishedAt??item.createdAt??'',draft:{mediaId:'',title:item.title,caption:item.caption,targets:targetList,captions:{},timezone:'America/Sao_Paulo',youtube:{privacy:'private',madeForKids:false,synthetic:false},tiktok:{privacy:'',comments:false,duet:false,stitch:false,ownBrand:false,branded:false,consent:false}}});
   targetList.forEach((target,index)=>{const delivery=item.deliveryStatus.find(d=>d.surface===item.surfaces[index]);deliveries.push({id:`${id}:${target}`,post_id:id,target,status:delivery?.phase==='published'||item.status==='published'?'published':item.lastError?(delivery?.phase==='sending'?'uncertain':'failed'):item.status==='publishing'?'processing':'queued',result_url:null,error_message:item.lastError,provider_id:delivery?.id??null,account_id:delivery?.accountId,api_data_deleted_at:null});});
  }

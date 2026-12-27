@@ -18,7 +18,7 @@ export type TrafficNumberSettings = {
   roomPlannedUntil: string | null; lastError: string | null;
 };
 export type TrafficCampaignView = {
-  id: string; name: string; status: "active" | "paused" | "ended"; postStatus: boolean; targetIds: string[];
+  id: string; name: string; status: "active" | "paused" | "ended"; postStatus: boolean; instagramStory?: boolean; facebookStory?: boolean; targetIds: string[];
   productMode: "featured" | "selected" | "single"; catalogItemIds: string[]; idea: string; manualText: string;
   postFormat: "auto" | "product_audio" | "product_button" | "text" | "poll" | "carousel"; intensity: "light" | "normal" | "intense"; startHour: number;
   scheduleMode: "once" | "week" | "month" | "continuous"; endsAt: string | null; plannedUntil: string | null; lastError: string | null; sent: number; scheduled: number;
@@ -29,7 +29,7 @@ export type TrafficCampaignView = {
 export type TrafficPayload = {
   routine: TrafficNumberSettings | null;
   campaigns: TrafficCampaignView[];
-  upcoming: Array<{ id: string; kind: "status" | "grupos e canais" | "sala de dúvidas"; title: string; text: string; scheduledFor: string | null; campaign: string | null }>;
+  upcoming: Array<{ id: string; kind: "status" | "stories" | "grupos e canais" | "sala de dúvidas"; title: string; text: string; scheduledFor: string | null; campaign: string | null }>;
   numbers?: Array<{ agentId: string; enabled: boolean }>;
   groupHolders?: Record<string, GroupHolder>;
   agentEnabled?: boolean;
@@ -93,7 +93,7 @@ export function WhatsappTrafficRoutineCard(props: {
 
   const agentOff = props.traffic?.agentEnabled === false;
   return (
-    <section className="grid gap-4">
+    <section className="grid grid-cols-1 gap-4">
       {agentOff ? (
         <p className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700">
           Este agente está desativado. Ative o agente para usar campanhas e a sala de dúvidas: enquanto ele estiver desligado, nada é postado nem respondido.
@@ -101,14 +101,14 @@ export function WhatsappTrafficRoutineCard(props: {
       ) : null}
       <div className={cn("grid gap-4", agentOff && "pointer-events-none select-none opacity-50 grayscale")} aria-disabled={agentOff || undefined}>
       {show("rotinas") ? <>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {(["status", "groups", "channels"] as const).map(destination => (
           <button key={destination} type="button" disabled={props.disabled || Boolean(busy)}
             onClick={() => setEditor({ ...newCampaign, destination, postStatus: destination === "status", startDate: trafficToday() })}
             className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-200 hover:shadow disabled:opacity-50">
             <IconTile icon={destinationIcons[destination]} tone={destination === "status" ? "teal" : destination === "groups" ? "blue" : "indigo"} />
             <span className="mt-3 font-semibold text-slate-900">{destinationLabels[destination]}</span>
-            <span className="mt-1 block text-xs text-slate-600">{destination === "status" ? "Visibilidade, sequência, cores e produtos do seu Status." : destination === "groups" ? "Escolha grupos, produtos e formato, incluindo carrossel." : "Publicações para os seguidores dos seus canais."}</span>
+            <span className="mt-1 block text-xs text-slate-600">{destination === "status" ? "Os mesmos produtos no Status do WhatsApp e nos Stories do Instagram e do Facebook." : destination === "groups" ? "Escolha grupos, produtos e formato, incluindo carrossel." : "Publicações para os seguidores dos seus canais."}</span>
             <span className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"><Plus className="h-4 w-4" />Criar rotina</span>
           </button>
         ))}
@@ -136,13 +136,13 @@ export function WhatsappTrafficRoutineCard(props: {
       ) : null}
 
       {campaigns.length ? (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {campaigns.map(campaign => {
             const [statusText, statusClass] = statusStyle[campaign.status];
             const statusLabel = campaign.postStatus
               ? `Status${campaign.statusStyle === "story" ? " em sequência" : ""}${campaign.statusAudience !== "all" ? ` (${statusAudiences.find(([id]) => id === campaign.statusAudience)?.[1].replace("Só ", "") ?? ""})` : ""}`
               : null;
-            const where = [destinationLabels[campaignDestination(campaign, props.targets)], statusLabel, ...campaign.targetIds.map(id => targetName.get(id) ?? "grupo/canal")].filter(Boolean);
+            const where = [destinationLabels[campaignDestination(campaign, props.targets)], statusLabel, campaign.instagramStory ? "Stories do Instagram" : null, campaign.facebookStory ? "Stories do Facebook" : null, ...campaign.targetIds.map(id => targetName.get(id) ?? "grupo/canal")].filter(Boolean);
             const what = campaign.productMode === "featured" ? "IA escolhe os produtos"
               : campaign.catalogItemIds.map(id => productName.get(id) ?? "produto").slice(0, 3).join(", ");
             return (
@@ -153,7 +153,7 @@ export function WhatsappTrafficRoutineCard(props: {
                     <p className="mt-0.5 truncate text-xs text-slate-600">{where.join(" · ")}</p>
                     {campaign.postFormat === "carousel" && <p className="text-xs font-medium text-emerald-800">{campaign.carouselSize ? `${campaign.carouselSize} produtos por carrossel` : "Até 4 produtos (rotina antiga; edite para definir a quantidade)"}</p>}
                     {campaign.includeAudio && <p className="text-xs text-emerald-800">Com áudio do agente após a publicação</p>}
-                    <p className="text-xs text-slate-500">{what} · {campaign.postStatus && !campaign.targetIds.length ? campaign.statusStyle === "story" ? "Sequência de 3 Status" : "Status único" : formatLabel[campaignFormatValue(campaign)]} · {scheduleLabel[campaign.scheduleMode]}{campaign.scheduleMode !== "once" ? ` · ${campaign.dailyTimes ? campaign.dailyTimes.join(", ") + " (Brasília)" : intensities.find(item => item[0] === campaign.intensity)?.[2]}` : ""}{campaign.endsAt ? ` · até ${new Date(campaign.endsAt).toLocaleDateString("pt-BR")}` : ""}</p>
+                    <p className="text-xs text-slate-500">{what} · {!campaign.postStatus && !campaign.targetIds.length ? "Foto do produto com texto" : campaign.postStatus && !campaign.targetIds.length ? campaign.statusStyle === "story" ? "Sequência de 3 Status" : "Status único" : formatLabel[campaignFormatValue(campaign)]} · {scheduleLabel[campaign.scheduleMode]}{campaign.scheduleMode !== "once" ? ` · ${campaign.dailyTimes ? campaign.dailyTimes.join(", ") + " (Brasília)" : intensities.find(item => item[0] === campaign.intensity)?.[2]}` : ""}{campaign.endsAt ? ` · até ${new Date(campaign.endsAt).toLocaleDateString("pt-BR")}` : ""}</p>
                   </div>
                   <div className="flex items-center gap-1">
                     <span className="mr-2 text-xs text-slate-500">{campaign.sent} enviados · {campaign.scheduled} agendados</span>
@@ -184,7 +184,7 @@ export function WhatsappTrafficRoutineCard(props: {
       {show("rotinas") && props.traffic?.upcoming.length ? (
         <div>
           <p className="text-sm font-semibold text-slate-800">Próximos envios</p>
-          <ul className="mt-2 grid gap-2 md:grid-cols-2">
+          <ul className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
             {props.traffic.upcoming.map(post => (
               <li key={post.id} className="rounded-lg border border-slate-200 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
@@ -210,7 +210,7 @@ function NumberSettings(props: { section?: "rotinas" | "leads" | "sala"; saved: 
   const busy = Boolean(props.busy);
   return (
     <>
-      {!props.section || props.section === "leads" ? <div className="grid gap-3">
+      {!props.section || props.section === "leads" ? <div className="grid grid-cols-1 gap-3">
         <LeadStatusSwitches flags={props.saved} disabled={props.disabled} busyKey={props.busy?.startsWith("status:") ? props.busy.slice(7) : null}
           onToggle={key => void props.onSave({ ...props.saved, [key]: !props.saved[key] }, `status:${key}`)} />
         <p className="text-xs text-slate-500">{leadStatusFootnote}</p>
@@ -227,7 +227,7 @@ function NumberSettings(props: { section?: "rotinas" | "leads" | "sala"; saved: 
           <Switch checked={props.saved.roomEnabled} label="Sala de dúvidas nos grupos" disabled={props.disabled || busy || (!props.saved.roomEnabled && draft.roomTargetIds.length === 0)} onChange={() => void props.onSave({ ...draft, roomEnabled: !props.saved.roomEnabled }, "room")} />
         </div>
         {!props.saved.roomEnabled && draft.roomTargetIds.length === 0 ? <p className="mt-2 text-xs text-slate-500">Escolha pelo menos um grupo abaixo para ligar a sala.</p> : null}
-        <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-3">
           <div>
             <p className="text-xs font-semibold text-slate-600">Quais grupos</p>
             <div className="mt-1 grid max-h-44 gap-1 overflow-y-auto">

@@ -211,7 +211,7 @@ function toClientRoutine(routine: TrafficRoutine) {
 
 function toClientCampaign(campaign: TrafficCampaign, counts: { sent: number; scheduled: number }) {
   return {
-    id: campaign.id, name: campaign.name, status: campaign.status, postStatus: campaign.post_status, targetIds: campaign.target_ids,
+    id: campaign.id, name: campaign.name, status: campaign.status, postStatus: campaign.post_status, instagramStory: campaign.instagram_story ?? false, facebookStory: campaign.facebook_story ?? false, targetIds: campaign.target_ids,
     productMode: campaign.product_mode, catalogItemIds: campaign.catalog_item_ids, idea: campaign.idea ?? "", manualText: campaign.manual_text ?? "",
     dailyTimes: campaign.daily_times ?? null,
     carouselSize: campaign.carousel_size ?? null, includeAudio: campaign.include_audio ?? false,
@@ -249,6 +249,8 @@ function readCampaignChanges(value: unknown): TrafficCampaignInput {
   if (typeof record.includeAudio === "boolean") changes.include_audio = record.includeAudio;
   if (typeof record.name === "string") changes.name = record.name.slice(0, 80);
   if (typeof record.postStatus === "boolean") changes.post_status = record.postStatus;
+  if (typeof record.instagramStory === "boolean") changes.instagram_story = record.instagramStory;
+  if (typeof record.facebookStory === "boolean") changes.facebook_story = record.facebookStory;
   if ("targetIds" in record) changes.target_ids = uuidList(record.targetIds);
   if ("catalogItemIds" in record) changes.catalog_item_ids = uuidList(record.catalogItemIds, 12);
   if (record.productMode === "featured" || record.productMode === "selected" || record.productMode === "single") changes.product_mode = record.productMode;

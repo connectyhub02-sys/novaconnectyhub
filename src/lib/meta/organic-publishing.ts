@@ -256,6 +256,7 @@ export async function createClientMetaOrganicDraft(input: {
   });
   const draft = normalizeMetaOrganicDraft(input);
   if (await findBlockedPublishingContent(client, [draft.title, draft.caption])) throw new Error(CONTENT_NOT_ACCEPTED_MESSAGE);
+  if (draft.format === "story" && draft.media[0]?.type === "image") draft.media = [{ type: "image", url: await fitStoryPhoto(client, company.id, input, draft.media[0].url) }];
   const createdAt = new Date().toISOString();
   const metadata = appendMetaOrganicAudit({
     meta_organic: true,
@@ -298,6 +299,18 @@ export async function createClientMetaOrganicDraft(input: {
   }
 
   return mapPost(data, company);
+}
+
+/** A photo of the company's own library enters the vertical screen whole. An outside address goes as it is. */
+async function fitStoryPhoto(client: SupabaseClient, organizationId: string, input: { userId: string; resolvePublishingCompany?: typeof requireClientCompanyAccess }, url: string) {
+  const own = await client.from("content_pipeline_items").select("id").eq("organization_id", organizationId).eq("content_type", metaOrganicMediaContentType).eq("body", url).limit(1);
+  if (own.error || !own.data.length) return url;
+  const response = await fetch(url, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error("Não foi possível abrir a foto do Story. Tente de novo.");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const { storyImage } = await import("@/lib/social/story-image");
+  const story = await storyImage(bytes);
+  return (await uploadClientMetaOrganicMedia({ client, organizationId, userId: input.userId, resolvePublishingCompany: input.resolvePublishingCompany, fileName: "story.jpg", contentType: "image/jpeg", bytes: new Uint8Array(story), keepFile: false })).storageUrl;
 }
 
 export async function uploadClientMetaOrganicMedia(input: {
@@ -734,7 +747,7 @@ async function publishClaimedMetaOrganicPost(
   const deliveries = (Array.isArray(metadata.deliveries) ? metadata.deliveries : []) as OrganicDelivery[];
   if (Array.isArray(metadata.origin) && !deliveries.length) {
     const { assertContentFree } = await import("@/lib/social/republish-state");
-    for (const s of surfaces) await assertContentFree(client, organizationId, metadata.origin, s === "facebook_page" ? "facebook" : "instagram", item.id);
+    for (const s of surfaces) await assertContentFree(client, organizationId, metadata.origin, `${s === "facebook_page" ? "facebook" : "instagram"}${format === "story" ? "_story" : ""}` as "instagram" | "instagram_story" | "facebook" | "facebook_story", item.id);
   }
   const persist = async (extra: JsonRecord = {}, complete = false) => {
     metadata = { ...metadata, publish_lease_until: new Date(Date.now() + 10 * 60000).toISOString(), ...extra, deliveries, provider_ids: deliveries.map(d => d.id).filter(Boolean) };
@@ -786,8 +799,9 @@ async function publishClaimedMetaOrganicPost(
   if (pending) return persist({ processing_started_at: metadata.processing_started_at ?? metadata.publish_started_at, publish_lease_until: new Date(Date.now() + 60000).toISOString() });
   const published = await persist({ publish_status: "published", publish_error: null, published_by: actorId, published_at: new Date().toISOString() }, true);
   await recordAgentWork(client, { organizationId, roleId: "publish", kind: "post_published", dedupeKey: `post:${item.id}`,
-    summary: `Publicou "${(item.title || "publicação").slice(0, 120)}" em ${surfaces.map((s) => s === "facebook_page" ? "Facebook" : "Instagram").join(" e ")}.`, ref: { contentId: item.id } });
-  if (Array.isArray(metadata.origin)) {
+    summary: `Publicou "${(item.title || "publicação").slice(0, 120)}" em ${surfaces.map((s) => s === "facebook_page" ? "Facebook" : "Instagram").join(" e ")}${format === "story" ? " (Stories)" : ""}.`, ref: { contentId: item.id } });
+  // A Story is gone tomorrow: it never becomes one more member of the content's group.
+  if (Array.isArray(metadata.origin) && format !== "story") {
     const { joinOriginGroup } = await import("@/lib/social/origin-group");
     for (const d of deliveries) if (d.id) await joinOriginGroup(client, { organizationId, userId: readString(metadata.created_by) ?? null, origin: metadata.origin,
       published: { network: d.surface === "facebook_page" ? "facebook" : "instagram", id: d.id, accountId: d.accountId } });

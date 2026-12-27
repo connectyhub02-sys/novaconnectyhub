@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   Clock3,
   ExternalLink,
-  Globe2,
   Image as ImageIcon,
   Loader2,
   RefreshCcw,
@@ -74,6 +73,8 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
   const [notice, setNotice] = useState<Notice | null>(null);
   const [overview, setOverview] = useState(initialOverview);
   const [keepFile,setKeepFile] = useState(false);
+  /** Where the first photo also goes as a Story. */
+  const [stories, setStories] = useState<MetaOrganicSurface[]>([]);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [workingAction, setWorkingAction] = useState<string | null>(null);
   const [waOverview, setWaOverview] = useState<WhatsappPublishingOverview | null>(null);
@@ -196,7 +197,8 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
       draft.instagram ? "instagram_feed" : null,
     ].filter((item): item is MetaOrganicSurface => Boolean(item));
 
-    await runAction("create_draft", {
+    const story = stories.length && draft.format !== "story" ? draft.media.find(item => item.type === "image") : undefined;
+    const saved = await runAction("create_draft", {
       caption: draft.caption,
       linkUrl: draft.linkUrl,
       media: draft.media,
@@ -205,9 +207,14 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
       surfaces,
       title: draft.title,
     }, {
-      clearDraft: true,
+      clearDraft: !story,
       label: "Rascunho criado.",
     });
+    // The Story is a publication of its own: it lasts 24 hours and has its own result.
+    if (saved && story) await runAction("create_draft", {
+      caption: draft.caption, media: [story], format: "story", surfaces: stories, title: `${draft.title.trim() || draft.caption.trim().slice(0, 80)} (Stories)`.slice(0, 140),
+      scheduledFor: toApiScheduledFor(draft.scheduledFor),
+    }, { clearDraft: true, label: "Dois rascunhos criados: o post e o Story. Revise e aprove cada um." });
   }
 
   async function refresh() {
@@ -297,12 +304,15 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
 
       if (options.clearDraft) {
         setDraft(emptyDraft);
+        setStories([]);
       }
+      return true;
     } catch (error) {
       setNotice({
         message: error instanceof Error ? error.message : "Erro inesperado na publicacao Meta.",
         tone: "error",
       });
+      return false;
     } finally {
       setWorkingAction(null);
     }
@@ -347,7 +357,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
 
       <div className={view === "compose" ? "grid gap-5 xl:grid-cols-[420px_minmax(0,1fr)]" : "hidden"}>
         <Panel eyebrow="Composicao" title="Novo rascunho" tone="cyan">
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {notice ? (
               <div className={cn(
                 "rounded-xl border px-3 py-2 text-[12px]",
@@ -359,7 +369,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
               </div>
             ) : null}
 
-            <label className="grid gap-2">
+            <label className="grid grid-cols-1 gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Titulo</span>
               <input
                 className="h-10 rounded-xl border border-white/10 bg-slate-950/60 px-3 text-[13px] text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-300/45"
@@ -370,7 +380,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
               />
             </label>
 
-            <label className="grid gap-2">
+            <label className="grid grid-cols-1 gap-2">
               <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Legenda</span>
               <textarea
                 className="min-h-[170px] resize-y rounded-xl border border-white/10 bg-slate-950/60 px-3 py-3 text-[13px] leading-5 text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-300/45"
@@ -381,7 +391,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
               />
             </label>
 
-            <label className="grid gap-2 text-sm">Formato
+            <label className="grid grid-cols-1 gap-2 text-sm">Formato
               <select className="rounded-xl border border-slate-200 bg-white p-3 text-slate-900" value={draft.format} onChange={e=>setDraft(current=>({...current,format:e.target.value as MetaOrganicFormat}))}>
                 {Object.entries(metaOrganicFormats).map(([key,label])=><option value={key} key={key}>{label}</option>)}
               </select>
@@ -395,7 +405,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
             </div>
             {companyId&&!uploadingMedia&&draft.media.length<10&&<DriveFileButton key={companyId} org={companyId} onFile={file=>void uploadMedia(file)}/>}
             <MediaRetentionChoice keep={keepFile} disabled={uploadingMedia} onChange={setKeepFile}/>
-            <label className="grid gap-2 rounded-xl border border-slate-200 p-3 text-sm">
+            <label className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 p-3 text-sm">
               <span>{uploadingMedia ? "Enviando mídia…" : `Adicionar mídia (${draft.media.length}/10)`}</span>
               <input accept="image/jpeg,image/png,image/webp,video/mp4" disabled={uploadingMedia || draft.media.length>=10} type="file" onChange={event=>{void uploadMedia(event.target.files?.[0] ?? null);event.target.value="";}} />
               <span className="text-xs text-slate-500">Imagens até 8 MB, convertidas para JPEG. Vídeo MP4 até 100 MB.</span>
@@ -418,7 +428,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
 
             <DateTimePicker label="Agendar para" maxDays={365} onChange={(value) => setDraft((current) => ({ ...current, scheduledFor: value }))} onClear={() => setDraft((current) => ({ ...current, scheduledFor: "" }))} value={draft.scheduledFor} />
 
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <ChannelToggle
                 active={draft.facebook}
                 icon="facebook"
@@ -432,6 +442,19 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
                 onClick={() => setDraft((current) => ({ ...current, instagram: !current.instagram }))}
               />
             </div>
+
+            {draft.format !== "story" && draft.media.some(item => item.type === "image") ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-3 text-slate-900">
+                <p className="text-sm font-semibold">Também nos Stories <span className="font-normal text-slate-600">· some em 24 horas</span></p>
+                <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {([["facebook_page", "facebook", "Stories do Facebook"], ["instagram_feed", "instagram", "Stories do Instagram"]] as const).map(([surface, icon, label]) => (
+                    <ChannelToggle key={surface} active={stories.includes(surface)} icon={icon} label={label}
+                      onClick={() => setStories(current => current.includes(surface) ? current.filter(item => item !== surface) : [...current, surface])} />
+                  ))}
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-500">{draft.media.length > 1 ? "Entra a primeira foto, em pé e sem corte." : "A foto entra em pé e sem corte."} O texto do post não aparece no Story.</p>
+              </div>
+            ) : null}
 
             <button
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-60"
@@ -580,7 +603,7 @@ export function MetaOrganicConsole({ initialImages, overview: initialOverview, i
           tone={overview.summary.failed ? "rose" : "amber"}
           action={<NeonBadge tone={overview.summary.failed ? "rose" : "amber"}>{overview.items.length} itens</NeonBadge>}
         >
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <EditorialCalendar items={overview.items} />
 
             {visibleItems.map((item) => (
@@ -615,9 +638,9 @@ function OrganicPostItem({
   workingAction,
 }: {
   item: ClientMetaOrganicPost;
-  onApprove: () => Promise<void>;
-  onArchive: () => Promise<void>;
-  onPublish: () => Promise<void>;
+  onApprove: () => Promise<unknown>;
+  onArchive: () => Promise<unknown>;
+  onPublish: () => Promise<unknown>;
   workingAction: string | null;
 }) {
   const approveKey = `approve:${item.id}`;
@@ -628,7 +651,7 @@ function OrganicPostItem({
   const canArchive = item.status !== "published" && item.status !== "archived" && item.status !== "publishing";
 
   return (
-    <div className="grid gap-3 rounded-2xl border border-white/10 bg-slate-950/35 p-3 lg:grid-cols-[minmax(0,1fr)_190px]">
+    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-slate-950/35 p-3 lg:grid-cols-[minmax(0,1fr)_190px]">
       <div className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill status={item.status} text={item.statusLabel} warning={Boolean(item.lastError)} />
@@ -742,7 +765,7 @@ function MediaLibrary({
   }
 
   return (
-    <div className="grid gap-2 rounded-xl border border-white/10 bg-slate-950/35 p-3">
+    <div className="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-slate-950/35 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-[11px] uppercase tracking-widest text-slate-500">Biblioteca</span>
         <NeonBadge tone="violet">{media.length} midias</NeonBadge>
@@ -787,7 +810,7 @@ function EditorialCalendar({ items }: { items: ClientMetaOrganicPost[] }) {
   }, [items]);
 
   return (
-    <div className="grid gap-3 rounded-2xl border border-violet-300/20 bg-violet-300/5 p-3">
+    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-violet-300/20 bg-violet-300/5 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-violet-200" />
@@ -797,7 +820,7 @@ function EditorialCalendar({ items }: { items: ClientMetaOrganicPost[] }) {
       </div>
 
       {calendarItems.length ? (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {calendarItems.map(({ item, date }) => (
             <div
               className="grid min-w-0 grid-cols-[64px_minmax(0,1fr)] gap-2 rounded-xl border border-white/10 bg-slate-950/35 p-2"
@@ -837,7 +860,7 @@ function ChannelToggle({
   label: string;
   onClick: () => void;
 }) {
-  const Icon = icon === "facebook" ? Globe2 : ImageIcon;
+
 
   return (
     <button
@@ -851,7 +874,7 @@ function ChannelToggle({
       onClick={onClick}
       type="button"
     >
-      <Icon className="h-3.5 w-3.5" />
+      <SocialBrandMark brand={icon} size={16} />
       {label}
     </button>
   );

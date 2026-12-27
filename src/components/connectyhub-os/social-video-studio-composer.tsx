@@ -37,6 +37,7 @@ import {
 import { composerIssues } from '@/lib/social/composer-readiness';
 import { resumableVideoUpload } from '@/lib/social/resumable-upload-client';
 import { autoAdaptSpec, videoCompatibility } from '@/lib/social/video-capabilities';
+import { canSplit, partsNeeded } from '@/lib/social/video-parts';
 import { youtubeFormat } from '@/lib/social/content-view';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
 import type { SocialDestinationAccountSummary } from '@/lib/social/publishing';
@@ -704,6 +705,10 @@ export function SocialVideoStudioComposer({
     void syncWhatsappTargetsForInstance(activeWaInstanceId, false);
   }, [activeWaInstanceId, syncWhatsappTargetsForInstance, waSelected]);
 
+  const handlePartsChange = (target: Target, on: boolean) => {
+    onChangeDraft({ parts: [...(draft.parts ?? []).filter(t => t !== target), ...(on ? [target] : [])] });
+  };
+
   const handleTrimStartChange = (target: Target, startSec: number) => {
     const rounded = Math.max(0, Math.round(startSec * 10) / 10);
     onChangeDraft({
@@ -1084,7 +1089,8 @@ export function SocialVideoStudioComposer({
                 </div>
                 <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                   {activeAdaptations.map(({ target, spec }) => {
-                    const maxStart = spec.needsTrim && spec.maxSeconds && effectiveDurationSec
+                    const splittable = canSplit(effectiveCheckForAdapt, target), inParts = splittable && Boolean(draft.parts?.includes(target));
+                    const maxStart = !inParts && spec.needsTrim && spec.maxSeconds && effectiveDurationSec
                       ? Math.max(0, Math.floor(effectiveDurationSec - spec.maxSeconds))
                       : 0;
                     const startSec = Math.min(draft.trims?.[target]?.startSec ?? 0, maxStart);
@@ -1097,11 +1103,19 @@ export function SocialVideoStudioComposer({
                             <span>{networkShortNames[target]}</span>
                           </span>
                           <span className="rounded-md bg-[#2F5BEA]/10 px-2 py-0.5 text-[11px] font-semibold text-[#2F5BEA]">
-                            {spec.needsTrim && spec.maxSeconds
+                            {inParts ? `${partsNeeded(effectiveCheckForAdapt, target)} partes, na ordem` : spec.needsTrim && spec.maxSeconds
                               ? `${formatTimestampClock(startSec * 1000)} – ${formatTimestampClock(endSec * 1000)} (${spec.maxSeconds}s)`
                               : `Otimizado ≤ ${Math.round((spec.maxBytes ?? 0) / 1024 / 1024)} MB`}
                           </span>
                         </div>
+                        {splittable && (
+                          <div role="radiogroup" aria-label={`Vídeo longo em ${networkShortNames[target]}`} className="mt-2 flex gap-1.5">
+                            {([[true, 'Inteiro, em partes'], [false, 'Só um trecho']] as const).map(([value, name]) => (
+                              <button key={name} type="button" role="radio" aria-checked={inParts === value} onClick={() => handlePartsChange(target, value)}
+                                className={`min-h-8 rounded-lg border px-2.5 text-[11px] font-semibold ${inParts === value ? 'border-[#2F5BEA] bg-[#2F5BEA]/10 text-[#2F5BEA]' : 'border-slate-300 text-slate-600'}`}>{name}</button>
+                            ))}
+                          </div>
+                        )}
                         {spec.needsTrim && spec.needsCompress && spec.maxBytes && (
                           <p className="mt-1 text-[11px] text-slate-500">
                             Também otimizado automaticamente para até {Math.round(spec.maxBytes / 1024 / 1024)} MB.
@@ -2377,7 +2391,9 @@ export function SocialVideoStudioComposer({
                 }
                 const adapt = autoAdaptSpec(effectiveCheckForAdapt, target, draft.facebookFormat);
                 if (adapt) {
-                  if (adapt.needsTrim && adapt.maxSeconds) {
+                  if (draft.parts?.includes(target) && canSplit(effectiveCheckForAdapt, target)) {
+                    details.push(`Vídeo inteiro em ${partsNeeded(effectiveCheckForAdapt, target)} partes, na ordem`);
+                  } else if (adapt.needsTrim && adapt.maxSeconds) {
                     const startSec = draft.trims?.[target]?.startSec ?? 0;
                     const endSec = Math.min(effectiveDurationSec ?? adapt.maxSeconds, startSec + adapt.maxSeconds);
                     details.push(`Corte automático: ${formatTimestampClock(startSec * 1000)}–${formatTimestampClock(endSec * 1000)}`);

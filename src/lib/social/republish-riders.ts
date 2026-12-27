@@ -1,6 +1,7 @@
 import { contentReferenceKey, type ContentReference } from './content-groups-model';
 import type { ContentDelivery, ContentPost } from './content-view';
 import type { Target } from './publishing-policy';
+import { isMoment } from './video-parts';
 
 export type RiderState = 'publishing' | 'scheduled' | 'published';
 export type Rider = { postId: string; target: Target; state: RiderState; at?: string };
@@ -11,7 +12,7 @@ const groupingMs = 2 * 3600000;
 /**
  * A content on its way to another network belongs to the row it came from, not to a row of its own.
  * What failed or was not confirmed keeps its row, because someone has to look at it. A published one rides only
- * until its group is saved (soon after), so undoing a group by hand is respected; a channel never joins a group.
+ * until its group is saved (soon after), so undoing a group by hand is respected; a channel, a Story and a Status never join a group.
  */
 export function ridersByRow(rows: RowLike[], deliveries: ContentDelivery[], now: number): { riders: Map<string, Rider[]>; hidden: Set<string> } {
   const riders = new Map<string, Rider[]>(), hidden = new Set<string>();
@@ -20,7 +21,7 @@ export function ridersByRow(rows: RowLike[], deliveries: ContentDelivery[], now:
     if (!post || row.groupId || !origin.length || post.state === 'draft' || post.state === 'cancelled') return [];
     const mine = deliveries.filter(d => d.post_id === post.id), due = Date.parse(post.scheduled_for ?? post.created_at);
     if (!mine.length || mine.some(d => !['queued', 'processing', 'published'].includes(d.status))) return [];
-    if (mine.some(d => d.status === 'published' && d.target !== 'whatsapp_channel') && !(due > now - groupingMs)) return [];
+    if (mine.some(d => d.status === 'published' && d.target !== 'whatsapp_channel' && !isMoment(d.target)) && !(due > now - groupingMs)) return [];
     const list = mine.map((d): Rider => ({ postId: post.id, target: d.target, state: d.status === 'published' ? 'published' : d.status === 'queued' && due > now && post.scheduled_for ? 'scheduled' : 'publishing', ...(post.scheduled_for ? { at: post.scheduled_for } : {}) }));
     return [{ row, origin: new Set(origin.map(contentReferenceKey)), list }];
   });

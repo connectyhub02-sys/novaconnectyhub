@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Stories, Status e vídeo longo em partes (pronto, NÃO publicado)
+
+- **Situação:** código e migração `0369` prontos, aguardando o ok do Magno. A migração foi ensaiada em produção com `rollback` e **não está aplicada**; aplicar antes de ativar o código, com cópia prévia. Nenhum envio real foi feito.
+- **Republicar:** seção "Stories e Status · somem em 24 horas" (desmarcada por padrão) para Stories do Instagram, Stories do Facebook e Status do WhatsApp. Só bloqueia quando há outro a caminho; o que já saiu pode sair de novo. Um Story nunca entra no grupo do conteúdo.
+- **Vídeo em partes:** 60 s no Instagram, 30 s no Facebook e no Status, até 10 partes por destino, cortes em pausas da fala. A próxima parte só sai depois que a anterior está publicada; em falha, para e continua daquela parte. Acima de 10 partes entra só o começo.
+- **Fotos:** o publicador cria um segundo rascunho em formato Story; foto da biblioteca vira 1080 × 1920 sem corte.
+- **Rotinas:** "Status" passou a "Status e Stories" (`instagram_story`, `facebook_story` em `whatsapp_traffic_campaigns`). Rotina só de Stories não exige WhatsApp ligado. Os Stories são planejados por último para um replanejamento não repetir.
+- **Max:** as rotas são as mesmas; os campos de republicação entram no contrato gerado antes de cada build e as rotinas devolvem `instagramStory` e `facebookStory`.
+- Testes completos: 7.262 passam; 13 falhas anteriores, nos mesmos 7 arquivos.
+
 ## 27/12/2026 — Botões das janelas, redes que faltam e canal do WhatsApp
 
 - **Release `44bf0331` ativa no slot a (27/12/2026); retorno em b com `e32a6d09`.** Sem migração: só a proporção dos vídeos deitados do YouTube (`d1d1bdb9`). A primeira preparação falhou ao gravar a imagem (sessão do construtor expirou) e a segunda, com as etapas guardadas, terminou. Inngest registrado; posts, entregas e grupos idênticos antes e depois. Canal relido: exatamente oito vídeos deitados de até 3 minutos, todos com proporção.

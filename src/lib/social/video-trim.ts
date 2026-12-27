@@ -12,7 +12,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { uploadClientMetaOrganicMedia } from '@/lib/meta/organic-publishing';
 import { inspectVideoFile, socialMedia } from './media';
 import type { Target } from './publishing-policy';
-import { autoAdaptSpec } from './video-capabilities';
+import { autoAdaptSpec, targetAutoAdaptLimits } from './video-capabilities';
+import { partCuts, readPauses } from './video-parts';
 
 const execFileAsync = promisify(execFile);
 
@@ -89,6 +90,18 @@ export async function transcodeAdaptedVideoFile(input: {
   await execFileAsync('ffmpeg', args, { timeout: 300_000, maxBuffer: 2 * 1024 * 1024 });
 }
 
+/** Where to cut a long video for a place that takes it in parts. Without a readable sound, the parts are even. */
+export async function planVideoCuts(media: Awaited<ReturnType<typeof socialMedia>>, target: Target): Promise<number[]> {
+  const limit = targetAutoAdaptLimits(target)?.maxSeconds;
+  if (!media.check || !limit) throw new Error('O vídeo exige nova validação técnica.');
+  let pauses: number[] = [];
+  if (media.check.audioCodec) try {
+    const { stderr } = await execFileAsync('ffmpeg', ['-hide_banner', '-nostdin', '-i', media.url, '-vn', '-af', 'silencedetect=noise=-32dB:d=0.25', '-f', 'null', '-'], { timeout: 90_000, maxBuffer: 4 * 1024 * 1024 });
+    pauses = readPauses(stderr);
+  } catch { /* even parts */ }
+  return partCuts(media.check.duration, limit, pauses);
+}
+
 export async function ensureAdaptedVideoForDelivery(input: {
   client: SupabaseClient;
   organizationId: string;
@@ -98,16 +111,20 @@ export async function ensureAdaptedVideoForDelivery(input: {
   media: Awaited<ReturnType<typeof socialMedia>>;
   facebookFormat?: 'reel' | 'video';
   startSec?: number;
+  /** One part of a video that goes whole: from startSec, for these seconds. */
+  part?: { number: number; seconds: number };
 }): Promise<Awaited<ReturnType<typeof socialMedia>>> {
   const { client, organizationId, userId, postId, target, media, facebookFormat = 'reel' } = input;
-  const spec = autoAdaptSpec(media.check, target, facebookFormat);
-  if (!spec || !media.check) return media;
+  const base = autoAdaptSpec(media.check, target, facebookFormat);
+  if (!base || !media.check) return media;
+  // A hair under the limit: the sound of a cut may end some hundredths after the picture.
+  const spec = input.part && base.maxSeconds ? { ...base, maxSeconds: Math.min(input.part.seconds, base.maxSeconds - 0.08) } : base;
 
   const safeStart = spec.needsTrim
-    ? Math.max(0, Math.min(Math.round((input.startSec ?? 0) * 10) / 10, Math.max(0, media.check.duration - 3)))
+    ? Math.max(0, Math.min(input.part ? input.startSec ?? 0 : Math.round((input.startSec ?? 0) * 10) / 10, Math.max(0, media.check.duration - 3)))
     : 0;
   const adaptKey = createHash('sha256')
-    .update(`${media.check.sha256}:${safeStart.toFixed(1)}:${spec.maxSeconds ?? 'full'}:${spec.maxBytes ?? 'any'}`)
+    .update(`${media.check.sha256}:${safeStart.toFixed(input.part ? 2 : 1)}:${spec.maxSeconds ?? 'full'}:${spec.maxBytes ?? 'any'}`)
     .digest('hex');
 
   // Deduplicate: reuse an identical cut already generated for this post (e.g. WA Status 30s + FB Stories 30s).
@@ -178,7 +195,7 @@ export async function ensureAdaptedVideoForDelivery(input: {
     const check = await inspectVideoFile(outputPath, bytes.length, outSha256, 600, true);
 
     const baseName = media.title.replace(/\.mp4$/i, '').slice(0, 70);
-    const suffix = spec.needsTrim && spec.maxSeconds ? `-${spec.maxSeconds}s` : '-otimizado';
+    const suffix = input.part ? `-parte-${input.part.number}` : spec.needsTrim && spec.maxSeconds ? `-${spec.maxSeconds}s` : '-otimizado';
     const uploaded = await uploadClientMetaOrganicMedia({
       client,
       organizationId,

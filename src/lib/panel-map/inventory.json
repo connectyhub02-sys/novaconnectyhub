@@ -111,7 +111,7 @@
         "/api/admin/users/assisted-access",
         "/api/admin/users/avatar-from-whatsapp"
       ],
-      "stamp": "84f6588cc6"
+      "stamp": "cad64f17e6"
     },
     "/admin/clientes/whatsapp": {
       "removed": false,
@@ -121,7 +121,7 @@
         "/api/admin/whatsapp/cost-guard",
         "/api/admin/whatsapp/sync"
       ],
-      "stamp": "3601601eb1"
+      "stamp": "d1a65c933e"
     },
     "/admin/compliance-produtos": {
       "removed": false,
@@ -167,7 +167,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "509c248579"
+      "stamp": "addbc8cef7"
     },
     "/admin/configuracoes": {
       "removed": false,
@@ -187,7 +187,7 @@
       "apiReferences": [
         "/api/admin/whatsapp/sync"
       ],
-      "stamp": "1229fe2231"
+      "stamp": "72a3119b71"
     },
     "/admin/contratos": {
       "removed": false,
@@ -245,7 +245,7 @@
         "/api/admin/billing/refunds",
         "/api/admin/billing/test-event"
       ],
-      "stamp": "378a90e61d"
+      "stamp": "622ff3d4f0"
     },
     "/admin/google": {
       "removed": false,
@@ -299,7 +299,7 @@
       "apiReferences": [
         "/api/admin/whatsapp/sync"
       ],
-      "stamp": "248429fe56"
+      "stamp": "8b34d52907"
     },
     "/admin/leads": {
       "removed": false,
@@ -520,7 +520,7 @@
         "/api/admin/intelligence/plans",
         "/api/admin/intelligence/preview"
       ],
-      "stamp": "7a20b3010e"
+      "stamp": "3f73e4f87e"
     },
     "/admin/presenca-ias": {
       "removed": false,
@@ -549,7 +549,7 @@
         "/api/admin/platform-product-commissions",
         "/api/admin/platform-products"
       ],
-      "stamp": "1f00a82d1f"
+      "stamp": "2cd1241f7f"
     },
     "/admin/redes-sociais/[area]": {
       "removed": false,
@@ -581,7 +581,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "e4462c7995"
+      "stamp": "fb40091da4"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -612,7 +612,7 @@
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "084d8c0c8d"
+      "stamp": "9a35eb9e8e"
     },
     "/admin/setores": {
       "removed": false,
@@ -684,7 +684,7 @@
       "removed": false,
       "title": "Trafego",
       "apiReferences": [],
-      "stamp": "267cbd26e1"
+      "stamp": "3d132895f4"
     },
     "/admin/voz": {
       "removed": false,
@@ -727,7 +727,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "063df8f3ba"
+      "stamp": "a01fe16089"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -784,7 +784,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "912cefa1f3"
+      "stamp": "c39cc85c08"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -889,7 +889,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "8ea76245ac"
+      "stamp": "da8b835423"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -1041,7 +1041,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "8e64318f50"
+      "stamp": "6fc36120fd"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1132,7 +1132,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "c22d7e75e5"
+      "stamp": "e1bee7c59f"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1285,7 +1285,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "e8c1be00e9"
+      "stamp": "5cfd20a15b"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1308,7 +1308,7 @@
         "/api/dashboard/seo",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "db14b1c16f"
+      "stamp": "59d9fc9359"
     },
     "/dashboard/trafego-organico": {
       "removed": false,
@@ -1406,7 +1406,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "dc82677f43"
+      "stamp": "c76cc71526"
     }
   },
   "routes": {

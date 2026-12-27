@@ -11,8 +11,11 @@ beforeAll(async () => {
    insert into organizations values('${org}'),('${other}');insert into auth.users values('${user}');
    create type content_pipeline_status as enum ('idea','researching','draft','review','approved','scheduled','published','archived');
    create table content_pipeline_items(id uuid primary key,organization_id uuid,content_type text,status content_pipeline_status,metadata jsonb not null default '{}');
+   create table whatsapp_traffic_campaigns(id uuid,organization_id uuid,post_status boolean not null default false,target_ids uuid[] not null default '{}',product_mode text,catalog_item_ids uuid[],idea text,manual_text text,post_format text,intensity text,start_hour int,schedule_mode text,starts_at timestamptz,status_audience text,status_style text,status_color int,carousel_size int,include_audio boolean,daily_times text[],planned_until timestamptz,last_run_at timestamptz,last_error text,check(post_status or cardinality(target_ids)>0));
+   alter table content_pipeline_items add tags text[],add updated_at timestamptz;
    create table social_content_groups(id uuid primary key default gen_random_uuid(),organization_id uuid,members jsonb);`);
-  for (const file of ['0221_social_publishing', '0361_social_draft_removal', '0362_social_republish_guard', '0367_social_whatsapp_channel']) await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
+  for (const file of ['0221_social_publishing', '0361_social_draft_removal', '0362_social_republish_guard', '0367_social_whatsapp_channel', '0369_social_stories_everywhere']) await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
+  await db.exec('create trigger reset_edited_traffic_campaign before update on whatsapp_traffic_campaigns for each row execute function reset_edited_traffic_campaign()');
 }, 60000);
 beforeEach(() => db.exec('delete from social_deliveries;delete from social_posts;delete from content_pipeline_items;delete from social_content_groups'));
 afterAll(() => db.close());
@@ -39,6 +42,24 @@ describe('one content, one publication per network', () => {
     expect((await states([ig])).whatsapp_channel).toBe('published');
     await post(2, ['whatsapp_channel'], [ig]); await expect(approve(2, ['whatsapp_channel'])).rejects.toThrow('duplicate_content_target');
     await post(3, ['whatsapp_groups'], [ig]); await approve(3, ['whatsapp_groups']);
+  });
+  it('lets a Story go again once it is out, and never two at the same time', async () => {
+    await post(1, ['instagram_story'], [ig]); await approve(1, ['instagram_story']);
+    await post(2, ['instagram_story'], [ig]); await expect(approve(2, ['instagram_story'])).rejects.toThrow('duplicate_content_target');
+    await mark(1, 'instagram_story', 'published', 'S1'); await approve(2, ['instagram_story']);
+  });
+  it('does not take a photo Story for a post of the feed', async () => {
+    const story = (n: number, format: string) => db.query("insert into content_pipeline_items(id,organization_id,content_type,status,metadata) values($1,$2,'meta_organic_post','draft',$3)", [uuid(n), org, { surfaces: ['facebook_page'], format, origin: [ig] }]);
+    await story(1, 'story'); await story(2, 'feed');
+    for (const n of [1, 2]) await db.query("update content_pipeline_items set status='scheduled' where id=$1", [uuid(n)]);
+    expect(await states([ig])).toMatchObject({ facebook_story: 'scheduled', facebook: 'scheduled' });
+    await story(3, 'story'); await expect(db.query("update content_pipeline_items set status='approved' where id=$1", [uuid(3)])).rejects.toThrow('duplicate_content_target');
+  });
+  it('accepts a routine only for Stories and replans it when that choice changes', async () => {
+    await expect(db.query('insert into whatsapp_traffic_campaigns(id,organization_id) values($1,$2)', [uuid(1), org])).rejects.toThrow('destination_check');
+    await db.query("insert into whatsapp_traffic_campaigns(id,organization_id,instagram_story,planned_until) values($1,$2,true,now())", [uuid(1), org]);
+    await db.exec('update whatsapp_traffic_campaigns set facebook_story=true');
+    expect((await db.query('select planned_until from whatsapp_traffic_campaigns')).rows).toEqual([{ planned_until: null }]);
   });
   it('counts scheduled, processing, uncertain and published ones', async () => {
     await post(1, ['youtube'], [ig]); await approve(1, ['youtube'], new Date(Date.now() + 86400000).toISOString());

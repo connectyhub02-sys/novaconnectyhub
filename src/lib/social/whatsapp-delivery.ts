@@ -395,6 +395,9 @@ export async function advanceWhatsappSocialDelivery(input: {
     throw new Error('Resultado do envio no WhatsApp incerto. Confira o aparelho antes de reenviar; o sistema bloqueou repetição automática.');
   }
 
+  // Already received: an interrupted round never posts it twice.
+  if (target === 'whatsapp_status' && progress.phase === 'published') return { done: true, id: progress.providerIds?.at(-1) ?? `status:${postId}`, url: null };
+
   const { instance, token, baseUrl } = await loadAuthorizedWhatsappInstance(
     client,
     organizationId,

@@ -1,10 +1,15 @@
 import { captionIssue, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
 import { autoAdaptSpec, youtubeKind } from './video-capabilities';
+import { isMoment, maxVideoParts, momentTargets, partsNeeded, type MomentTarget } from './video-parts';
 
 /** Places where a content stays on a profile. Stories, Status and groups disappear or go to people, so they are not "missing". */
 export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin', 'whatsapp_channel'] as const satisfies readonly Target[];
 export type RepublishNetwork = typeof republishNetworks[number];
-export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp' };
+/** Everything one content can be sent to: the networks where it stays and the places where it lasts 24 hours. */
+export const republishTargets = [...republishNetworks, ...momentTargets] as const;
+export type RepublishTarget = RepublishNetwork | MomentTarget;
+export const isRepublishTarget = (v: unknown): v is RepublishTarget => republishTargets.includes(v as RepublishTarget);
+export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp', instagram_story: 'Stories do Instagram', facebook_story: 'Stories do Facebook', whatsapp_status: 'Status do WhatsApp' };
 /** With its article: "no Instagram", "no canal do WhatsApp". */
 export const placeName = (t: Target) => t === 'whatsapp_channel' ? 'canal do WhatsApp' : networkNames[t] ?? t;
 /** Profiles whose posts the panel reads back. A channel receives, but its messages are not read. */
@@ -12,7 +17,7 @@ export const isReadableNetwork = (v: unknown): v is RepublishNetwork => isRepubl
 export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
 export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
-export type RepublishOption = { target: RepublishNetwork; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
+export type RepublishOption = { target: RepublishTarget; /** Parts the whole video needs in a place of short videos. */ parts?: number; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
 export const maxRepublishItems = 20;
 /** What is really happening on the server, told while it happens. */
 export type RepublishProgress = { step: 'library' | 'origin' | 'copies' | 'download' | 'check' | 'networks'; network?: Target; text: string; percent?: number };
@@ -25,7 +30,7 @@ export type RepublishDestinations = Partial<Record<Target, RepublishDestination>
 export const sourceStamp = (s: { kind: 'video'; mediaId: string; marked?: boolean; check: { sha256: string } } | { kind: 'image' | 'carousel'; items: { id: string }[] }) => s.kind === 'video' ? `${s.check.sha256}${s.marked ? ':marca' : ''}` : s.items.map(i => i.id).join(',');
 
 export function republishOptions(input: {
-  media: RepublishMedia; published: readonly Target[]; pending?: readonly Target[]; networks: readonly RepublishNetwork[];
+  media: RepublishMedia; published: readonly Target[]; pending?: readonly Target[]; networks: readonly RepublishTarget[];
   accounts?: Partial<Record<Target, RepublishAccount>>; facebookVideo: boolean; tiktokMaxSeconds?: number;
 }): RepublishOption[] {
   return input.networks.map(target => {
@@ -36,6 +41,12 @@ export function republishOptions(input: {
     if (account && account.availability?.enabled === false) return blocked(account.availability.reason || 'Rede indisponível nesta conta.');
     if (account && !account.ready) return blocked('Conecte e escolha a conta em Contas conectadas.');
     const { media } = input;
+    if (isMoment(target)) {
+      if (media.kind !== 'video') return media.items[0]?.type === 'image' ? { target, state: 'ready', note: media.kind === 'carousel' ? 'Entra a primeira foto do carrossel.' : target === 'whatsapp_status' ? 'Foto com a legenda.' : 'Foto em pé, sem corte.' } : blocked('A primeira mídia do carrossel é um vídeo. Aqui entra só foto.');
+      const blocks = videoBlocks(media.check, target, 'reel', true); if (blocks.length) return blocked(blocks.join(' '));
+      const parts = partsNeeded(media.check, target);
+      return { target, state: 'ready', note: parts > maxVideoParts ? `O vídeo inteiro passaria de ${maxVideoParts} partes. Entra só o começo.` : parts > 1 ? `Em ${parts} partes, na ordem.` : 'O vídeo entra inteiro.', ...(parts > 1 && parts <= maxVideoParts ? { parts } : {}) };
+    }
     if (media.kind !== 'video') {
       if (target !== 'instagram' && target !== 'facebook') return blocked('A ConnectyHub publica fotos e carrosséis no Instagram e no Facebook. Aqui, só vídeo.');
       if (media.kind === 'carousel' && media.items.length > 10) return blocked('O carrossel aceita até 10 mídias.');
