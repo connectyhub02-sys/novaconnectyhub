@@ -6,10 +6,10 @@ import { serverModuleHarness } from './helpers/server-module-harness';
 const check = (duration: number): VideoCheck => ({ version: 2, duration, width: 1080, height: 1920, fps: 30, videoCodec: 'h264', audioCodec: 'aac', sha256: 'a'.repeat(64), warnings: [], sizeBytes: 9e6 });
 
 describe('long video in parts', () => {
-  it('counts parts by the limit of each place', () => {
-    expect([partsNeeded(check(120), 'instagram_story'), partsNeeded(check(120), 'facebook_story'), partsNeeded(check(120), 'whatsapp_status')]).toEqual([2, 4, 4]);
+  it('counts the same parts in the three places, up to three minutes', () => {
+    expect([partsNeeded(check(120), 'instagram_story'), partsNeeded(check(120), 'facebook_story'), partsNeeded(check(120), 'whatsapp_status')]).toEqual([4, 4, 4]);
     expect([partsNeeded(check(30), 'facebook_story'), partsNeeded(check(600), 'instagram')]).toEqual([1, 1]);
-    expect([canSplit(check(301), 'facebook_story'), canSplit(check(300), 'facebook_story'), canSplit(check(20), 'facebook_story')]).toEqual([false, true, false]);
+    expect([canSplit(check(181), 'facebook_story'), canSplit(check(180), 'facebook_story'), canSplit(check(20), 'facebook_story')]).toEqual([false, true, false]);
   });
   it('covers the whole video, never passes the limit and never leaves a crumb', () => {
     for (const limit of [30, 60]) for (let d = limit + 0.5; d < limit * 10; d += 7.3) for (const pauses of [[], Array.from({ length: 400 }, (_, i) => i * 1.7)]) {
@@ -30,8 +30,11 @@ describe('long video in parts', () => {
   });
   it('offers Stories and Status for videos and photos', () => {
     const networks = ['instagram_story', 'facebook_story', 'whatsapp_status'] as const, ask = (media: Parameters<typeof republishOptions>[0]['media']) => republishOptions({ media, published: ['instagram'], networks, facebookVideo: false });
-    expect(ask({ kind: 'video', check: check(120) }).map(o => [o.state, o.parts])).toEqual([['ready', 2], ['ready', 4], ['ready', 4]]);
-    expect(ask({ kind: 'video', check: check(400) }).map(o => [o.state, o.parts])).toEqual([['ready', 7], ['ready', undefined], ['ready', undefined]]);
+    expect(ask({ kind: 'video', check: check(120) }).map(o => [o.state, o.parts])).toEqual([['ready', 4], ['ready', 4], ['ready', 4]]);
+    expect(ask({ kind: 'video', check: check(400) }).map(o => [o.state, o.parts])).toEqual([['ready', undefined], ['ready', undefined], ['ready', undefined]]);
+    expect(ask({ kind: 'video', check: check(400) }).every(o => o.warning && o.note.includes('3 minutos'))).toBe(true);
+    const youtube = (duration: number) => republishOptions({ media: { kind: 'video', check: check(duration) }, published: [], networks: ['youtube'], facebookVideo: false })[0];
+    expect([youtube(901).warning, youtube(900).warning]).toEqual([true, undefined]);
     expect(ask({ kind: 'image', items: [{ type: 'image' }] }).every(o => o.state === 'ready')).toBe(true);
     expect(ask({ kind: 'carousel', items: [{ type: 'video' }, { type: 'image' }] }).every(o => o.state === 'blocked')).toBe(true);
   });

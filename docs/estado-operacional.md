@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Números dos Stories e do Status, corte único de 30 segundos (pronto, ainda não publicado)
+
+- **Corte:** Stories do Instagram, do Facebook e Status do WhatsApp usam o mesmo corte de até 30 s, um arquivo para os três. Vídeo de até 3 min vai inteiro (até 6 partes); acima disso, só um trecho, com aviso na tela. A legenda do Status sai só na primeira parte. YouTube acima de 15 min avisa que o canal precisa estar verificado.
+- **Coleta (migração 0370):** `social_stories` guarda cada Story ou Status para sempre; `social_story_state` marca a próxima leitura de cada perfil (de hora em hora e uma última cerca de 12 min antes de sair do ar); a função `connectyhub-social-stories` roda a cada 5 min e só lê quem está na hora. Entra também o que foi postado pelo celular.
+- **Instagram** esconde os números com menos de 5 pessoas (erro 10): fica "menos de 5", nunca zero. **Facebook** responde em `/{post_id}/insights` com `story_media_view`.
+- **WhatsApp:** `POST /message/status` respondeu 504 em 27/12. A contagem usa os avisos de leitura (`messages_update` com `status@broadcast`), que antes eram descartados na entrada; `whatsapp_status_viewers` guarda só um código ilegível por pessoa. **Ainda não comprovado com um aviso real.** Quem desliga a confirmação de leitura não aparece.
+- O WhatsApp devolve o código do Status em `Id` (maiúsculo), que não era lido: os envios anteriores ficaram sem código.
+- **Telas:** selo "No ar" na linha e dentro da publicação; seção "Stories e Status" no Desempenho, também no resumo lido pelo Max.
+
 ## 27/12/2026 — Stories, Status e vídeo longo em partes
 
 - **Release `e70ff3c2` ativa no slot b (27/12/2026); retorno em a com `44bf0331`**, compatível com a migração. **Migração `0369`** ensaiada com retorno, aplicada uma vez e registrada antes do código; cópia em `/opt/connectyhub/backups/social-0369-before-20261227T145347Z.dump` e funções anteriores em `social-0369-before-functions.sql`. Inngest registrado; posts, entregas e grupos idênticos antes e depois. Gerador da imagem do Story conferido dentro da candidata. **Nenhum envio real a Stories ou Status foi feito por esta versão**: o primeiro será com o Magno.

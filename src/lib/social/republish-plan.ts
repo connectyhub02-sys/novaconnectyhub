@@ -1,6 +1,6 @@
 import { captionIssue, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
-import { autoAdaptSpec, youtubeKind } from './video-capabilities';
-import { isMoment, maxVideoParts, momentTargets, partsNeeded, type MomentTarget } from './video-parts';
+import { autoAdaptSpec, youtubeKind, youtubeLongWarning } from './video-capabilities';
+import { canSplit, isMoment, momentTargets, partsNeeded, type MomentTarget } from './video-parts';
 
 /** Places where a content stays on a profile. Stories, Status and groups disappear or go to people, so they are not "missing". */
 export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin', 'whatsapp_channel'] as const satisfies readonly Target[];
@@ -17,7 +17,7 @@ export const isReadableNetwork = (v: unknown): v is RepublishNetwork => isRepubl
 export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
 export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
-export type RepublishOption = { target: RepublishTarget; /** Parts the whole video needs in a place of short videos. */ parts?: number; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
+export type RepublishOption = { target: RepublishTarget; /** Parts the whole video needs in a place of short videos. */ parts?: number; /** Said out loud before sending: the network may refuse, or only a piece goes. */ warning?: boolean; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
 export const maxRepublishItems = 20;
 /** What is really happening on the server, told while it happens. */
 export type RepublishProgress = { step: 'library' | 'origin' | 'copies' | 'download' | 'check' | 'networks'; network?: Target; text: string; percent?: number };
@@ -45,7 +45,8 @@ export function republishOptions(input: {
       if (media.kind !== 'video') return media.items[0]?.type === 'image' ? { target, state: 'ready', note: media.kind === 'carousel' ? 'Entra a primeira foto do carrossel.' : target === 'whatsapp_status' ? 'Foto com a legenda.' : 'Foto em pé, sem corte.' } : blocked('A primeira mídia do carrossel é um vídeo. Aqui entra só foto.');
       const blocks = videoBlocks(media.check, target, 'reel', true); if (blocks.length) return blocked(blocks.join(' '));
       const parts = partsNeeded(media.check, target);
-      return { target, state: 'ready', note: parts > maxVideoParts ? `O vídeo inteiro passaria de ${maxVideoParts} partes. Entra só o começo.` : parts > 1 ? `Em ${parts} partes, na ordem.` : 'O vídeo entra inteiro.', ...(parts > 1 && parts <= maxVideoParts ? { parts } : {}) };
+      if (parts > 1 && !canSplit(media.check, target)) return { target, state: 'ready', warning: true, note: 'Passa de 3 minutos, então não é dividido. Se marcar, entram só os primeiros 30 segundos.' };
+      return { target, state: 'ready', note: parts > 1 ? `Em ${parts} partes de até 30 segundos, na ordem.` : 'O vídeo entra inteiro.', ...(parts > 1 ? { parts } : {}) };
     }
     if (media.kind !== 'video') {
       if (target !== 'instagram' && target !== 'facebook') return blocked('A ConnectyHub publica fotos e carrosséis no Instagram e no Facebook. Aqui, só vídeo.');
@@ -61,7 +62,7 @@ export function republishOptions(input: {
       if (input.facebookVideo && !videoBlocks(check, target, 'video', false).length) return { target, state: 'ready', note: 'Entra como vídeo completo da Página.', facebookFormat: 'video' };
       const blocks = videoBlocks(check, target, 'reel', true);
       if (blocks.length) return blocked(blocks.join(' '));
-      return { target, state: 'ready', note: `Entra como Reel, com ${autoAdaptSpec(check, target, 'reel')?.summary}.`, facebookFormat: 'reel' };
+      return { target, state: 'ready', note: `Entra como Reel, com ${autoAdaptSpec(check, target, 'reel')?.summary}.`, warning: true, facebookFormat: 'reel' };
     }
     const blocks = videoBlocks(check, target, 'reel', true);
     if (target === 'tiktok' && input.tiktokMaxSeconds && check.duration > input.tiktokMaxSeconds) blocks.push(`Esta conta TikTok aceita até ${input.tiktokMaxSeconds} segundos.`);
@@ -69,6 +70,7 @@ export function republishOptions(input: {
     const spec = autoAdaptSpec(check, target);
     const place = target === 'youtube' ? { place: youtubeKind(check) === 'short' ? 'YouTube Shorts' : 'YouTube Vídeos' } : {};
     if (spec) return { target, state: 'ready', note: `Com ${spec.summary}.`, ...place };
+    if (target === 'youtube' && check.duration > 900) return { target, state: 'ready', note: youtubeLongWarning, warning: true, ...place };
     if (target === 'youtube') return { target, state: 'ready', note: youtubeKind(check) === 'short' ? 'Entra como Short.' : 'Entra como vídeo comum, não como Short.', ...place };
     return { target, state: 'ready', note: 'O vídeo entra inteiro.' };
   });

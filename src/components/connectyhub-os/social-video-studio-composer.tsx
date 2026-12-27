@@ -36,8 +36,8 @@ import {
 } from '@/lib/social/publishing-policy';
 import { composerIssues } from '@/lib/social/composer-readiness';
 import { resumableVideoUpload } from '@/lib/social/resumable-upload-client';
-import { autoAdaptSpec, videoCompatibility } from '@/lib/social/video-capabilities';
-import { canSplit, partsNeeded } from '@/lib/social/video-parts';
+import { autoAdaptSpec, videoCompatibility, youtubeLongWarning } from '@/lib/social/video-capabilities';
+import { canSplit, isMoment, partsNeeded, tooLongToSplit } from '@/lib/social/video-parts';
 import { youtubeFormat } from '@/lib/social/content-view';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
 import type { SocialDestinationAccountSummary } from '@/lib/social/publishing';
@@ -1116,6 +1116,9 @@ export function SocialVideoStudioComposer({
                             ))}
                           </div>
                         )}
+                        {isMoment(target) && tooLongToSplit(effectiveCheckForAdapt) && (
+                          <p className="mt-1.5 text-[11px] font-medium text-amber-800">Passa de 3 minutos: não é dividido. Vai só este trecho de 30 segundos. Se preferir, desmarque este lugar.</p>
+                        )}
                         {spec.needsTrim && spec.needsCompress && spec.maxBytes && (
                           <p className="mt-1 text-[11px] text-slate-500">
                             Também otimizado automaticamente para até {Math.round(spec.maxBytes / 1024 / 1024)} MB.
@@ -1144,6 +1147,10 @@ export function SocialVideoStudioComposer({
                   })}
                 </div>
               </div>
+            )}
+
+            {draft.targets.includes('youtube') && (effectiveDurationSec ?? 0) > 900 && (
+              <p role="status" className="border-t border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-950 sm:px-5">{youtubeLongWarning}</p>
             )}
 
             {/* Technical compatibility warnings ONLY when there is a real non-adaptable block */}
@@ -1257,7 +1264,7 @@ export function SocialVideoStudioComposer({
                       disabled: Boolean(data?.metaPaused),
                       pills: [
                         { target: 'instagram' as const, label: 'Reels', active: draft.targets.includes('instagram') },
-                        { target: 'instagram_story' as const, label: 'Stories (60s)', active: draft.targets.includes('instagram_story') },
+                        { target: 'instagram_story' as const, label: 'Stories', active: draft.targets.includes('instagram_story') },
                       ],
                     },
                     {
@@ -1268,7 +1275,7 @@ export function SocialVideoStudioComposer({
                       disabled: Boolean(data?.metaPaused),
                       pills: [
                         { target: 'facebook' as const, label: draft.facebookFormat === 'video' ? 'Vídeo' : 'Reels (90s)', active: draft.targets.includes('facebook') },
-                        { target: 'facebook_story' as const, label: 'Stories (30s)', active: draft.targets.includes('facebook_story') },
+                        { target: 'facebook_story' as const, label: 'Stories', active: draft.targets.includes('facebook_story') },
                       ],
                     },
                     {id: 'threads' as const,label:'Threads',checked:draft.targets.includes('threads'),account:data?.accounts?.threads,disabled:data?.accounts?.threads?.availability?.enabled!==true,pills:null as Array<{target:Target;label:string;active:boolean}>|null},

@@ -124,10 +124,24 @@ export async function ingestUazapiWebhook(input: {
   const instance = providerInstanceId ? await findWhatsappInstance(client, providerInstanceId) : null;
   const archiveOnlyReason = whatsappInboundBlockReason({ payload, eventType,
     occurredAt: message.providerOccurredAt, instanceCreatedAt: instance?.created_at });
+  // Who saw a Status of this number: it only feeds the numbers of the Status.
+  if (!archiveOnlyReason && instance && isRecord(payload) && isRecord(payload.event)) {
+    const { readStatusReceipt, recordStatusReceipt } = await import("@/lib/social/stories");
+    const receipt = readStatusReceipt(payload);
+    if (receipt) {
+      await recordStatusReceipt(client, instance, receipt).catch(() => undefined);
+      return { eventId: null, eventType, duplicate: false, organizationId: instance.organization_id, whatsappInstanceId: instance.id,
+        leadId: null, conversationId: null, messageId: null, agentRunId: null, status: "processed" };
+    }
+  }
   // A contact's status post is not a conversation: it only feeds the status interaction.
   if (!archiveOnlyReason && instance && isStatusBroadcastChat(message.providerChatId ?? extractStatusChatId(payload))) {
     const { captureStatusFromWebhook } = await import("./lead-status-watch");
     await captureStatusFromWebhook(client, instance, payload as JsonRecord).catch(() => 0);
+    if (isRecord(payload) && isRecord(payload.message) && payload.message.fromMe === true) {
+      const { recordOwnStatus } = await import("@/lib/social/stories");
+      await recordOwnStatus(client, instance, payload.message).catch(() => undefined);
+    }
     return { eventId: null, eventType, duplicate: false, organizationId: instance.organization_id, whatsappInstanceId: instance.id,
       leadId: null, conversationId: null, messageId: null, agentRunId: null, status: "processed" };
   }

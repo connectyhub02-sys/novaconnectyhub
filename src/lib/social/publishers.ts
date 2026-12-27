@@ -152,7 +152,8 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
    targetIds:d.target==='whatsapp_channel'?draft.whatsapp?.channelIds:draft.whatsapp?.targetIds,
    mediaUrl:media.url,
    mediaType:'video',
-   caption,
+   // In parts, the text goes once: with the first one.
+   caption:d.target==='whatsapp_status'&&p.parts?.index?'':caption,
    postId:d.post_id,
    progress:p.whatsapp,
    save:async next=>{p.whatsapp=next;await save(p);},

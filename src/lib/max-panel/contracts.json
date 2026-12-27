@@ -3508,6 +3508,9 @@
    }
   }
  },
+ "/api/dashboard/social/stories": {
+  "GET": {}
+ },
  "/api/dashboard/social/sync": {
   "GET": {},
   "POST": {

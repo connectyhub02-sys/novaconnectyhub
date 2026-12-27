@@ -81,7 +81,7 @@ async function receipt(client:SupabaseClient,messages:Prepared[],response:Respon
   if(instanceId&&!response.ok)await observeRestriction(client,instanceId,response.status,data);
   const ok=response.ok && data && !data.error && data.success!==false && data.status!=="error";
   const status=ok?(batch?"queued":"sent"):response.status===408||response.status>=500||response.ok?"uncertain":"failed";
-  const providerId=batch?null:[data?.messageid,data?.id,data?.key?.id].find(v=>typeof v==="string")??null;
+  const providerId=batch?null:[data?.messageid,data?.id,data?.Id,data?.key?.id].find(v=>typeof v==="string")??null;
   // Losing this update never causes the caller to resend an accepted message.
   await client.from("whatsapp_outbound_deliveries").update({status,provider_message_id:providerId,provider_status:response.status,updated_at:new Date().toISOString()}).in("id",messages.map(m=>m.id));
   return ok;
@@ -180,7 +180,7 @@ export async function fetchWhatsappOutbound(input: RequestInfo | URL, init: Requ
       const data = await response.clone().json().catch(()=>null);
       const ok = response.ok && data && !data.error && data.success!==false && data.status!=="error";
       const definitive = response.status>=400 && response.status<500 && response.status!==408;
-      const providerId = [data?.messageid,data?.id,data?.key?.id].find(value=>typeof value==="string");
+      const providerId = [data?.messageid,data?.id,data?.Id,data?.key?.id].find(value=>typeof value==="string");
       await checkpoint({status:ok?"sent":definitive?"failed":"uncertain",response_status:response.status,
         response:ok?{success:true,...(providerId?{id:providerId,messageid:providerId}:{})}:null});
       return response;
@@ -248,7 +248,7 @@ export async function fetchWhatsappOutbound(input: RequestInfo | URL, init: Requ
       completed.add(message.id);
     }
     const result = firstResponse ? await firstResponse.clone().json().catch(() => null) : null;
-    const providerId = originalProviderId ?? [result?.messageid, result?.id, result?.key?.id].find(v => typeof v === "string");
+    const providerId = originalProviderId ?? [result?.messageid, result?.id, result?.Id, result?.key?.id].find(v => typeof v === "string");
     await checkpoint({ status: "sent", response_status: 200,
       response: { success: true, ...(providerId ? { id: providerId, messageid: providerId } : {}) } });
     return originalProviderId ? Response.json({ success: true, id: originalProviderId, messageid: originalProviderId, replay: true })

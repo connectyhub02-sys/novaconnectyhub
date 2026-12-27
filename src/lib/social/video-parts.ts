@@ -1,18 +1,21 @@
 import type { Target, VideoCheck } from './publishing-policy';
-import { targetAutoAdaptLimits } from './video-capabilities';
+import { maxSplitSeconds, targetAutoAdaptLimits } from './video-capabilities';
 
 /** Places that are gone in 24 hours. They may receive the same content again, and a long video goes there in parts. */
 export const momentTargets = ['instagram_story', 'facebook_story', 'whatsapp_status'] as const satisfies readonly Target[];
 export type MomentTarget = typeof momentTargets[number];
 export const isMoment = (v: unknown): v is MomentTarget => momentTargets.includes(v as MomentTarget);
-export const maxVideoParts = 10;
+export const maxVideoParts = 6;
 
 /** How many parts the whole video needs in this place. 1 when it fits. */
 export function partsNeeded(check: Pick<VideoCheck, 'duration'> | null | undefined, target: Target): number {
   const limit = isMoment(target) ? targetAutoAdaptLimits(target)?.maxSeconds : null;
+  // The last quarter of a second is the tail of the sound, not one more part.
   return check && limit && check.duration > limit + 0.25 ? Math.ceil(check.duration / limit - 0.005) : 1;
 }
-export const canSplit = (check: Pick<VideoCheck, 'duration'> | null | undefined, target: Target) => { const n = partsNeeded(check, target); return n > 1 && n <= maxVideoParts; };
+/** Only videos up to three minutes go whole; a longer one enters with one excerpt or not at all. */
+export const tooLongToSplit = (check: Pick<VideoCheck, 'duration'> | null | undefined) => Boolean(check && check.duration > maxSplitSeconds + 0.25);
+export const canSplit = (check: Pick<VideoCheck, 'duration'> | null | undefined, target: Target) => { const n = partsNeeded(check, target); return n > 1 && n <= maxVideoParts && !tooLongToSplit(check); };
 
 /** Where each part starts, plus the end. Prefers a pause of the speech, without ever needing one more part. */
 export function partCuts(duration: number, limit: number, pauses: readonly number[] = []): number[] {

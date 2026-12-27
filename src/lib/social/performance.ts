@@ -5,6 +5,7 @@ import {connectedNetworks} from './content-sync';
 import {networkDay,shiftDay} from './performance-collect';
 import {blockOf,perPostNetworks,performanceMetrics,type NetworkPerformance,type Performance,type PerformanceMetric,type Slot,type TopPost} from './performance-model';
 import type {SyncNetwork} from './sync-model';
+import {storyPerformance} from './stories';
 
 type PostRow={external_id:string;title:string;caption:string;posted_at:string;permalink:string|null;media:{thumbnail:string|null;url:string|null;type:string}[];comments_count:number|null;stats:Record<string,number>|null;stats_at:string|null};
 type Values=(number|null)[];
@@ -84,5 +85,7 @@ export async function socialPerformance(client:SupabaseClient,org:string,period:
       series,perPost,top,slots:[...slots.values()],audience:(s?.audience??{}) as NetworkPerformance['audience'],retention:(s?.retention??[]) as NetworkPerformance['retention'],
       averageWatchSeconds:watched.length?Math.round(watched.reduce((a,v)=>a+v,0)/watched.length*10)/10:null};
   };
-  return {days,...(all?{all}:{}),from,to,networks:await Promise.all(networks.map(read))};
+  // The other results stay on the screen when only these cannot be read.
+  const [results,stories]=await Promise.all([Promise.all(networks.map(read)),storyPerformance(client,org,days,all,now).catch(()=>undefined)]);
+  return {days,...(all?{all}:{}),from,to,networks:results,...(stories?{stories}:{})};
 }

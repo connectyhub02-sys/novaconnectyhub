@@ -2,15 +2,15 @@ import type { CreatorInfo, Target, VideoCheck } from './publishing-policy';
 
 /** API rules, not native-app limits. Updating these rules requires boundary tests. */
 export const videoPolicy = {
-  version: '2026-12-03',
+  version: '2026-12-27',
   threads: {source:'https://developers.facebook.com/documentation/threads/posts',maxSeconds:300},
   x: {source:'https://docs.x.com/x-api/media/quickstart/best-practices',maxSeconds:1200},
   linkedin: {source:'https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/videos-api',maxSeconds:1800},
   facebook: { source: 'https://developers.facebook.com/documentation/video-api/guides/reels-publishing', maxSeconds: 90 },
-  facebook_story: { source: 'https://developers.facebook.com/documentation/video-api/guides/stories-publishing', maxSeconds: 30 },
+  facebook_story: { source: 'https://developers.facebook.com/documentation/video-api/guides/stories-publishing', maxSeconds: 60 },
   instagram: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 900 },
   instagram_story: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 60 },
-  whatsapp_status: { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 },
+  whatsapp_status: { maxSeconds: 90, maxBytes: 64 * 1024 * 1024 },
   whatsapp_groups: { maxSeconds: null, maxBytes: 64 * 1024 * 1024 },
   whatsapp_channel: { maxSeconds: null, maxBytes: 64 * 1024 * 1024 },
   tiktok: { source: 'https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide', maxSeconds: null },
@@ -25,11 +25,16 @@ export type VideoAdaptSpec = {
   summary: string;
 };
 
+/** One cut for the three places that last 24 hours: the same files serve all of them. Each one alone accepts more. */
+export const momentLimits = { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 } as const;
+/** Longer videos are not cut in parts for these places. */
+export const maxSplitSeconds = 180;
+/** YouTube takes longer videos only from verified channels, and does not tell which ones are. */
+export const youtubeLongWarning = 'Passa de 15 minutos: o YouTube só aceita se o canal já foi verificado por telefone.';
+
 export function targetAutoAdaptLimits(target: Target, facebookFormat: 'reel' | 'video' = 'reel'): { maxSeconds: number | null; maxBytes: number | null } | null {
-  if (target === 'whatsapp_status') return { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 };
+  if (target === 'whatsapp_status' || target === 'facebook_story' || target === 'instagram_story') return momentLimits;
   if (target === 'whatsapp_groups' || target === 'whatsapp_channel') return { maxSeconds: null, maxBytes: 64 * 1024 * 1024 };
-  if (target === 'facebook_story') return { maxSeconds: 30, maxBytes: null };
-  if (target === 'instagram_story') return { maxSeconds: 60, maxBytes: 100 * 1024 * 1024 };
   if (target === 'facebook' && facebookFormat === 'reel') return { maxSeconds: 90, maxBytes: null };
   return null;
 }
@@ -103,11 +108,12 @@ export function videoCompatibility(
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Reels exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Reels aceita de 24 a 60 quadros/s.');
   }
+  const moment = target === 'facebook_story' ? 'Facebook Stories' : target === 'instagram_story' ? 'Instagram Stories' : target === 'whatsapp_status' ? 'WhatsApp Status' : null;
+  if (moment && duration > momentLimits.maxSeconds + 0.25) {
+    if (allowAutoAdapt) recommendations.push(`${moment}: corte automático de 30 segundos será gerado no envio.`);
+    else blocks.push(`${moment}: use um arquivo de até 30 segundos ou desmarque este lugar.`);
+  }
   if (target === 'facebook_story') {
-    if (duration > 30) {
-      if (allowAutoAdapt) recommendations.push('Facebook Stories: corte automático de 30 segundos será gerado no envio.');
-      else blocks.push('Facebook Stories aceita vídeos de até 30 segundos. Use um corte mais curto ou desmarque Facebook Stories.');
-    }
     if (Math.abs(width / height - 9 / 16) > 0.002 || width < 540 || height < 960) blocks.push('Facebook Stories exige proporção 9:16 e resolução mínima de 540 × 960.');
     if (fps < 24 || fps > 60) blocks.push('Facebook Stories aceita de 24 a 60 quadros/s.');
   }
@@ -120,23 +126,15 @@ export function videoCompatibility(
     if (Math.abs(width / height - 9 / 16) > 0.002) recommendations.push('9:16 é recomendado para ocupar a tela; o formato atual não será recortado automaticamente.');
   }
   if (target === 'instagram_story') {
-    if (duration > 60) {
-      if (allowAutoAdapt) recommendations.push('Instagram Stories: corte automático de 60 segundos será gerado no envio.');
-      else blocks.push('Instagram Stories aceita vídeos de até 60 segundos. Use um corte mais curto ou desmarque Instagram Stories.');
-    }
     if (width > 1920 || width / height < 0.01 || width / height > 10) blocks.push('Instagram Stories: largura máxima de 1920 pixels.');
     if (fps < 23 || fps > 60) blocks.push('Instagram Stories aceita de 23 a 60 quadros/s.');
     if ((check.sizeBytes ?? 0) > 100 * 1024 * 1024) {
-      if (allowAutoAdapt) recommendations.push('Instagram Stories: o vídeo será otimizado automaticamente para até 100 MB no envio.');
+      if (allowAutoAdapt) recommendations.push('Instagram Stories: o vídeo será otimizado automaticamente para até 64 MB no envio.');
       else blocks.push('Instagram Stories aceita arquivos de até 100 MB.');
     }
     if ((check.videoBitrate ?? 0) > 25_000_000) blocks.push('Instagram Stories aceita bitrate de vídeo de até 25 Mbps.');
   }
   if (target === 'whatsapp_status') {
-    if (duration > 30) {
-      if (allowAutoAdapt) recommendations.push('WhatsApp Status: corte automático de 30 segundos será gerado no envio.');
-      else blocks.push('WhatsApp Status aceita vídeos de até 30 segundos. Use um corte mais curto ou desmarque Status.');
-    }
     if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) {
       if (allowAutoAdapt) recommendations.push('WhatsApp Status: o vídeo será otimizado automaticamente para até 64 MB no envio.');
       else blocks.push('WhatsApp Status aceita vídeos de até 64 MB.');
@@ -155,6 +153,7 @@ export function videoCompatibility(
     if (creator && duration > creator.max_video_post_duration_sec) blocks.push(`Esta conta TikTok aceita até ${creator.max_video_post_duration_sec} segundos.`);
     if (!creator) recommendations.push('A duração e as opções finais dependem da conta TikTok selecionada.');
   }
+  if (target === 'youtube' && duration > 900) recommendations.push(youtubeLongWarning);
   if (target === 'youtube') recommendations.push(youtubeKind(check) === 'short' ? 'Provável Short. A classificação final é do YouTube.' : 'Vídeo convencional do YouTube.');
   return { blocks, recommendations, policyVersion: videoPolicy.version };
 }

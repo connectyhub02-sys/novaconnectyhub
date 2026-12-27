@@ -800,6 +800,8 @@ async function publishClaimedMetaOrganicPost(
   const published = await persist({ publish_status: "published", publish_error: null, published_by: actorId, published_at: new Date().toISOString() }, true);
   await recordAgentWork(client, { organizationId, roleId: "publish", kind: "post_published", dedupeKey: `post:${item.id}`,
     summary: `Publicou "${(item.title || "publicação").slice(0, 120)}" em ${surfaces.map((s) => s === "facebook_page" ? "Facebook" : "Instagram").join(" e ")}${format === "story" ? " (Stories)" : ""}.`, ref: { contentId: item.id } });
+  // Its numbers last as long as it does: the reading starts in the next minutes.
+  if (format === "story") await import("@/lib/social/stories").then(m => Promise.all(surfaces.map(s => m.wakeStories(client, organizationId, s === "facebook_page" ? "facebook_story" : "instagram_story")))).catch(() => undefined);
   // A Story is gone tomorrow: it never becomes one more member of the content's group.
   if (Array.isArray(metadata.origin) && format !== "story") {
     const { joinOriginGroup } = await import("@/lib/social/origin-group");

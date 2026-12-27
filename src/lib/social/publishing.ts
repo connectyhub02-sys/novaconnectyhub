@@ -19,7 +19,7 @@ import { socialToken,creatorInfo,advanceSocialDelivery,PublishError,type Deliver
 import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from './whatsapp-delivery';
 import { autoAdaptSpec } from './video-capabilities';
 import { ensureAdaptedVideoForDelivery, planVideoCuts } from './video-trim';
-import { canSplit, maxVideoParts, partsNeeded } from './video-parts';
+import { canSplit } from './video-parts';
 import { joinOriginGroup,type Republished } from './origin-group';
 import {assertContentFree,duplicateMessage,isDuplicateError} from './republish-state';
 
@@ -256,7 +256,6 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
   if(typeof draft.trims?.[target]?.startSec==='number'&&draft.trims[target]!.startSec>Math.max(0,check.duration-3))throw Error('O início do corte ultrapassa a duração disponível do vídeo.');
-  if(draft.parts?.includes(target)&&partsNeeded(check,target)>maxVideoParts)throw Error(`Este vídeo passaria de ${maxVideoParts} partes. Use um vídeo mais curto ou publique só um trecho.`);
   const allowAutoAdapt=!draft.mediaIds?.[target];
   if(target==='facebook'&&draft.facebookFormat==='video'&&draft.facebook?.isAiGenerated)throw Error('O rótulo de IA está disponível em Reels. Para vídeo completo com esse rótulo, publique pelo Meta Business Suite.');
   const blocks=videoBlocks(check,target,draft.facebookFormat,allowAutoAdapt);if(blocks.length)throw Error(blocks.join(' '));
@@ -296,6 +295,8 @@ export async function analyzeSocialVideo(client:SupabaseClient,org:string,user:s
  const id=existing.data?.id??`${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;
  await runCreativeJob(client,org,user,id,brief);return {message:'Análise disponível no diagnóstico do vídeo.'};
 }
+/** Its numbers start to be read in the next minutes. A story already on the air never fails because of this. */
+const wake=async(client:SupabaseClient,d:Delivery)=>{if(d.target==='instagram_story'||d.target==='facebook_story')await import('./stories').then(m=>m.wakeStories(client,d.organization_id,d.target)).catch(()=>undefined);};
 export async function processSocialDeliveries(){
  const client=createServiceClient();
  const claimed=await client.rpc('claim_social_deliveries',{p_limit:4});
@@ -339,7 +340,7 @@ export async function processSocialDeliveries(){
    let result=await advanceSocialDelivery({client,delivery:d,draft,media,save});
    if(parts&&result.done){
     // The next part starts only after this one is live, so they always appear in order.
-    parts.ids.push(String(result.id??''));parts.url??=result.url??null;
+    parts.ids.push(String(result.id??''));parts.url??=result.url??null;if(!parts.index)await wake(client,d);
     if(parts.index+1<parts.total){
      parts.index++;delete d.progress.adaptedMediaId;delete d.progress.meta;delete d.progress.whatsapp;
      await save(d.progress,{status:'processing',error_message:null,attempts:0,lease_id:null,lease_until:null,next_attempt_at:new Date().toISOString()});
@@ -348,6 +349,7 @@ export async function processSocialDeliveries(){
     result={done:true,id:parts.ids[0]||null,url:parts.url??null};
    }
    await save(d.progress,{status:result.done?'published':'processing',provider_id:result.id??null,result_url:result.url??null,error_message:null,lease_id:null,lease_until:null,next_attempt_at:new Date(Date.now()+(d.target==='tiktok'?15000:60000)).toISOString()});
+   if(result.done&&!parts)await wake(client,d);
    if(result.done&&result.id&&draft.origin?.length)republished.push({organizationId:d.organization_id,userId:post.data.created_by,origin:draft.origin,published:{network:d.target,id:result.id,accountId:d.account_id}});
    return {id:d.id,status:result.done?'published':'processing'};
   }catch(error){

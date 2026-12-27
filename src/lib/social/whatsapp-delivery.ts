@@ -370,7 +370,8 @@ async function callUazapiPost(
     const detail = typeof data?.error === 'string' ? data.error : typeof data?.message === 'string' ? data.message : `HTTP ${response.status}`;
     throw new Error(`WhatsApp não confirmou o envio (${detail.slice(0, 120)}).`);
   }
-  const providerId = String(data?.id ?? data?.messageid ?? data?.messageId ?? (data?.data as Record<string, unknown> | undefined)?.id ?? '').trim() || null;
+  // A Status answers with "Id", unlike every other message.
+  const providerId = String(data?.id ?? data?.Id ?? data?.messageid ?? data?.messageId ?? (data?.data as Record<string, unknown> | undefined)?.id ?? '').trim() || null;
   return { providerId, data };
 }
 

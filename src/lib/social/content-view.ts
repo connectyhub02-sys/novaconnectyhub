@@ -2,7 +2,7 @@ import {postStatus, type SocialDraft, type Target} from './publishing-policy';
 import type {ClientMetaOrganicPost} from '@/lib/meta/organic-publishing';
 import type {InboxPost} from '@/lib/meta/inbox-model';
 export type ContentPost = {id:string;revision:number;draft:SocialDraft;state:string;scheduled_for:string|null;created_at:string;legacy?:ClientMetaOrganicPost};
-export type ContentDelivery = {id:string;post_id:string;target:Target;status:string;result_url:string|null;error_message:string|null;provider_id:string|null;api_data_deleted_at:string|null;account_id?:string;updated_at?:string};
+export type ContentDelivery = {id:string;post_id:string;target:Target;status:string;result_url:string|null;error_message:string|null;provider_id:string|null;api_data_deleted_at:string|null;account_id?:string;updated_at?:string;parts?:{index:number;total:number}|null};
 export type ContentTab = 'all'|'published'|'processing'|'scheduled'|'drafts'|'attention'|'removed';
 export const contentTabs: {key:ContentTab;label:string}[] = [{key:'all',label:'Todas'},{key:'published',label:'Publicado'},{key:'processing',label:'Em processamento'},{key:'scheduled',label:'Agendado'},{key:'drafts',label:'Rascunhos'},{key:'attention',label:'Com erro'}];
 export function contentMatches(post:ContentPost, deliveries:ContentDelivery[], tab:ContentTab, now:number) {

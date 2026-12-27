@@ -121,7 +121,7 @@ describe('Stories & WhatsApp policy and capabilities', () => {
 
     expect(
       videoCompatibility({ ...verticalShortCheck, duration: 70 }, 'instagram_story').blocks.join(' '),
-    ).toMatch(/60 segundos/);
+    ).toMatch(/30 segundos/);
     expect(
       videoCompatibility({ ...verticalShortCheck, sizeBytes: 120 * 1024 * 1024 }, 'instagram_story').blocks.join(' '),
     ).toMatch(/100 MB/);
@@ -142,8 +142,8 @@ describe('Stories & WhatsApp policy and capabilities', () => {
     const bigVertical: VideoCheck = { ...verticalShortCheck, duration: 105, sizeBytes: 185 * 1024 * 1024 };
     expect(autoAdaptSpec(bigVertical, 'whatsapp_status')).toMatchObject({ needsTrim: true, maxSeconds: 30, needsCompress: true });
     expect(autoAdaptSpec(bigVertical, 'whatsapp_groups')).toMatchObject({ needsTrim: false, maxSeconds: null, needsCompress: true });
-    expect(autoAdaptSpec(bigVertical, 'facebook_story')).toMatchObject({ needsTrim: true, maxSeconds: 30, needsCompress: false });
-    expect(autoAdaptSpec(bigVertical, 'instagram_story')).toMatchObject({ needsTrim: true, maxSeconds: 60, needsCompress: true });
+    expect(autoAdaptSpec(bigVertical, 'facebook_story')).toMatchObject({ needsTrim: true, maxSeconds: 30, needsCompress: true });
+    expect(autoAdaptSpec(bigVertical, 'instagram_story')).toMatchObject({ needsTrim: true, maxSeconds: 30, needsCompress: true });
     expect(autoAdaptSpec(bigVertical, 'facebook', 'reel')).toMatchObject({ needsTrim: true, maxSeconds: 90, needsCompress: false });
     expect(autoAdaptSpec(bigVertical, 'youtube')).toBeNull();
     expect(videoCompatibility(bigVertical, 'whatsapp_status', null, 'reel', { allowAutoAdapt: true }).blocks).toEqual([]);
