@@ -2,9 +2,9 @@
 
 ## 27/12/2026 — Botões das janelas, redes que faltam e canal do WhatsApp
 
-- Release `29d0e055` ativa no slot b; retorno em a com `e1d1522a`, compatível com a migração. Migração **`0367`** (destino `whatsapp_channel`) ensaiada com retorno, aplicada uma vez e registrada antes do código; cópia em `/opt/connectyhub/backups/social-0367-before-20261227T060535Z.dump`. Inngest registrado; posts, entregas e grupos idênticos antes e depois.
+- Release `97d45964` ativa no slot a; retorno em b com `29d0e055`, compatível com a migração. Migração **`0367`** (destino `whatsapp_channel`) ensaiada com retorno, aplicada uma vez e registrada antes do código; cópia em `/opt/connectyhub/backups/social-0367-before-20261227T060535Z.dump`. Inngest registrado; posts, entregas e grupos idênticos antes e depois.
 - No ar: cor dos botões nas janelas, "Falta em" por publicação, janela de agrupar com ícones e capa, canal do WhatsApp separado dos grupos.
-- **Pronto na cópia, ainda não publicado:** `d5944673` ("Conferi e continuar" no lugar da caixa, barra de andamento, conteúdo a caminho dentro da linha de origem). Sem migração.
+- **Republicar, também no ar:** `d5944673` ("Conferi e continuar" no lugar da caixa, barra de andamento, conteúdo a caminho dentro da linha de origem). Sem migração.
 - **Rotinas de grupos, canais e status:** código não alterado. As três rotinas de tráfego existentes estão desligadas; a última postagem automática foi em 07/11/2026.
 - **Canal:** só aparecem canais que o número administra. O painel não lê mensagens do canal, então pede confirmação antes do primeiro envio de cada conteúdo. O único canal cadastrado é o da Búffalo Mass (teste, conexão arquivada); a ConnectyHub ainda não tem canal. Nenhum envio real foi feito.
 
