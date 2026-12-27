@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 26/12/2026 — Enviar o vídeo pelo celular e marca de outra rede como aviso
+
+- Release `4bda8cb1` ativa no slot a; retorno em b com `52c37b50`, compatível com a migração. Migração **`0363`** (tabela `social_phone_uploads` e prazo de limpeza) ensaiada com retorno, aplicada uma vez e registrada antes do código. Cópia anterior: `/opt/connectyhub/backups/social-0363-before-20261226T232526Z.dump`.
+- **Celular:** QR Code de dez minutos, uso único, preso à publicação; `/enviar-video` é pública, sem rastreio nem indexação, e só o hash do código fica no banco. Só MP4. Vale para todos os clientes com publicação liberada, mesmo sem envio grande no computador.
+- **Limpeza:** arquivo do celular sai um dia após entrar no ar em todas as redes escolhidas, ou um dia após o envio se ninguém o usar.
+- **Marca do TikTok** deixou de bloquear: o painel prefere a cópia sem marca e, sem outra, o titular decide.
+- **Conferido em produção, sem envio:** saúde, página pública, código inventado recusado, acesso sem sessão recusado. Publicações, entregas e 92 grupos idênticos antes e depois; prazos dos 37 arquivos existentes inalterados. Admin e cliente percorridos só com dados simulados.
+- **Falta provar:** envio real por um celular e a primeira publicação com esse arquivo (vídeo do Instagram de 14/08).
+
 ## 26/12/2026 — Republicar a partir de qualquer rede, com fonte limpa e trava de duplicidade
 
 - Release `52c37b50` ativa no slot b desde 26/12, às 18h54; retorno em a com `c4c7adfa`, já incluída e compatível com a migração. Migração **`0362`** (só acrescenta funções e dois gatilhos) ensaiada com retorno, aplicada uma vez e registrada antes do código; a `0361`, já aplicada, também foi registrada. Cópia anterior das quatro tabelas: `/opt/connectyhub/backups/social-0362-before-20261226T213853Z.dump`.
