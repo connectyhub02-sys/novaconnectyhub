@@ -124,8 +124,10 @@ export async function ingestUazapiWebhook(input: {
   const instance = providerInstanceId ? await findWhatsappInstance(client, providerInstanceId) : null;
   const archiveOnlyReason = whatsappInboundBlockReason({ payload, eventType,
     occurredAt: message.providerOccurredAt, instanceCreatedAt: instance?.created_at });
+  // A read receipt carries no message time, so its absence says nothing about age. Repeats count once.
+  const receiptAllowed = !archiveOnlyReason || archiveOnlyReason === "invalid_message_time";
   // Who saw a Status of this number: it only feeds the numbers of the Status.
-  if (!archiveOnlyReason && instance && isRecord(payload) && isRecord(payload.event)) {
+  if (receiptAllowed && instance && isRecord(payload) && isRecord(payload.event)) {
     const { readStatusReceipt, recordStatusReceipt } = await import("@/lib/social/stories");
     const receipt = readStatusReceipt(payload);
     if (receipt) {
@@ -135,9 +137,10 @@ export async function ingestUazapiWebhook(input: {
     }
   }
   // Who read, reacted, tapped, chose or voted in a post of a group. It only feeds the numbers of the posts; the message goes on.
-  if (!archiveOnlyReason && instance && isRecord(payload)) {
+  const groupChat = !isRecord(payload) ? null : isRecord(payload.event) ? payload.event.Chat ?? payload.event.chatid : isRecord(payload.message) ? payload.message.chatid : null;
+  if (receiptAllowed && instance && isRecord(payload) && typeof groupChat === "string" && groupChat.endsWith("@g.us")) {
     const { readGroupAnswer, readGroupReceipt, recordGroupAnswer, recordGroupReceipt } = await import("@/lib/social/whatsapp-posts");
-    const receipt = readGroupReceipt(payload), answer = isRecord(payload.message) ? readGroupAnswer(payload.message) : null;
+    const receipt = readGroupReceipt(payload), answer = !archiveOnlyReason && isRecord(payload.message) ? readGroupAnswer(payload.message) : null;
     if (receipt) await recordGroupReceipt(client, instance, receipt).catch(() => undefined);
     if (answer) await recordGroupAnswer(client, instance, answer).catch(() => undefined);
   }
