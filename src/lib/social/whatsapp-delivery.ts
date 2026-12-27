@@ -50,6 +50,7 @@ type TargetRow = {
   provider_jid: string;
   display_name: string | null;
   participant_count: number | null;
+  is_admin?: boolean | null;
   enabled: boolean | null;
 };
 
@@ -64,6 +65,9 @@ function instanceLabel(row: InstanceRow): string {
   if (phone) return phone;
   return 'WhatsApp conectado';
 }
+
+/** A channel the number only follows cannot receive a post from it. */
+const canPost = (t: TargetRow) => t.target_type !== 'newsletter' || t.is_admin !== false;
 
 function mapTargetRow(t: TargetRow): WhatsappPublishingTarget {
   return {
@@ -128,13 +132,13 @@ export async function listWhatsappPublishingOverview(
 
   const targetRes = await client
     .from('whatsapp_channel_targets')
-    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, participant_count, enabled')
+    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, participant_count, is_admin, enabled')
     .in('whatsapp_instance_id', instances.map(i => i.id))
     .in('target_type', ['group', 'newsletter'])
     .order('display_name', { ascending: true })
     .limit(250);
 
-  const targets: WhatsappPublishingTarget[] = (targetRes.error ? [] : (targetRes.data ?? []) as TargetRow[]).map(mapTargetRow);
+  const targets: WhatsappPublishingTarget[] = (targetRes.error ? [] : (targetRes.data ?? []) as TargetRow[]).filter(canPost).map(mapTargetRow);
   return { instances, targets };
 }
 
@@ -241,7 +245,8 @@ function extractTargetsFromProvider(payload: unknown, type: 'group' | 'newslette
       readNumberField(rec, ['ParticipantCount', 'participantCount', 'size', 'Size', 'SubscribersCount', 'subscribers_count', 'Participants', 'participants']) ??
       (nestedMeta ? readNumberField(nestedMeta, ['subscribers_count', 'subscribersCount']) : null);
 
-    const isAdmin = typeof rec.IsAdmin === 'boolean' ? rec.IsAdmin : typeof rec.isAdmin === 'boolean' ? rec.isAdmin : null;
+    const viewer = rec.viewer_metadata && typeof rec.viewer_metadata === 'object' ? readStringField(rec.viewer_metadata as Record<string, unknown>, ['role']) : null;
+    const isAdmin = type === 'newsletter' && viewer ? ['owner', 'admin'].includes(viewer.toLowerCase()) : typeof rec.IsAdmin === 'boolean' ? rec.IsAdmin : typeof rec.isAdmin === 'boolean' ? rec.isAdmin : null;
     const isAnnouncement = typeof rec.IsAnnounce === 'boolean' ? rec.IsAnnounce : typeof rec.announce === 'boolean' ? rec.announce : null;
 
     byJid.set(jid, { jid, name: name.slice(0, 180), description: description?.slice(0, 500) ?? null, participantCount, isAdmin, isAnnouncement });
@@ -329,13 +334,13 @@ export async function syncWhatsappPublishingTargets(
 
   const listRes = await client
     .from('whatsapp_channel_targets')
-    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, participant_count, enabled')
+    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, participant_count, is_admin, enabled')
     .eq('whatsapp_instance_id', instance.id)
     .in('target_type', ['group', 'newsletter'])
     .order('display_name', { ascending: true })
     .limit(250);
 
-  const targets = (listRes.error ? [] : (listRes.data ?? []) as TargetRow[]).map(mapTargetRow);
+  const targets = (listRes.error ? [] : (listRes.data ?? []) as TargetRow[]).filter(canPost).map(mapTargetRow);
   return { instanceId: instance.id, targets, warnings };
 }
 
@@ -372,7 +377,7 @@ async function callUazapiPost(
 export async function advanceWhatsappSocialDelivery(input: {
   client: SupabaseClient;
   organizationId: string;
-  target: 'whatsapp_status' | 'whatsapp_groups';
+  target: 'whatsapp_status' | 'whatsapp_groups' | 'whatsapp_channel';
   instanceId: string;
   targetIds?: string[];
   mediaUrl: string;
@@ -421,20 +426,21 @@ export async function advanceWhatsappSocialDelivery(input: {
 
   const requestedIds = [...new Set((input.targetIds ?? []).filter(Boolean))];
   if (!requestedIds.length) {
-    throw new Error('Selecione ao menos um grupo ou canal do WhatsApp.');
+    throw new Error(target === 'whatsapp_channel' ? 'Selecione o canal do WhatsApp.' : 'Selecione ao menos um grupo ou canal do WhatsApp.');
   }
 
   const targetsRes = await client
     .from('whatsapp_channel_targets')
-    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, enabled')
+    .select('id, whatsapp_instance_id, target_type, provider_jid, display_name, is_admin, enabled')
     .eq('whatsapp_instance_id', instance.id)
     .in('id', requestedIds);
 
   if (targetsRes.error) {
     throw new Error('Não foi possível consultar os grupos e canais selecionados.');
   }
-  const rows = (targetsRes.data ?? []) as TargetRow[];
+  const rows = ((targetsRes.data ?? []) as TargetRow[]).filter(r => canPost(r) && (target !== 'whatsapp_channel' || r.target_type === 'newsletter'));
   if (!rows.length) {
+    if (target === 'whatsapp_channel') throw new Error('Este número não administra mais o canal escolhido. Atualize os canais e escolha de novo.');
     throw new Error('Os grupos ou canais selecionados não pertencem à instância WhatsApp conectada.');
   }
 
@@ -469,5 +475,5 @@ export async function advanceWhatsappSocialDelivery(input: {
 
   progress.phase = 'published';
   await save(progress);
-  return { done: true, id: providerIds[0] ?? `groups:${postId}`, url: null };
+  return { done: true, id: providerIds[0] ?? `${target === 'whatsapp_channel' ? 'channel' : 'groups'}:${postId}`, url: null };
 }

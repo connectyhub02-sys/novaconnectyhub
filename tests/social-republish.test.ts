@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
-const m = vi.hoisted(() => ({ save: vi.fn(), review: vi.fn(), approve: vi.fn(), groups: vi.fn(), confirm: vi.fn(), create: vi.fn(), approveMeta: vi.fn(), publishMeta: vi.fn(), archive: vi.fn(), source: vi.fn(), places: vi.fn() }));
+const m = vi.hoisted(() => ({ save: vi.fn(), review: vi.fn(), approve: vi.fn(), groups: vi.fn(), confirm: vi.fn(), create: vi.fn(), approveMeta: vi.fn(), publishMeta: vi.fn(), archive: vi.fn(), source: vi.fn(), places: vi.fn(), overview: vi.fn() }));
 vi.mock('../src/lib/social/publishing', () => ({ saveSocialDraft: m.save, reviewSocialDestinations: m.review, approveSocialPost: m.approve }));
 vi.mock('../src/lib/social/republish-source', () => ({ republishSource: m.source }));
 vi.mock('../src/lib/social/republish-check', () => ({ republishDestinations: m.places }));
+vi.mock('../src/lib/social/whatsapp-delivery', () => ({ listWhatsappPublishingOverview: m.overview }));
 vi.mock('../src/lib/social/content-groups', () => ({ readContentGroups: m.groups, confirmContentGroup: m.confirm }));
 vi.mock('../src/lib/meta/organic-publishing', () => ({ createClientMetaOrganicDraft: m.create, approveClientMetaOrganicPost: m.approveMeta, publishClientMetaOrganicPost: m.publishMeta, archiveClientMetaOrganicPost: m.archive, uploadClientMetaOrganicMedia: vi.fn() }));
 import { republishContent, removeDraft } from '../src/lib/social/republish';
@@ -35,7 +36,7 @@ beforeEach(() => {
 describe('what each network accepts', () => {
   it('keeps photos and carousels out of the video-only networks and out of the ones already published', () => {
     const o = republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'image' }] }, published: ['instagram'], networks: republishNetworks, facebookVideo: true });
-    expect(Object.fromEntries(o.map(x => [x.target, x.state]))).toEqual({ instagram: 'published', facebook: 'ready', youtube: 'blocked', tiktok: 'blocked', threads: 'blocked', x: 'blocked', linkedin: 'blocked' });
+    expect(Object.fromEntries(o.map(x => [x.target, x.state]))).toEqual({ instagram: 'published', facebook: 'ready', youtube: 'blocked', tiktok: 'blocked', threads: 'blocked', x: 'blocked', linkedin: 'blocked', whatsapp_channel: 'blocked' });
     expect(republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'video' }] }, published: ['instagram'], networks: ['facebook'], facebookVideo: true })[0].state).toBe('blocked');
   });
   it('offers a Short everywhere, and refuses what has a draft or no account', () => {
@@ -76,6 +77,21 @@ describe('republishing', () => {
     const r = await republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'schedule', scheduledFor: when, networks: [text('instagram'), text('threads')] }, 'client');
     expect(r.results).toEqual([{ target: 'instagram', state: 'draft', message: 'Ficou em rascunho: Conta pausada.', postId: 'p1' }, { target: 'threads', state: 'scheduled', message: 'Agendada.', postId: 'p2' }]);
     expect(m.approve.mock.calls[1][5]).toBe(when);
+  });
+  it('sends to the only channel of the company, and asks which one when there are more', async () => {
+    const channel = (id: string) => ({ id, instanceId: 'w1', type: 'newsletter', name: id }), group = { id: 'g', instanceId: 'w1', type: 'group', name: 'Grupo' };
+    const send = (extra = {}) => republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed: short.sha256, mode: 'draft', networks: [text('whatsapp_channel')], ...extra }, 'client');
+    m.overview.mockResolvedValue({ instances: [], targets: [group, channel('c1')] });
+    expect((await send()).results[0]).toMatchObject({ target: 'whatsapp_channel', state: 'draft' });
+    expect(m.save.mock.calls[0][3]).toMatchObject({ targets: ['whatsapp_channel'], whatsapp: { instanceId: 'w1', channelIds: ['c1'] }, origin: [yt] });
+    m.overview.mockResolvedValue({ instances: [], targets: [group, channel('c1'), channel('c2')] });
+    await expect(send()).rejects.toThrow('Escolha em qual canal');
+    await expect(send({ channelId: 'g' })).rejects.toThrow('Escolha em qual canal');
+    await send({ channelId: 'c2' });
+    expect(m.save.mock.calls[1][3].whatsapp.channelIds).toEqual(['c2']);
+    m.overview.mockResolvedValue({ instances: [], targets: [group] });
+    await expect(send()).rejects.toThrow('Nenhum canal');
+    expect(m.save).toHaveBeenCalledTimes(2);
   });
   it('refuses a file nobody looked at, or another file than the one confirmed', async () => {
     for (const reviewed of [undefined, true, 'b'.repeat(64)]) await expect(republishContent(db(), org, user, { origin: [yt], mediaId: 'v', reviewed, mode: 'now', networks: [text('instagram')] }, 'client')).rejects.toThrow('Confira a prévia');

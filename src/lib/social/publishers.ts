@@ -142,14 +142,14 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
   }
   return {done:false};
  }
- if(d.target==='whatsapp_status'||d.target==='whatsapp_groups'){
+ if(d.target==='whatsapp_status'||d.target==='whatsapp_groups'||d.target==='whatsapp_channel'){
   p.whatsapp??={phase:'ready'};
   return advanceWhatsappSocialDelivery({
    client,
    organizationId:d.organization_id,
    target:d.target,
    instanceId:d.account_id,
-   targetIds:draft.whatsapp?.targetIds,
+   targetIds:d.target==='whatsapp_channel'?draft.whatsapp?.channelIds:draft.whatsapp?.targetIds,
    mediaUrl:media.url,
    mediaType:'video',
    caption,

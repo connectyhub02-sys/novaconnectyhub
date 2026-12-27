@@ -12,7 +12,7 @@ beforeAll(async () => {
    create type content_pipeline_status as enum ('idea','researching','draft','review','approved','scheduled','published','archived');
    create table content_pipeline_items(id uuid primary key,organization_id uuid,content_type text,status content_pipeline_status,metadata jsonb not null default '{}');
    create table social_content_groups(id uuid primary key default gen_random_uuid(),organization_id uuid,members jsonb);`);
-  for (const file of ['0221_social_publishing', '0361_social_draft_removal', '0362_social_republish_guard']) await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
+  for (const file of ['0221_social_publishing', '0361_social_draft_removal', '0362_social_republish_guard', '0367_social_whatsapp_channel']) await db.exec(readFileSync(`supabase/migrations/${file}.sql`, 'utf8'));
 }, 60000);
 beforeEach(() => db.exec('delete from social_deliveries;delete from social_posts;delete from content_pipeline_items;delete from social_content_groups'));
 afterAll(() => db.close());
@@ -33,6 +33,12 @@ describe('one content, one publication per network', () => {
     // The old failure cannot come back while the new one is on its way.
     const id = (await db.query<{ id: string }>('select id from social_deliveries where post_id=$1', [uuid(1)])).rows[0].id;
     await expect(db.query('select retry_social_delivery($1,$2)', [org, id])).rejects.toThrow('duplicate_content_target');
+  });
+  it('treats the WhatsApp channel as one more place, and keeps groups apart', async () => {
+    await post(1, ['whatsapp_channel'], [ig]); await approve(1, ['whatsapp_channel']); await mark(1, 'whatsapp_channel', 'published', 'ABC');
+    expect((await states([ig])).whatsapp_channel).toBe('published');
+    await post(2, ['whatsapp_channel'], [ig]); await expect(approve(2, ['whatsapp_channel'])).rejects.toThrow('duplicate_content_target');
+    await post(3, ['whatsapp_groups'], [ig]); await approve(3, ['whatsapp_groups']);
   });
   it('counts scheduled, processing, uncertain and published ones', async () => {
     await post(1, ['youtube'], [ig]); await approve(1, ['youtube'], new Date(Date.now() + 86400000).toISOString());

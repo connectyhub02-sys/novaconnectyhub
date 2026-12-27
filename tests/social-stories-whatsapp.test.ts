@@ -425,6 +425,28 @@ describe('Stories & WhatsApp publishers', () => {
     expect(vi.mocked(fetchWhatsappOutbound)).not.toHaveBeenCalled();
   });
 
+  it('sends to the channel on its own, never to one this number only follows', async () => {
+    vi.mocked(fetchWhatsappOutbound).mockReset();
+    vi.mocked(fetchWhatsappOutbound).mockResolvedValue(new Response(JSON.stringify({ id: 'canal-1' }), { status: 200 }));
+    const instance = { select: () => instance, eq: () => instance, maybeSingle: async () => ({ data: { id: instanceId, organization_id: 'org-1', instance_token_encrypted: 'tok', status: 'connected', metadata: {} }, error: null }) };
+    const asked: unknown[] = [];
+    const send = (admin: boolean) => {
+      const targets = { select: () => targets, eq: () => targets, in: async (_: string, ids: string[]) => { asked.push(ids); return { data: [{ id: groupId2, whatsapp_instance_id: instanceId, provider_jid: '120363002@newsletter', display_name: 'Canal', target_type: 'newsletter', is_admin: admin, enabled: false }], error: null }; } };
+      return advanceSocialDelivery({
+        client: { from: (t: string) => (t === 'whatsapp_channel_targets' ? targets : instance) } as never,
+        delivery: { id: 'd', organization_id: 'org-1', post_id: 'post-1', target: 'whatsapp_channel', account_id: instanceId, connection_id: null, progress: {}, lease_id: 'l', attempts: 1, created_at: new Date().toISOString() },
+        draft: parseSocialDraft({ ...baseDraft, targets: ['whatsapp_groups', 'whatsapp_channel'], whatsapp: { instanceId, targetIds: [groupId1], channelIds: [groupId2] } }),
+        media: { id: mediaId, title: 'v.mp4', metadata: {}, url: 'https://media.example.com/v.mp4', size: 1024, check: verticalShortCheck }, save: async () => {},
+      });
+    };
+    await expect(send(false)).rejects.toThrow('não administra');
+    expect(fetchWhatsappOutbound).not.toHaveBeenCalled();
+    expect(await send(true)).toMatchObject({ done: true, id: 'canal-1' });
+    expect(asked).toEqual([[groupId2], [groupId2]]);
+    expect(JSON.parse(String(vi.mocked(fetchWhatsappOutbound).mock.calls[0][1]?.body))).toMatchObject({ number: '120363002@newsletter', type: 'video' });
+    expect(() => parseSocialDraft({ ...baseDraft, targets: ['whatsapp_channel'] })).toThrow('Selecione o canal');
+  });
+
   it('automatically syncs groups and channels from UAZAPI for the connected WhatsApp number', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(
@@ -435,7 +457,7 @@ describe('Stories & WhatsApp publishers', () => {
       )
       .mockResolvedValueOnce(
         new Response(
-          JSON.stringify({ newsletters: [{ id: '120363002@newsletter', name: 'Canal Novidades', subscribers_count: 150 }] }),
+          JSON.stringify({ newsletters: [{ id: '120363002@newsletter', name: 'Canal Novidades', subscribers_count: 150, viewer_metadata: { role: 'OWNER' } }, { id: '120363003@newsletter', name: 'Canal que só sigo', viewer_metadata: { role: 'SUBSCRIBER' } }] }),
           { status: 200 },
         ),
       );
@@ -482,7 +504,8 @@ describe('Stories & WhatsApp publishers', () => {
       false,
     );
 
-    expect(upsertedRows).toHaveLength(2);
+    expect(upsertedRows).toHaveLength(3);
+    expect(upsertedRows.map(r => (r as { is_admin: unknown }).is_admin)).toEqual([null, true, false]);
     expect(synced.targets).toEqual([
       expect.objectContaining({ id: groupId1, type: 'group', name: 'Grupo Clientes' }),
       expect.objectContaining({ id: groupId2, type: 'newsletter', name: 'Canal Novidades' }),

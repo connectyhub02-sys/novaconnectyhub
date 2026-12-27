@@ -12,6 +12,7 @@ export const targets = [
  'youtube',
  'whatsapp_status',
  'whatsapp_groups',
+ 'whatsapp_channel',
 ] as const;
 export type Target = typeof targets[number];
 export const targetLabels: Record<Target,string> = {
@@ -25,7 +26,8 @@ export const targetLabels: Record<Target,string> = {
  tiktok: 'TikTok',
  youtube: 'YouTube',
  whatsapp_status: 'WhatsApp Status',
- whatsapp_groups: 'WhatsApp Grupos e Canais',
+ whatsapp_groups: 'WhatsApp Grupos',
+ whatsapp_channel: 'Canal do WhatsApp',
 };
 export const youtubeCategories = [
  { id: '22', label: 'Pessoas e blogs' },
@@ -52,7 +54,8 @@ export type SocialDraft = {
  facebookFormat?: 'reel'|'video';
  facebook?: { isAiGenerated?: boolean };
  instagram?: { shareToFeed?: boolean; thumbOffsetMs?: number };
- whatsapp?: { instanceId?: string; targetIds?: string[] };
+ /** targetIds are groups; older drafts may still carry a channel there. */
+ whatsapp?: { instanceId?: string; targetIds?: string[]; channelIds?: string[] };
  youtube: { privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean; paidPromotion?: boolean; categoryId?: string; tags?: string[] };
  tiktok: { privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?: string; isAigc?: boolean; coverTimestampMs?: number };
  timezone: string;
@@ -91,7 +94,7 @@ export function youtubeTags(value: unknown): string[] | undefined {
 }
 export function captionIssue(target: Target, text: string) {
  if(target==='instagram_story'||target==='facebook_story')return null;
- const limit = target==='threads'?500:target==='x'?280:target==='linkedin'?3000:target==='instagram'||target==='tiktok'||target==='whatsapp_status'||target==='whatsapp_groups'?2200:5000;
+ const limit = target==='threads'?500:target==='x'?280:target==='linkedin'?3000:target==='instagram'||target==='tiktok'||target==='whatsapp_status'||target==='whatsapp_groups'||target==='whatsapp_channel'?2200:5000;
  if(target==='youtube'&&(new TextEncoder().encode(text).length>5000||/[<>]/.test(text)))return 'A descrição do YouTube aceita até 5.000 bytes UTF-8, sem < ou >. Acentos e emojis podem ocupar mais de um byte.';
  return text.length>limit?`A legenda de ${targetLabels[target]} deve ter até ${limit} caracteres.`:null;
 }
@@ -128,12 +131,14 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
  if(wa!==undefined&&(typeof wa!=='object'||wa===null))throw Error('Opções do WhatsApp inválidas.');
  const waInstanceId=typeof wa?.instanceId==='string'&&wa.instanceId.trim()?wa.instanceId.trim():undefined;
  if(waInstanceId&&!/^[a-f0-9-]{36}$/i.test(waInstanceId))throw Error('Instância WhatsApp inválida.');
- let waTargetIds:string[]|undefined;
- if(wa?.targetIds!==undefined){
-  if(!Array.isArray(wa.targetIds)||wa.targetIds.length>50||wa.targetIds.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id)))throw Error('Selecione grupos ou canais válidos do WhatsApp.');
-  waTargetIds=[...new Set(wa.targetIds)];
- }
- if(b.targets.includes('whatsapp_groups')&&(!waTargetIds||!waTargetIds.length))throw Error('Selecione pelo menos um grupo ou canal do WhatsApp.');
+ const waIds=(value:unknown):string[]|undefined=>{
+  if(value===undefined)return undefined;
+  if(!Array.isArray(value)||value.length>50||value.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id)))throw Error('Selecione grupos ou canais válidos do WhatsApp.');
+  return [...new Set(value as string[])];
+ };
+ const waTargetIds=waIds(wa?.targetIds),waChannelIds=waIds(wa?.channelIds);
+ if(b.targets.includes('whatsapp_groups')&&!waTargetIds?.length)throw Error('Selecione pelo menos um grupo ou canal do WhatsApp.');
+ if(b.targets.includes('whatsapp_channel')&&!waChannelIds?.length)throw Error('Selecione o canal do WhatsApp.');
  const mediaIds:Partial<Record<Target,string>>={},titles:Partial<Record<Target,string>>={},trims:Partial<Record<Target,{startSec:number}>>={};
  for(const target of b.targets){
   const id=b.mediaIds?.[target],title=b.titles?.[target],trim=b.trims?.[target];
@@ -149,7 +154,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   facebookFormat:b.facebookFormat??'reel',
   ...(fb?{facebook:{...(fb.isAiGenerated!==undefined?{isAiGenerated:fb.isAiGenerated}:{})}}:{}),
   ...(ig?{instagram:{...(ig.shareToFeed!==undefined?{shareToFeed:ig.shareToFeed}:{}),...(igThumbOffsetMs!==undefined?{thumbOffsetMs:igThumbOffsetMs}:{})}}:{}),
-  ...(waInstanceId||waTargetIds?{whatsapp:{...(waInstanceId?{instanceId:waInstanceId}:{}),...(waTargetIds?{targetIds:waTargetIds}:{})}}:{}),
+  ...(waInstanceId||waTargetIds||waChannelIds?{whatsapp:{...(waInstanceId?{instanceId:waInstanceId}:{}),...(waTargetIds?{targetIds:waTargetIds}:{}),...(waChannelIds?{channelIds:waChannelIds}:{})}}:{}),
   ...(Object.keys(trims).length?{trims}:{}),
   ...(b.origin!==undefined?{origin:parseContentOrigin(b.origin)}:{}),
   mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,...(hashtags?{hashtags}:{}),targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,

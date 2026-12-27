@@ -113,7 +113,8 @@ const networkShortNames: Record<Target, string> = {
   facebook_story: 'Facebook Stories',
   youtube: 'YouTube',
   whatsapp_status: 'WhatsApp Status',
-  whatsapp_groups: 'WhatsApp Grupos e Canais',
+  whatsapp_groups: 'WhatsApp Grupos',
+  whatsapp_channel: 'Canal do WhatsApp',
 };
 
 const privacyLabels: Record<string, string> = {
@@ -649,8 +650,19 @@ export function SocialVideoStudioComposer({
     ?? (data?.whatsapp?.targets ?? []).filter(t => !activeWaInstanceId || t.instanceId === activeWaInstanceId);
   const waGroupTargets = waInstanceTargets.filter(t => t.type === 'group');
   const waChannelTargets = waInstanceTargets.filter(t => t.type === 'newsletter');
-  const selectedWaTargetIds = (draft.whatsapp?.targetIds ?? []).filter(id => waInstanceTargets.some(t => t.id === id));
-  const waSelected = draft.targets.includes('whatsapp_status') || draft.targets.includes('whatsapp_groups');
+  const selectedWaTargetIds = [...new Set([...(draft.whatsapp?.targetIds ?? []), ...(draft.whatsapp?.channelIds ?? [])])].filter(id => waInstanceTargets.some(t => t.id === id));
+  const waTargets: Target[] = ['whatsapp_status', 'whatsapp_groups', 'whatsapp_channel'];
+  const waSelected = draft.targets.some(t => waTargets.includes(t));
+  /** Groups and channels are ticked in one list and leave as two destinations. */
+  const waPick = (ids: string[], base: Target[] = draft.targets): Pick<SocialDraft, 'targets' | 'whatsapp'> => {
+    const channelIds = ids.filter(id => waChannelTargets.some(t => t.id === id)), targetIds = ids.filter(id => !channelIds.includes(id));
+    const next = (['whatsapp_groups', 'whatsapp_channel'] as const).reduce<Target[]>((list, target) => {
+      const wanted = target === 'whatsapp_groups' ? targetIds.length > 0 : channelIds.length > 0;
+      return wanted === list.includes(target) ? list : wanted ? [...list, target] : list.filter(t => t !== target);
+    }, base);
+    // With nothing ticked the panel stays open, waiting for a choice.
+    return { targets: next.some(t => waTargets.includes(t)) ? next : [...next, 'whatsapp_groups'], whatsapp: { instanceId: activeWaInstanceId, targetIds, channelIds } };
+  };
 
   const syncWhatsappTargetsForInstance = useCallback(
     async (instanceId: string, force = false) => {
@@ -711,11 +723,10 @@ export function SocialVideoStudioComposer({
     }
     if (activeWaInstanceId) {
       next.push('whatsapp_status');
-      if (selectedWaTargetIds.length > 0) next.push('whatsapp_groups');
     }
     onChangeDraft({
       targets: next,
-      ...(activeWaInstanceId ? { whatsapp: { instanceId: activeWaInstanceId, targetIds: selectedWaTargetIds } } : {}),
+      ...(activeWaInstanceId ? waPick(selectedWaTargetIds, next) : {}),
     });
   };
 
@@ -729,8 +740,8 @@ export function SocialVideoStudioComposer({
     const exists = draft.targets.includes(target);
     const nextTargets = exists ? draft.targets.filter(t => t !== target) : [...draft.targets, target];
     const patch: Partial<SocialDraft> = { targets: nextTargets };
-    if (!exists && (target === 'whatsapp_status' || target === 'whatsapp_groups') && activeWaInstanceId) {
-      patch.whatsapp = { instanceId: activeWaInstanceId, targetIds: selectedWaTargetIds };
+    if (!exists && waTargets.includes(target) && activeWaInstanceId) {
+      patch.whatsapp = waPick(selectedWaTargetIds).whatsapp;
     }
     onChangeDraft(patch);
     if (!exists) setPreviewTarget(target);
@@ -759,13 +770,13 @@ export function SocialVideoStudioComposer({
       if (!active) setPreviewTarget('facebook');
       return;
     }
-    const waActive = draft.targets.includes('whatsapp_status') || draft.targets.includes('whatsapp_groups');
+    const waActive = waSelected;
     const next = waActive
-      ? draft.targets.filter(t => t !== 'whatsapp_status' && t !== 'whatsapp_groups')
+      ? draft.targets.filter(t => !waTargets.includes(t))
       : [...draft.targets, 'whatsapp_status' as const];
     onChangeDraft({
       targets: next,
-      ...(!waActive && activeWaInstanceId ? { whatsapp: { instanceId: activeWaInstanceId, targetIds: selectedWaTargetIds } } : {}),
+      ...(!waActive && activeWaInstanceId ? waPick(selectedWaTargetIds, next) : {}),
     });
     if (!waActive) setPreviewTarget('whatsapp_status');
   };
@@ -822,7 +833,7 @@ export function SocialVideoStudioComposer({
 
   const accountForPreview = (() => {
     if (previewTarget === 'tiktok' && creator?.creator_username) return `@${creator.creator_username}`;
-    if ((previewTarget === 'whatsapp_status' || previewTarget === 'whatsapp_groups') && activeWaInstance) {
+    if (waTargets.includes(previewTarget) && activeWaInstance) {
       return activeWaInstance.label;
     }
     const summary = data?.accounts?.[previewTarget];
@@ -1376,17 +1387,8 @@ export function SocialVideoStudioComposer({
                       const nextIds = exists
                         ? selectedWaTargetIds.filter(id => id !== targetId)
                         : [...selectedWaTargetIds, targetId].slice(0, 50);
-                      let nextTargets = draft.targets;
-                      if (nextIds.length > 0 && !nextTargets.includes('whatsapp_groups')) {
-                        nextTargets = [...nextTargets, 'whatsapp_groups'];
-                        setPreviewTarget('whatsapp_groups');
-                      } else if (nextIds.length === 0 && nextTargets.includes('whatsapp_groups') && hasWaStatus) {
-                        nextTargets = nextTargets.filter(t => t !== 'whatsapp_groups');
-                      }
-                      onChangeDraft({
-                        targets: nextTargets,
-                        whatsapp: { instanceId: activeWaInstanceId, targetIds: nextIds },
-                      });
+                      if (!exists) setPreviewTarget(waChannelTargets.some(t => t.id === targetId) ? 'whatsapp_channel' : 'whatsapp_groups');
+                      onChangeDraft(waPick(nextIds));
                     };
 
                     return (
@@ -1429,7 +1431,8 @@ export function SocialVideoStudioComposer({
                                 value={activeWaInstanceId}
                                 onChange={e =>
                                   onChangeDraft({
-                                    whatsapp: { instanceId: e.target.value, targetIds: [] },
+                                    targets: hasWaStatus ? draft.targets.filter(t => t === 'whatsapp_status' || !waTargets.includes(t)) : [...draft.targets.filter(t => !waTargets.includes(t)), 'whatsapp_groups'],
+                                    whatsapp: { instanceId: e.target.value, targetIds: [], channelIds: [] },
                                   })
                                 }
                               >
@@ -1494,13 +1497,7 @@ export function SocialVideoStudioComposer({
                                       className="hover:underline"
                                       onClick={() => {
                                         const ids = typedTargets.slice(0, 50).map(t => t.id);
-                                        const nextTargets = draft.targets.includes('whatsapp_groups')
-                                          ? draft.targets
-                                          : [...draft.targets, 'whatsapp_groups' as const];
-                                        onChangeDraft({
-                                          targets: nextTargets,
-                                          whatsapp: { instanceId: activeWaInstanceId, targetIds: ids },
-                                        });
+                                        onChangeDraft(waPick(ids));
                                       }}
                                     >
                                       Todos
@@ -1510,10 +1507,7 @@ export function SocialVideoStudioComposer({
                                         type="button"
                                         className="text-slate-500 hover:underline"
                                         onClick={() =>
-                                          onChangeDraft({
-                                            targets: hasWaStatus ? draft.targets.filter(t => t !== 'whatsapp_groups') : draft.targets,
-                                            whatsapp: { instanceId: activeWaInstanceId, targetIds: [] },
-                                          })
+                                          onChangeDraft(waPick([]))
                                         }
                                       >
                                         Limpar
@@ -2383,12 +2377,9 @@ export function SocialVideoStudioComposer({
                   details.push('Status do WhatsApp (24h)');
                 } else if (target === 'whatsapp_groups') {
                   const pickedGroups = selectedWaTargetIds.filter(id => waGroupTargets.some(t => t.id === id)).length;
-                  const pickedChannels = selectedWaTargetIds.filter(id => waChannelTargets.some(t => t.id === id)).length;
-                  const parts = [
-                    pickedGroups > 0 && `${pickedGroups} grupo(s)`,
-                    pickedChannels > 0 && `${pickedChannels} canal(is)`,
-                  ].filter(Boolean);
-                  details.push(parts.length ? parts.join(' e ') : `${selectedWaTargetIds.length} destino(s)`);
+                  details.push(`${pickedGroups || (draft.whatsapp?.targetIds?.length ?? 0)} grupo(s)`);
+                } else if (target === 'whatsapp_channel') {
+                  details.push(waChannelTargets.filter(t => selectedWaTargetIds.includes(t.id)).map(t => t.name).join(', ') || 'Canal escolhido');
                 }
                 const adapt = autoAdaptSpec(effectiveCheckForAdapt, target, draft.facebookFormat);
                 if (adapt) {

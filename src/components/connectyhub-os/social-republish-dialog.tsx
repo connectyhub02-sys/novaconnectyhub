@@ -5,7 +5,7 @@ import { Dialog } from 'radix-ui';
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, Film, Loader2, RefreshCw, Smartphone, X } from 'lucide-react';
 import type { ContentReference } from '@/lib/social/content-groups-model';
 import { captionIssue, type CreatorInfo, type Target } from '@/lib/social/publishing-policy';
-import { adaptCaption, republishOptions, republishTimes, republishTitle, scheduleIssue, sourceStamp, type RepublishAccount, type RepublishDestination, type RepublishDestinations, type RepublishNetwork, type RepublishOption, type RepublishProgress } from '@/lib/social/republish-plan';
+import { adaptCaption, placeName, republishOptions, republishTimes, republishTitle, scheduleIssue, sourceStamp, type RepublishAccount, type RepublishDestination, type RepublishDestinations, type RepublishNetwork, type RepublishOption, type RepublishProgress } from '@/lib/social/republish-plan';
 import { readProgress } from '@/lib/social/read-progress';
 import type { RepublishResult, RepublishSource } from '@/lib/social/republish';
 import { videoDescription } from '@/lib/social/video-capabilities';
@@ -22,7 +22,7 @@ type Places = { kind: 'loading' } | { kind: 'error'; message: string } | { kind:
 type Delivery = { id: string; post_id: string; status: string; result_url: string | null; error_message: string | null };
 type Mode = 'now' | 'schedule' | 'draft';
 type Text = { caption: string; title: string };
-const names: Record<RepublishNetwork, string> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn' };
+const names: Record<RepublishNetwork, string> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp' };
 const label = (t: Target) => names[t as RepublishNetwork] ?? t;
 const steps = ['Redes', 'Textos', 'Quando'] as const;
 const found = (s: Source | undefined): s is Exclude<RepublishSource, { kind: 'missing' }> => Boolean(s && s.kind !== 'loading' && s.kind !== 'missing');
@@ -39,9 +39,9 @@ const moment = (v: number) => new Date(v).toLocaleString('pt-BR', { weekday: 'sh
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const tomorrowAtNine = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return localInput(d); };
 
-export function SocialRepublishDialog({ items, companyId, shell, networks, accounts, facebookVideo, uploads, library, onClose, onDone }: {
+export function SocialRepublishDialog({ items, companyId, shell, networks, accounts, facebookVideo, uploads, library, channels = [], onClose, onDone }: {
   items: RepublishItem[]; companyId: string; shell: SocialShell; networks: readonly RepublishNetwork[]; accounts?: Partial<Record<Target, RepublishAccount>>;
-  facebookVideo: boolean; uploads: boolean; library: { id: string; title: string }[]; onClose: () => void; onDone: () => void;
+  facebookVideo: boolean; uploads: boolean; library: { id: string; title: string }[]; channels?: { id: string; name: string }[]; onClose: () => void; onDone: () => void;
 }) {
   const [step, setStep] = useState(0), [sources, setSources] = useState<Record<string, Source>>({});
   const [toggled, setToggled] = useState<Record<string, boolean>>({}), [texts, setTexts] = useState<Record<string, Text>>({});
@@ -49,6 +49,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
   const [youtube, setYoutube] = useState<{ privacy: string; madeForKids: string; synthetic: boolean }>({ privacy: 'public', madeForKids: '', synthetic: false });
   const [creator, setCreator] = useState<{ accountId: string; info: CreatorInfo } | null>(null), [creatorError, setCreatorError] = useState('');
   const [tiktok, setTiktok] = useState({ privacy: '', comments: true, isAigc: false, consent: false });
+  const [channelId, setChannelId] = useState('');
   const [mode, setMode] = useState<Mode | null>(null), [start, setStart] = useState(tomorrowAtNine), [every, setEvery] = useState(1440);
   const [results, setResults] = useState<Record<string, RepublishResult[] | string>>({}), [sending, setSending] = useState(false), [error, setError] = useState(''), [now, setNow] = useState(() => Date.now());
   const [progress, setProgress] = useState<Record<string, RepublishProgress>>({}), [places, setPlaces] = useState<Record<string, Places>>({});
@@ -120,7 +121,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
   const looking = items.some(i => !sources[i.key] || sources[i.key].kind === 'loading' || !places[i.key] || places[i.key].kind === 'loading');
   const unseen = chosen.some(c => !seen(c.item)), blockedFile = !looking && items.some(i => sources[i.key].kind === 'missing'), nothingLeft = !looking && !blockedFile && !total && !items.some(i => (options[i.key] ?? []).some(o => o.state === 'ready' || doubt(i, o)));
   const textIssue = chosen.flatMap(c => c.targets.map(t => { const v = textOf(c.item, t); return captionIssue(t, v.caption) ?? (!v.title.trim() ? `Falta o título para ${names[t]}.` : null); })).find(Boolean) ?? null;
-  const settingsIssue = uses('youtube') && !youtube.madeForKids ? 'Diga se o vídeo do YouTube é feito para crianças.'
+  const settingsIssue = uses('whatsapp_channel') && channels.length > 1 && !channelId ? 'Escolha o canal do WhatsApp.' : uses('youtube') && !youtube.madeForKids ? 'Diga se o vídeo do YouTube é feito para crianças.'
     : wantsTiktok && creatorError ? 'O TikTok não respondeu. Tire o TikTok da seleção ou tente de novo.'
     : wantsTiktok && !creator ? 'Aguarde as opções da conta TikTok.' : wantsTiktok && !tiktok.privacy ? 'Escolha quem pode ver no TikTok.' : null;
   const times = republishTimes(Date.parse(start), chosen.length, every);
@@ -140,6 +141,7 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
         const r = await call({ action: 'republish', origin: item.origin, requestId: requests.current[item.key] ??= crypto.randomUUID(), reviewed: reviewed[item.key], cleared: cleared[item.key] ?? {},
           ...(source.kind === 'video' ? { mediaId: source.mediaId } : { use: source.use }), mode,
           ...(mode === 'schedule' ? { scheduledFor: new Date(times[index]).toISOString() } : {}), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          ...(targets.includes('whatsapp_channel') && channelId ? { channelId } : {}),
           networks: targets.map(target => ({ target, ...textOf(item, target) })),
           ...(targets.includes('youtube') ? { youtube: { privacy: youtube.privacy, madeForKids: youtube.madeForKids === 'yes', synthetic: youtube.synthetic, paidPromotion: false, categoryId: '22' } } : {}),
           ...(targets.includes('tiktok') ? { tiktok: { privacy: tiktok.privacy, comments: tiktok.comments, duet: false, stitch: false, ownBrand: false, branded: false, consent: tiktok.consent, isAigc: tiktok.isAigc, accountId: creator?.accountId } } : {}) });
@@ -220,9 +222,10 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
             <section className="rounded-xl border border-slate-200 p-4"><div className="flex items-center gap-3"><Thumb item={selected.item}/><h3 className="line-clamp-2 min-w-0 text-sm font-semibold">{selected.item.title}</h3></div>
               <div role="tablist" aria-label="Rede do texto" className="mt-3 flex flex-wrap gap-2">{selected.targets.map(t => <button key={t} type="button" role="tab" aria-selected={t === shown} onClick={() => setNetwork(t)} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${t === shown ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-300 text-slate-700'}`}><SocialBrandMark brand={t} size={16}/>{names[t]}</button>)}</div>
               {(shown === 'youtube' || shown === 'linkedin') && <label className="mt-3 block text-sm font-medium">Título<input className={field} maxLength={100} value={textOf(selected.item, shown).title} onChange={e => setText(selected.item, shown, { title: e.target.value.replace(/[<>]/g, '') })}/></label>}
-              <label className="mt-3 block text-sm font-medium">{shown === 'youtube' ? 'Descrição' : 'Legenda'} no {names[shown]}<textarea rows={7} className={field} value={textOf(selected.item, shown).caption} onChange={e => setText(selected.item, shown, { caption: e.target.value })}/></label>
+              <label className="mt-3 block text-sm font-medium">{shown === 'youtube' ? 'Descrição' : 'Legenda'} no {placeName(shown)}<textarea rows={7} className={field} value={textOf(selected.item, shown).caption} onChange={e => setText(selected.item, shown, { caption: e.target.value })}/></label>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs"><span className={captionIssue(shown, textOf(selected.item, shown).caption) ? 'text-red-700' : 'text-slate-500'}>{captionIssue(shown, textOf(selected.item, shown).caption) ?? `${textOf(selected.item, shown).caption.length} caracteres${textOf(selected.item, shown).caption !== selected.item.caption && !texts[`${selected.item.key}:${shown}`] ? ' · encurtada para caber nesta rede' : ''}`}</span>
                 {selected.targets.length > 1 && <button type="button" className={plain} onClick={() => { const caption = textOf(selected.item, shown).caption; for (const t of selected.targets) if (t !== shown) setText(selected.item, t, { caption: adaptCaption(t, caption) }); }}>Usar este texto nas outras redes</button>}</div></section>
+            {uses('whatsapp_channel') && channels.length > 0 && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="whatsapp_channel" size={18}/>Canal do WhatsApp{channels.length === 1 ? ` · ${channels[0].name}` : ''}</h3>{channels.length > 1 && <label className="mt-2 block text-sm">Em qual canal<select className={field} value={channelId} onChange={e => setChannelId(e.target.value)}><option value="">Escolha</option>{channels.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}</section>}
             {uses('youtube') && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="youtube" size={18}/>YouTube</h3><div className="mt-2 grid gap-3 sm:grid-cols-2"><label className="text-sm">Quem pode ver<select className={field} value={youtube.privacy} onChange={e => setYoutube(y => ({ ...y, privacy: e.target.value }))}><option value="public">Público</option><option value="unlisted">Não listado</option><option value="private">Privado</option></select></label><label className="text-sm">Feito para crianças?<select className={field} value={youtube.madeForKids} onChange={e => setYoutube(y => ({ ...y, madeForKids: e.target.value }))}><option value="">Escolha</option><option value="no">Não</option><option value="yes">Sim</option></select></label></div><label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-blue-600" checked={youtube.synthetic} onChange={e => setYoutube(y => ({ ...y, synthetic: e.target.checked }))}/>Tem cenas realistas feitas ou alteradas com IA</label></section>}
             {wantsTiktok && <section className="rounded-xl border border-slate-200 p-4"><h3 className="flex items-center gap-2 text-sm font-semibold"><SocialBrandMark brand="tiktok" size={18}/>TikTok{creator ? ` · ${creator.info.creator_nickname || creator.info.creator_username}` : ''}</h3>
               {creatorError ? <div className="mt-2 text-sm text-red-800"><p>{creatorError}</p><button type="button" className={`${plain} mt-2`} onClick={() => setCreatorError('')}>Tentar de novo</button></div> : !creator ? <p className="mt-2 text-sm text-slate-600">Consultando a conta…</p> : <><label className="mt-2 block text-sm">Quem pode ver<select className={field} value={tiktok.privacy} onChange={e => setTiktok(t => ({ ...t, privacy: e.target.value, consent: false }))}><option value="">Escolha</option>{creator.info.privacy_level_options.map(p => <option key={p} value={p}>{tiktokPrivacy[p] ?? p}</option>)}</select></label>{creator.info.privateOnlyUntilAudit && <p className="mt-1 text-xs text-amber-900">Até o TikTok liberar o aplicativo, os envios ficam visíveis só para você.</p>}

@@ -1,10 +1,14 @@
 import { captionIssue, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
 import { autoAdaptSpec, youtubeKind } from './video-capabilities';
 
-/** Networks where a content stays on the profile. Stories and WhatsApp disappear or go to people, so they are not "missing". */
-export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin'] as const satisfies readonly Target[];
+/** Places where a content stays on a profile. Stories, Status and groups disappear or go to people, so they are not "missing". */
+export const republishNetworks = ['instagram', 'facebook', 'youtube', 'tiktok', 'threads', 'x', 'linkedin', 'whatsapp_channel'] as const satisfies readonly Target[];
 export type RepublishNetwork = typeof republishNetworks[number];
-export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn' };
+export const networkNames: Partial<Record<Target, string>> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', tiktok: 'TikTok', threads: 'Threads', x: 'X', linkedin: 'LinkedIn', whatsapp_channel: 'Canal do WhatsApp' };
+/** With its article: "no Instagram", "no canal do WhatsApp". */
+export const placeName = (t: Target) => t === 'whatsapp_channel' ? 'canal do WhatsApp' : networkNames[t] ?? t;
+/** Profiles whose posts the panel reads back. A channel receives, but its messages are not read. */
+export const isReadableNetwork = (v: unknown): v is RepublishNetwork => isRepublishNetwork(v) && v !== 'whatsapp_channel';
 export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republishNetworks.includes(v as RepublishNetwork);
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
 export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };

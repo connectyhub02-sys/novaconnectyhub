@@ -8,6 +8,7 @@ export type SocialBrand =
   | "whatsapp"
   | "whatsapp_status"
   | "whatsapp_groups"
+  | "whatsapp_channel"
   | "youtube"
   | "tiktok"
   | "threads"
@@ -22,7 +23,7 @@ export function SocialBrandMark({ brand: rawBrand, size = 28 }: { brand: SocialB
       ? "instagram"
       : rawBrand === "facebook_story"
         ? "facebook"
-        : rawBrand === "whatsapp_status" || rawBrand === "whatsapp_groups"
+        : rawBrand === "whatsapp_status" || rawBrand === "whatsapp_groups" || rawBrand === "whatsapp_channel"
           ? "whatsapp"
           : rawBrand;
   if (brand === 'threads' || brand === 'x' || brand === 'linkedin') return <span aria-hidden className="inline-flex shrink-0 items-center justify-center rounded-md font-bold" style={{width:size,height:size,fontSize:size*0.5,backgroundColor:"#0f172a",color:"#fff"}}>{brand==='linkedin'?'in':brand==='threads'?'@':'X'}</span>;

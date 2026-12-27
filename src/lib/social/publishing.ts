@@ -140,6 +140,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   username:primaryWa?.phoneNumber??null,
   needsSelection:false,
  });
+ const channels=whatsappOverview.targets.filter(t=>t.type==='newsletter');
  const accounts:Record<Target,SocialDestinationAccountSummary>={
   instagram:metaAccounts.instagram,
   instagram_story:{...metaAccounts.instagram,target:'instagram_story'},
@@ -152,6 +153,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   youtube:providerSummary('youtube'),
   whatsapp_status:waSummary('whatsapp_status'),
   whatsapp_groups:waSummary('whatsapp_groups'),
+  whatsapp_channel:{target:'whatsapp_channel',connected:Boolean(primaryWa),ready:channels.length>0,accountId:channels[0]?.instanceId??null,label:channels.length===1?channels[0].name:null,username:null,needsSelection:false},
  };
  return {
   posts:posts.data,
@@ -188,7 +190,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
  if(post.error||post.data.state!=='draft')throw Error('Selecione um rascunho desta empresa.');
  const draft=parseSocialDraft(post.data.draft),results=[];
  const hasMeta=draft.targets.some(t=>t==='facebook'||t==='facebook_story'||t==='instagram'||t==='instagram_story');
- const hasWhatsapp=draft.targets.some(t=>t==='whatsapp_status'||t==='whatsapp_groups');
+ const hasWhatsapp=draft.targets.some(t=>t==='whatsapp_status'||t==='whatsapp_groups'||t==='whatsapp_channel');
  let metaLabels:ReturnType<typeof readMetaAccountLabels>|null=null;
  if(hasMeta){
   const metaRow=await Promise.resolve().then(()=>{
@@ -197,6 +199,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
   }).catch(()=>({error:true,data:null}));
   metaLabels=readMetaAccountLabels(metaRow.error?null:metaRow.data);
  }
+ let channelNames:string[]=[];
  let waResolved:{id:string;label:string}|null=null;
  if(hasWhatsapp){
   const waOverview=await listWhatsappPublishingOverview(client,org,shell);
@@ -209,6 +212,12 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
    const selectedIds=draft.whatsapp?.targetIds??[];
    if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione grupos ou canais da instância WhatsApp conectada.');
   }
+  if(draft.targets.includes('whatsapp_channel')){
+   const allowed=new Map(waOverview.targets.filter(t=>t.instanceId===chosen.id&&t.type==='newsletter').map(t=>[t.id,t.name]));
+   const selectedIds=draft.whatsapp?.channelIds??[];
+   if(!selectedIds.length||selectedIds.some(tid=>!allowed.has(tid)))throw Error('Selecione um canal que este WhatsApp administra.');
+   channelNames=selectedIds.map(tid=>allowed.get(tid)!);
+  }
   waResolved={id:chosen.id,label:chosen.label};
  }
  for(const target of draft.targets){
@@ -219,8 +228,8 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
    const account=r.data?.accounts?.find((a:{id:string})=>a.id===r.data?.selected_account_id);
    if(r.error||r.data.status!=='connected'||!account)throw Error(`Selecione a conta ${target} em Contas conectadas.`);
    results.push({target,accountId:account.id as string,connectionId:r.data.id as string,label:account.name as string});
-  }else if(target==='whatsapp_status'||target==='whatsapp_groups'){
-   const extra=target==='whatsapp_groups'?` · ${(draft.whatsapp?.targetIds??[]).length} grupo(s)/canal(is)`:'';
+  }else if(target==='whatsapp_status'||target==='whatsapp_groups'||target==='whatsapp_channel'){
+   const extra=target==='whatsapp_groups'?` · ${(draft.whatsapp?.targetIds??[]).length} grupo(s)`:target==='whatsapp_channel'?` · ${channelNames.join(', ')}`:'';
    results.push({target,accountId:waResolved!.id,connectionId:null,label:`WhatsApp · ${waResolved!.label}${extra}`});
   }else{
    const isFb=target==='facebook'||target==='facebook_story';
@@ -254,7 +263,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
    if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
    if(target==='tiktok'){if(draft.tiktok.accountId!==connection.accountId)throw Error('Carregue as opções atuais e confirme a conta TikTok.');validateCreator(draft,await creatorInfo(connection.token),check);}
    deliveries.push({target,accountId:connection.accountId,connectionId:connection.connectionId});
-  }else if(target==='whatsapp_status'||target==='whatsapp_groups'){
+  }else if(target==='whatsapp_status'||target==='whatsapp_groups'||target==='whatsapp_channel'){
    const exp=expected.find(e=>e.target===target);
    if(!exp)throw Error('A instância WhatsApp mudou durante a revisão.');
    await loadAuthorizedWhatsappInstance(client,org,exp.accountId,shell==='admin');

@@ -11,7 +11,7 @@ import { boundedBytes, checkStoredVideo, inspectVideo, maxVideoBytes, socialMedi
 import { readVideoFacts } from './provider-content';
 import { destinationMediaId, type SocialDraft, type Target, type VideoCheck } from './publishing-policy';
 import { likeness, type OriginFacts } from './republish-match';
-import { isRepublishNetwork, networkNames, type RepublishAttempt, type RepublishCandidate, type RepublishProgress } from './republish-plan';
+import { isReadableNetwork, isRepublishNetwork, networkNames, type RepublishAttempt, type RepublishCandidate, type RepublishProgress } from './republish-plan';
 import { contentState } from './republish-state';
 import { brandCheck, sameScene, videoFrames } from './video-frames';
 import { jumpingStamp } from './frame-analysis';
@@ -192,7 +192,7 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
   // Proven files with a stamp wait here while a clean one is looked for.
   let stamped: Pick | Extract<RepublishSource, { kind: 'video' }> | null = null;
   report({ step: 'library', text: 'Procurando o original na biblioteca' });
-  const state = await contentState(client, org, origin), refs = [...new Map([...origin, ...state.refs].map(r => [key(r), r])).values()];
+  const state = await contentState(client, org, origin), refs = [...new Map([...origin, ...state.refs.filter(r => isReadableNetwork(r.network))].map(r => [key(r), r])).values()];
 
   // 1. The file ConnectyHub itself sent, whole, before any cut made for one network.
   const receipts = await client.from('social_deliveries').select('target,provider_id,account_id,post_id').eq('organization_id', org).eq('status', 'published').in('provider_id', refs.map(o => o.id));

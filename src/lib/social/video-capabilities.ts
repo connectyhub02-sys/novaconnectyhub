@@ -12,6 +12,7 @@ export const videoPolicy = {
   instagram_story: { source: 'https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media', maxSeconds: 60 },
   whatsapp_status: { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 },
   whatsapp_groups: { maxSeconds: null, maxBytes: 64 * 1024 * 1024 },
+  whatsapp_channel: { maxSeconds: null, maxBytes: 64 * 1024 * 1024 },
   tiktok: { source: 'https://developers.tiktok.com/docs/en/content-posting-api-media-transfer-guide', maxSeconds: null },
   youtube: { source: 'https://support.google.com/youtube/answer/15424877', maxSeconds: null },
 } as const;
@@ -26,7 +27,7 @@ export type VideoAdaptSpec = {
 
 export function targetAutoAdaptLimits(target: Target, facebookFormat: 'reel' | 'video' = 'reel'): { maxSeconds: number | null; maxBytes: number | null } | null {
   if (target === 'whatsapp_status') return { maxSeconds: 30, maxBytes: 64 * 1024 * 1024 };
-  if (target === 'whatsapp_groups') return { maxSeconds: null, maxBytes: 64 * 1024 * 1024 };
+  if (target === 'whatsapp_groups' || target === 'whatsapp_channel') return { maxSeconds: null, maxBytes: 64 * 1024 * 1024 };
   if (target === 'facebook_story') return { maxSeconds: 30, maxBytes: null };
   if (target === 'instagram_story') return { maxSeconds: 60, maxBytes: 100 * 1024 * 1024 };
   if (target === 'facebook' && facebookFormat === 'reel') return { maxSeconds: 90, maxBytes: null };
@@ -141,10 +142,11 @@ export function videoCompatibility(
       else blocks.push('WhatsApp Status aceita vídeos de até 64 MB.');
     }
   }
-  if (target === 'whatsapp_groups') {
+  if (target === 'whatsapp_groups' || target === 'whatsapp_channel') {
+    const place = target === 'whatsapp_groups' ? 'WhatsApp Grupos' : 'Canal do WhatsApp';
     if ((check.sizeBytes ?? 0) > 64 * 1024 * 1024) {
-      if (allowAutoAdapt) recommendations.push('WhatsApp Grupos e Canais: o vídeo será otimizado automaticamente para até 64 MB no envio.');
-      else blocks.push('WhatsApp Grupos e Canais aceita vídeos de até 64 MB.');
+      if (allowAutoAdapt) recommendations.push(`${place}: o vídeo será otimizado automaticamente para até 64 MB no envio.`);
+      else blocks.push(`${place} aceita vídeos de até 64 MB.`);
     }
   }
   if (target === 'tiktok') {

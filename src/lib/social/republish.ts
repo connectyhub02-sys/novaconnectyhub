@@ -5,17 +5,18 @@ import { approveClientMetaOrganicPost, archiveClientMetaOrganicPost, createClien
 import { parseContentOrigin } from './content-groups-model';
 import { approveSocialPost, reviewSocialDestinations, saveSocialDraft } from './publishing';
 import { captionIssue } from './publishing-policy';
-import { isRepublishNetwork, networkNames, republishOptions, sourceStamp, type RepublishNetwork } from './republish-plan';
+import { isRepublishNetwork, networkNames, republishNetworks, republishOptions, sourceStamp, type RepublishNetwork } from './republish-plan';
 import { republishDestinations } from './republish-check';
 import { republishSource } from './republish-source';
 export { republishSource, type RepublishSource } from './republish-source';
 import { duplicateMessage } from './republish-state';
+import { listWhatsappPublishingOverview } from './whatsapp-delivery';
 import { socialNetworkVisible, type SocialShell } from './policy';
 
 type NetworkInput = { target: RepublishNetwork; caption: string; title: string };
 export type RepublishResult = { target: RepublishNetwork; state: 'queued' | 'scheduled' | 'processing' | 'published' | 'draft' | 'skipped' | 'failed'; message: string; postId?: string };
 function readNetworks(value: unknown): NetworkInput[] {
-  if (!Array.isArray(value) || !value.length || value.length > 7) throw Error('Escolha as redes.');
+  if (!Array.isArray(value) || !value.length || value.length > republishNetworks.length) throw Error('Escolha as redes.');
   const list = value.map(v => {
     if (!isRepublishNetwork(v?.target) || typeof v.caption !== 'string' || typeof v.title !== 'string') throw Error('Rede inválida.');
     const issue = captionIssue(v.target, v.caption); if (issue) throw Error(issue);
@@ -41,6 +42,7 @@ export async function republishContent(client: SupabaseClient, org: string, user
   const { destinations } = await republishDestinations(client, org, { origin, networks: networks.map(n => n.target), mediaId: source.kind === 'video' ? source.mediaId : undefined, use: source.use, cleared: raw.cleared });
   const options = republishOptions({ media: source.kind === 'video' ? { kind: 'video', check: source.check } : { kind: source.kind, items: source.items },
     published: [], networks: networks.map(n => n.target), facebookVideo: process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED === 'true' });
+  const channel = networks.some(n => n.target === 'whatsapp_channel') ? await chosenChannel(client, org, shell, raw.channelId) : null;
   const results: RepublishResult[] = [];
   for (const { target, caption, title } of networks) {
     const option = options.find(o => o.target === target)!, place = destinations[target];
@@ -60,7 +62,8 @@ export async function republishContent(client: SupabaseClient, org: string, user
       if (source.kind === 'video') {
         const draft = { mediaId: source.mediaId, title, caption, captions: { [target]: caption }, targets: [target], timezone, origin,
           facebookFormat: option.facebookFormat, instagram: { shareToFeed: true },
-          ...(target === 'youtube' ? { youtube: raw.youtube } : {}), ...(target === 'tiktok' ? { tiktok: raw.tiktok } : {}) };
+          ...(target === 'youtube' ? { youtube: raw.youtube } : {}), ...(target === 'tiktok' ? { tiktok: raw.tiktok } : {}),
+          ...(target === 'whatsapp_channel' && channel ? { whatsapp: { instanceId: channel.instanceId, channelIds: [channel.id] } } : {}) };
         const post = await saveSocialDraft(client, org, user, draft, undefined, undefined, shell, id);
         saved = true; postId = post.id;
         if (mode !== 'draft') {
@@ -95,6 +98,13 @@ export async function republishContent(client: SupabaseClient, org: string, user
     }
   }
   return { results };
+}
+/** The channel the owner picked; with a single one there is nothing to pick. */
+async function chosenChannel(client: SupabaseClient, org: string, shell: SocialShell, id: unknown) {
+  const channels = (await listWhatsappPublishingOverview(client, org, shell)).targets.filter(t => t.type === 'newsletter');
+  const channel = id === undefined || id === '' ? channels.length === 1 ? channels[0] : null : channels.find(c => c.id === id) ?? null;
+  if (!channel) throw Error(channels.length ? 'Escolha em qual canal do WhatsApp publicar.' : 'Nenhum canal administrado por este WhatsApp foi encontrado.');
+  return channel;
 }
 async function sameRequest(client: SupabaseClient, org: string, id: string, video: boolean): Promise<RepublishResult['state'] | null> {
   const row = video ? await client.from('social_posts').select('state,scheduled_for').eq('organization_id', org).eq('id', id).maybeSingle()

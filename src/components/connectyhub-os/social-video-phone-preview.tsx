@@ -41,6 +41,7 @@ const orderedTargets: Target[] = [
   'youtube',
   'whatsapp_status',
   'whatsapp_groups',
+  'whatsapp_channel',
 ];
 
 function tabLabel(target: Target, selected: Target[]): string {
@@ -64,6 +65,8 @@ function tabLabel(target: Target, selected: Target[]): string {
       return 'WA Status';
     case 'whatsapp_groups':
       return 'WA Grupos';
+    case 'whatsapp_channel':
+      return 'WA Canal';
   }
 }
 
@@ -133,7 +136,7 @@ export function SocialVideoPhonePreview({
   const cleanCaption = captionText.trim();
   const isStory = displayTarget === 'instagram_story' || displayTarget === 'facebook_story';
   const isWhatsappStatus = displayTarget === 'whatsapp_status';
-  const isWhatsappGroups = displayTarget === 'whatsapp_groups';
+  const isWhatsappGroups = displayTarget === 'whatsapp_groups' || displayTarget === 'whatsapp_channel';
   const isFeedShort = !isStory && !isWhatsappStatus && !isWhatsappGroups;
 
   const displayCopy = displayTarget === 'youtube'
