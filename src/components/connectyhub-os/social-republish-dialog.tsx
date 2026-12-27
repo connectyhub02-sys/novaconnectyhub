@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- Provider thumbnails are short-lived CDN URLs. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from 'radix-ui';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, Film, Loader2, RefreshCw, Smartphone, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ExternalLink, Film, Loader2, RefreshCw, Smartphone, Upload, X } from 'lucide-react';
 import type { ContentReference } from '@/lib/social/content-groups-model';
 import { captionIssue, type CreatorInfo, type Target } from '@/lib/social/publishing-policy';
 import { adaptCaption, canRepeat, placeName, republishOptions, republishTimes, republishTitle, scheduleIssue, sourceStamp, type RepublishAccount, type RepublishDestination, type RepublishDestinations, type RepublishTarget, type RepublishOption, type RepublishProgress } from '@/lib/social/republish-plan';
@@ -18,6 +18,7 @@ import { SocialBrandMark } from './social-brand-marks';
 import { SocialVideoUpload } from './social-video-upload';
 import { DateTimePicker } from './date-time-picker';
 import { PhoneUploadBox } from './phone-upload-box';
+import { PickMark, pickBlock, pickInput } from './pick-mark';
 
 export type RepublishItem = {
   key: string; title: string; caption: string; thumb: string | null; origin: ContentReference[]; published: Target[]; pending: Target[];
@@ -48,9 +49,9 @@ const moment = (v: number) => new Date(v).toLocaleString('pt-BR', { weekday: 'sh
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const tomorrowAtNine = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return localInput(d); };
 
-export function SocialRepublishDialog({ items, companyId, shell, networks, accounts, facebookVideo, uploads, library, whatsapp, onClose, onDone }: {
+export function SocialRepublishDialog({ items, companyId, shell, networks, accounts, facebookVideo, uploads, whatsapp, onClose, onDone }: {
   items: RepublishItem[]; companyId: string; shell: SocialShell; networks: readonly RepublishTarget[]; accounts?: Partial<Record<Target, RepublishAccount>>;
-  facebookVideo: boolean; uploads: boolean; library: { id: string; title: string }[]; whatsapp?: WhatsappPublishingOverview; onClose: () => void; onDone: () => void;
+  facebookVideo: boolean; uploads: boolean; whatsapp?: WhatsappPublishingOverview; onClose: () => void; onDone: () => void;
 }) {
   const [step, setStep] = useState(0), [sources, setSources] = useState<Record<string, Source>>({});
   const [toggled, setToggled] = useState<Record<string, boolean>>({}), [texts, setTexts] = useState<Record<string, Text>>({});
@@ -222,15 +223,15 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
             <div className="flex items-start gap-3"><Thumb item={item}/><div className="min-w-0 flex-1"><h3 className="line-clamp-2 text-sm font-semibold">{item.title}</h3>
               <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">Já está em {item.published.map(t => <span key={t} className="inline-flex items-center gap-1"><SocialBrandMark brand={t} size={14}/>{label(t)}</span>)}</p>
               {found(source) && <p className="mt-1 text-xs text-slate-600">{source.from}{source.kind === 'video' ? ` · ${videoDescription(source.check)}` : source.kind === 'carousel' ? ` · ${source.items.length} mídias` : ''}</p>}</div></div>
-            {!source ? <p role="status" className="mt-3 text-sm text-slate-600">Na espera do conteúdo anterior.</p> : source.kind === 'loading' && <Working progress={progress[item.key]} first="Procurando o original na biblioteca"/>}
+            {!source ? <p role="status" className="mt-3 text-sm text-slate-600">Na espera do conteúdo anterior.</p> : source.kind === 'loading' && <Working progress={progress[item.key]} first="Procurando o original"/>}
             {source && places[item.key]?.kind === 'loading' && <Working progress={progress[`${item.key}:places`]} first="Conferindo em quais redes falta"/>}
             {places[item.key]?.kind === 'error' && <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><span>{(places[item.key] as { message: string }).message}</span><button type="button" className={plain} onClick={() => void check(item)}><RefreshCw size={16}/>Conferir de novo</button></div>}
             {source?.kind === 'missing' && <div className="mt-3 space-y-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><p className="font-medium">{source.message}</p>
               {Boolean(source.tried?.length) && <ul aria-label="Onde procurei" className="space-y-1.5">{source.tried!.map((t, i) => <li key={i} className="flex items-start gap-2">{t.network ? <SocialBrandMark brand={t.network} size={16}/> : <Film size={16} className="mt-0.5 shrink-0"/>}<span>{t.reason}</span></li>)}</ul>}
               {source.candidates?.map(c => <div key={`${c.network}:${c.id}`} className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-white p-3"><SocialBrandMark brand={c.network} size={18}/><span className="min-w-0 flex-1 basis-48"><strong className="line-clamp-1">{c.title}</strong><span className="block text-xs">{label(c.network)}, {day(c.date)}. {c.note}</span></span><button type="button" className={plain} onClick={() => void find(item.key, { use: { network: c.network, id: c.id, accountId: c.accountId } })}>É o mesmo: usar esta cópia</button></div>)}
               {phone === item.key ? phoneBox(item) : <button type="button" className={strong} style={white} onClick={() => setPhone(item.key)}><Smartphone size={18}/><span className="md:hidden">Escolher deste celular</span><span className="hidden md:inline">Enviar pelo celular</span></button>}
-              {library.length > 0 && <label className="block font-medium">Escolher na biblioteca<select className={field} value="" onChange={e => { if (e.target.value) void find(item.key, { mediaId: e.target.value }); }}><option value="">Selecione o vídeo</option>{library.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</select></label>}
-              <div className="flex flex-wrap gap-2"><button type="button" className={plain} onClick={() => void find(item.key, { origin: item.origin })}><RefreshCw size={16}/>Procurar de novo</button>{uploads && uploading !== item.key && <button type="button" className={plain} onClick={() => setUploading(item.key)}>Enviar deste aparelho</button>}</div>
+              <div className="flex flex-wrap gap-2">{uploads && uploading !== item.key && <button type="button" className={`${plain} max-md:hidden`} onClick={() => setUploading(item.key)}><Upload size={16}/>Enviar deste aparelho</button>}<button type="button" className={plain} onClick={() => void find(item.key, { origin: item.origin })}><RefreshCw size={16}/>Procurar de novo</button></div>
+              <p className="text-xs">O vídeo fica guardado só até sair em todas as redes escolhidas. Depois de 24 horas, é apagado sozinho.</p>
               {uploads ? uploading === item.key && <SocialVideoUpload shell={shell} companyId={companyId} canManage onReady={async id => { setUploading(null); await find(item.key, { mediaId: id }); }}/> : null}</div>}
             {found(source) && <div className="mt-3 flex flex-wrap items-start gap-4 rounded-lg bg-slate-50 p-3">
               {source.kind === 'video' ? <video key={source.url} controls preload="metadata" playsInline src={source.url} aria-label="Prévia do arquivo que será enviado" className="max-h-72 w-full rounded-lg bg-black sm:w-44"/> : <ul className="flex flex-wrap gap-2">{source.items.map(m => <li key={m.id} className="h-24 w-20 overflow-hidden rounded-lg bg-slate-200">{m.type === 'video' ? <video src={m.url} controls preload="metadata" className="h-full w-full object-cover"/> : <img src={m.url} alt="" className="h-full w-full object-cover"/>}</li>)}</ul>}
@@ -246,9 +247,9 @@ export function SocialRepublishDialog({ items, companyId, shell, networks, accou
                 <p className="flex items-start gap-2"><SocialBrandMark brand={o.target} size={18}/><span><strong className="block">{names[o.target]}</strong><span className="flex gap-1 text-xs leading-5"><AlertTriangle size={14} className="mt-0.5 shrink-0"/>{d.note}</span></span></p>
                 {Boolean(d.matches?.length) && <ul className="mt-2 space-y-1 text-xs">{d.matches!.map(m => <li key={m.id} className="line-clamp-1">{day(m.date)} · {m.title}</li>)}{(d.ids?.length ?? 0) > d.matches!.length && <li>e mais {d.ids!.length - d.matches!.length}</li>}</ul>}
                 <div className="mt-3 flex flex-wrap gap-2"><button type="button" className={plain} onClick={() => setSame(v => ({ ...v, [`${item.key}:${o.target}`]: true }))}>{d.matches?.length ? 'É o mesmo conteúdo' : 'Já está lá'}</button><button type="button" className={plain} onClick={() => setCleared(v => ({ ...v, [item.key]: { ...v[item.key], [o.target]: d.ids ?? [] } }))}>{d.matches?.length ? 'É outro conteúdo' : 'Conferi, não está lá'}</button></div></>
-              : <label className={`flex h-full items-start gap-3 rounded-lg border p-3 text-sm ${o.state === 'blocked' ? 'border-slate-200 bg-slate-50 text-slate-500' : on ? 'cursor-pointer border-blue-600 bg-blue-50' : 'cursor-pointer border-slate-300'}`}>
-                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600" checked={on} disabled={o.state === 'blocked'} onChange={e => setToggled(t => ({ ...t, [`${item.key}:${o.target}`]: e.target.checked }))}/><SocialBrandMark brand={o.target} size={18}/>
-                <span className="min-w-0"><strong className="block">{o.place ?? names[o.target]}</strong><span className={`block text-xs leading-5 ${o.warning ? 'font-medium text-amber-800' : ''}`}>{o.warning && <AlertTriangle size={13} className="mr-1 inline"/>}{o.parts && !split ? 'Só os primeiros 30 segundos.' : o.note}</span></span></label>}</li>; })}</ul></div>; })}
+              : <label className={`flex h-full items-start gap-3 rounded-lg border p-3 text-sm ${o.state === 'blocked' ? 'border-slate-200 bg-slate-50 text-slate-500' : pickBlock(on)}`}>
+                <input type="checkbox" className={pickInput} checked={on} disabled={o.state === 'blocked'} onChange={e => setToggled(t => ({ ...t, [`${item.key}:${o.target}`]: e.target.checked }))}/><SocialBrandMark brand={o.target} size={18}/>
+                <span className="min-w-0"><strong className="block">{o.place ?? names[o.target]}</strong><span className={`block text-xs leading-5 ${o.warning ? 'font-medium text-amber-800' : ''}`}>{o.warning && <AlertTriangle size={13} className="mr-1 inline"/>}{o.parts && !split ? 'Só os primeiros 30 segundos.' : o.note}</span></span>{o.state !== 'blocked' && <PickMark on={on}/>}</label>}</li>; })}</ul></div>; })}
           </section>; })
         : step === 1 && selected ? <>
             {chosen.length > 1 && <div className="flex items-center justify-between gap-3"><button type="button" className={plain} disabled={current === 0} onClick={() => setCurrent(c => c - 1)}><ArrowLeft size={16}/>Anterior</button><span className="text-sm font-medium">Conteúdo {Math.min(current, chosen.length - 1) + 1} de {chosen.length}</span><button type="button" className={plain} disabled={current >= chosen.length - 1} onClick={() => setCurrent(c => c + 1)}>Próximo<ArrowRight size={16}/></button></div>}

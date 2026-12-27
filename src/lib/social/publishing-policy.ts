@@ -63,9 +63,14 @@ export type SocialDraft = {
  youtube: { privacy: 'private'|'unlisted'|'public'; madeForKids: boolean; synthetic: boolean; paidPromotion?: boolean; categoryId?: string; tags?: string[] };
  tiktok: { privacy: string; comments: boolean; duet: boolean; stitch: boolean; ownBrand: boolean; branded: boolean; consent: boolean; accountId?: string; isAigc?: boolean; coverTimestampMs?: number };
  timezone: string;
+ /** Present only when the content is photos: the ones after `mediaId`, in order. */
+ gallery?: string[];
  /** Already published posts with this same content: the new one joins their group when it goes live. */
  origin?: ContentReference[];
 };
+/** Networks that take photos through the publication queue, and how many fit in one post. */
+export const photoLimits = { x: 4, threads: 20, linkedin: 20 } as const;
+export const takesQueuedPhotos = (t: unknown): t is keyof typeof photoLimits => typeof t === 'string' && t in photoLimits;
 export type CreatorInfo = {privateOnlyUntilAudit?:boolean;creator_username:string;creator_nickname:string;privacy_level_options:string[];comment_disabled:boolean;duet_disabled:boolean;stitch_disabled:boolean;max_video_post_duration_sec:number};
 
 export function composeCaptionWithHashtags(caption: string, hashtags?: string): string {
@@ -151,6 +156,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   }
  }
  if(b.parts!==undefined&&(!Array.isArray(b.parts)||b.parts.some(t=>!isMoment(t))))throw Error('A divisão em partes vale para Stories e Status.');
+ if(b.gallery!==undefined&&(!Array.isArray(b.gallery)||b.gallery.length>19||b.gallery.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))||b.targets.some(t=>!takesQueuedPhotos(t)||b.gallery!.length>=photoLimits[t])))throw Error('Estas fotos não cabem em uma das redes escolhidas.');
  const parts=[...new Set(b.parts??[])].filter(t=>b.targets.includes(t));
  if(b.facebookFormat!==undefined&&!['reel','video'].includes(b.facebookFormat))throw Error('Formato Facebook inválido.');
  return {
@@ -160,6 +166,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   ...(wa?{whatsapp:wa}:{}),
   ...(Object.keys(trims).length?{trims}:{}),
   ...(parts.length?{parts}:{}),
+  ...(b.gallery?{gallery:b.gallery}:{}),
   ...(b.origin!==undefined?{origin:parseContentOrigin(b.origin)}:{}),
   mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,...(hashtags?{hashtags}:{}),targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,
   youtube:{...(b.youtube??{privacy:'private',madeForKids:false,synthetic:false}),...(tags!==undefined?{tags}:{})},

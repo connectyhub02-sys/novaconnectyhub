@@ -115,7 +115,7 @@ async function libraryCopies(client: SupabaseClient, org: string, ref: ContentRe
   const [rows, gone] = await Promise.all([
     client.from('content_pipeline_items').select('id,metadata').eq('organization_id', org).eq('scope', 'organization').eq('content_type', 'meta_organic_media').contains('metadata', { source_network: ref.network, source_post_id: ref.id }),
     client.from('social_media_retention').select('media_id').eq('organization_id', org).neq('state', 'available')]);
-  if (rows.error || gone.error) throw new SourceIssue('Não foi possível conferir a biblioteca. Tente de novo.');
+  if (rows.error || gone.error) throw new SourceIssue('Não foi possível conferir os arquivos recentes. Tente de novo.');
   return new Map(rows.data.filter(r => r.metadata?.storage_url && !r.metadata?.storage_removed_at && !gone.data.some(g => g.media_id === r.id))
     .map(r => [Number(r.metadata.source_index), { id: r.id as string, url: String(r.metadata.storage_url), type: r.metadata.content_type === 'video/mp4' ? 'video' as const : 'image' as const }]));
 }
@@ -191,7 +191,7 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
   const origin = parseContentOrigin(input.origin), tried: RepublishAttempt[] = [];
   // Proven files with a stamp wait here while a clean one is looked for.
   let stamped: Pick | Extract<RepublishSource, { kind: 'video' }> | null = null;
-  report({ step: 'library', text: 'Procurando o original na biblioteca' });
+  report({ step: 'library', text: 'Procurando o original nos arquivos recentes' });
   const state = await contentState(client, org, origin), refs = [...new Map([...origin, ...state.refs.filter(r => isReadableNetwork(r.network))].map(r => [key(r), r])).values()];
 
   // 1. The file ConnectyHub itself sent, whole, before any cut made for one network.
@@ -202,10 +202,10 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
     const drafts = await client.from('social_posts').select('id,draft').eq('organization_id', org).in('id', posts.map(p => p.post_id));
     const ids = new Set((drafts.data ?? []).flatMap(row => { const draft = row.draft as SocialDraft; return [draft.mediaId, ...posts.filter(p => p.post_id === row.id).map(p => destinationMediaId(draft, p.target as Target))]; }));
     for (const id of ids) {
-      try { const file = await storedVideo(client, org, id, 'Arquivo original na biblioteca', report); if (!file.marked) return file; stamped ??= file; }
-      catch (e) { if (!tried.some(t => !t.network)) tried.push({ reason: e instanceof SourceIssue ? e.message : 'O original enviado pela ConnectyHub já saiu da biblioteca.' }); }
+      try { const file = await storedVideo(client, org, id, 'Arquivo original enviado pela ConnectyHub', report); if (!file.marked) return file; stamped ??= file; }
+      catch (e) { if (!tried.some(t => !t.network)) tried.push({ reason: e instanceof SourceIssue ? e.message : 'O original já foi apagado daqui, porque os arquivos saem 24 horas depois de publicados.' }); }
     }
-  } else tried.push({ reason: `Este conteúdo está no seu ${label(origin[0].network)}, mas foi postado direto por lá, então ainda não temos o arquivo original.` });
+  } else tried.push({ reason: `Foi postado direto no ${label(origin[0].network)}, então o original não passou por aqui.` });
 
   // 2. The network where it was opened, and the ones already confirmed as the same content.
   const known = new Map<string, Facts>(), picks: Pick[] = [];
@@ -239,7 +239,7 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
   // cover alone proves nothing: it needs a second sign, and what stays short of that is the owner's to decide.
   // 3. A video of the library nobody linked to this post: same length, same scene and the name of the post.
   const words = facts.flatMap(f => [f.title, f.caption]).map(contentText).filter(t => t.length >= 12);
-  report({ step: 'library', text: 'Comparando com os vídeos da biblioteca' });
+  report({ step: 'library', text: 'Comparando com os arquivos recentes' });
   const nameMatches = (title: unknown) => { const name = contentText(String(title ?? '').replace(/\.mp4$/i, '').replace(/[-_]+/g, ' ')); return name.length >= 12 && words.some(w => w.startsWith(name)); };
   const library = await client.from('content_pipeline_items').select('id,title,metadata').eq('organization_id', org).eq('scope', 'organization').eq('content_type', 'meta_organic_media').contains('metadata', { content_type: 'video/mp4' }).order('created_at', { ascending: false }).limit(500);
   const alike = (library.data ?? []).filter(r => {
@@ -251,8 +251,8 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
     try {
       const media = await socialMedia(client, org, row.id);
       if (!await sameScene(covers, await videoFrames(await socialVideoBytes(media), media.check!), media.check!)) continue;
-      if (!nameMatches(row.title)) { tried.push({ reason: `Na biblioteca, “${String(row.title).slice(0, 60)}” tem a mesma duração e uma cena igual à capa, mas isso não prova que é o mesmo vídeo. Se for, escolha-o na lista abaixo.` }); continue; }
-      const file = await storedVideo(client, org, row.id, `Vídeo da biblioteca reconhecido pela imagem: ${String(row.title).slice(0, 60)}`, report);
+      if (!nameMatches(row.title)) { tried.push({ reason: `O arquivo recente “${String(row.title).slice(0, 60)}” é parecido, mas não deu para comprovar que é o mesmo vídeo.` }); continue; }
+      const file = await storedVideo(client, org, row.id, `Arquivo recente reconhecido pela imagem: ${String(row.title).slice(0, 60)}`, report);
       if (!file.marked) return file;
       stamped ??= file;
     } catch (e) { if (e instanceof SourceIssue) tried.push({ reason: e.message }); }
@@ -285,8 +285,8 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
 }
 function missing(tried: RepublishAttempt[], candidates: RepublishCandidate[]): RepublishSource {
   return { kind: 'missing', tried, candidates, message: candidates.length
-    ? 'Encontrei vídeos parecidos, mas não tenho certeza. Veja se um destes é o mesmo, envie pelo celular ou escolha na biblioteca.'
-    : 'Ainda não temos o arquivo deste conteúdo. Envie pelo celular ou escolha na biblioteca.' };
+    ? 'Encontrei vídeos parecidos, mas não tenho certeza. Veja se um destes é o mesmo ou envie o seu vídeo.'
+    : 'As redes não deixam baixar este vídeo de volta, pelas regras e pelos direitos autorais delas. Para republicar, envie o seu vídeo.' };
 }
 /** Follows the reading of the profiles for up to 90 seconds, telling how far it went. */
 export async function historyOf(client: SupabaseClient, org: string, networks: readonly Target[], progress: (posts: number) => void, limitMs = 90000) {

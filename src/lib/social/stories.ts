@@ -17,7 +17,7 @@ const HOUR = 3600000, LAST_CALL = 12 * 60000;
 type MetaTarget = 'instagram_story' | 'facebook_story';
 type Found = { ids: string[]; insight: string; at: string; type: string };
 const text = (v: unknown) => typeof v === 'string' ? v : '';
-const columns = 'target,account_id,story_id,post_id,title,part,parts,published_at,expires_at,state,metrics,read_at';
+const columns = 'target,account_id,story_id,post_id,title,part,parts,published_at,expires_at,state,metrics,read_at,curve';
 
 async function listed(ctx: InboxContext, target: MetaTarget): Promise<Found[]> {
   const network = target === 'instagram_story' ? 'instagram' : 'facebook', account = inboxAsset(ctx, network);

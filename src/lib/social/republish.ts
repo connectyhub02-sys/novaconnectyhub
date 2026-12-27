@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { approveClientMetaOrganicPost, archiveClientMetaOrganicPost, createClientMetaOrganicDraft, publishClientMetaOrganicPost } from '@/lib/meta/organic-publishing';
 import { parseContentOrigin } from './content-groups-model';
 import { approveSocialPost, reviewSocialDestinations, saveSocialDraft } from './publishing';
-import { captionIssue, type Target } from './publishing-policy';
+import { captionIssue, photoLimits, takesQueuedPhotos, type Target } from './publishing-policy';
 import { channelAccepts, channelExtraIssue, isWhatsapp, parseWhatsappChoice, type WhatsappChoice } from './whatsapp-extra';
 import { publishWhatsappPost } from './whatsapp-post';
 import { isRepublishTarget, networkNames, republishOptions, republishTargets, sourceStamp, type RepublishTarget } from './republish-plan';
@@ -49,8 +49,8 @@ export async function republishContent(client: SupabaseClient, org: string, user
   const results: RepublishResult[] = [];
   for (const { target, caption, title } of networks) {
     const option = options.find(o => o.target === target)!, place = destinations[target];
-    // Videos and everything for WhatsApp use the same queue; photos of the other networks have their own.
-    const queued = source.kind === 'video' || isWhatsapp(target);
+    // Only photos for Instagram and Facebook have a queue of their own.
+    const queued = source.kind === 'video' || isWhatsapp(target) || takesQueuedPhotos(target);
     let postId: string | undefined, saved = false;
     const add = (state: RepublishResult['state'], message: string) => results.push({ target, state, message, ...(postId ? { postId } : {}) });
     if (!socialNetworkVisible(target, shell)) { add('skipped', 'X é exclusivo do painel administrativo da ConnectyHub.'); continue; }
@@ -81,6 +81,16 @@ export async function republishContent(client: SupabaseClient, org: string, user
         const photos = source.items.every(i => i.type === 'image') ? source.items : source.items.slice(0, 1);
         const sent = await publishWhatsappPost(client, org, user, shell, { mediaIds: photos.map(p => p.id), text: caption, title, choice: whatsapp![target]!, when, timezone, origin, id });
         saved = true; postId = sent.id;
+      } else if (takesQueuedPhotos(target)) {
+        if (mode === 'draft') { add('skipped', 'Fotos para esta rede não ficam em rascunho. Publique agora ou agende.'); continue; }
+        const [first, ...more] = source.items.slice(0, photoLimits[target]).map(i => i.id);
+        const post = await saveSocialDraft(client, org, user, { mediaId: first, gallery: more, title, caption, captions: { [target]: caption }, targets: [target], timezone, origin }, undefined, undefined, shell, id);
+        postId = post.id;
+        try { await approveSocialPost(client, org, user, post.id, post.revision, when, await reviewSocialDestinations(client, org, post.id, shell), shell); }
+        catch (error) {
+          // It never left the panel, and a draft of photos has no screen to be finished in.
+          postId = undefined; await removeDraft(client, org, user, post.id).catch(() => {}); throw error;
+        }
       } else {
         const item = await createClientMetaOrganicDraft({ client, organizationId: org, userId: user, title, caption: caption.trim() || title, origin, id,
           media: (isMoment(target) ? source.items.slice(0, 1) : source.items).map(({ url, type }) => ({ url, type })), format: isMoment(target) ? 'story' : source.kind === 'carousel' ? 'carousel' : 'feed',

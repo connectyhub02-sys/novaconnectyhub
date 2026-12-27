@@ -81,7 +81,7 @@ describe('publication recovery',()=>{
   const media={url:'https://media.example/video.mp4',size:20} as never;
   function publisher(responses:Response[]=[]) {
     const fetch=vi.fn(async()=>responses.shift()??Response.json({}));
-    const mod=serverModuleHarness<typeof import('../src/lib/social/extended-publishing')>('src/lib/social/extended-publishing.ts',{'./publishers':{PublishError},'./media':{socialVideoRange:async()=>Buffer.from('media')},'./extended-providers':{linkedinHeaders:()=>({})}},[],{fetch,URLSearchParams,Uint8Array});
+    const mod=serverModuleHarness<typeof import('../src/lib/social/extended-publishing')>('src/lib/social/extended-publishing.ts',{'./publishers':{PublishError},'./media':{socialVideoRange:async()=>Buffer.from('media'),photoBytes:async()=>Buffer.from('photo')},'./extended-providers':{linkedinHeaders:()=>({})}},[],{fetch,URLSearchParams,Uint8Array});
     return {mod,fetch};
   }
   it('never retries the final post after an ambiguous sending phase',async()=>{
@@ -100,6 +100,28 @@ describe('publication recovery',()=>{
     const calls=fetch.mock.calls.length;
     expect((await mod.advanceExtendedDelivery(input)).id).toBe('123');
     expect(fetch.mock.calls).toHaveLength(calls);
+  });
+  const photos=['https://s/0.jpg','https://s/1.jpg'],photo={token:'private',caption:'Legenda',title:'Título',media:null,photos,save:async()=>{}};
+  const sent=(fetch:ReturnType<typeof vi.fn>,i:number)=>JSON.parse(String((fetch.mock.calls[i] as unknown as [string,{body:string}])[1].body));
+  it('posts a carousel to X in order and resumes without sending a photo twice',async()=>{
+    const {mod,fetch}=publisher([Response.json({data:{id:'11'}}),new Response('{}',{status:429})]),progress:ExtendedProgress={},input={...photo,provider:'x' as const,accountId:'1',progress};
+    await expect(mod.advanceExtendedDelivery(input)).rejects.toThrow('429'); expect(progress.photoIds).toEqual(['11']);
+    fetch.mockImplementationOnce(async()=>Response.json({data:{id:'22'}})).mockImplementationOnce(async()=>Response.json({data:{id:'99'}}));
+    expect(await mod.advanceExtendedDelivery(input)).toMatchObject({done:true,id:'99'}); expect(fetch).toHaveBeenCalledTimes(4);
+    expect(sent(fetch,2)).toMatchObject({media_category:'tweet_image'}); expect(sent(fetch,3)).toEqual({text:'Legenda',media:{media_ids:['11','22']}});
+  });
+  it('waits for each Threads photo before joining them in one carousel',async()=>{
+    const {mod,fetch}=publisher([Response.json({id:'a'}),Response.json({id:'b'}),Response.json({status:'IN_PROGRESS'}),Response.json({status:'FINISHED'}),Response.json({status:'FINISHED'}),Response.json({id:'car'}),Response.json({status:'FINISHED'}),Response.json({id:'post'}),new Response('',{status:503})]),progress:ExtendedProgress={},input={...photo,provider:'threads' as const,accountId:'1',progress};
+    expect((await mod.advanceExtendedDelivery(input)).done).toBe(false); expect((await mod.advanceExtendedDelivery(input)).done).toBe(false);
+    expect(sent(fetch,0)).toEqual({media_type:'IMAGE',image_url:photos[0],is_carousel_item:true}); expect(sent(fetch,5)).toEqual({media_type:'CAROUSEL',children:'a,b',text:'Legenda'});
+    expect(await mod.advanceExtendedDelivery(input)).toEqual({done:true,id:'post',url:null});
+  });
+  it('sends every photo to the LinkedIn Page as one post',async()=>{
+    const start=(n:number)=>Response.json({value:{image:`urn:li:image:${n}`,uploadUrl:`https://www.linkedin.com/dms-uploads/${n}`}}),ok=()=>new Response(null,{status:201});
+    const {mod,fetch}=publisher([start(1),ok(),start(2),ok(),Response.json({status:'AVAILABLE'}),Response.json({status:'AVAILABLE'}),new Response('{}',{status:201,headers:{'x-restli-id':'urn:li:share:7'}})]),progress:ExtendedProgress={},input={...photo,provider:'linkedin' as const,accountId:'urn:li:organization:5',progress};
+    expect((await mod.advanceExtendedDelivery(input)).done).toBe(false);
+    expect(await mod.advanceExtendedDelivery(input)).toMatchObject({done:true,id:'urn:li:share:7'});
+    expect(sent(fetch,6).content).toEqual({multiImage:{images:[{id:'urn:li:image:1',altText:'Título'},{id:'urn:li:image:2',altText:'Título'}]}});
   });
   it('rejects signed upload redirects outside the observed LinkedIn endpoint',()=>{
     const {mod}=publisher();

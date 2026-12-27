@@ -13,7 +13,7 @@ export type RetentionPostRef = {
   id: string;
   state: string;
   scheduled_for: string | null;
-  draft: Pick<SocialDraft, 'mediaId' | 'mediaIds' | 'targets' | 'whatsapp'>;
+  draft: Pick<SocialDraft, 'mediaId' | 'mediaIds' | 'targets' | 'whatsapp' | 'gallery'>;
 };
 
 export type RetentionDeliveryRef = {
@@ -25,6 +25,7 @@ export type RetentionDeliveryRef = {
 
 function postUsesMedia(post: RetentionPostRef, mediaId: string): boolean {
   if (post.draft?.mediaId === mediaId) return true;
+  if (post.draft?.gallery?.includes(mediaId)) return true;
   if (post.draft?.whatsapp?.gallery?.includes(mediaId)) return true;
   if (post.draft?.mediaIds && Object.values(post.draft.mediaIds).includes(mediaId)) return true;
   return false;

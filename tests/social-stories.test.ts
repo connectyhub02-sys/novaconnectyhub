@@ -116,3 +116,10 @@ it('mostra na publicação de origem onde ela está no ar', () => {
   expect(live.map(l => [l.target, l.parts, l.views])).toEqual([['facebook_story', 2, 12], ['whatsapp_status', 4, null]]);
   expect(model.liveMoments({ ...row, refs: [{ key: 'instagram:2:8' }] }, posts, [], [story({})], now)).toEqual([]);
 });
+it('mostra em quantas horas as visualizações chegam, só com leituras próximas', () => {
+  const born = Date.parse('2026-12-20T15:00:00.000Z') / 1000, at = (hours: number, views: number | null): [number, number | null] => [born + hours * 3600, views];
+  const pace = (curve: [number, number | null][]) => model.summarizeStories([story({ metrics: { views: 1 }, curve })], '2026-12-01T00:00:00.000Z', null, null).pace?.map(p => p.views);
+  expect(pace([at(1, 10), at(2, 30), at(4, 40), at(5, null), at(6.5, 45)])).toEqual([30, 10, 5, 0]);
+  expect(pace([at(10, 50), at(11, 60)])).toEqual([0, 0, 10, 0]);
+  expect(pace([])).toEqual([]);
+});

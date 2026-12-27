@@ -11,10 +11,11 @@ beforeAll(async () => {
    create type content_pipeline_status as enum ('idea','researching','draft','review','approved','scheduled','published','archived');
    create table content_pipeline_items(id uuid primary key,organization_id uuid,content_type text,status content_pipeline_status,published_at timestamptz,body text,metadata jsonb not null default '{}');
    create table social_uploads(id uuid primary key,organization_id uuid,created_at timestamptz not null default now(),retention_choice text);
-   create table meta_creative_jobs(id uuid,organization_id uuid,brief jsonb,mode text,status text);`);
+   create table meta_creative_jobs(id uuid,organization_id uuid,brief jsonb,mode text,status text);
+   create table whatsapp_traffic_campaigns(id uuid,organization_id uuid,settings jsonb);create table meta_campaign_templates(id uuid,organization_id uuid,config jsonb);`);
   await db.exec(readFileSync('supabase/migrations/0221_social_publishing.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/0236_social_media_retention.sql', 'utf8').replace('alter table public.social_uploads add column retention_choice text check(retention_choice in (\'keep\',\'delete_after_publish\'));', ''));
-  for (const f of ['0242_social_adapted_media_retention', '0363_social_phone_upload']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  for (const f of ['0242_social_adapted_media_retention', '0363_social_phone_upload', '0373_social_files_leave']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
 }, 60000);
 afterAll(() => db.close());
 beforeEach(async () => {
@@ -33,10 +34,15 @@ describe('a video sent by phone does not stay behind', () => {
     await db.query("insert into social_deliveries(organization_id,post_id,target,status,account_id) values($1,$2,'youtube','failed','c')", [org, post]); expect(await due()).toBeNull();
     await db.exec("update social_deliveries set status='published',provider_id='1'"); expect(await due()).toBe(24);
   });
-  it('never touches what the owner chose to keep, nor files that did not come from the phone', async () => {
-    expect(await due()).toBeNull();
-    await code(ago); await db.exec("update social_media_retention set mode='keep'"); expect(await due()).toBeNull();
-    await db.exec("update social_media_retention set mode='delete_after_publish';delete from social_phone_uploads"); await code('2999-01-01T00:00:00Z'); expect(await due()).toBeNull();
+  it('never touches what is kept for ads and routines, and lets go of what nothing uses', async () => {
+    expect(await due()).toBe(24);
+    await db.query('insert into whatsapp_traffic_campaigns values(null,$1,$2)', [org, { url: `https://r2/meta/organic/${org}/${media}.mp4` }]); expect(await due()).toBeNull();
+    await db.exec("delete from whatsapp_traffic_campaigns;update social_media_retention set mode='keep'"); expect(await due()).toBeNull();
+  });
+  it('the cuts of a video never hold the original, and a cancelled post lets it go', async () => {
+    await draft('approved'); await db.query("insert into social_deliveries(organization_id,post_id,target,status,account_id,provider_id) values($1,$2,'youtube','published','c','1')", [org, post]);
+    await db.query("insert into content_pipeline_items(id,organization_id,content_type,status,metadata) values(gen_random_uuid(),$1,'meta_organic_media','published',$2)", [org, { social_adapted_from_media_id: media }]);
+    expect(await due()).toBe(24); await db.exec("delete from social_deliveries;update social_posts set state='cancelled'"); expect(await due()).toBe(24);
   });
   it('keeps the code out of reach of the browser roles', async () => {
     expect((await db.query<{ p: boolean }>("select has_table_privilege('authenticated','social_phone_uploads','select') or has_table_privilege('anon','social_phone_uploads','select') p")).rows[0].p).toBe(false);

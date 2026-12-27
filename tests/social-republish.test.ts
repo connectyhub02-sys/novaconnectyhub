@@ -34,9 +34,12 @@ beforeEach(() => {
 });
 
 describe('what each network accepts', () => {
-  it('keeps photos and carousels out of the video-only networks and out of the ones already published', () => {
+  it('takes photos and carousels to every network that has them, never to the video-only ones nor out of the ones already published', () => {
     const o = republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'image' }] }, published: ['instagram'], networks: republishNetworks, facebookVideo: true });
-    expect(Object.fromEntries(o.map(x => [x.target, x.state]))).toEqual({ instagram: 'published', facebook: 'ready', youtube: 'blocked', tiktok: 'blocked', threads: 'blocked', x: 'blocked', linkedin: 'blocked', whatsapp_channel: 'ready' });
+    expect(Object.fromEntries(o.map(x => [x.target, x.state]))).toEqual({ instagram: 'published', facebook: 'ready', youtube: 'blocked', tiktok: 'blocked', threads: 'ready', x: 'ready', linkedin: 'ready', whatsapp_channel: 'ready' });
+    const many = republishOptions({ media: { kind: 'carousel', items: Array.from({ length: 6 }, () => ({ type: 'image' as const })) }, published: [], networks: ['x', 'linkedin'], facebookVideo: true });
+    expect(many[0]).toMatchObject({ state: 'ready', warning: true, note: expect.stringContaining('4 primeiras das 6') }); expect(many[1].warning).toBeUndefined();
+    expect(republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'video' }] }, published: [], networks: ['linkedin'], facebookVideo: true })[0].state).toBe('blocked');
     expect(republishOptions({ media: { kind: 'carousel', items: [{ type: 'image' }, { type: 'video' }] }, published: ['instagram'], networks: ['facebook'], facebookVideo: true })[0].state).toBe('blocked');
   });
   it('offers a Short everywhere, and refuses what has a draft or no account', () => {
@@ -127,6 +130,17 @@ describe('republishing', () => {
     expect((await go('m0,m1')).results[0].state).toBe('processing');
     expect(m.create.mock.calls[0][0]).toMatchObject({ format: 'carousel', surfaces: ['facebook_page'], media: [{ url: 'https://s/0.jpg' }, { url: 'https://s/1.jpg' }], origin: [ig] });
     await expect(go('m1,m0')).rejects.toThrow('Confira a prévia');
+  });
+  it('sends a carousel to X, LinkedIn and Threads by the queue, with only the 4 photos X takes', async () => {
+    const items = [0, 1, 2, 3, 4].map(i => ({ id: `${i}`.repeat(8) + '-1111-4111-8111-111111111111', url: `https://s/${i}.jpg`, type: 'image' })), reviewed = items.map(i => i.id).join(',');
+    m.source.mockResolvedValue({ kind: 'carousel', from: '', items });
+    const r = await republishContent(db(), org, user, { origin: [ig], reviewed, mode: 'now', networks: [text('x'), text('linkedin'), text('threads')] }, 'admin');
+    expect(r.results.map(x => x.state)).toEqual(['queued', 'queued', 'queued']); expect(m.create).not.toHaveBeenCalled(); expect(m.approve).toHaveBeenCalledTimes(3);
+    expect(m.save.mock.calls.map(c => [c[3].targets[0], c[3].mediaId, c[3].gallery.length])).toEqual([['x', items[0].id, 3], ['linkedin', items[0].id, 4], ['threads', items[0].id, 4]]);
+    expect(parseSocialDraft(m.save.mock.calls[0][3]).gallery).toHaveLength(3);
+    expect(() => parseSocialDraft({ ...m.save.mock.calls[1][3], targets: ['x'] })).toThrow('não cabem');
+    m.save.mockClear(); const draft = await republishContent(db(), org, user, { origin: [ig], reviewed, mode: 'draft', networks: [text('x')] }, 'admin');
+    expect(draft.results[0].state).toBe('skipped'); expect(m.save).not.toHaveBeenCalled();
   });
 });
 describe('removing a draft', () => {

@@ -54,7 +54,7 @@ describe('any network as the origin', () => {
   });
   it.each(['tiktok', 'youtube', 'instagram', 'facebook', 'threads', 'x', 'linkedin'] as const)('%s: the original of the library comes first', async network => {
     const client = db({ social_deliveries: [{ target: network, provider_id: ref(network).id, account_id: 'conta', post_id: 'p' }], social_posts: [{ id: 'p', draft: { mediaId: 'original', mediaIds: { [network]: 'corte' } } }] });
-    expect(await find(network, client)).toMatchObject({ mediaId: 'original', from: 'Arquivo original na biblioteca' }); expect(fetch).not.toHaveBeenCalled();
+    expect(await find(network, client)).toMatchObject({ mediaId: 'original', from: 'Arquivo original enviado pela ConnectyHub' }); expect(fetch).not.toHaveBeenCalled();
   });
   it('uses a proven copy of another network for TikTok, comparing the picture and the length', async () => {
     history([entry('facebook')]);
@@ -64,7 +64,7 @@ describe('any network as the origin', () => {
   });
   it('needs more than an equal opening scene: real videos of one owner share it', async () => {
     const loose = db({ content_pipeline_items: [{ id: 'solto', title: 'gravacao', metadata: { social_video_check: check } }] });
-    expect(await find('tiktok', loose)).toMatchObject({ kind: 'missing', tried: expect.arrayContaining([{ reason: expect.stringContaining('não prova') }]) });
+    expect(await find('tiktok', loose)).toMatchObject({ kind: 'missing', tried: expect.arrayContaining([{ reason: expect.stringContaining('não deu para comprovar') }]) });
     turn++; m.inbox.mockImplementation(async (_c, network) => video(network === 'instagram' ? null : 'https://v.fbcdn.net/b.mp4')); history([entry('facebook', 'Outro assunto publicado no mesmo minuto')]);
     expect(await find('instagram')).toMatchObject({ kind: 'missing', candidates: [{ network: 'facebook' }] });
   });
@@ -80,7 +80,7 @@ describe('the Instagram case of 14/08 (18096043250573063)', () => {
     expect(r).toMatchObject({ kind: 'missing', candidates: [] });
     if (r.kind !== 'missing') return;
     expect(r.tried?.find(t => t.network === 'instagram')?.reason).toBe('O Instagram não liberou o arquivo deste vídeo. Isso pode acontecer por causa da música ou de direitos autorais.');
-    expect(r.tried?.[0].reason).toContain('está no seu Instagram, mas foi postado direto por lá'); expect(r.message).toContain('Envie pelo celular'); expect(fetch).not.toHaveBeenCalled();
+    expect(r.tried?.[0].reason).toContain('Foi postado direto no Instagram'); expect(r.message).toContain('envie o seu vídeo'); expect(fetch).not.toHaveBeenCalled();
   });
   it('still finds a clean copy elsewhere when there is one', async () => {
     m.inbox.mockImplementation(async (_c, network) => video(network === 'instagram' ? null : 'https://v.fbcdn.net/b.mp4')); history([entry('facebook')]);

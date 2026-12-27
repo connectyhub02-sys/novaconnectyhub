@@ -1,5 +1,4 @@
 'use client';
-import { MediaRetentionChoice } from './media-retention-choice';
 import { useEffect, useRef, useState } from 'react';
 import type { SocialShell } from '@/lib/social/policy';
 import type { SocialUploadView } from '@/lib/social/upload-policy';
@@ -8,10 +7,9 @@ import { SocialVideoFilePicker } from './social-video-file-picker';
 const button = 'rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50';
 const mb = (n: number) => Math.round(n / 1024 / 1024);
 const size = (n: number) => n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} KB` : `${mb(n)} MB`;
-const labels: Record<string, string> = { initializing: 'Preparando', uploading: 'Aguardando envio ou retomada', processing: 'Validando integridade e formato', ready: 'Pronto na biblioteca', failed: 'Validação não concluída', cancelled: 'Removido' };
+const labels: Record<string, string> = { initializing: 'Preparando', uploading: 'Aguardando envio ou retomada', processing: 'Validando integridade e formato', ready: 'Pronto para usar', failed: 'Validação não concluída', cancelled: 'Removido' };
 type State = { enabled: boolean; maxBytes: number; availableBytes: number; uploads: SocialUploadView[] };
 export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { shell: SocialShell; companyId: string; canManage: boolean; onReady: (id: string, name: string) => void | Promise<void> }) {
-  const [keepFile,setKeepFile] = useState(false);
   const [state, setState] = useState<State | null>(null), [message, setMessage] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState<'upload' | 'cancel' | null>(null);
   const controller = useRef<AbortController | null>(null), selected = useRef<string | null>(null), ready = useRef(onReady), sequence = useRef(0);
   useEffect(() => { ready.current = onReady; }, [onReady]);
@@ -31,7 +29,7 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
             await ready.current(file.id, file.name);
             if (alive && selected.current === targetId) {
               selected.current = null;
-              setMessage('Vídeo validado e adicionado à biblioteca.');
+              setMessage('Vídeo validado e pronto para usar.');
             }
           } catch (e) {
             if (alive) setError(e instanceof Error ? e.message : 'Vídeo pronto, mas não foi possível atualizar a lista agora.');
@@ -53,7 +51,7 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
     controller.current?.abort();
     setBusy('upload'); const abort = new AbortController(); controller.current = abort;
     try {
-      const result = await resumableVideoUpload(file, url, abort.signal, text => { if (sequence.current === attempt) setMessage(text); }, keepFile);
+      const result = await resumableVideoUpload(file, url, abort.signal, text => { if (sequence.current === attempt) setMessage(text); }, false);
       if (sequence.current !== attempt) return;
       selected.current = result.id;
       setState(s => s ? { ...s, uploads: [result, ...s.uploads.filter(u => u.id !== result.id)] } : s);
@@ -62,10 +60,10 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
           await ready.current(result.id, result.name);
           if (sequence.current === attempt) {
             selected.current = null;
-            setMessage('Vídeo validado e adicionado à biblioteca.');
+            setMessage('Vídeo validado e pronto para usar.');
           }
         } catch (e) {
-          if (sequence.current === attempt) setError(e instanceof Error ? e.message : 'Vídeo pronto, mas não foi possível atualizar a biblioteca agora.');
+          if (sequence.current === attempt) setError(e instanceof Error ? e.message : 'Vídeo pronto, mas não foi possível atualizar a tela agora.');
         }
       } else if (result.status === 'failed') {
         selected.current = null;
@@ -91,7 +89,6 @@ export function SocialVideoUpload({ shell, companyId, canManage, onReady }: { sh
   return <div className="space-y-3">
     <SocialVideoFilePicker disabled={Boolean(busy) || !canManage || !state?.enabled} onSelect={file => void upload(file)}/>
     <p className="text-xs text-slate-600">MP4 · até {state ? mb(state.maxBytes) : '…'} MB · até 60 min</p>
-    <MediaRetentionChoice keep={keepFile} disabled={!state?.enabled||Boolean(busy)||!canManage} onChange={setKeepFile}/>
     <div className="text-xs text-slate-600"><div className="py-1">Limites e retomada de envio</div><p className="mt-2">O formato e os limites são conferidos para cada rede. Para retomar, selecione o mesmo arquivo. Envios incompletos expiram em 48 horas.</p></div>
     {!canManage && <p className="text-sm text-slate-600">Peça a um gestor desta empresa para carregar vídeos.</p>}
     {canManage && !state && !error && <p role="status" className="text-sm text-slate-600">Preparando o envio…</p>}

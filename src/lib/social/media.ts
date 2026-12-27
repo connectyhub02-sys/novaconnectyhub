@@ -75,6 +75,16 @@ export async function whatsappFiles(client:SupabaseClient,org:string,ids:string[
  if(files.length>1&&files.some(f=>f.type==='video'))throw Error('Use um vídeo ou até 10 fotos, sem misturar.');
  return files;
 }
+/** One stored photo, small enough for the network that is going to receive it. */
+export async function photoBytes(url:string,limit:number){
+ const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(60000),cache:'no-store'});
+ if(!response.ok||!response.body)throw Error('Não foi possível ler a foto armazenada.');
+ const bytes=await boundedBytes(response.body,8*1024*1024);
+ if(bytes.length<=limit)return bytes;
+ const {default:sharp}=await import('sharp'),smaller=await sharp(bytes).resize(2048,2048,{fit:'inside',withoutEnlargement:true}).jpeg({quality:85}).toBuffer();
+ if(smaller.length>limit)throw Error('A foto passa do tamanho aceito por esta rede.');
+ return smaller;
+}
 export async function socialVideoBytes(media:Awaited<ReturnType<typeof socialMedia>>){
  if(media.size>maxVideoBytes)throw Error('Este arquivo exige leitura por blocos.');
  const response=await fetch(media.url,{redirect:'error',signal:AbortSignal.timeout(60000),cache:'no-store'});

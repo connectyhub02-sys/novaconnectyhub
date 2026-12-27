@@ -178,12 +178,19 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   resumableUploads:largeUploadsEnabled(org),
  };
 }
+/** The photos of a post that has no video, in the order they go. */
+const photoFiles=async(client:SupabaseClient,org:string,draft:SocialDraft)=>{
+ const files=await whatsappFiles(client,org,[draft.mediaId,...draft.gallery??[]]);
+ if(!files.length||files.some(f=>f.type!=='image'))throw Error('Aqui entram só fotos.');
+ return files;
+};
 const whatsappMediaIds=(draft:SocialDraft)=>[draft.mediaId,...(draft.whatsapp?.gallery??[])];
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client',newId?:string){
  const draft=parseSocialDraft(raw);
  if(draft.targets.some(target=>!socialNetworkVisible(target,shell)))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
  if(draft.targets.includes('x')){const availability=socialProviderAvailability('x',org);if(!availability.enabled)throw Error(availability.reason!);}
  if(draft.targets.every(isWhatsapp))await whatsappFiles(client,org,whatsappMediaIds(draft));
+ else if(draft.gallery)await photoFiles(client,org,draft);
  else for(const id of new Set([draft.mediaId,...Object.values(draft.mediaIds??{})]))await socialMedia(client,org,id);
  if(id){
   if(!Number.isInteger(revision))throw Error('Atualize a versão do rascunho.');
@@ -260,6 +267,13 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
    for(const e of expected.filter(e=>e.target===target)){await loadAuthorizedWhatsappInstance(client,org,e.accountId,shell==='admin');deliveries.push({target,accountId:e.accountId});}
    continue;
   }
+  if(draft.gallery&&isSocialProvider(target)){
+   await photoFiles(client,org,draft);
+   const connection=await socialToken(client,org,target);
+   if(!expected.some(e=>e.target===target&&e.accountId===connection.accountId&&e.connectionId===connection.connectionId))throw Error('A conta mudou durante a revisão. Confira novamente.');
+   deliveries.push({target,accountId:connection.accountId,connectionId:connection.connectionId});
+   continue;
+  }
   const check=await checkStoredVideo(client,org,destinationMediaId(draft,target));
   if(target==='facebook'&&draft.facebookFormat==='video'&&process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED!=='true')throw Error('Vídeo convencional Facebook aguarda homologação. Escolha Reels ou outro destino.');
   if(target==='instagram'&&typeof draft.instagram?.thumbOffsetMs==='number'&&draft.instagram.thumbOffsetMs>Math.floor(check.duration*1000))throw Error('O quadro escolhido para a capa do Instagram ultrapassa a duração do vídeo.');
@@ -317,11 +331,12 @@ export async function processSocialDeliveries(){
    const draft=parseSocialDraft(post.data.draft);
    // Only before the first send: later rounds follow what this network already received.
    if(draft.origin?.length&&Object.keys(d.progress??{}).every(k=>k==='adaptedMediaId'||(k==='parts'&&!d.progress.parts?.index)))await assertContentFree(client,d.organization_id,draft.origin,d.target,d.post_id).catch(e=>{throw new PublishError(e instanceof Error?e.message:'Não foi possível conferir a rede.',!(e instanceof Error&&e.message===duplicateMessage));});
-   const files=isWhatsapp(d.target)&&!draft.mediaIds?.[d.target]?await whatsappFiles(client,d.organization_id,whatsappMediaIds(draft)):null;
+   const files=draft.gallery?await photoFiles(client,d.organization_id,draft):isWhatsapp(d.target)&&!draft.mediaIds?.[d.target]?await whatsappFiles(client,d.organization_id,whatsappMediaIds(draft)):null;
    if(files&&files[0]?.type!=='video'){
     // Photos, a text, a list or a poll: there is no video to check, adapt or cut.
     const sent=await advanceSocialDelivery({client,delivery:d,draft,media:null,files,save});
-    await save(d.progress,{status:sent.done?'published':'processing',provider_id:sent.id??null,result_url:null,error_message:null,lease_id:null,lease_until:null});
+    await save(d.progress,{status:sent.done?'published':'processing',provider_id:sent.id??null,result_url:draft.gallery?sent.url??null:null,error_message:null,lease_id:null,lease_until:null,...(draft.gallery?{next_attempt_at:new Date(Date.now()+15000).toISOString()}:{})});
+    if(draft.gallery&&sent.done&&sent.id&&draft.origin?.length)republished.push({organizationId:d.organization_id,userId:post.data.created_by,origin:draft.origin,published:{network:d.target,id:sent.id,accountId:d.account_id}});
     return {id:d.id,status:sent.done?'published':'processing'};
    }
    let media=await socialMedia(client,d.organization_id,destinationMediaId(draft,d.target));
@@ -365,7 +380,7 @@ export async function processSocialDeliveries(){
   }catch(error){
    if(error instanceof PublishError&&error.restartSafe)d.progress={phase:'ready',previousIds:[...(d.progress.previousIds??[]),d.progress.publishId??d.progress.videoId??''].filter(Boolean)};
    const uncertain=d.progress.extended?.phase==='sending'||d.progress.phase==='sending'||d.progress.meta?.phase==='sending'||d.progress.facebookVideo?.phase==='sending'||d.progress.whatsapp?.phase==='sending';
-   const resumable=Boolean(d.progress.extended?.mediaId||d.progress.session||d.progress.publishId||d.progress.videoId||d.progress.facebookVideo?.id||(d.progress.meta&&d.progress.meta.phase!=='sending'));
+   const resumable=Boolean(d.progress.extended?.mediaId||d.progress.extended?.photoIds?.length||d.progress.session||d.progress.publishId||d.progress.videoId||d.progress.facebookVideo?.id||(d.progress.meta&&d.progress.meta.phase!=='sending'));
    const retry=!uncertain&&d.attempts<200&&(error instanceof PublishError?error.retryable:resumable);
    const status=uncertain?'uncertain':retry?'processing':'failed';
    const inParts=d.progress.parts,message=(inParts?`Parte ${inParts.index+1} de ${inParts.total}: `:'')+(error instanceof Error?error.message:'Não foi possível concluir o envio.');

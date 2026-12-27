@@ -1,4 +1,4 @@
-import { captionIssue, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
+import { captionIssue, photoLimits, takesQueuedPhotos, videoBlocks, type Target, type VideoCheck } from './publishing-policy';
 import { autoAdaptSpec, youtubeKind, youtubeLongWarning } from './video-capabilities';
 import { isWhatsapp } from './whatsapp-extra';
 import { canSplit, isMoment, momentTargets, partsNeeded, type MomentTarget } from './video-parts';
@@ -21,6 +21,9 @@ export const isRepublishNetwork = (v: unknown): v is RepublishNetwork => republi
 export type RepublishMedia = { kind: 'video'; check: VideoCheck } | { kind: 'image' | 'carousel'; items: { type: 'image' | 'video' }[] };
 export type RepublishAccount = { ready: boolean; label?: string | null; availability?: { enabled: boolean; reason?: string | null } };
 export type RepublishOption = { target: RepublishTarget; /** Parts the whole video needs in a place of short videos. */ parts?: number; /** Said out loud before sending: the network may refuse, or only a piece goes. */ warning?: boolean; state: 'published' | 'blocked' | 'ready'; note: string; /** Which side of the network receives it, when it has two. */ place?: string; facebookFormat?: 'reel' | 'video' };
+/** Networks where a photo or a carousel can go from here. */
+export const acceptsPhotos = (t: unknown) => t === 'instagram' || t === 'facebook' || t === 'whatsapp_channel' || takesQueuedPhotos(t);
+export const photosRefused = (t: Target) => t === 'youtube' ? 'O YouTube recebe só vídeo.' : 'O painel ainda não envia fotos para o TikTok. Lá, só vídeo.';
 export const maxRepublishItems = 20;
 /** What is really happening on the server, told while it happens. */
 export type RepublishProgress = { step: 'library' | 'origin' | 'copies' | 'download' | 'check' | 'networks'; network?: Target; text: string; percent?: number };
@@ -56,7 +59,13 @@ export function republishOptions(input: {
       return { target, state: 'ready', note: media.items.length > 1 ? `As ${media.items.length} fotos, na mesma ordem.` : 'Foto com o texto.' };
     }
     if (media.kind !== 'video') {
-      if (target !== 'instagram' && target !== 'facebook') return blocked('A ConnectyHub publica fotos e carrosséis no Instagram e no Facebook. Aqui, só vídeo.');
+      if (takesQueuedPhotos(target)) {
+        if (media.items.some(m => m.type === 'video')) return blocked('Este carrossel tem vídeo. Aqui entram só fotos.');
+        const limit = photoLimits[target], count = media.items.length;
+        if (count > limit) return { target, state: 'ready', warning: true, note: `Cabem até ${limit} fotos por publicação. Entram as ${limit} primeiras das ${count}.` };
+        return { target, state: 'ready', note: count > 1 ? `As ${count} fotos, na mesma ordem.` : 'Foto com o texto.' };
+      }
+      if (target !== 'instagram' && target !== 'facebook') return blocked(photosRefused(target));
       if (media.kind === 'carousel' && media.items.length > 10) return blocked('O carrossel aceita até 10 mídias.');
       if (target === 'facebook' && media.items.some(m => m.type === 'video')) return blocked('O álbum do Facebook aceita só fotos, e este carrossel tem vídeo.');
       return { target, state: 'ready', note: media.kind === 'carousel' ? `Carrossel com ${media.items.length} mídias, na mesma ordem.` : 'Foto no feed.' };

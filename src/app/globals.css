@@ -5162,6 +5162,11 @@ html {
   [class~="from-pink-700"], [class~="from-pink-800"], [class~="from-pink-900"], [class~="from-slate-800"], [class~="from-slate-900"], [class~="from-slate-950"], [class~="from-slate-900/85"]
 ) { color: #ffffff !important; }
 
+/* White dialogs open outside the light area: without this, boxes and scroll bars come out black. */
+[role="dialog"].bg-white {
+  color-scheme: light;
+}
+
 /* ── Painel compacto ─────────────────────────────────────────────────────────
    Decisão do titular em 26/12/2026 (docs/diretrizes-interface.md). Uma regra só, para todas as telas do painel:
    botão e campo altos ficam no tamanho padrão mesmo quando a tela pede h-10, h-11 ou min-h-11. A loja pública e o

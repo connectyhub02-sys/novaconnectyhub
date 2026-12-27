@@ -78,12 +78,13 @@ export async function advanceSocialDelivery(input:{client:SupabaseClient;deliver
    save:async next=>{p.whatsapp=next;await save(p);},
   });
  }
- const media=input.media;if(!media)throw new PublishError('O vídeo exige nova validação técnica.');
+ const media=input.media,photos=draft.gallery?input.files?.map(f=>f.url):undefined;
  if(isExtendedProvider(d.target)){
   const {token}=await socialToken(client,d.organization_id,d.target,d.connection_id,d.account_id);
   p.extended??={};
-  return advanceExtendedDelivery({provider:d.target,token,accountId:d.account_id,caption,title:draft.titles?.[d.target]??draft.title,media,progress:p.extended,save:async next=>{p.extended=next;await save(p);}});
+  return advanceExtendedDelivery({provider:d.target,token,accountId:d.account_id,caption,title:draft.titles?.[d.target]??draft.title,media,photos,progress:p.extended,save:async next=>{p.extended=next;await save(p);}});
  }
+ if(!media)throw new PublishError('O vídeo exige nova validação técnica.');
  if(d.target==='tiktok'){
   const {token}=await socialToken(client,d.organization_id,'tiktok',d.connection_id,d.account_id);
   if(p.publishId){

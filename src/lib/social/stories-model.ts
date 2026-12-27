@@ -3,7 +3,7 @@ import type { ContentDelivery, ContentPost } from './content-view';
 import { momentTargets, type MomentTarget } from './video-parts';
 
 /** What each Story and Status got, for the list, the dashboard and Max. A number the network did not tell is null, never zero. */
-export type StoryRow = { target: MomentTarget; account_id: string; story_id: string; post_id: string | null; title: string; part: number; parts: number; published_at: string; expires_at: string; state: 'waiting' | 'few' | 'ready'; metrics: Record<string, unknown>; read_at: string | null };
+export type StoryRow = { target: MomentTarget; account_id: string; story_id: string; post_id: string | null; title: string; part: number; parts: number; published_at: string; expires_at: string; state: 'waiting' | 'few' | 'ready'; metrics: Record<string, unknown>; read_at: string | null; /** [second, views] of each hourly reading. */ curve?: [number, number | null][] | null };
 export const storyLifetimeMs = 24 * 3600000;
 export const storyNames: Record<MomentTarget, string> = { instagram_story: 'Stories do Instagram', facebook_story: 'Stories do Facebook', whatsapp_status: 'Status do WhatsApp' };
 const count = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
@@ -30,9 +30,27 @@ export function liveMoments(row: { post: ContentPost | null; sourcePost?: Conten
 export type StoryNetwork = { target: MomentTarget; stories: number; views: number | null; /** Views of the period before; null when there is nothing to compare. */ before: number | null; reach: number | null; interactions: number | null; /** Stories whose number the network did not give. */ silent: number };
 export type StoryPart = { part: number; views: number; contents: number };
 export type StoryTop = { target: MomentTarget; title: string; date: string; parts: number; views: number };
-export type StorySummary = { since: string | null; networks: StoryNetwork[]; parts: Record<MomentTarget, StoryPart[]>; days: { date: string; views: Partial<Record<MomentTarget, number>> }[]; top: StoryTop[] };
+/** Views by how long the Story was on the air when they arrived. */
+export type StoryPace = { label: string; views: number };
+const paceSteps = [[3, 'até 3 h'], [6, '3 a 6 h'], [12, '6 a 12 h'], [24.5, '12 a 24 h']] as const;
+export type StorySummary = { pace?: StoryPace[]; since: string | null; networks: StoryNetwork[]; parts: Record<MomentTarget, StoryPart[]>; days: { date: string; views: Partial<Record<MomentTarget, number>> }[]; top: StoryTop[] };
 const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 
+/** Only what arrived between two near readings has a known hour; the rest would be a guess. */
+function storyPace(rows: StoryRow[]): StoryPace[] {
+  const totals = paceSteps.map(([, label]) => ({ label, views: 0 }));
+  for (const r of rows) {
+    let at = Date.parse(r.published_at) / 1000, seen = 0;
+    const born = at;
+    for (const [second, views] of r.curve ?? []) {
+      if (typeof views !== 'number') continue;
+      const step = paceSteps.findIndex(([limit]) => second - born <= limit * 3600);
+      if (second - at <= 3 * 3600 && step >= 0 && views > seen) totals[step].views += views - seen;
+      at = second; seen = Math.max(seen, views);
+    }
+  }
+  return totals.some(t => t.views) ? totals : [];
+}
 /** Everything of one period. `from` is the first instant; `before`, the first instant of the period it is compared with. */
 export function summarizeStories(rows: StoryRow[], from: string, before: string | null, since: string | null): StorySummary {
   const inside = rows.filter(r => r.published_at >= from), past = before ? rows.filter(r => r.published_at >= before && r.published_at < from) : [];
@@ -42,7 +60,7 @@ export function summarizeStories(rows: StoryRow[], from: string, before: string 
   const days = new Map<string, Partial<Record<MomentTarget, number>>>();
   for (const r of inside) { const v = views(r); if (v === null) continue; const date = local.format(new Date(r.published_at)), d = days.get(date) ?? {}; d[r.target] = (d[r.target] ?? 0) + v; days.set(date, d); }
   return {
-    since,
+    since, pace: storyPace(inside),
     networks: momentTargets.flatMap((target): StoryNetwork[] => {
       const own = inside.filter(r => r.target === target); if (!own.length) return [];
       return [{ target, stories: own.length, views: add(own.map(views)), before: add(past.filter(r => r.target === target).map(views)), reach: add(own.map(r => count(r.metrics.reach))),
@@ -64,6 +82,7 @@ export function summarizeStories(rows: StoryRow[], from: string, before: string 
 export function storiesForMax(s: StorySummary) {
   return { contandoDesde: s.since, redes: s.networks.map(n => ({ lugar: storyNames[n.target], publicados: n.stories, visualizacoes: n.views, visualizacoesPeriodoAnterior: n.before, alcanceSomado: n.reach, respostasReacoesECompartilhamentos: n.interactions, semNumeroDaRede: n.silent })),
     quemViuCadaParte: momentTargets.filter(t => s.parts[t].length).map(t => ({ lugar: storyNames[t], partes: s.parts[t].map(p => ({ parte: p.part, visualizacoes: p.views })) })),
+    emQuantasHorasChegamAsVisualizacoes: (s.pace ?? []).map(p => ({ tempoNoAr: p.label, visualizacoes: p.views })),
     maisVistos: s.top.map(t => ({ lugar: storyNames[t.target], titulo: t.title, data: t.date.slice(0, 10), visualizacoes: t.views })),
     avisos: ['O Instagram só informa a partir de 5 pessoas.', 'No Status, o WhatsApp só conta quem deixa a confirmação de leitura ligada.'] };
 }

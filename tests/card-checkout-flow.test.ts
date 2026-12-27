@@ -1,10 +1,13 @@
 import * as crypto from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as visitor from "../src/lib/tracking/request-visitor";
+import * as robots from "../src/lib/tracking/site-visitors";
 import * as tracking from "../src/lib/tracking/tracked-links";
 import * as guards from "../src/lib/sales-catalog/checkout-guards";
 import * as customer from "../src/lib/sales-catalog/checkout-customer";
 import { commerceDatabase } from "./helpers/commerce-database";
 import { serverModuleHarness } from "./helpers/server-module-harness";
+vi.mock("server-only", () => ({}));
 
 type Row = Record<string, unknown>;
 type Response = { body: Row; status: number };
@@ -103,12 +106,12 @@ describe("Asaas checkout and lead attribution", () => {
   it("records a card button click against its bound lead and keeps attribution and method on the internal checkout redirect", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://loja.example");
     const db = commerceDatabase({ intelligence_memory: [{ id: "link", organization_id: "store", title: "Pagamento", content: "https://loja.example/checkout/session", tags: ["tracked_link_button"], metadata: { lead_id: "lead", order_id: "order", conversation_id: "conversation", payment_session_id: "session" } }] });
-    const route = serverModuleHarness<{ GET: (request: Row, context: Row) => Promise<string> }>("src/app/r/[linkId]/route.ts", {
-      "next/server": next, "@/lib/supabase/service": { createServiceClient: () => db.client }, "@/lib/tracking/tracked-links": tracking,
+    const route = serverModuleHarness<{ GET: (request: Row, context: Row) => Promise<{ url: string; headers: Headers }> }>("src/app/r/[linkId]/route.ts", {
+      "next/server": { NextResponse: { redirect: (to: string | URL) => ({ url: String(to), headers: new Headers() }) } }, "@/lib/supabase/service": { createServiceClient: () => db.client }, "@/lib/tracking/tracked-links": tracking, "@/lib/tracking/request-visitor": visitor, "@/lib/tracking/site-visitors": robots, "@/lib/tracking/ip-geo": { lookupIpNetwork: () => null, lookupIpLocation: () => null },
       "@/lib/tracking/organization-attribution": { createOrganizationTrackingToken: () => "signed-token" },
     });
     const redirect = await route.GET({ nextUrl: new URL("https://loja.example/r/link?payment_method=card&lead_id=wrong&order_id=wrong&payment_session_id=wrong"), headers: new Headers(), cookies: { get: () => undefined } }, { params: Promise.resolve({ linkId: "link" }) });
-    const url = new URL(redirect);
+    const url = new URL(redirect.url);
     expect(url.pathname).toBe("/checkout/session");
     expect(Object.fromEntries(url.searchParams)).toMatchObject({ payment_method: "card", lead_id: "lead", conversation_id: "conversation", order_id: "order", payment_session_id: "session" });
     expect(db.tables.intelligence_events[0]).toMatchObject({ event_type: "tracked_link.clicked", organization_id: "store", payload: { lead_id: "lead", order_id: "order", payment_session_id: "session", payment_method: "card" } });
