@@ -2,10 +2,11 @@
 
 ## 27/12/2026 — Botões das janelas, redes que faltam e canal do WhatsApp
 
-- **Release `e32a6d09` ativa no slot b (27/12/2026); retorno em a com `cca79b96`**, compatível com as migrações. Inclui `8f5520ee` (data e hora por clique, "A caminho das outras redes"), `cca79b96` (Shorts e vídeos do YouTube separados, filtro por duração) e a correção dos apagados. Inngest registrado; posts, entregas e grupos idênticos antes e depois.
+- **Release `44bf0331` ativa no slot a (27/12/2026); retorno em b com `e32a6d09`.** Sem migração: só a proporção dos vídeos deitados do YouTube (`d1d1bdb9`). A primeira preparação falhou ao gravar a imagem (sessão do construtor expirou) e a segunda, com as etapas guardadas, terminou. Inngest registrado; posts, entregas e grupos idênticos antes e depois. Canal relido: exatamente oito vídeos deitados de até 3 minutos, todos com proporção.
+- Release anterior `e32a6d09` (27/12/2026), sobre `cca79b96`, compatível com as migrações. Inclui `8f5520ee` (data e hora por clique, "A caminho das outras redes"), `cca79b96` (Shorts e vídeos do YouTube separados, filtro por duração) e a correção dos apagados. Inngest registrado; posts, entregas e grupos idênticos antes e depois.
 - **Migração `0368`** (função `close_social_sync_scan` passa a considerar também os posts mais antigos): ensaiada com retorno, aplicada uma vez e registrada; cópia em `/opt/connectyhub/backups/social-0368-before-20261227T072946Z.dump` e a função anterior em `social-0368-before-function.sql`.
 - **Apagados na rede:** até 500 posts por perfil, toda sincronização lê a lista inteira e confirma a falta com uma segunda leitura; o registro fica guardado e aparece em "Fora da rede". Perfis maiores: conferência semanal. X: só novidades, porque cobra por leitura. Conferido em produção: um único post marcado, o reel de 19/03/2026 que o dono apagou no Facebook.
-- **Shorts:** releitura completa do canal real, 143 vídeos, 115 Shorts. Oito vídeos deitados de até 3 minutos ficam sem lado até `d1d1bdb9`, pronto e **ainda não publicado**.
+- **Shorts:** releitura completa do canal real, 143 vídeos, 115 Shorts. Os oito vídeos deitados de até 3 minutos aparecem em YouTube Vídeos desde `44bf0331`.
 - `tests/social-performance.test.ts` ("traz o passado em pedaços") falha conforme o horário do dia, também sem estas mudanças.
 - Release anterior `97d45964`. Migração **`0367`** (destino `whatsapp_channel`) ensaiada com retorno, aplicada uma vez e registrada antes do código; cópia em `/opt/connectyhub/backups/social-0367-before-20261227T060535Z.dump`. Inngest registrado; posts, entregas e grupos idênticos antes e depois.
 - No ar: cor dos botões nas janelas, "Falta em" por publicação, janela de agrupar com ícones e capa, canal do WhatsApp separado dos grupos.
