@@ -13,3 +13,11 @@ it("a tela de Publicações usa só os controles compactos", () => {
   for (const f of ["social-content-browser", "social-sync-bar", "social-publishing-console"])
     expect(readFileSync(`${root}/${f}.tsx`, "utf8")).not.toMatch(/min-h-(?:10|11|12)\b/);
 });
+
+it("a regra geral compacta as telas do painel e não alcança loja nem checkout", () => {
+  const css = readFileSync("src/app/globals.css", "utf8"), block = css.slice(css.indexOf("Painel compacto"));
+  const selectors = block.split("\n").filter(l => /^\s*[^\s/*@}].*\{/.test(l));
+  expect(selectors.length).toBeGreaterThan(10);
+  for (const line of selectors) expect(line).toContain(".connecty-shell-content");
+  expect(css).toContain("min-height: var(--ch-touch, 44px)");
+});

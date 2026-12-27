@@ -36,9 +36,9 @@ async function duePosts(client:SupabaseClient,org:string,network:SyncNetwork,acc
   const now=Date.now(),at=(ago:number)=>new Date(now-ago).toISOString(),recent=30*DAY,fresh=force&&network!=='x'?HOUR:20*HOUR;
   const base=()=>client.from('social_remote_posts').select('external_id').eq('organization_id',org).eq('network',network).eq('account_id',account).is('removed_at',null).order('posted_at',{ascending:false}).limit(batch[network]*4);
   const found=await Promise.all([
-    base().is('stats_at',null).gte('posted_at',at((network==='x'?90:365)*DAY)),
+    base().is('stats_at',null).gte('posted_at',network==='x'?at(90*DAY):'2000-01-01'),
     base().gte('posted_at',at(recent)).lt('stats_at',at(fresh)),
-    ...(network==='x'?[]:[base().gte('posted_at',at(365*DAY)).lt('stats_at',at(7*DAY))])]);
+    ...(network==='x'?[]:[base().gte('posted_at',at(365*DAY)).lt('stats_at',at(7*DAY)),base().lt('posted_at',at(365*DAY)).lt('stats_at',at(30*DAY))])]);
   if(found.some(f=>f.error))throw Error('Não foi possível consultar as publicações.');
   return [...new Set(found.flatMap(f=>(f.data??[]).map(r=>r.external_id as string)))];
 }
@@ -77,10 +77,10 @@ export async function syncStats(client:SupabaseClient,org:string,network:SyncNet
     if(perPostNetworks.includes(network)){historyDone=true;if(!state.history_done)await save({history_done:true});}
     else{
       let floor=source.floor;
-      if(source.oneByOne){
+      if(source.oneByOne||network==='youtube'){
         // There is nothing to ask before the first publication.
         const first=await client.from('social_remote_posts').select('posted_at').eq('organization_id',org).eq('network',network).eq('account_id',grant.account).order('posted_at',{ascending:true}).limit(1).maybeSingle();
-        const from=first.data?shiftDay(networkDay(Date.parse(first.data.posted_at)),-1):shiftDay(today,-89);if(from>floor)floor=from;
+        const from=first.data?shiftDay(networkDay(Date.parse(first.data.posted_at)),-1):shiftDay(today,source.oneByOne?-89:-729);if(from>floor)floor=from;
       }
       const stale=!state.days_at||started-Date.parse(state.days_at)>=(force?HOUR:20*HOUR);
       if(!source.oneByOne){

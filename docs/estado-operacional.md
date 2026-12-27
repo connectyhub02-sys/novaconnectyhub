@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Painel compacto, todo o período e Financeiro (em cópia, NÃO publicado)
+
+- **Compactação:** regra única em `globals.css` para todas as telas do painel; conferida sobre as telas reais do admin a 1567 e 375 px, sem publicar. Falta conferir o painel de cliente logado.
+- **Todo o período** é o padrão de Desempenho (`days=0`) e de Publicações. Os totais das publicações antigas passam a ser buscados em todas as redes, menos no X (custo por leitura, 90 dias). YouTube passa a ler desde o primeiro vídeo.
+- **LinkedIn:** a Página ConnectyHub foi escolhida e sincronizada. O próprio LinkedIn informa total de 2 publicações nela (criada em 03/12/2026); o histórico está completo. Perfil pessoal não é liberado pela rede.
+- **Financeiro fora do ar em produção:** `/admin/financeiro` falha com "Custo compartilhado indisponível" porque a tela lia só 1000 das 1061 tarifas. A cobrança já lia todas. Corrigido na cópia; volta com a próxima publicação.
+- **API de IA:** chamadas da Vision Business Group falham desde 24/12 com saldo de créditos zerado.
+
 ## 27/12/2026 — Desempenho de todas as redes e topo compacto de Publicações
 
 - Release `13dde85d` ativa no slot a; retorno em b com `07ff3a9f`, compatível com as migrações. Cópia anterior: `/opt/connectyhub/backups/social-0366-before-20261227T024157Z.dump` e a função antiga ao lado. Inngest registrado.

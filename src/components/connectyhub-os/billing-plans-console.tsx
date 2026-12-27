@@ -250,7 +250,7 @@ export function BillingPlansConsole({
                   type="button"
                   onClick={() => selectPlan(null)}
                   className="inline-flex h-9 items-center justify-center gap-2 rounded-xl px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition hover:opacity-90"
-                  style={{ background: "var(--ch-accent)", color: "#061015" }}
+                  style={{ background: "var(--ch-accent)", color: "#ffffff" }}
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Novo
@@ -530,7 +530,7 @@ export function BillingPlansConsole({
                     type="submit"
                     disabled={saving}
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[12px] font-bold transition disabled:opacity-50"
-                    style={{ background: "var(--ch-accent)", color: "#061015" }}
+                    style={{ background: "var(--ch-accent)", color: "#ffffff" }}
                   >
                     <Save className="h-4 w-4" />
                     {saving ? "Salvando" : "Salvar plano"}
@@ -603,17 +603,17 @@ function PlanMetric({
   detail: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl p-2 sm:rounded-2xl sm:p-5" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
+    <div className="min-w-0 rounded-xl p-2 sm:p-3" style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}>
       <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-3">
         <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
-        <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex" style={{ background: "rgba(6,182,212,0.14)", color: "#22d3ee" }}>
+        <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:flex" style={{ background: "rgba(6,182,212,0.14)", color: "#22d3ee" }}>
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-1 truncate font-mono text-[15px] font-bold leading-none sm:mt-4 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>
+      <p className="mt-1 truncate font-mono text-[15px] font-bold leading-none sm:mt-1 sm:text-[20px]" style={{ color: "var(--ch-text)" }}>
         {value}
       </p>
-      <p className="mt-1 hidden truncate text-[12px] text-slate-500 sm:mt-3 sm:block">{detail}</p>
+      <p className="mt-1 hidden truncate text-[12px] text-slate-500 sm:block">{detail}</p>
     </div>
   );
 }

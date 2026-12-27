@@ -113,6 +113,22 @@ type WalletRow = {
   lifetime_used_credits: number | string | null;
 };
 
+/** Every tariff, page by page: the database answers at most 1000 rows, and a missing source tariff takes the whole Finance screen down. */
+export async function loadEveryRate(supabase: SupabaseClient) {
+  const rows: Record<string, unknown>[] = [];
+  for (;;) {
+    const page = await supabase
+      .from("billing_rates")
+      .select("id, cost_center_id, feature_id, model_id, plan_code, unit, provider_cost_per_unit, connecty_price_per_unit, margin_multiplier, minimum_charge_credits, active, effective_from, effective_to, metadata")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(rows.length, rows.length + 999);
+    if (page.error) return { data: null, error: page.error };
+    rows.push(...(page.data ?? []));
+    if ((page.data ?? []).length < 1000) return { data: rows, error: null };
+  }
+}
+
 export async function getBillingCommercialCatalog(
   supabase: SupabaseClient = createServiceClient(),
 ): Promise<BillingCommercialCatalog> {
@@ -125,11 +141,7 @@ export async function getBillingCommercialCatalog(
       .order("name", { ascending: true })
       .limit(500),
     supabase.from("provider_models").select("id, cost_center_id, provider_model_id, display_name, feature_code").order("display_name", { ascending: true }).limit(500),
-    supabase
-      .from("billing_rates")
-      .select("id, cost_center_id, feature_id, model_id, plan_code, unit, provider_cost_per_unit, connecty_price_per_unit, margin_multiplier, minimum_charge_credits, active, effective_from, effective_to, metadata")
-      .order("created_at", { ascending: true })
-      .limit(1000),
+    loadEveryRate(supabase),
     supabase.from("organizations").select("id, name, slug, plan_code, status").order("created_at", { ascending: false }).limit(300),
     supabase.from("credit_wallets").select("organization_id, balance_credits, lifetime_purchased_credits, lifetime_used_credits").limit(1000),
   ]);

@@ -2660,7 +2660,7 @@ function WhatsappConsoleTabs({
               aria-current={active ? "page" : undefined}
               data-connecty-contrast={active ? "dark" : undefined}
               className={cn(
-                "flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1 text-center transition sm:flex-row sm:justify-start sm:gap-2 sm:px-2 sm:text-left lg:px-3",
+                "flex min-h-9 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-1 text-center transition sm:flex-row sm:justify-start sm:gap-2 sm:px-2 sm:text-left lg:px-3",
                 active
                   ? "connecty-dark-action text-white ring-1 ring-white/25"
                   : comingSoon
@@ -3545,7 +3545,7 @@ function InternalAgentsManager({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2 lg:justify-end">
+          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             <SecondaryAction icon={PenLine} label="Editar agente" disabled={busy || editing || archiving} onClick={onEditStart} />
             <SecondaryAction
               icon={Trash2}

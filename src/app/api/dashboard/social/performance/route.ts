@@ -10,7 +10,7 @@ import {socialNetworkVisible,socialProviderLabels} from '@/lib/social/policy';
 export async function GET(request:NextRequest){try{
   const query=request.nextUrl.searchParams,shell=query.get('shell'),days=Number(query.get('days')??30);
   if(shell!=='admin'&&shell!=='client')throw Error('Painel inválido.');
-  if(!isPerformancePeriod(days))throw Error('Escolha 7, 30, 90 ou 365 dias.');
+  if(!isPerformancePeriod(days))throw Error('Escolha 7, 30, 90 ou 365 dias, ou 0 para todo o período.');
   const a=await socialAccess(shell,query.get('companyId'));
   await assertOrganicPublishingAccess(a.client,a.organizationId);
   const result=await socialPerformance(a.client,a.organizationId,days,n=>socialNetworkVisible(n,shell));

@@ -701,7 +701,7 @@ export function PlatformBillingOperations({
                   type="submit"
                   disabled={saving || !canSave}
                   className="inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
-                  style={{ background: "var(--ch-accent)", color: "#061015" }}
+                  style={{ background: "var(--ch-accent)", color: "#ffffff" }}
                 >
                   <Save className="h-4 w-4" />
                   {saving ? "Salvando" : "Salvar cobranca"}

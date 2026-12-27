@@ -221,11 +221,11 @@ function TrafficStat({
     >
       <div className="flex items-start justify-between gap-2">
         <p className="truncate font-mono text-[11px] uppercase tracking-[0.12em] text-slate-500 sm:text-[11px]">{label}</p>
-        <div className={cn("hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex", t.bg)}>
+        <div className={cn("hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:flex", t.bg)}>
           <Icon className={cn("h-4 w-4", t.text)} />
         </div>
       </div>
-      <p className={cn("mt-3 truncate font-mono text-[19px] font-bold leading-none sm:text-[26px]", t.text)}>{value}</p>
+      <p className={cn("mt-1 truncate font-mono text-[19px] font-bold leading-none sm:text-[20px]", t.text)}>{value}</p>
       <p className="mt-2 truncate text-[11px] text-slate-500 sm:text-[12px]">{detail}</p>
     </div>
   );

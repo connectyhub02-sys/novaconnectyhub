@@ -479,7 +479,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
         </div>
       )}
 
-      <div aria-label="Indicadores dos clientes" className="mb-5 grid grid-flow-col auto-cols-[minmax(140px,1fr)] gap-3 overflow-x-auto pb-2 md:grid-flow-row md:auto-cols-auto md:grid-cols-4 2xl:grid-cols-8">
+      <div aria-label="Indicadores dos clientes" className="mb-5 grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-8">
         <UsersStatCard label="Usuarios" value={summary.totalUsers} tone="cyan" />
         <UsersStatCard label="Admins" value={summary.platformAdmins} tone="amber" />
         <UsersStatCard label="Empresas" value={summary.linkedOrganizations} tone="green" />

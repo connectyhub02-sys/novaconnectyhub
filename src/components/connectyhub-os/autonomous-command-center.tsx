@@ -670,19 +670,19 @@ function SignalCard({
 
   return (
     <div
-      className="min-w-0 rounded-xl p-2 sm:rounded-2xl sm:p-5"
+      className="min-w-0 rounded-xl p-2 sm:p-3"
       style={{ background: "var(--ch-surface)", border: "1px solid var(--ch-border)" }}
     >
       <div className="flex min-w-0 items-start justify-between gap-1.5 sm:gap-3">
         <p className="min-w-0 truncate font-mono text-[11px] uppercase tracking-[0.11em] text-slate-500 sm:text-[11px] sm:tracking-widest">{label}</p>
-        <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex" style={{ background: `${color}18`, color }}>
+        <div className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:flex" style={{ background: `${color}18`, color }}>
           <Icon className="h-4 w-4" />
         </div>
       </div>
-      <p className="mt-1 truncate font-mono text-[15px] font-bold leading-none sm:mt-4 sm:text-[28px]" style={{ color: "var(--ch-text)" }}>
+      <p className="mt-1 truncate font-mono text-[15px] font-bold leading-none sm:mt-1 sm:text-[20px]" style={{ color: "var(--ch-text)" }}>
         {value}
       </p>
-      <p className="mt-1 hidden truncate text-[12px] text-slate-500 sm:mt-3 sm:block">{detail}</p>
+      <p className="mt-1 hidden truncate text-[12px] text-slate-500 sm:block">{detail}</p>
     </div>
   );
 }

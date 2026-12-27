@@ -4535,11 +4535,11 @@ html {
   }
   [data-connecty-mode] button:not([role="switch"]):not([role="checkbox"]):not([class~="ch-mini"]):not([class~="ch-tight"]),
   [data-connecty-mode] [role="tab"], [data-connecty-mode] summary {
-    min-height: 44px;
+    min-height: var(--ch-touch, 44px);
   }
-  [data-connecty-mode] button[aria-label]:not([role="switch"]):not([role="checkbox"]):not([class~="ch-mini"]):not([class~="ch-tight"]) { min-width: 44px; }
+  [data-connecty-mode] button[aria-label]:not([role="switch"]):not([role="checkbox"]):not([class~="ch-mini"]):not([class~="ch-tight"]) { min-width: var(--ch-touch, 44px); }
   [data-connecty-mode] button[class~="text-[11px]"] { font-size: 12px; }
-  [data-connecty-mode] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select):not([class~="ch-field"]) { min-height: 44px; }
+  [data-connecty-mode] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select):not([class~="ch-field"]) { min-height: var(--ch-touch-field, 44px); }
   [data-connecty-mode] .ch-field { min-height: 38px; }
   [data-connecty-mode] :is(input, textarea, select) { font-size: 16px !important; }
   [data-connecty-mobile-menu] { overscroll-behavior: contain; }
@@ -5160,3 +5160,48 @@ html {
   [class~="from-fuchsia-600"], [class~="from-fuchsia-700"], [class~="from-fuchsia-800"], [class~="from-fuchsia-900"], [class~="from-pink-500"], [class~="from-pink-600"],
   [class~="from-pink-700"], [class~="from-pink-800"], [class~="from-pink-900"], [class~="from-slate-800"], [class~="from-slate-900"], [class~="from-slate-950"], [class~="from-slate-900/85"]
 ) { color: #ffffff !important; }
+
+/* ── Painel compacto ─────────────────────────────────────────────────────────
+   Decisão do titular em 26/12/2026 (docs/diretrizes-interface.md). Uma regra só, para todas as telas do painel:
+   botão e campo altos ficam no tamanho padrão mesmo quando a tela pede h-10, h-11 ou min-h-11. A loja pública e o
+   checkout ficam fora, porque não estão dentro de .connecty-shell-content. Quem precisar de altura própria usa ch-tight. */
+[data-connecty-mode] .connecty-shell-content :is(button, a, summary, label):is([class~="h-9"], [class~="h-10"], [class~="h-11"], [class~="h-12"], [class~="min-h-9"], [class~="min-h-10"], [class~="min-h-11"], [class~="min-h-12"], [class~="min-h-[44px]"], .ch-btn, .ch-home-primary):not(.ch-tight, .ch-mini, [role="switch"], [data-slot="button"], :has(img)) {
+  height: auto; min-height: 32px; font-size: 13px;
+}
+[data-connecty-mode] .connecty-shell-content :is(button, a, label):is([class~="h-9"], [class~="h-10"], [class~="h-11"], [class~="h-12"], [class~="min-h-9"], [class~="min-h-10"], [class~="min-h-11"], [class~="min-h-12"], .ch-btn):is([class~="px-4"], [class~="px-5"], [class~="px-6"], .ch-btn):not(.ch-tight, .ch-mini) { padding-inline: 12px; }
+/* Botão só com ícone continua quadrado. */
+[data-connecty-mode] .connecty-shell-content :is(button, a, label):is([class~="w-9"], [class~="w-10"], [class~="w-11"], [class~="w-12"]):is([class~="h-9"], [class~="h-10"], [class~="h-11"], [class~="h-12"], [class~="min-h-9"], [class~="min-h-10"], [class~="min-h-11"]):not(.ch-tight, .ch-mini, [role="switch"], :has(img)) { width: 32px; min-width: 32px; height: 32px; padding: 0; }
+[data-connecty-mode] .connecty-shell-content :is(button, a, label):is([class~="min-w-10"], [class~="min-w-11"]):not(.ch-tight, .ch-mini) { min-width: 32px; }
+/* Altura dada pelo espaço interno: só botões de uma linha. Cartões clicáveis e linhas de lista ficam como estão. */
+[data-connecty-mode] .connecty-shell-content :is(button, a):is([class~="py-2.5"], [class~="py-3"], [class~="py-3.5"]):is([class*="rounded"]):not(.ch-tight, .ch-mini, [class~="text-left"], [class~="flex-col"], [class~="block"], [class~="grid"], :has(p, div, strong, small, img, br)) { padding-block: 5px; min-height: 32px; font-size: 13px; }
+[data-connecty-mode] .connecty-shell-content :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), select):not(.ch-tight, [class~="h-7"], [class~="h-8"]) { min-height: 34px; }
+[data-connecty-mode] .connecty-shell-content :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select):is([class~="h-10"], [class~="h-11"], [class~="h-12"], [class~="min-h-10"], [class~="min-h-11"], [class~="min-h-12"], [class~="py-2"], [class~="py-2.5"], [class~="py-3"], [class~="p-2"], [class~="p-2.5"], [class~="p-3"]):not(.ch-tight) { height: 34px; min-height: 34px; padding-block: 4px; }
+/* O conteúdo começa no alto: título em uma linha, sem repetir a seção que o menu lateral já marca. */
+[data-connecty-mode] .connecty-shell-content .ch-page-header { margin-bottom: 12px; gap: 8px; }
+[data-connecty-mode] .connecty-shell-content .ch-page-header .ch-eyebrow { display: none; }
+[data-connecty-mode] .connecty-shell-content :is(.ch-page-title, h1[class~="text-2xl"], h1[class~="text-3xl"], h1[class~="text-4xl"]) { font-size: 20px; line-height: 1.3; }
+[data-connecty-mode] .connecty-shell-content .ch-page-description { margin-top: 2px; font-size: 13px; }
+@media (min-width: 1024px) { [data-connecty-mode] .connecty-shell-content:not(.connecty-shell-content--compact) { padding-block: 16px; } }
+/* Conversas */
+[data-connecty-mode] .connecty-shell-content :is(.ch-inbox-title > button, .ch-inbox-title > a) { min-width: 32px; min-height: 32px; }
+[data-connecty-mode] .connecty-shell-content :is(.ch-inbox-tabs button, .ch-chat-header > div:last-child > button) { min-height: 32px; }
+[data-connecty-mode] .connecty-shell-content :is(.ch-inbox-search input, .ch-inbox-filters select) { min-height: 34px; }
+[data-connecty-mode] .connecty-shell-content .ch-reply-form button { min-width: 36px; min-height: 36px; }
+[data-connecty-mode] .connecty-shell-content .ch-context-tab { min-height: 36px; }
+[data-connecty-mode] .connecty-shell-content .ch-home-row { min-height: 56px; padding-block: 9px; }
+@media (max-width: 1023px) {
+  /* Dentro das telas o mínimo de toque é menor que no menu e na barra, que seguem com 44 px. */
+  .connecty-shell-content { --ch-touch: 32px; --ch-touch-field: 38px; }
+  [data-connecty-mode] .connecty-shell-content { padding-top: 12px; }
+  .connecty-shell-content :is([role="tab"], summary) { --ch-touch: 36px; }
+  /* No celular a barra do topo já mostra o nome da tela; o título fica só para o leitor de tela. */
+  [data-connecty-mode] .connecty-shell-content .ch-page-header > div:first-child > .ch-page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-connecty-mode] .connecty-shell-content [data-slot="button"]:is([class~="h-11"], [class~="size-11"]) { height: 32px; min-height: 32px; }
+  [data-connecty-mode] .connecty-shell-content [data-slot="button"][class~="size-11"] { width: 32px; min-width: 32px; }
+  [data-connecty-mode] .connecty-shell-content :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), select):not(.ch-tight) { height: 38px; min-height: 38px; }
+}
+/* No toque, a área clicável é maior que o desenho. */
+@media (pointer: coarse) {
+  [data-connecty-mode] .connecty-shell-content :is(button, a):is([class~="h-10"], [class~="h-11"], [class~="h-12"], [class~="min-h-10"], [class~="min-h-11"], [class~="min-h-12"], .ch-btn):not(.ch-tight, .ch-mini, .absolute, .fixed, .sticky, [role="switch"], [class*="after:"], :has(img)) { position: relative; }
+  [data-connecty-mode] .connecty-shell-content :is(button, a):is([class~="h-10"], [class~="h-11"], [class~="h-12"], [class~="min-h-10"], [class~="min-h-11"], [class~="min-h-12"], .ch-btn):not(.ch-tight, .ch-mini, .absolute, .fixed, .sticky, [role="switch"], [class*="after:"], :has(img))::after { content: ""; position: absolute; inset: -6px -2px; }
+}

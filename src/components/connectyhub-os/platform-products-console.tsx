@@ -778,7 +778,7 @@ export function PlatformProductsConsole({
                         </div>
                         <MiniValue label="categorias" value={String(categoryRows.length)} />
                         <MiniValue label="variacoes" value={String(settingsDraft.attributes.length)} />
-                        <button disabled={savingSettings} type="button" onClick={saveSettings} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#061015" }}>
+                        <button disabled={savingSettings} type="button" onClick={saveSettings} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#ffffff" }}>
                           {savingSettings ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                           Salvar
                         </button>
@@ -867,7 +867,7 @@ export function PlatformProductsConsole({
                     <>
                       <ProductFormTabs activeTab={productFormTab} onChange={setProductFormTab} tabs={platformProductFormTabs} />
 
-                      <div className="grid gap-3 rounded-xl border p-3 md:grid-cols-[minmax(0,1fr)_120px_120px_120px_140px_120px]" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border p-3 [&>div]:min-w-[104px] [&>div]:flex-1" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
                         <div className="min-w-0">
                           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">produto</p>
                           <p className="mt-1 truncate text-[14px] font-semibold text-slate-100">{draft.name.trim() || "Novo produto"}</p>
@@ -879,7 +879,7 @@ export function PlatformProductsConsole({
                           <Upload className="h-3.5 w-3.5" />
                           {files.length + editingMedia.length} midias
                         </button>
-                        <button disabled={saving || !draft.name.trim()} type="submit" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#061015" }}>
+                        <button disabled={saving || !draft.name.trim()} type="submit" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 font-mono text-[11px] font-bold uppercase tracking-wide transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#ffffff" }}>
                           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                           Salvar
                         </button>
@@ -1073,7 +1073,7 @@ export function PlatformProductsConsole({
                                         style={{
                                           borderColor: checked ? "rgba(34,211,238,0.60)" : "var(--ch-border)",
                                           background: checked ? "rgba(34,211,238,0.15)" : "transparent",
-                                          color: checked ? "#cffafe" : "#94a3b8",
+                                          color: checked ? "#0e7490" : "#94a3b8",
                                         }}
                                       >
                                         {checked ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
@@ -1383,7 +1383,7 @@ export function PlatformProductsConsole({
 
                   {activeTab === "setup" ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <button disabled={savingSettings} type="button" onClick={saveSettings} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[12px] font-bold transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#061015" }}>
+                      <button disabled={savingSettings} type="button" onClick={saveSettings} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[12px] font-bold transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#ffffff" }}>
                         {savingSettings ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         {savingSettings ? "Salvando" : "Salvar configuracao"}
                       </button>
@@ -1392,7 +1392,7 @@ export function PlatformProductsConsole({
 
                   {activeTab === "products" ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      <button disabled={saving || !draft.name.trim()} type="submit" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[12px] font-bold transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#061015" }}>
+                      <button disabled={saving || !draft.name.trim()} type="submit" className="inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-[12px] font-bold transition disabled:opacity-50" style={{ background: "var(--ch-accent)", color: "#ffffff" }}>
                         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         {saving ? "Salvando" : "Salvar produto"}
                       </button>
@@ -1743,7 +1743,7 @@ function Metric({
 
   return (
     <div
-      className="min-w-0 rounded-2xl p-2.5 md:p-4"
+      className="min-w-0 rounded-xl p-2.5 md:p-3"
       style={{
         background: `linear-gradient(135deg, rgba(${toneStyle.rgb},0.13), rgba(255,255,255,0.025)), var(--ch-surface)`,
         border: `1px solid rgba(${toneStyle.rgb},0.34)`,
@@ -1753,17 +1753,17 @@ function Metric({
       <div className="flex items-start justify-between gap-2">
         <p className="truncate font-mono text-[11px] uppercase tracking-wide text-slate-500 md:text-[11px] md:tracking-widest">{label}</p>
         <div
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl md:h-9 md:w-9"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
           style={{ background: `rgba(${toneStyle.rgb},0.14)`, color: toneStyle.fill }}
         >
           <Icon className="h-3.5 w-3.5 md:h-4 md:w-4" />
         </div>
       </div>
-      <p className={cn("mt-2 truncate font-mono text-[18px] font-bold leading-none md:mt-4 md:text-[26px]", toneStyle.text)}>
+      <p className={cn("mt-2 truncate font-mono text-[18px] font-bold leading-none md:mt-1 md:text-[20px]", toneStyle.text)}>
         <span className="md:hidden">{mobileValue ?? value}</span>
         <span className="hidden md:inline">{value}</span>
       </p>
-      <p className="mt-2 hidden truncate text-[12px] text-slate-500 md:block">{detail}</p>
+      <p className="mt-1 hidden truncate text-[12px] text-slate-500 md:block">{detail}</p>
     </div>
   );
 }
@@ -1843,7 +1843,7 @@ function ProductFormTabs({
   tabs: Array<{ id: PlatformProductFormTab; label: string; icon: LucideIcon }>;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5 rounded-xl border p-1.5 sm:grid-cols-4 lg:grid-cols-7" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
+    <div className="flex flex-wrap gap-1 rounded-xl border p-1.5" style={{ borderColor: "var(--ch-border)", background: "var(--ch-surface-2)" }}>
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const active = activeTab === tab.id;
@@ -1939,7 +1939,7 @@ function CatalogTabButton({ active, icon: Icon, label, onClick }: { active: bool
       style={{
         background: active ? "linear-gradient(135deg, rgba(34,211,238,0.24), rgba(14,165,233,0.12))" : "transparent",
         borderColor: active ? "rgba(34,211,238,0.75)" : "transparent",
-        color: active ? "#cffafe" : "var(--ch-text)",
+        color: active ? "#0e7490" : "var(--ch-text)",
       }}
     >
       <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />

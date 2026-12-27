@@ -97,6 +97,18 @@ it('o painel soma o período, compara com o anterior e conta TikTok no dia do po
   expect(tiktok.top).toMatchObject([{id:'a',views:900,engagement:94}]);expect(threads.followers).toBe(66);
   const text=performanceSummary(p,{tiktok:'TikTok',threads:'Threads'});expect(text.todasAsRedes).toMatchObject({'Visualizações':{total:970},Alcance:{total:null}});
 });
+it('todo o período começa na primeira publicação e não inventa comparação',async()=>{
+  await connect('tiktok');const f=setup();await addPost('tiktok','a',3,{views:900});await addPost('tiktok','b',1200,{views:300});
+  const p=await f.read.socialPerformance(f.client,org,0,()=>true);
+  expect(p.all).toBe(true);expect(p.days).toBeGreaterThanOrEqual(1199);expect(performanceTotal(p.networks,'views')).toMatchObject({value:1200,change:null});
+  const months=performanceChart(p.networks,'views',p.from,true);
+  expect(months.length).toBeLessThan(45);expect(months.every(m=>m.before===null)).toBe(true);expect(months.slice(1).every(m=>m.date.endsWith('-01'))).toBe(true);
+  expect(months.reduce((a,m)=>a+(m.now??0),0)).toBe(1200);
+});
+it('os totais das publicações antigas também são buscados, menos no X',async()=>{
+  await connect('tiktok');await addPost('tiktok','velho',900);const f=setup();
+  await f.api.requestStats(f.client,org);await f.api.syncStats(f.client,org,'tiktok');expect(f.insights.mock.calls.map(c=>c[3])).toEqual([['velho']]);
+});
 const other='44444444-4444-4444-8444-444444444444';
 const connect2=(network:string)=>db.query("insert into social_connections values($1,$2,$3,'connected','acc')",[other,org,network]);
 

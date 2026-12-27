@@ -212,7 +212,7 @@ function MetricTile({
           <Icon className="h-4 w-4 text-cyan-300" />
         </div>
       </div>
-      <p className="mt-1 truncate font-mono text-[16px] font-bold leading-none sm:mt-3 sm:text-[26px]" style={{ color: "var(--ch-text)" }}>
+      <p className="mt-1 truncate font-mono text-[16px] font-bold leading-none sm:mt-1 sm:text-[20px]" style={{ color: "var(--ch-text)" }}>
         {value}
       </p>
       <div className="mt-1 hidden sm:mt-3 sm:block">

@@ -111,7 +111,8 @@ export async function openCollector(client:SupabaseClient,org:string,network:Syn
   if(network==='youtube'){
     const report=async(params:Record<string,string>)=>extendedJson(`https://youtubeanalytics.googleapis.com/v2/reports?${new URLSearchParams({ids:`channel==${auth.accountId}`,...params})}`,{headers});
     const year={startDate:shiftDay(today,-365),endDate:today};
-    return {...base,oneByOne:false,floor:twoYears,
+    // YouTube keeps the numbers of the channel from the start.
+    return {...base,oneByOne:false,floor:'2005-04-23',
       days:async(from,to)=>{
         const names=['day','views','estimatedMinutesWatched','likes','comments','shares','subscribersGained','subscribersLost'];
         const data=await report({startDate:from,endDate:to,dimensions:'day',metrics:names.slice(1).join(','),sort:'day'});

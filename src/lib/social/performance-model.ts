@@ -4,7 +4,8 @@ import type {SyncNetwork} from './sync-model';
 export const performanceMetrics=['views','reach','engagement','likes','comments','shares','published'] as const;
 export type PerformanceMetric=typeof performanceMetrics[number];
 export const performanceLabels:Record<PerformanceMetric,string>={views:'Visualizações',reach:'Alcance',engagement:'Engajamento',likes:'Curtidas',comments:'Comentários',shares:'Compartilhamentos',published:'Publicações'};
-export const performancePeriods=[{days:7,label:'7 dias'},{days:30,label:'30 dias'},{days:90,label:'90 dias'},{days:365,label:'12 meses'}] as const;
+/** 0 is everything the networks and the panel have: there is no earlier period to compare it with. */
+export const performancePeriods=[{days:7,label:'7 dias'},{days:30,label:'30 dias'},{days:90,label:'90 dias'},{days:365,label:'12 meses'},{days:0,label:'Todo o período'}] as const;
 export const isPerformancePeriod=(v:number)=>performancePeriods.some(p=>p.days===v);
 /** TikTok and X only tell the total of each post: it counts on the day the post went out. */
 export const perPostNetworks:readonly SyncNetwork[]=['tiktok','x'];
@@ -19,7 +20,7 @@ export type NetworkPerformance={
   perPost:PerformanceMetric[];
   top:TopPost[];slots:Slot[];audience:{age?:Share[];gender?:Share[];country?:Share[]};retention:Share[];averageWatchSeconds:number|null;
 };
-export type Performance={days:number;from:string;to:string;networks:NetworkPerformance[]};
+export type Performance={days:number;all?:boolean;from:string;to:string;networks:NetworkPerformance[]};
 
 const halves=(n:NetworkPerformance,m:PerformanceMetric)=>{const s=n.series[m],half=s.length/2;return {before:s.slice(0,half),now:s.slice(half)}};
 export const known=(n:NetworkPerformance,m:PerformanceMetric)=>halves(n,m).now.some(v=>v!==null);
@@ -43,15 +44,19 @@ export function performanceTotal(networks:NetworkPerformance[],metric:Performanc
     partial:has.filter(n=>{const s=halves(n,metric).now;return s.findIndex(v=>v!==null)>s.length*.1}).map(n=>n.network)};
 }
 export type ChartPoint={date:string;now:number|null;before:number|null};
-/** Day by day up to three months, week by week in the year. */
-export function performanceChart(networks:NetworkPerformance[],metric:PerformanceMetric,from:string):ChartPoint[]{
+/** Day by day up to three months, week by week in the year, month by month beyond it. */
+export function performanceChart(networks:NetworkPerformance[],metric:PerformanceMetric,from:string,all=false):ChartPoint[]{
   const has=networks.filter(n=>known(n,metric)),length=has[0]?has[0].series[metric].length/2:0,size=length>92?7:1,points:ChartPoint[]=[];
-  const add=(side:'now'|'before',start:number)=>{
-    const values=has.flatMap(n=>halves(n,metric)[side].slice(start,start+size)).filter(v=>v!==null);
+  const add=(side:'now'|'before',start:number,step:number)=>{
+    const values=has.flatMap(n=>halves(n,metric)[side].slice(start,start+step)).filter(v=>v!==null);
     return values.length?values.reduce<number>((a,v)=>a+v!,0):null;
   };
   // The last days without any report yet are left out instead of drawn as a fall to zero.
-  for(let i=0;i<length;i+=size)points.push({date:new Date(Date.parse(`${from}T12:00:00Z`)+i*86_400_000).toISOString().slice(0,10),now:add('now',i),before:add('before',i)});
+  const dateAt=(i:number)=>new Date(Date.parse(`${from}T12:00:00Z`)+i*86_400_000).toISOString().slice(0,10),monthly=length>400;
+  for(let i=0;i<length;){
+    const date=dateAt(i),step=monthly?new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).getUTCDate()-Number(date.slice(8))+1:size;
+    points.push({date,now:add('now',i,step),before:all?null:add('before',i,step)});i+=step;
+  }
   return points;
 }
 export const topPosts=(networks:NetworkPerformance[],limit=5)=>networks.flatMap(n=>n.top).sort((a,b)=>b.views-a.views).slice(0,limit);
@@ -73,7 +78,7 @@ export function performanceSummary(p:Performance,names:Partial<Record<SyncNetwor
   const totals=(networks:NetworkPerformance[])=>Object.fromEntries(performanceMetrics.map(m=>{const t=performanceTotal(networks,m);
     return [performanceLabels[m],{total:t.value,variacaoPercentual:t.change,...(t.missing.length?{naoInformam:t.missing.map(n=>names[n]??n)}:{}),...(t.partial.length?{soParteDoPeriodo:t.partial.map(n=>names[n]??n)}:{})}];}));
   const slot=bestSlots(p.networks).best;
-  return {periodo:{dias:p.days,de:p.from,ate:p.to,comparacao:`${p.days} dias anteriores`},todasAsRedes:{...totals(p.networks),seguidores:p.networks.some(n=>n.followers!==null)?p.networks.reduce((a,n)=>a+(n.followers??0),0):null},
+  return {periodo:{dias:p.days,de:p.from,ate:p.to,comparacao:p.all?'todo o período, sem comparação':`${p.days} dias anteriores`},todasAsRedes:{...totals(p.networks),seguidores:p.networks.some(n=>n.followers!==null)?p.networks.reduce((a,n)=>a+(n.followers??0),0):null},
     redes:p.networks.map(n=>({rede:names[n.network]??n.network,estado:n.state,atualizadaEm:n.updatedAt,seguidores:n.followers,variacaoSeguidores:n.followersChange,contadoNoDiaDaPublicacao:n.perPost.map(m=>performanceLabels[m]),...totals([n])})),
     melhoresPublicacoes:topPosts(p.networks).map(t=>({rede:names[t.network]??t.network,titulo:t.title,data:t.date.slice(0,10),visualizacoes:t.views,link:t.permalink})),
     melhorHorario:slot?{dia:weekdays[slot.weekday],faixa:blocks[slot.block],mediaPorPost:Math.round(slot.average),posts:slot.posts}:null,
