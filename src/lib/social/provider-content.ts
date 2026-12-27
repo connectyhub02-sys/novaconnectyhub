@@ -44,8 +44,8 @@ export function youtubeShape(item: Record<string, unknown>, file?: Record<string
   const duration = isoSeconds(record(item.contentDetails).duration), stream = rows(record(file?.fileDetails).videoStreams)[0] ?? {}, player = record(item.player);
   const turned = stream.rotation === 'clockwise' || stream.rotation === 'counterClockwise', sent: Size = { width: Number(stream.widthPixels), height: Number(stream.heightPixels) };
   const size = sent.width > 0 && sent.height > 0 ? turned ? { width: sent.height, height: sent.width } : sent : { width: Number(player.embedWidth), height: Number(player.embedHeight) };
-  // The player may answer with a wide box for a vertical video: without the file, only an upright one says something.
-  const known = size.width > 0 && size.height > 0 && (sent.width > 0 || size.width <= size.height);
+  // Checked on a real channel (27/12/2026): the player keeps the proportion of the video, wide or upright.
+  const known = size.width > 0 && size.height > 0;
   return { ...(duration ? { duration } : {}), ...(known ? { ratio: Math.round(size.width / size.height * 1000) / 1000 } : {}) };
 }
 function youtubePost(item: Record<string, unknown>, accountId: string, file?: Record<string, unknown>): SocialRemotePost {

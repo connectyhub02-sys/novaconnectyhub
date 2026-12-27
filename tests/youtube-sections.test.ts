@@ -29,8 +29,8 @@ it('says which side of YouTube receives a republished video', () => {
   const place = (width: number, height: number, duration: number) => republishOptions({ media: { kind: 'video', check: { version: 2, duration, width, height, fps: 30, videoCodec: 'h264', audioCodec: 'aac', sha256: 'a', warnings: [], sizeBytes: 5e6 } as never }, published: [], networks: ['youtube'], facebookVideo: true })[0].place;
   expect(place(1080, 1920, 60)).toBe('YouTube Shorts'); expect(place(1920, 1080, 60)).toBe('YouTube Vídeos'); expect(place(1080, 1920, 200)).toBe('YouTube Vídeos');
 });
-it('trusts the file the owner sent, and a wide player says nothing alone', () => {
+it('prefers the file the owner sent, and the player answers without it', () => {
   const item = { contentDetails: { duration: 'PT45S' }, player: { embedWidth: '1778', embedHeight: '1000' } }, file = (rotation?: string) => ({ fileDetails: { videoStreams: [{ widthPixels: 1920, heightPixels: 1080, rotation }] } });
-  expect(youtubeShape(item)).toEqual({ duration: 45 }); expect(youtubeShape(item, file())).toEqual({ duration: 45, ratio: 1.778 }); expect(youtubeShape(item, file('clockwise'))).toEqual({ duration: 45, ratio: 0.563 });
+  expect(youtubeShape(item)).toEqual({ duration: 45, ratio: 1.778 }); expect(youtubeShape({ contentDetails: item.contentDetails })).toEqual({ duration: 45 }); expect(youtubeShape(item, file())).toEqual({ duration: 45, ratio: 1.778 }); expect(youtubeShape(item, file('clockwise'))).toEqual({ duration: 45, ratio: 0.563 });
   expect(youtubeShape({ ...item, player: { embedWidth: '563', embedHeight: '1000' } })).toEqual({ duration: 45, ratio: 0.563 }); expect(youtubeShape({})).toEqual({});
 });
