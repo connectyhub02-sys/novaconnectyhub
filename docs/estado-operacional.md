@@ -1,9 +1,12 @@
 # Estado operacional da ConnectyHub
 
-## Em cópia, NÃO publicado — Desempenho de todas as redes e interface compacta
+## 27/12/2026 — Desempenho de todas as redes e topo compacto de Publicações
+
+- Release `13dde85d` ativa no slot a; retorno em b com `07ff3a9f`, compatível com as migrações. Cópia anterior: `/opt/connectyhub/backups/social-0366-before-20261227T024157Z.dump` e a função antiga ao lado. Inngest registrado.
+- **Conferido em produção, só leitura:** tela do admin aberta com números reais iguais aos da prévia; 10 contas lidas sem falha; posts, entregas e 92 grupos idênticos antes e depois. Falta: painel de cliente logado, pergunta real ao Max e o fim do histórico do Instagram e do Threads, que chega em pedaços de 30 dias.
 
 - **Desempenho** é a primeira aba de Redes sociais no admin e no cliente: todas as redes, lado a lado ou uma, em 7, 30, 90 dias e 12 meses, contra o período anterior. `/meta/analise` redireciona para ela. O Max lê `GET /api/dashboard/social/performance?summary=1`.
-- **Migração `0366`** (tabelas `social_account_days` e `social_stats_state`, colunas `stats` em `social_remote_posts`) e `0365` ainda não aplicadas. Coleta: rotina `connectyhub-social-stats`, a cada 5 minutos para a fila e uma vez por dia por conta; é preciso registrar no Inngest.
+- **Migração `0366`** (tabelas `social_account_days` e `social_stats_state`, colunas `stats` em `social_remote_posts`) e `0365` (reconectar mantém a conta escolhida) ensaiadas com retorno, aplicadas uma vez e registradas antes do código. Coleta: rotina `connectyhub-social-stats`, a cada 5 minutos para a fila e uma vez por dia por conta; é preciso registrar no Inngest.
 - **Janela de um dia da Meta:** `since` à meia-noite devolve também o dia anterior e dobra os números. A coleta começa um segundo depois; conferido com 28 dias reais do Instagram: soma diária 161, total oficial 161.
 - **Limites:** TikTok e X não dão números por dia, contam no dia do post. X só lê posts dos últimos 90 dias na primeira vez e 30 dias depois, uma vez por dia, por custo. YouTube é relido inteiro e dados sem releitura em 29 dias são apagados. LinkedIn depende de escolher a Página em Contas conectadas; sua leitura diária não foi provada com a coleta nova.
 
