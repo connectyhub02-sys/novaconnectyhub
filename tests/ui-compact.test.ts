@@ -21,3 +21,9 @@ it("a regra geral compacta as telas do painel e não alcança loja nem checkout"
   for (const line of selectors) expect(line).toContain(".connecty-shell-content");
   expect(css).toContain("min-height: var(--ch-touch, 44px)");
 });
+
+it("os botões padrão têm cor também nas janelas, que ficam fora do painel", () => {
+  const css = readFileSync("src/app/globals.css", "utf8");
+  for (const line of css.split("\n").filter(l => /^\s*\S.*\.ch-mini[^{]*\{/.test(l) && !l.includes(":not(")))
+    expect(line).toContain(":is([data-connecty-mode], body) .ch-mini");
+});
