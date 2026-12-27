@@ -37,8 +37,8 @@ function youtubePost(item: Record<string, unknown>, accountId: string): SocialRe
   const snippet = record(item.snippet), thumb = record(record(snippet.thumbnails).medium);
   return { network: 'youtube', accountId, id: text(item.id), title: text(snippet.title), caption: text(snippet.description) || text(snippet.title), timestamp: text(snippet.publishedAt), permalink: `https://www.youtube.com/watch?v=${encodeURIComponent(text(item.id))}`, media: [{ type: 'video', url: null, thumbnail: safeImage(thumb.url) }], commentsCount: count(record(item.statistics).commentCount) };
 }
-export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '', large = false) {
-  if(isExtendedProvider(provider))return extendedContent(client,org,provider,after,large);
+export async function readProviderContent(client: SupabaseClient, org: string, provider: SocialProvider, after = '', large = false, since = '') {
+  if(isExtendedProvider(provider))return extendedContent(client,org,provider,after,large,since);
   const auth = await socialToken(client, org, provider);
   if (provider === 'tiktok') {
     if (!auth.scopes.includes('video.list')) return { posts: [], after: null, missingPermissions: ['video.list'], error: 'A leitura de vídeos do TikTok depende da permissão video.list. A conexão de publicação foi preservada.' };

@@ -10,6 +10,7 @@ import { isSocialProvider, socialPath, type SocialProvider, type SocialShell } f
 import { loadSocialConfig, socialAuthorizationUrl, exchangeSocialTokens, readSocialAccounts } from "./providers";
 import { changeSocialConnection, saveSocialConnection } from "./connections";
 import { SocialProviderRequestError } from "./extended-providers";
+import { askForSync } from "./sync-request";
 
 function socialCookie(provider: SocialProvider) {
   const secure = new URL(getAppBaseUrl()).protocol === "https:";
@@ -48,7 +49,9 @@ export async function socialAction(request: NextRequest, providerName: string) {
     }
     if (!["select", "check", "disconnect"].includes(body.action)) throw Error("Ação inválida.");
     if (body.action === "select" && (typeof body.accountId !== "string" || body.accountId.length > 200)) throw Error("Conta inválida.");
-    return NextResponse.json(await changeSocialConnection(access.client, access.organizationId, providerName, body.action, body.accountId), { headers: { "Cache-Control": "no-store" } });
+    const changed = await changeSocialConnection(access.client, access.organizationId, providerName, body.action, body.accountId);
+    if (body.action === "select") await askForSync(access.organizationId);
+    return NextResponse.json(changed, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return socialFailure(error); }
 }
 export async function socialCallback(request: NextRequest, providerName: string) {
@@ -90,6 +93,7 @@ export async function socialCallback(request: NextRequest, providerName: string)
       stage = "save_connection";
       await saveSocialConnection(client, access.organizationId, workspace.user.id, providerName, hashMetaOAuthState(state!), tokens, accounts);
       outcome = "connected";
+      await askForSync(access.organizationId);
     }
   } catch (error) {
     // Only controlled labels and numeric error codes; never request URLs or payloads.

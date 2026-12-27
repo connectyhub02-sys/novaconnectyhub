@@ -229,6 +229,7 @@ export const panelHandlers: Record<string, () => Promise<Record<string, unknown>
   "/api/dashboard/social/meta-connection": () => import("@/app/api/dashboard/social/meta-connection/route"),
   "/api/dashboard/social/phone-upload": () => import("@/app/api/dashboard/social/phone-upload/route"),
   "/api/dashboard/social/publishing": () => import("@/app/api/dashboard/social/publishing/route"),
+  "/api/dashboard/social/sync": () => import("@/app/api/dashboard/social/sync/route"),
   "/api/dashboard/social/uploads": () => import("@/app/api/dashboard/social/uploads/route"),
   "/api/dashboard/social/whatsapp-share": () => import("@/app/api/dashboard/social/whatsapp-share/route"),
   "/api/dashboard/social/whatsapp-targets": () => import("@/app/api/dashboard/social/whatsapp-targets/route"),

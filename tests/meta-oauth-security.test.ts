@@ -60,6 +60,7 @@ function fixture() {
     "@/lib/client-os/dashboard-route-scope": { resolveDashboardCompanyId: () => row.organization_id },
     "@/lib/supabase/profile": { getCurrentWorkspace: async () => ({ user: { id: "user-a" } }) },
     "@/lib/supabase/service": { createServiceClient: () => ({ from }) },
+    "@/lib/social/sync-request": { askForSync: vi.fn(async () => undefined) },
     "@/lib/client-os/growth-integrations": { syncMetaOAuthAssets, queueGrowthIntegrationSyncJob: vi.fn(async () => null) },
   };
   type Route = { GET(request: NextRequest): Promise<NextResponse> };

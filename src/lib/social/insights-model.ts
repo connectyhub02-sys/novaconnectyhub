@@ -1,7 +1,7 @@
 import type { InboxPost } from '@/lib/meta/inbox-model';
 import type { Target } from './publishing-policy';
 
-export type SocialRemotePost = Omit<InboxPost, 'network'> & { network: Target; accountId?: string; title?: string };
+export type SocialRemotePost = Omit<InboxPost, 'network'> & { network: Target; accountId?: string; title?: string; /** It was here and is no longer listed by the network. */ removed?: boolean };
 export const metricKeys = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'commonInteractions', 'interactions', 'watchSeconds', 'averageWatchSeconds', 'subscribers', 'skipRate', 'reposts', 'facebookViews', 'crosspostedViews'] as const;
 export type InsightKey = typeof metricKeys[number];
 export type InsightValues = Record<InsightKey, number | null>;

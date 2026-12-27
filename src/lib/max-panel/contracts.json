@@ -3505,6 +3505,16 @@
    }
   }
  },
+ "/api/dashboard/social/sync": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "shell",
+    "network",
+    "companyId"
+   ]
+  }
+ },
  "/api/dashboard/social/uploads": {
   "GET": {},
   "POST": {

@@ -2,16 +2,23 @@
   {
     "date": "2026-12-26",
     "path": "/dashboard/redes-sociais/publicacoes",
+    "title": "Sincronização automática das redes conectadas",
+    "detail": "Publicações passou a guardar o que cada rede conectada publicou. Ao conectar uma conta, o histórico que a rede permitir vem sozinho, com o andamento na tela; ao abrir, o que está guardado aparece na hora e as novidades entram em seguida; uma vez por dia o painel confere todas as contas, então o que foi postado direto pelo celular também aparece. Há a última atualização de cada rede e o botão Sincronizar agora. O que some da rede em duas leituras completas fica marcado como Fora da rede. No X, só são pedidas as publicações mais novas que a última guardada, porque ele cobra por leitura. Vídeos do X voltaram a tocar dentro do painel e vídeos sem capa mostram a primeira cena. No LinkedIn entram as publicações da Página conectada, não as do perfil pessoal.",
+    "client": "O que você posta direto na rede, inclusive pelo celular, aparece sozinho em Publicações. Para ver já, use Sincronizar agora."
+  },
+  {
+    "date": "2026-12-26",
+    "path": "/dashboard/redes-sociais/publicacoes",
     "title": "Enviar o vídeo pelo celular para republicar",
     "detail": "Quando nenhuma rede entrega o arquivo, Republicar nas outras redes oferece Enviar pelo celular: um QR Code abre a galeria e o vídeo aparece sozinho na janela, ligado à publicação certa. O código vale dez minutos, uma vez e só para aquela publicação. No celular com o painel aberto, a galeria abre direto. O arquivo é temporário: sai do armazenamento um dia depois de entrar no ar em todas as redes escolhidas, ou um dia depois do envio se ninguém o usar. Vídeo com a marca do TikTok deixou de ser bloqueado: o painel prefere a cópia sem marca e, se só houver com marca, avisa e o titular decide. Antes de publicar aparece o aviso sobre música e trechos de terceiros. Os vídeos devem estar em MP4.",
-    "client": "Se a rede não entregar o arquivo do seu vídeo, use Enviar pelo celular: aponte a câmera para o código, escolha o vídeo na galeria e ele aparece no painel."
+    "client": "Sem o arquivo do vídeo, use Enviar pelo celular: aponte a câmera para o código e escolha o vídeo na galeria."
   },
   {
     "date": "2026-12-26",
     "path": "/dashboard/redes-sociais/publicacoes",
     "title": "Republicar nas outras redes pelos detalhes da publicação",
     "detail": "A janela de detalhes e métricas ganhou o botão Republicar nas outras redes; os três pontos continuam. O painel procura o original na biblioteca, depois o arquivo na própria rede e depois uma cópia do mesmo vídeo nas outras redes, mostrando cada etapa. Vídeo com a marca do TikTok ou de baixa resolução não é liberado, e a prévia precisa ser conferida antes do envio. Só aparecem redes que ainda não têm o conteúdo, contando fila, agendamento e rascunho; se houver dúvida, a rede fica bloqueada até o titular responder. O resultado aparece por rede e só falha confirmada pode ser repetida. TikTok e YouTube não entregam o arquivo pela conexão oficial, e o Instagram retém vídeos em checagem de direitos autorais.",
-    "client": "Abra os detalhes de uma publicação e use Republicar nas outras redes. O painel procura o vídeo limpo, mostra a prévia e só oferece as redes que ainda não têm o conteúdo."
+    "client": "Nos detalhes de uma publicação, use Republicar nas outras redes: o painel procura o vídeo, mostra a prévia e só oferece as redes que faltam."
   },
   {
     "date": "2026-12-26",

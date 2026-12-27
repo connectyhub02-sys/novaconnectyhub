@@ -575,13 +575,14 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/social/phone-upload",
         "/api/dashboard/social/publishing",
+        "/api/dashboard/social/sync",
         "/api/dashboard/social/uploads",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "d53f794c73"
+      "stamp": "447236959f"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -1279,13 +1280,14 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/social/phone-upload",
         "/api/dashboard/social/publishing",
+        "/api/dashboard/social/sync",
         "/api/dashboard/social/uploads",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "ebf46b0652"
+      "stamp": "9d1d0f2c8b"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -2218,6 +2220,10 @@
       "POST"
     ],
     "/api/dashboard/social/publishing": [
+      "GET",
+      "POST"
+    ],
+    "/api/dashboard/social/sync": [
       "GET",
       "POST"
     ],

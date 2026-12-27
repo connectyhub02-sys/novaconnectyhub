@@ -24,6 +24,7 @@ import { markSelectedGrowthAssets } from "@/lib/client-os/growth-integrations";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
 import { loadAdsLeadsContext } from "@/lib/meta/ads-leads-context";
+import { askForSync } from "@/lib/social/sync-request";
 import { autoConnectSinglePixel } from "@/lib/meta/pixel-conversions";
 
 export const runtime = "nodejs";
@@ -124,6 +125,7 @@ export async function POST(request: NextRequest) {
 
     // After choosing another ad account, its single Pixel (if any) is saved automatically.
     if (providerId !== "google-growth") await Promise.resolve().then(() => loadAdsLeadsContext(client, company.id)).then(autoConnectSinglePixel).catch(() => null);
+    if (providerId !== "google-growth") await askForSync(company.id);
     return NextResponse.json({ connection: result.connection });
   } catch (error) {
     return NextResponse.json({

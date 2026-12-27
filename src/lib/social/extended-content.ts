@@ -73,7 +73,7 @@ async function linkedinFiles(items:Record<string,unknown>[],headers:Record<strin
   }));
   return files;
 }
-export async function extendedContent(client:SupabaseClient,org:string,provider:ExtendedProvider,after='',large=false) {
+export async function extendedContent(client:SupabaseClient,org:string,provider:ExtendedProvider,after='',large=false,since='') {
   // The full history (large) is only for matching texts: it does not ask for the files of X and LinkedIn.
   const size=large?100:25;
   const auth=await socialToken(client,org,provider),headers={Authorization:`Bearer ${auth.token}`,...(provider==='linkedin'?linkedinHeaders():{})};
@@ -85,7 +85,7 @@ export async function extendedContent(client:SupabaseClient,org:string,provider:
     result=await extendedJson(url,{headers});items=rows(result.data);next=result.paging?.next?text(result.paging?.cursors?.after)||null:null;
   }else if(provider==='x'){
     const url=new URL(`https://api.x.com/2/users/${encodeURIComponent(auth.accountId)}/tweets`);
-    url.search=new URLSearchParams({'tweet.fields':'created_at,public_metrics,author_id,attachments',...(large?{}:{expansions:'attachments.media_keys','media.fields':'url,preview_image_url,type,variants'}),max_results:String(size),...(after?{pagination_token:after}:{})}).toString();
+    url.search=new URLSearchParams({'tweet.fields':'created_at,public_metrics,author_id,attachments',...(large?{}:{expansions:'attachments.media_keys','media.fields':'url,preview_image_url,type,variants'}),max_results:String(size),...(after?{pagination_token:after}:{}),...(/^\d{1,20}$/.test(since)?{since_id:since}:{})}).toString();
     result=await extendedJson(url,{headers});items=rows(result.data).filter(p=>p.author_id===auth.accountId);next=text(result.meta?.next_token)||null;
     const files=new Map(rows(object(result.includes).media).map(m=>[text(m.media_key),m]));media=p=>xItems(p,files);
   }else{
