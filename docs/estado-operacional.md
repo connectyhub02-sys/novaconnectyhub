@@ -6439,3 +6439,9 @@ Evidências, limites e minuta não enviada: [relatório da correção e GBP](goo
 ## Perfis públicos da ConnectyHub: 27/12/2026
 
 LinkedIn (Página connectyhub), YouTube (@connectyhub01), Facebook (id 61557770011165), Instagram e Threads (connectyhub.ai), TikTok (connectyhub.ia) e X (ConnectyHub) revisados com o posicionamento do clone digital integrado, a mesma foto do casal e capas da marca no LinkedIn, Facebook e X. Nenhum post publicado por esse trabalho além do aviso automático de foto do Facebook. Endereços divergentes entre Facebook e X aguardam o Magno.
+
+### Site e Perfil da Empresa no Google: 27/12/2026
+
+Produção em `f424d346e5ece537be3646c04b782cfc5b76d57e`, slot b; retorno em `843f0c30` no slot a. Sem migração. Rodapé e dados estruturados (`sameAs`) apontam para as sete redes. Saúde ok, Inngest registrado, contagens iguais antes e depois.
+
+Perfil "connectyhub" no Google (somente ele; os outros três perfis da conta não foram tocados): descrição do clone, categoria adicional Empresa de Software, abertura 2022, LinkedIn, Facebook e X aprovados pelo Google. Serviços, foto do casal e capa nova enviados, em análise. Sem avaliações. Categoria principal e grafia do nome mantidas para não arriscar nova verificação.
