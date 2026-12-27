@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 26/12/2026 — Sincronização automática das redes conectadas e vídeos do X
+
+- Release `07ff3a9f` ativa no slot b; retorno em a com `4bda8cb1`, compatível com a migração. Migração **`0364`** (tabelas `social_remote_posts` e `social_sync_state`, só para o serviço) ensaiada com retorno, aplicada uma vez e registrada antes do código. Cópia anterior: `/opt/connectyhub/backups/social-0364-before-20261227T010140Z.dump`. Inngest registrado (`connectyhub-social-content-sync`, a cada 5 minutos e ao conectar).
+- **Funcionamento:** histórico ao conectar, novidades ao abrir e uma vez por dia, leitura completa semanal, botão "Sincronizar agora". No X só são pedidas publicações mais novas que a última guardada, por custo. "Fora da rede" exige duas leituras completas sem o conteúdo. YouTube e TikTok saem após 29 dias sem serem vistos; desconectar apaga a cópia.
+- **Conferido em produção, só leitura:** 11 contas lidas sem falha. ConnectyHub Interno: Facebook 20, Instagram 34, YouTube 143, TikTok 151, Threads 6, X 151, LinkedIn 2. O botão releu as sete redes sem duplicar. Publicações, entregas e 92 grupos idênticos antes e depois.
+- **Vídeos do X:** o X recusava o vídeo ao receber o nosso endereço de origem; as páginas de Publicações deixaram de enviá-lo. 32 de 32 vídeos carregaram, e um agrupado real de cinco redes foi conferido.
+- **LinkedIn:** a conexão de teste vale para a Página ConnectyHub. Perfil pessoal exige `r_member_social`, restrita a aprovados.
+- **Pendente:** ícones do Threads, X e LinkedIn aparecem claros no painel; corrigido na cópia, entra na próxima publicação. Falta provar com uma postagem nova feita pelo celular.
+
 ## 26/12/2026 — Enviar o vídeo pelo celular e marca de outra rede como aviso
 
 - Release `4bda8cb1` ativa no slot a; retorno em b com `52c37b50`, compatível com a migração. Migração **`0363`** (tabela `social_phone_uploads` e prazo de limpeza) ensaiada com retorno, aplicada uma vez e registrada antes do código. Cópia anterior: `/opt/connectyhub/backups/social-0363-before-20261226T232526Z.dump`.
