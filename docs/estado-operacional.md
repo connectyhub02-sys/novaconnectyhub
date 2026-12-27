@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Em cópia, NÃO publicado — Desempenho de todas as redes e interface compacta
+
+- **Desempenho** é a primeira aba de Redes sociais no admin e no cliente: todas as redes, lado a lado ou uma, em 7, 30, 90 dias e 12 meses, contra o período anterior. `/meta/analise` redireciona para ela. O Max lê `GET /api/dashboard/social/performance?summary=1`.
+- **Migração `0366`** (tabelas `social_account_days` e `social_stats_state`, colunas `stats` em `social_remote_posts`) e `0365` ainda não aplicadas. Coleta: rotina `connectyhub-social-stats`, a cada 5 minutos para a fila e uma vez por dia por conta; é preciso registrar no Inngest.
+- **Janela de um dia da Meta:** `since` à meia-noite devolve também o dia anterior e dobra os números. A coleta começa um segundo depois; conferido com 28 dias reais do Instagram: soma diária 161, total oficial 161.
+- **Limites:** TikTok e X não dão números por dia, contam no dia do post. X só lê posts dos últimos 90 dias na primeira vez e 30 dias depois, uma vez por dia, por custo. YouTube é relido inteiro e dados sem releitura em 29 dias são apagados. LinkedIn depende de escolher a Página em Contas conectadas; sua leitura diária não foi provada com a coleta nova.
+
 ## 26/12/2026 — Sincronização automática das redes conectadas e vídeos do X
 
 - Release `07ff3a9f` ativa no slot b; retorno em a com `4bda8cb1`, compatível com a migração. Migração **`0364`** (tabelas `social_remote_posts` e `social_sync_state`, só para o serviço) ensaiada com retorno, aplicada uma vez e registrada antes do código. Cópia anterior: `/opt/connectyhub/backups/social-0364-before-20261227T010140Z.dump`. Inngest registrado (`connectyhub-social-content-sync`, a cada 5 minutos e ao conectar).

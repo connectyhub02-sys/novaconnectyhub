@@ -36,6 +36,8 @@ export function pgliteClient(db: PGlite) {
       delete: () => { action = 'delete'; return q; },
       eq: compare('='), lt: compare('<'), lte: compare('<='), gt: compare('>'), gte: compare('>='),
       in: (k: string, v: unknown[]) => { where.push(v.length ? k + ' in (' + v.map(add).join(',') + ')' : 'false'); return q; },
+      is: (k: string) => { where.push(k + ' is null'); return q; },
+      range: (a: number, b: number) => { limit = ` limit ${b - a + 1} offset ${a}`; return q; },
       not: (k: string) => { where.push(k + ' is not null'); return q; },
       or: (text: string) => {
         where.push('(' + text.split(',').map(part => { const [k, sign, ...v] = part.split('.'); return sign === 'is' ? k + ' is null' : k + '<' + add(v.join('.')); }).join(' or ') + ')');

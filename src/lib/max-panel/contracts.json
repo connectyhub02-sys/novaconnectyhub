@@ -3434,6 +3434,9 @@
    ]
   }
  },
+ "/api/dashboard/social/performance": {
+  "GET": {}
+ },
  "/api/dashboard/social/phone-upload": {
   "GET": {},
   "POST": {}

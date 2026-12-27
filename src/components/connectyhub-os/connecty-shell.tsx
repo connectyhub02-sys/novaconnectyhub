@@ -298,7 +298,7 @@ const clientSections: NavSection[] = [
   {
     label: "Meta",
     // The old Central Meta home now opens Conexões, so it is not listed.
-    items: metaWorkspaceItems.filter(item => item.key !== "overview" && item.key !== "atendimento" && item.key !== "analise").map(item => ({ label: item.label, href: item.href, icon: item.key === "ads" ? Megaphone : item.key === "chat" ? MessageCircle : Globe2, tone: "blue" })),
+    items: metaWorkspaceItems.filter(item => item.key !== "overview" && item.key !== "atendimento").map(item => ({ label: item.label, href: item.href, icon: item.key === "ads" ? Megaphone : item.key === "chat" ? MessageCircle : Globe2, tone: "blue" })),
   },
   {
     label: "Crescimento",
@@ -2467,8 +2467,8 @@ const navIconByPath: Record<string, LucideIcon> = {
   "/dashboard/creditos": Coins, "/dashboard/planos": BadgeCheck, "/dashboard/minha-conta": CreditCard,
   "/dashboard/whatsapp": Bot, "/dashboard/atendimento": MessageCircle, "/dashboard/agenda": CalendarDays,
   "/dashboard/links": ClipboardList, "/dashboard/loja": Store, "/dashboard/campanhas-comerciais": BadgePercent, "/dashboard/produtos": Handshake, "/dashboard/produtos-connectyhub": ShoppingBag,
-  "/dashboard/redes-sociais/publicacoes": Share2, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
-  "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/meta/analise": TrendingUp, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/google": Globe,
+  "/dashboard/redes-sociais/desempenho": Share2, "/dashboard/redes-sociais/publicacoes": CalendarRange, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
+  "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/google": Globe,
   "/dashboard/analytics": BarChart3, "/dashboard/seo": Search, "/dashboard/automacoes": Zap,
   "/dashboard/infraestrutura": Server, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
 };
@@ -2739,7 +2739,7 @@ function MobileDockLink({
 function getMobileDockItems(sections: NavSection[], mode: "admin" | "client", active: string) {
   const items = sections.flatMap((section) => section.items);
   const dockHrefs = mode === "admin" && isOwnOperation(active)
-    ? [operationsHome, "/admin/whatsapp/atendimento", "/admin/whatsapp/agentes", "/admin/redes-sociais/publicacoes"]
+    ? [operationsHome, "/admin/whatsapp/atendimento", "/admin/whatsapp/agentes", "/admin/redes-sociais/desempenho"]
     : panelDockHrefs(mode);
 
   const preferred = dockHrefs.map(href => items.find(item => item.href === href)).filter((item): item is NavItem => Boolean(item));

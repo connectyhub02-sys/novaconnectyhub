@@ -6,10 +6,10 @@ export type SocialShell = "client" | "admin";
 export function socialNetworkVisible(network: string, shell: SocialShell) {
   return network !== 'x' || shell === 'admin';
 }
-export const socialAreas = ["publicacoes", "whatsapp", "calendario", "biblioteca", "contas"] as const;
+export const socialAreas = ["desempenho", "publicacoes", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
 export const socialLabels: Record<SocialArea, string> = {
-  publicacoes: "Publicações", whatsapp: "Grupos, canais e status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
+  desempenho: "Desempenho", publicacoes: "Publicações", whatsapp: "Grupos, canais e status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
 };
 export function socialPath(shell: SocialShell, area: SocialArea = "publicacoes") {
   return `/${shell === "admin" ? "admin" : "dashboard"}/redes-sociais/${area}`;

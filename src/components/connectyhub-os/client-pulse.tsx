@@ -178,7 +178,7 @@ function Overview({props,view,google}:{props:Props;view:OfficeView|null;google:V
         <section>
           <Title icon={Share2} title="Redes sociais" href={social} color="#db3588"/>
           <Row label="Rascunhos" value={number(h.drafts)} href={social}/>
-          <Row label={h.reach?"Alcance somado · Instagram":"Desempenho orgânico"} href="/dashboard/meta/analise" value={h.reach?number(h.reach):"Ver análise ↗"}/>
+          <Row label={h.reach?"Alcance somado · Instagram":"Desempenho orgânico"} href="/dashboard/redes-sociais/desempenho" value={h.reach?number(h.reach):"Ver análise ↗"}/>
         </section>
       </div>
     </>}/>

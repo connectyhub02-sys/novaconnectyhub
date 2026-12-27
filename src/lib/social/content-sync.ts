@@ -35,7 +35,7 @@ export async function rememberScreen(client:SupabaseClient,org:string,network:Sy
   try{await rememberPosts(client,org,network,await insightAuthorization(client,org,network),posts)}catch{/* the daily reading fills it */}
 }
 
-async function connectedNetworks(client:SupabaseClient,org:string){
+export async function connectedNetworks(client:SupabaseClient,org:string){
   const [social,meta]=await Promise.all([
     client.from('social_connections').select('provider,selected_account_id').eq('organization_id',org).eq('status','connected'),
     client.from('organization_integrations').select('metadata').eq('organization_id',org).eq('provider_id','meta-ads').eq('status','connected').maybeSingle()]);

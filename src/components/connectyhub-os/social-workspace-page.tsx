@@ -1,7 +1,5 @@
 import {assertOrganicPublishingAccess} from "@/lib/meta/organic-publishing-access";
 import {hasPublishingService} from "@/lib/billing/publishing-service-access";
-import Link from "next/link";
-import { CalendarRange, Images, Link2, MessageCircle, Share2, type LucideIcon } from "lucide-react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { ConnectyShell } from "./connecty-shell";
@@ -34,9 +32,10 @@ import {
   listClientSalesCatalogWhatsappInstances,
 } from "@/lib/client-os/sales-catalog";
 
-const socialTabIcons: Record<string, LucideIcon> = { publicacoes: Share2, whatsapp: MessageCircle, calendario: CalendarRange, biblioteca: Images, contas: Link2 };
 
 import { selectCreativeImages } from "@/lib/social/creative-selection";
+import { SocialTabs } from "./social-tabs";
+import { SocialPerformance } from "./social-performance";
 import { CreativeLibrary } from "./creative-library";
 
 export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, initialCompose = false, initialMediaId }: { creativeIds?: string; shell: SocialShell; area: string; outcome?: string; initialCompose?: boolean; initialMediaId?: string }) {
@@ -52,6 +51,8 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   const isMetaReview = Boolean(readMetaReviewAccess(workspace.user));
   const isLinkedinReview = Boolean(readLinkedinReviewAccess(workspace.user));
   if (area === "whatsapp" && isMetaReview) notFound();
+  // Reviewers of the networks only have the screens declared to them.
+  if (area === "desempenho" && (isMetaReview || isLinkedinReview)) redirect(socialPath(shell));
   const publishingOnly = shell === "client" && workspace.organization.planCode === "services"
     && await hasPublishingService(createServiceClient(),workspace.organization.id);
   if (shell === "client" && area === "contas" && !isLinkedinReview && !publishingOnly) {
@@ -157,6 +158,7 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
       .catch((error: unknown) => error instanceof PlanFeatureAccessError ? error.entitlement : null);
     if (!entitlement) content = <p role="alert">Não foi possível confirmar o acesso a Publicações. Confira seu cadastro e tente novamente.</p>;
     else if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
+    else if (area === "desempenho") content = <SocialPerformance key={company.id} companyId={company.id} shell={shell}/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
       const regular = !isLinkedinReview && !isMetaReview && !publishingOnly;
@@ -182,12 +184,12 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   }
   // Contas conectadas fica no menu lateral; a aba só aparece para quem não tem esse menu.
   const keepAccountsTab = isLinkedinReview || publishingOnly;
-  const navItems = socialNavigation(shell).filter((item) => (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview));
+  const navItems = socialNavigation(shell).filter((item) => (item.key !== "desempenho" || !(isMetaReview||isLinkedinReview)) && (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview));
   // O calendário é uma forma de ver Publicações (Lista | Calendário); a aba Publicações fica marcada.
   const activeTab = area === "calendario" && !isMetaReview ? "publicacoes" : area;
   const body = <>
-    <nav aria-label="Redes sociais" className="mb-4 flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">{navItems.map(item => { const Icon = socialTabIcons[item.key]; return <Link key={item.key} href={item.href} aria-current={activeTab === item.key ? "page" : undefined} className={`-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 pb-3 pt-1 text-sm font-medium transition ${activeTab === item.key ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500 hover:text-blue-600"}`}><Icon size={16} aria-hidden="true" /><span className="sm:hidden">{({publicacoes:"Posts",whatsapp:"WhatsApp",calendario:"Agenda",biblioteca:"Mídias",contas:"Contas"} as Record<string,string>)[item.key]}</span><span className="hidden sm:inline">{item.label}</span></Link>; })}</nav>
-    {shell === "admin" && !["publicacoes","calendario"].includes(area) && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
+    <SocialTabs items={navItems} active={activeTab}/>
+    {shell === "admin" && !["desempenho","publicacoes","calendario"].includes(area) && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {gallery}
     {content}
   </>;

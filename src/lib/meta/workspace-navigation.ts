@@ -19,12 +19,6 @@ export const metaWorkspaceItems = [
       "Atendimento, números, modelos e campanhas de mensagens no mesmo lugar.",
   },
   {
-    key: "analise",
-    label: "Análise orgânica",
-    href: "/dashboard/meta/analise",
-    description: "Perfil conectado e publicações reais do Instagram.",
-  },
-  {
     key: "atendimento",
     label: "Atendimento",
     href: "/dashboard/atendimento",

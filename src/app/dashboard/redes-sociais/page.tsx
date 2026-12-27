@@ -1,2 +1,2 @@
 import { redirect } from "next/navigation";
-export default function Page() { redirect("/dashboard/redes-sociais/publicacoes"); }
+export default function Page() { redirect("/dashboard/redes-sociais/desempenho"); }

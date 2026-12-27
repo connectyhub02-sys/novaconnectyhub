@@ -14,7 +14,7 @@ it("keeps the internal team, Meta and management together with no repeated sideb
   const sections=groupPanelNavigation([{label:"Admin",items}], "admin");
   const visible=sidebarNavigation(sections,"admin").flatMap(s=>s.items.map(i=>i.href));
   expect(visible).toEqual(expect.arrayContaining(["/admin/whatsapp/agentes",
-    "/admin/whatsapp/atendimento","/admin/conexoes","/admin/meta/analise",
+    "/admin/whatsapp/atendimento","/admin/conexoes","/admin/redes-sociais/desempenho",
     "/admin/clientes","/admin/trafego/meta-ads","/admin/skills","/admin/planos"]));
   // The 3D office lives in Início. There is no separate office or hiring screen.
   expect(visible).not.toContain("/admin/operacao");

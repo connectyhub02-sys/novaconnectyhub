@@ -3,6 +3,7 @@ import {socialAccess} from '@/lib/social/access';
 import {socialFailure} from '@/lib/social/oauth';
 import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-access';
 import {requestSync,storedContent,syncAccount} from '@/lib/social/content-sync';
+import {requestStats,syncStats} from '@/lib/social/performance-sync';
 import {isSyncNetwork} from '@/lib/social/sync-model';
 import {socialNetworkVisible,type SocialShell} from '@/lib/social/policy';
 import {isSameOriginRequest} from '@/lib/security/same-origin-request';
@@ -29,7 +30,9 @@ export async function POST(request:NextRequest){
     const shell=body.shell,a=await socialAccess(shell,body.companyId,false,body.network);
     await assertOrganicPublishingAccess(a.client,a.organizationId);
     const networks=(await requestSync(a.client,a.organizationId,body.network?[body.network]:undefined,true)).filter(n=>socialNetworkVisible(n,shell));
-    after(()=>Promise.all(networks.map(n=>syncAccount(a.client,a.organizationId,n).catch(()=>undefined))));
+    // Posts first, then their numbers: a post found now already comes with its results.
+    after(async()=>{await requestStats(a.client,a.organizationId,networks,true).catch(()=>undefined);
+      await Promise.all(networks.map(async n=>{await syncAccount(a.client,a.organizationId,n).catch(()=>undefined);await syncStats(a.client,a.organizationId,n,true).catch(()=>undefined);}));});
     return NextResponse.json({networks},{headers});
   }catch(error){return socialFailure(error)}
 }

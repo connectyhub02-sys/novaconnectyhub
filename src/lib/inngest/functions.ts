@@ -1025,6 +1025,8 @@ export const functions = [
     return {cleanup,validation};
   }),
   inngest.createFunction({id:'connectyhub-social-content-sync',name:'Conteúdos das redes: buscar publicações novas',retries:1,concurrency:{limit:1},triggers:[{cron:'*/5 * * * *'},{event:'connectyhub/social.sync.requested'}]},async({step})=>step.run('read-due-profiles',async()=>{const {runDueSync}=await import('@/lib/social/content-sync');return runDueSync(createServiceClient());})),
+  // Offset from the content reading, so new posts are already there when their numbers are asked.
+  inngest.createFunction({id:'connectyhub-social-stats',name:'Desempenho das redes: guardar os números diários',retries:1,concurrency:{limit:1},triggers:[{cron:'2-59/5 * * * *'}]},async({step})=>step.run('read-due-numbers',async()=>{const {runDueStats}=await import('@/lib/social/performance-sync');return runDueStats(createServiceClient());})),
   inngest.createFunction({id:'connectyhub-social-media-retention',name:'Liberar arquivos sociais após publicação',retries:1,concurrency:{limit:1},triggers:[{cron:'*/5 * * * *'}]},async({step})=>step.run('remove-published-files',async()=>{const {cleanupPublishedMedia}=await import('@/lib/social/media-retention');return cleanupPublishedMedia(createServiceClient());})),
   connectyhubWhatsappOutboundDispatcher,
   connectyhubWhatsappOutboundSweep,

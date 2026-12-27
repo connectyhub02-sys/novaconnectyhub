@@ -326,11 +326,9 @@
     },
     "/admin/meta/analise": {
       "removed": false,
-      "title": "Análise orgânica",
-      "apiReferences": [
-        "/api/dashboard/meta-tools"
-      ],
-      "stamp": "f7ef799a04"
+      "title": "",
+      "apiReferences": [],
+      "stamp": "7314e028ed"
     },
     "/admin/meta/atendimento": {
       "removed": false,
@@ -434,7 +432,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/office/work"
       ],
-      "stamp": "6955e98f0f"
+      "stamp": "d60520a011"
     },
     "/admin/operacao/links": {
       "removed": false,
@@ -573,6 +571,7 @@
         "/api/dashboard/social/groups",
         "/api/dashboard/social/insights",
         "/api/dashboard/social/meta-connection",
+        "/api/dashboard/social/performance",
         "/api/dashboard/social/phone-upload",
         "/api/dashboard/social/publishing",
         "/api/dashboard/social/sync",
@@ -582,13 +581,13 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "85e34c5983"
+      "stamp": "e4462c7995"
     },
     "/admin/redes-sociais": {
       "removed": false,
       "title": "",
       "apiReferences": [],
-      "stamp": "d4aa319a2c"
+      "stamp": "b594adce97"
     },
     "/admin/reunioes": {
       "removed": false,
@@ -1094,10 +1093,8 @@
     "/dashboard/meta/[area]": {
       "removed": false,
       "title": "",
-      "apiReferences": [
-        "/api/dashboard/meta-tools"
-      ],
-      "stamp": "983aa518c5"
+      "apiReferences": [],
+      "stamp": "460967a318"
     },
     "/dashboard/meta": {
       "removed": false,
@@ -1220,7 +1217,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/office/work"
       ],
-      "stamp": "0749ea851a"
+      "stamp": "842290877c"
     },
     "/dashboard/planos/checkout/[subscriptionId]": {
       "removed": false,
@@ -1278,6 +1275,7 @@
         "/api/dashboard/social/groups",
         "/api/dashboard/social/insights",
         "/api/dashboard/social/meta-connection",
+        "/api/dashboard/social/performance",
         "/api/dashboard/social/phone-upload",
         "/api/dashboard/social/publishing",
         "/api/dashboard/social/sync",
@@ -1287,13 +1285,13 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "cc8c054004"
+      "stamp": "e8c1be00e9"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
       "title": "",
       "apiReferences": [],
-      "stamp": "66b6ff3feb"
+      "stamp": "392cb1d4d8"
     },
     "/dashboard/relatorios": {
       "removed": false,
@@ -2214,6 +2212,9 @@
     ],
     "/api/dashboard/social/meta-connection": [
       "POST"
+    ],
+    "/api/dashboard/social/performance": [
+      "GET"
     ],
     "/api/dashboard/social/phone-upload": [
       "GET",

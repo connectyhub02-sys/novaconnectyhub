@@ -1,10 +1,17 @@
 [
   {
     "date": "2026-12-26",
+    "path": "/dashboard/redes-sociais/desempenho",
+    "title": "Desempenho de todas as redes sociais",
+    "detail": "Redes sociais agora abre em Desempenho: todas as redes juntas, lado a lado ou uma de cada vez, em 7, 30, 90 dias ou 12 meses, sempre comparado ao período anterior. Mostra visualizações, alcance, engajamento, seguidores, curtidas, comentários, compartilhamentos e publicações, com a evolução, as melhores publicações, os melhores dias e horários, a retenção dos vídeos e o público. O painel guarda os números todo dia e busca o passado que cada rede permite. TikTok e X não dão números por dia: neles o total de cada post conta no dia em que foi publicado. O que a rede não informa aparece como não informado, nunca como zero, e o alcance somado pode contar a mesma pessoa mais de uma vez. A antiga Análise orgânica saiu e seus links abrem esta tela. O topo de Publicações ficou menor.",
+    "client": "Desempenho mostra o resultado de todas as redes, com alta ou queda."
+  },
+  {
+    "date": "2026-12-26",
     "path": "/dashboard/redes-sociais/publicacoes",
     "title": "Sincronização automática das redes conectadas",
     "detail": "Publicações passou a guardar o que cada rede conectada publicou. Ao conectar uma conta, o histórico que a rede permitir vem sozinho, com o andamento na tela; ao abrir, o que está guardado aparece na hora e as novidades entram em seguida; uma vez por dia o painel confere todas as contas, então o que foi postado direto pelo celular também aparece. Há a última atualização de cada rede e o botão Sincronizar agora. O que some da rede em duas leituras completas fica marcado como Fora da rede. No X, só são pedidas as publicações mais novas que a última guardada, porque ele cobra por leitura. Vídeos do X voltaram a tocar dentro do painel e vídeos sem capa mostram a primeira cena. No LinkedIn entram as publicações da Página conectada, não as do perfil pessoal.",
-    "client": "O que você posta direto na rede, inclusive pelo celular, aparece sozinho em Publicações. Para ver já, use Sincronizar agora."
+    "client": "O que você posta direto na rede, inclusive pelo celular, aparece sozinho em Publicações. Para ver já, use Sincronizar."
   },
   {
     "date": "2026-12-26",
@@ -25,7 +32,7 @@
     "path": "/dashboard/redes-sociais/publicacoes",
     "title": "Publicar nas redes que faltam",
     "detail": "Em Publicações, o botão Publicar nas redes que faltam (e o menu de cada linha) leva conteúdos já publicados, inclusive antigos, às outras redes: escolhe as redes compatíveis, ajusta o texto de cada uma e publica agora, agenda em lote ou deixa em rascunho. Formato incompatível fica desmarcado com o motivo. Quando vai ao ar, entra no grupo do conteúdo original. YouTube, TikTok, X e LinkedIn não devolvem o arquivo: aí é preciso escolher o vídeo na biblioteca. Rascunhos ganharam Excluir rascunho, que não toca em publicações, grupos, métricas nem arquivos. Carrosséis abrem com todas as mídias, uma a uma.",
-    "client": "Leve um conteúdo já publicado às redes que faltam, com texto por rede e agendamento em lote. Rascunhos podem ser excluídos e carrosséis mostram todas as mídias."
+    "client": "Leve um conteúdo já publicado às redes que faltam, com texto por rede e agendamento em lote."
   },
   {
     "date": "2026-12-26",

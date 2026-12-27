@@ -21,7 +21,6 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/admin/whatsapp/agentes": { group: "Atendimento", label: "Agentes WhatsApp", aliases: "Atendentes internos WhatsApp QR Code configurar agente" },
   "/admin/whatsapp-business": { group: "Operação", label: "WhatsApp Business", aliases: "Atendimento bloqueados limites Perfil comercial respostas rápidas proteção" },
   "/admin/meta/social": { group: "Operação", label: "Instagram e Facebook", aliases: "Meta contas conectadas" },
-  "/admin/meta/analise": { group: "Divulgação", label: "Análise orgânica", aliases: "Instagram alcance Meta" },
   "/admin/agentes": {
     "group": "Operação",
     "label": "Agentes de sistema",
@@ -62,6 +61,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Pendências e aprovações",
     "aliases": "Aprovações Operação"
   },
+  "/admin/redes-sociais/desempenho": { group: "Redes sociais", label: "Redes sociais", aliases: "Desempenho resultados métricas alcance visualizações seguidores engajamento curtidas análise orgânica Instagram Facebook YouTube TikTok publicações postar" },
   "/admin/redes-sociais/publicacoes": {
     "group": "Redes sociais",
     "label": "Publicações",
@@ -239,6 +239,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Agenda",
     "aliases": "Agenda Vendas"
   },
+  "/dashboard/redes-sociais/desempenho": { group: "Redes sociais", label: "Redes sociais", aliases: "Desempenho resultados métricas alcance visualizações seguidores engajamento curtidas análise orgânica Instagram Facebook YouTube TikTok publicações postar" },
   "/dashboard/redes-sociais/publicacoes": {
     "group": "Redes sociais",
     "label": "Publicações",
@@ -275,11 +276,6 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "group": "Atendimento",
     "label": "WhatsApp oficial",
     "aliases": "Chat Meta oficial Meta"
-  },
-  "/dashboard/meta/analise": {
-    "group": "Anúncios e resultados",
-    "label": "Análise orgânica",
-    "aliases": "Análise orgânica Meta"
   },
   "/dashboard/atendimento/visitantes": {
     "group": "Atendimento",
@@ -449,7 +445,7 @@ export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
-  return ["publicacoes", "whatsapp", "calendario", "biblioteca", "contas"].map(area => `${base}/${area}`);
+  return ["desempenho", "publicacoes", "whatsapp", "calendario", "biblioteca", "contas"].map(area => `${base}/${area}`);
 }
 /** Sidebar shows one Atendimento and one Redes sociais entry; the other areas stay reachable by tabs and by search. */
 export function sidebarNavigation<T extends { href: string }>(sections: { label: string; items: T[] }[], mode: PanelMode) {
@@ -458,8 +454,8 @@ export function sidebarNavigation<T extends { href: string }>(sections: { label:
   const hidden = new Set<string>(mode === "client" ? [...clientAccountTabs.map(t => t.href), "/dashboard/seo", "/dashboard/google"] : adminSidebarHidden);
   hidden.add(`/${mode === "admin" ? "admin" : "dashboard"}/meta/atendimento`);
   if (sections.some(s => s.items.some(i => i.href === primary))) secondary.forEach(h => hidden.add(h));
-  const [socialPrimary, ...socialSecondary] = socialAreaHrefs(mode);
-  if (sections.some(s => s.items.some(i => i.href === socialPrimary))) socialSecondary.forEach(h => hidden.add(h));
+  const social = socialAreaHrefs(mode), socialEntry = social.find(h => sections.some(s => s.items.some(i => i.href === h)));
+  if (socialEntry) social.filter(h => h !== socialEntry).forEach(h => hidden.add(h));
   return sections.map(s => ({ ...s, items: s.items.filter(i => !hidden.has(i.href)) })).filter(s => s.items.length);
 }
 /** The sidebar entry to highlight: any attendance channel highlights Atendimento. */
