@@ -17,7 +17,8 @@ import {SocialPostInsights,type InsightDestination} from './social-post-insights
 import {SocialBrandMark} from './social-brand-marks';
 import {comingFrom,ridersByRow,type Coming,type RiderState} from '@/lib/social/republish-riders';
 import {SocialSyncBar,useSocialSync} from './social-sync-bar';
-import {groupedPublicationHistory,contentReferenceKey,extendGroupSelection,type ConfirmedContentGroup,type ContentReference} from '@/lib/social/content-groups-model';
+import {groupedPublicationHistory,contentReferenceKey,extendGroupSelection,facebookAliases,listedId,type ConfirmedContentGroup,type ContentReference} from '@/lib/social/content-groups-model';
+import {metricsDue} from '@/lib/social/sync-model';
 import {WhatsappResults} from './whatsapp-results';
 import {isWhatsapp} from '@/lib/social/whatsapp-extra';
 import { acceptsPhotos,canRepeat} from '@/lib/social/republish-plan';
@@ -38,7 +39,7 @@ type Props={companyId:string;shell:SocialShell;calendar:boolean;posts:ContentPos
  /** What publishing a content again needs; without it the option does not appear. */
  republish?:{accounts?:Partial<Record<Target,RepublishAccount>>;facebookVideo:boolean;uploads:boolean;whatsapp?:WhatsappPublishingOverview;onDone:()=>void};onDeleteDraft?:(post:ContentPost)=>void;/** Opens the automation page with this text ready. */onRoutine?:(title:string,post:RoutinePost)=>void};
 type MetricRef={network:InboxNetwork;id:string};
-type Row={key:string;groupId?:string;sourcePost?:ContentPost;date:string;title:string;networks:Target[];kind:ContentKind;duration:number|null;section:YoutubeSection|null;post:ContentPost|null;group:InboxPost[];refs:MetricRef[];files:number;thumb:string|null;video:string|null;comments:number|null;status:string;gone:Target[]};
+type Row={key:string;groupId?:string;sourcePost?:ContentPost;date:string;title:string;networks:Target[];kind:ContentKind;duration:number|null;section:YoutubeSection|null;post:ContentPost|null;group:InboxPost[];refs:MetricRef[];files:number;thumb:string|null;video:string|null;comments:number|null;status:string;gone:Target[];missing?:ContentReference[]};
 type MetricKey='views'|'reach'|'interactions'|'comments';
 const metricColumns:{key:MetricKey;label:string;hint:string}[]=[{key:'views',label:'Visualizações',hint:'Quantas vezes o conteúdo foi exibido ou reproduzido.'},{key:'reach',label:'Alcance',hint:'Contas alcançadas na rede. Não somamos pessoas entre plataformas.'},{key:'interactions',label:'Interações',hint:'Curtidas ou reações, comentários, compartilhamentos e salvamentos informados pela rede.'},{key:'comments',label:'Comentários',hint:'Comentários informados pela rede.'}];
 const shortMoment=(v:string)=>new Date(v).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(', ',' às ');
@@ -47,13 +48,16 @@ const riderLines:[RiderState,string][]=[['publishing','Publicando em'],['schedul
 const fmt=new Intl.NumberFormat('pt-BR');
 const sumOf=(values:(number|null|undefined)[])=>{const ok=values.filter((v):v is number=>typeof v==='number');return ok.length?ok.reduce((a,b)=>a+b,0):null;};
 export function SocialNetworkBadge({target}:{target:Target}) {return <span className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tones[target]}`}>{names[target]}</span>;}
-export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,media,photos=[],onOpen,onCreate,canManage,allowedTargets:requestedTargets=feedTargets,republish,onDeleteDraft,onRoutine}:Props){
+export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries:sentDeliveries,media,photos=[],onOpen,onCreate,canManage,allowedTargets:requestedTargets=feedTargets,republish,onDeleteDraft,onRoutine}:Props){
  const allowedTargets=useMemo(()=>requestedTargets.filter(target=>socialNetworkVisible(target,shell)),[requestedTargets,shell]);
  const [tab,setTab]=useState<ContentTab>('all'),[search,setSearch]=useState(''),[network,setNetwork]=useState(''),[kind,setKind]=useState(''),[period,setPeriod]=useState('all'),[page,setPage]=useState(0);
  const [month,setMonth]=useState(()=>new Date()),[day,setDay]=useState<string|null>(null),[external,setExternal]=useState<InsightDestination[]|null>(null),[externalKey,setExternalKey]=useState<string|null>(null);
  const [remote,setRemote]=useState<Partial<Record<InboxNetwork,{posts:InboxPost[];after:string|null;pages:number;error?:string}>>>({});
  const [loading,setLoading]=useState<Partial<Record<InboxNetwork,boolean>>>({});
  const [now]=useState(()=>Date.now()),sync=useSocialSync(companyId,shell,!calendar);
+ // The same Reel has two numbers in Facebook: everything here speaks of it by the one of the list.
+ const saved=sync.posts,aliases=useMemo(()=>facebookAliases([...saved,...(remote.facebook?.posts??[]) as typeof saved]),[saved,remote.facebook]);
+ const deliveries=useMemo(()=>sentDeliveries.map(d=>d.target==='facebook'&&d.provider_id?{...d,provider_id:listedId(aliases,'facebook',d.account_id,d.provider_id)}:d),[sentDeliveries,aliases]);
  const [aired,setAired]=useState<{stories:StoryRow[];at:number}>({stories:[],at:now}),sentMoments=deliveries.filter(d=>isMoment(d.target)&&d.status==='published').length;
  // What is on the air is asked again now and then: the numbers grow and the stories leave.
  useEffect(()=>{
@@ -63,7 +67,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  },[companyId,shell,calendar,sentMoments]);
  const airing=(row:Row)=>liveMoments({post:row.post,sourcePost:row.sourcePost,refs:refKeys(row)},posts,deliveries,aired.stories,aired.at);
  const [metrics,setMetrics]=useState<Record<string,ContentMetrics&{unavailable?:boolean}>>({}),[columns,setColumns]=useState<MetricKey[]>(['views','reach','interactions','comments']);
- const requested=useRef(new Set<string>());
+ const requested=useRef(new Map<string,number>()),[beat,setBeat]=useState(0);
  const [missingPerms,setMissingPerms]=useState<Partial<Record<InboxNetwork,string[]>>>({});
  const base=`/api/dashboard/social/content?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
  const [groups,setGroups]=useState<ConfirmedContentGroup[]>([]),[chosen,setChosen]=useState<InboxPost[]>([]),[confirmGroup,setConfirmGroup]=useState(false),[groupBusy,setGroupBusy]=useState(false),[groupMessage,setGroupMessage]=useState('');
@@ -75,8 +79,10 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
   const existing=groups.find(g=>g.id===row.groupId);if(!existing||editing||groupBusy)return;
   try{
    const next=extendGroupSelection(row.group as (InboxPost&ContentReference)[],chosen as (InboxPost&ContentReference)[]);
+   // What was not read yet stays in the group: saving never drops it.
+   for(const m of row.missing??[])if(!next.some(p=>p.network===m.network))next.push({...m,caption:'',timestamp:'',permalink:null,media:[],commentsCount:null} as unknown as InboxPost&ContentReference);
    setEditing(existing);setChosen(next);setGrouping(true);setTab('published');setPage(0);
-   setGroupMessage(`Os ${row.group.length} conteúdos do grupo continuam selecionados. Marque o novo conteúdo e clique em Salvar alterações. O grupo original permanece intacto até salvar.`);
+   setGroupMessage(`Os ${row.group.length+(row.missing?.length??0)} conteúdos do grupo continuam selecionados. Marque o novo conteúdo e clique em Salvar alterações. O grupo original permanece intacto até salvar.`);
   }catch(e){setGroupMessage(e instanceof Error?e.message:'Não foi possível selecionar o grupo.');}
  }
  useEffect(()=>{
@@ -94,7 +100,16 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
   seenArrived.current=arrived;
   const ask=()=>void fetch(base.replace('/content?','/groups?'),{cache:'no-store'}).then(async r=>{if(r.ok)setGroups((await r.json()).groups);}).catch(()=>{/* the next one may answer */});
   for(const wait of [1000,12000,45000])setTimeout(ask,wait);
+  if(synced)setTimeout(()=>{for(const k of [...requested.current.keys()])if(!k.startsWith('x:'))requested.current.delete(k);setBeat(b=>b+1);},1500);
  },[arrived,base,calendar,sync.busy]);
+ // An open screen renews itself: groups made elsewhere (by Max, on the phone) and numbers whose time has come. Hidden, it asks nothing.
+ useEffect(()=>{
+  if(calendar)return;
+  const c=new AbortController(),tick=()=>{if(document.hidden)return;setBeat(b=>b+1);
+   void fetch(base.replace('/content?','/groups?'),{cache:'no-store',signal:c.signal}).then(async r=>{const b=r.ok?await r.json():null;if(b&&!c.signal.aborted)setGroups(b.groups);}).catch(()=>{/* the next one may answer */});};
+  const t=setInterval(tick,60_000);document.addEventListener('visibilitychange',tick);
+  return()=>{c.abort();clearInterval(t);document.removeEventListener('visibilitychange',tick);};
+ },[base,calendar]);
  async function changeGroup(action:'group'|'ungroup'|'edit',id?:string){
   setGroupBusy(true);setGroupMessage('');
   try{
@@ -147,7 +162,8 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  // Saved posts first; what the network has just answered replaces them.
  const live=new Map([...sync.posts.filter(p=>allowedTargets.includes(p.network)),...Object.values(remote).flatMap(r=>r?.posts??[])].map(p=>[`${p.network}:${p.id}`,p]));
  const coverOf=(files:InboxPost['media'])=>{const m=files.find(m=>m.thumbnail||(m.type==='image'&&m.url));return m?m.thumbnail||m.url:null;};
- const history=groupedPublicationHistory([...live.values()].filter(p=>!delivered.has(`${p.network}:${p.id}`)),groups,posts,deliveries,media,{selectableReceipts:true,expandedGroupId:editing?.id});
+ const joined=groups.map(g=>({...g,members:g.members.map(m=>({...m,id:listedId(aliases,m.network,m.accountId,m.id)}))}));
+ const history=groupedPublicationHistory([...live.values()].filter(p=>!delivered.has(`${p.network}:${p.id}`)),joined,posts,deliveries,media,{selectableReceipts:true,expandedGroupId:editing?.id});
  // Deleted or hidden in the network: the record stays saved, out of the lists of what is live.
  const goneFrom=(p:ContentPost)=>deliveries.filter(d=>d.post_id===p.id&&d.status==='published'&&live.get(`${d.target}:${d.provider_id}`)?.removed).map(d=>d.target);
  const allGone=(p:ContentPost)=>{const gone=goneFrom(p);return gone.length>0&&deliveries.every(d=>d.post_id!==p.id||d.status==='cancelled'||gone.includes(d.target));};
@@ -160,14 +176,14 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
   const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&validSocialId(d.target,d.provider_id)&&allowedTargets.includes(d.target)).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
   return {key:`local:${p.id}`,...shapeOf(p,k,p.scheduled_for??p.created_at),title:p.draft.title||p.draft.caption||'Publicação sem legenda',post:p,group:[],refs,files:legacyMedia.length||1+(p.draft.gallery?.length??p.draft.whatsapp?.gallery?.length??0),thumb:coverOf([...legacyMedia.map(m=>({...m,thumbnail:null})),...copies])??photos.find(f=>f.id===p.draft.mediaId)?.url??null,video:media.find(m=>m.id===p.draft.mediaId)?.url??(legacyMedia[0]?.type==='video'?legacyMedia[0].url:null),comments:null,gone:tab==='removed'?[]:goneFrom(p),status:allGone(p)?'Fora da rede':contentStatus(p,ds,now)};
  }).filter(r=>matching(`${r.title} ${r.post!.draft.caption}`,r));
- const remoteRows:Row[]=!['all','published','removed'].includes(tab)?[]:history.groups.flatMap(({posts:stored,groupId}):Row[]=>{
+ const remoteRows:Row[]=!['all','published','removed'].includes(tab)?[]:history.groups.flatMap(({posts:stored,groupId,missing}):Row[]=>{
   const whole=stored.map(p=>{const copy=live.get(`${p.network}:${p.id}`);return {...withLiveCopy(p,copy),removed:Boolean(copy?.removed)};}),here=whole.filter(p=>!p.removed);
   if((tab==='removed')===here.length>0)return [];
   const group=here.length?here:whole;
   // The network that shows the most files says what the content is: another may list only its text.
   const tube=group.find(p=>p.network==='youtube'),first=group[0],fullest=group.reduce((a,b)=>b.media.length>a.media.length?b:a),withThumb=coverOf(group.flatMap(p=>p.media));
   const counts=group.map(p=>p.commentsCount).filter((c):c is number=>typeof c==='number');
-  return [{key:`remote:${group.map(p=>`${p.network}:${p.id}`).join('|')}`,groupId,sourcePost:group.length===1?posts.find(p=>p.id===history.localPosts.get(contentReferenceKey(first as ContentReference))):undefined,date:first.timestamp,title:first.title||first.caption||'Publicação sem legenda',networks:group.map(p=>p.network),kind:remoteKind(fullest),duration:remoteKind(fullest)==='video'?Math.max(0,...group.map(p=>p.media[0]?.duration??0))||null:null,section:tube?youtubeSection(tube):null,files:fullest.media.length,post:null,group:whole,gone:here.length?whole.filter(p=>p.removed).map(p=>p.network):[],refs:group.map(p=>({network:p.network,id:p.id})),thumb:withThumb,video:group.flatMap(p=>p.media).find(m=>m.type==='video'&&m.url)?.url??null,comments:counts.length?counts.reduce((a,b)=>a+b,0):null,status:here.length?'Publicada':'Fora da rede'}];
+  return [{key:`remote:${group.map(p=>`${p.network}:${p.id}`).join('|')}`,groupId,missing,sourcePost:group.length===1?posts.find(p=>p.id===history.localPosts.get(contentReferenceKey(first as ContentReference))):undefined,date:first.timestamp,title:first.title||first.caption||'Publicação sem legenda',networks:group.map(p=>p.network),kind:remoteKind(fullest),duration:remoteKind(fullest)==='video'?Math.max(0,...group.map(p=>p.media[0]?.duration??0))||null:null,section:tube?youtubeSection(tube):null,files:fullest.media.length,post:null,group:whole,gone:here.length?whole.filter(p=>p.removed).map(p=>p.network):[],refs:group.map(p=>({network:p.network,id:p.id})),thumb:withThumb,video:group.flatMap(p=>p.media).find(m=>m.type==='video'&&m.url)?.url??null,comments:counts.length?counts.reduce((a,b)=>a+b,0):null,status:here.length?'Publicada':'Fora da rede'}];
  }).filter(r=>matching(r.title,r));
  const refKeys=(row:Row)=>row.post?deliveries.flatMap(d=>d.post_id===row.post!.id&&d.status==='published'&&d.provider_id&&d.account_id?[{key:contentReferenceKey({network:d.target,id:d.provider_id,accountId:d.account_id})}]:[]):row.group.flatMap(p=>p.accountId?[{key:contentReferenceKey(p as ContentReference)}]:[]);
  const every=[...ownRows,...remoteRows];
@@ -185,7 +201,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
   const own:ContentReference[]=row.post?ds.flatMap(d=>d.status==='published'&&d.provider_id&&d.account_id&&isReadableNetwork(d.target)&&validSocialId(d.target,d.provider_id)?[{network:d.target,id:d.provider_id,accountId:d.account_id}]:[])
    :row.group.flatMap(p=>!p.removed&&p.accountId&&validSocialId(p.network,p.id)?[{network:p.network,id:p.id,accountId:p.accountId}]:[]);
   if(!own.length)return null;
-  const keys=new Set(own.map(contentReferenceKey)),related=groups.filter(g=>g.members.some(m=>keys.has(contentReferenceKey(m)))).flatMap(g=>g.members);
+  const keys=new Set(own.map(contentReferenceKey)),related=joined.filter(g=>g.members.some(m=>keys.has(contentReferenceKey(m)))).flatMap(g=>g.members);
   const mine=(p:ContentPost)=>(p.draft.origin??[]).some(o=>keys.has(contentReferenceKey(o)));
   // A channel never joins a group, so its own deliveries say what it already has.
   const inChannel=deliveries.some(d=>d.target==='whatsapp_channel'&&d.status==='published'&&(d.post_id===row.post?.id||row.group.some(g=>history.localPosts.get(contentReferenceKey(g as ContentReference))===d.post_id)||posts.some(p=>p.id===d.post_id&&mine(p))));
@@ -215,14 +231,15 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
  useEffect(()=>{
   if(calendar||!visibleRefs)return;
   for(const n of allowedTargets){
-   const ids=visibleRefs.split(',').filter(k=>k.startsWith(`${n}:`)&&!requested.current.has(k)).map(k=>k.slice(n.length+1));
+   const ids=visibleRefs.split(',').filter(k=>k.startsWith(`${n}:`)&&metricsDue(n,live.get(k)?.timestamp,requested.current.get(k),Date.now())).map(k=>k.slice(n.length+1));
    if(!ids.length)continue;
-   ids.forEach(id=>requested.current.add(`${n}:${id}`));
+   ids.forEach(id=>requested.current.set(`${n}:${id}`,Date.now()));
    void fetch(`${base}&network=${n}&ids=${ids.map(encodeURIComponent).join(',')}`,{cache:'no-store'}).then(async r=>{const v=await r.json();if(!r.ok)throw Error(v.error);return {metrics:v.metrics as Record<string,ContentMetrics>,missing:(v.missingPermissions??[]) as string[]};})
-    .then(({metrics:m,missing})=>{setMissingPerms(s=>({...s,[n]:missing}));setMetrics(s=>({...s,...Object.fromEntries(Object.entries(m).map(([id,v])=>[`${n}:${id}`,v]))}));})
-    .catch(()=>setMetrics(s=>({...s,...Object.fromEntries(ids.map(id=>[`${n}:${id}`,{views:null,reach:null,interactions:null,unavailable:true}]))})));
+    .then(({metrics:m,missing})=>{setMissingPerms(s=>({...s,[n]:missing}));setMetrics(s=>({...s,...Object.fromEntries(Object.entries(m).filter(([id,v])=>!(v as {unavailable?:boolean}).unavailable||!s[`${n}:${id}`]).map(([id,v])=>[`${n}:${id}`,v]))}));})
+    .catch(()=>setMetrics(s=>({...Object.fromEntries(ids.map(id=>[`${n}:${id}`,{views:null,reach:null,interactions:null,unavailable:true}])),...s})));
   }
- },[visibleRefs,base,calendar,allowedTargets]);
+ // eslint-disable-next-line react-hooks/exhaustive-deps -- live only tells the date of each post
+ },[visibleRefs,base,calendar,allowedTargets,beat]);
  const perNetwork=(row:Row,key:MetricKey):{network:InboxNetwork;value:number|null}[]=>row.refs.map(r=>({network:r.network,value:metrics[`${r.network}:${r.id}`]?.[key]??(key==='comments'?row.group.find(p=>p.network===r.network&&p.id===r.id)?.commentsCount??null:null)}));
  const metricOf=(row:Row,key:MetricKey)=>(key==='reach'||key==='interactions')&&row.networks.length>1?null:sumOf(perNetwork(row,key).map(p=>p.value));
  const metricPending=(row:Row)=>row.refs.some(r=>!metrics[`${r.network}:${r.id}`]);
@@ -264,7 +281,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
     <div className="min-w-0"><div className="flex min-w-0 items-center gap-3">{picking&&<input type="checkbox" aria-label={`Levar a outras redes: ${row.title}`} title={item?undefined:'Este conteúdo já está em todas as redes, ainda não foi publicado ou não tem foto nem vídeo.'} checked={taken} disabled={!item} onChange={()=>item&&togglePick(item)} className="h-5 w-5 shrink-0 accent-blue-600 disabled:opacity-30"/>}{grouping&&<input type="checkbox" aria-label={row.groupId?`Adicionar ao grupo: ${row.title}`:`Selecionar ${names[row.networks[0]]}: ${row.title}`} checked={Boolean(selected)} disabled={(!eligible&&!editable)||groupBusy} onChange={()=>editable?startEdit(row):toggleGroup(row.group[0])} className="h-5 w-5 shrink-0 accent-blue-600 disabled:opacity-30"/>}<button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={()=>picking&&item?togglePick(item):grouping&&editable&&!groupBusy?startEdit(row):grouping&&eligible&&!groupBusy?toggleGroup(row.group[0]):open(row)}>
      <span className="relative h-14 w-14 shrink-0"><span className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400"><RowCover key={`${row.thumb}|${row.video}`} thumb={row.thumb} video={row.video}/></span>{row.networks.length<=3&&<span className="absolute -bottom-1.5 -right-1.5 flex gap-0.5 rounded-md bg-white p-0.5 shadow-sm">{row.networks.map(n=><SocialBrandMark key={n} brand={n} size={14}/>)}</span>}</span>
      <span className="min-w-0 flex-1"><span className="line-clamp-2 break-words text-sm font-medium text-slate-900">{row.title}</span><span className="mt-1 block truncate text-xs text-slate-500">{contentKindLabels[row.kind]}{row.kind==='carousel'?` com ${row.files} mídias`:''}{row.duration?` ${lengthLabel(row.duration)}`:''} · {row.networks.length>1?`Publicação cruzada · ${row.networks.length} redes`:row.section?youtubeSections[row.section]:names[row.networks[0]]??'—'}{row.post&&!row.post.legacy?' · Criada na ConnectyHub':''}</span>{row.networks.length>3&&<span className="mt-1 flex flex-wrap items-center gap-1">{row.networks.map(n=><span key={n} title={n==='youtube'&&row.section?youtubeSections[row.section]:names[n]} className="inline-flex"><SocialBrandMark brand={n} size={14}/></span>)}</span>}{row.gone.length>0&&<span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500" title="Foi apagada ou ocultada nesta rede. O registro continua guardado.">Apagada em {row.gone.map(n=><span key={n} title={names[n]} className="inline-flex opacity-60"><SocialBrandMark brand={n} size={14}/><span className="sr-only">{names[n]}</span></span>)}</span>}{riderLines.map(([state,text])=>{const list=(riders.get(row.key)??[]).filter(r=>r.state===state&&!(state==='published'&&isMoment(r.target)));return list.length>0&&<span key={state} role={state==='publishing'?'status':undefined} className={`mt-1 flex flex-wrap items-center gap-1 text-xs font-medium ${state==='publishing'?'text-blue-700':state==='scheduled'?'text-orange-700':'text-emerald-700'}`}>{state==='publishing'&&<LoaderCircle size={13} className="animate-spin"/>}{text}{list.map(r=><span key={r.postId+r.target} title={names[r.target]} className="inline-flex"><SocialBrandMark brand={r.target} size={14}/><span className="sr-only">{names[r.target]}</span></span>)}{state==='scheduled'&&list.some(r=>r.at)&&<span>{new Set(list.map(r=>r.at)).size>1?'a partir de ':''}{shortMoment(list.map(r=>r.at!).filter(Boolean).sort()[0])}</span>}</span>;})}{onAir.length>0&&<OnAir list={onAir} now={aired.at}/>}{free.length>0&&<span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500">Falta em{free.map(t=><span key={t} title={names[t]} className="inline-flex"><SocialBrandMark brand={t} size={14}/><span className="sr-only">{names[t]}</span></span>)}</span>}<span className="mt-0.5 block text-xs text-slate-500 lg:hidden">{date.toLocaleDateString('pt-BR')} {date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · {row.status}{metricOf(row,'views')!==null?` · ${fmt.format(metricOf(row,'views')!)} visualizações`:''}{metricOf(row,'comments')?` · ${fmt.format(metricOf(row,'comments')!)} ${metricOf(row,'comments')===1?'comentário':'comentários'}`:''}</span></span>
-    </button>{selected&&<CheckCircle2 size={19} className="shrink-0 text-blue-600" aria-label="Selecionado"/>}{row.groupId&&<span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold text-blue-800">{row.groupId===highlightedGroup?'Grupo salvo':'Agrupado'}</span>}</div>{canManage&&row.groupId&&<button type="button" disabled={groupBusy||Boolean(editing)} onClick={()=>startEdit(row)} className="ch-tight mt-1 inline-flex min-h-6 items-center gap-1 text-xs font-medium text-blue-700 hover:underline disabled:opacity-50"><Plus size={13}/>Adicionar conteúdo</button>}</div>
+    </button>{selected&&<CheckCircle2 size={19} className="shrink-0 text-blue-600" aria-label="Selecionado"/>}{row.groupId&&<span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold text-blue-800">{row.groupId===highlightedGroup?'Grupo salvo':'Agrupado'}</span>}</div>{row.missing?.length?<p className="mt-1 text-xs text-amber-800">Aguardando leitura: {row.missing.map(m=>names[m.network]).join(', ')}</p>:null}{canManage&&row.groupId&&<button type="button" disabled={groupBusy||Boolean(editing)} onClick={()=>startEdit(row)} className="ch-tight mt-1 inline-flex min-h-6 items-center gap-1 text-xs font-medium text-blue-700 hover:underline disabled:opacity-50"><Plus size={13}/>Adicionar conteúdo</button>}</div>
     <span className="hidden text-xs leading-5 text-slate-600 lg:block">{date.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'})}<br/>{date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
     <span className="hidden text-sm font-medium text-slate-700 lg:block" title={row.status==='Fora da rede'?'Foi apagada ou ocultada na rede. O registro continua guardado aqui.':undefined}>{row.status}{busyRow(row)>0&&<span className="block text-xs text-blue-700">e publicando</span>}</span>
     {shownColumns.map(c=>{const v=metricOf(row,c.key),parts=perNetwork(row,c.key);return <span key={c.key} className="hidden text-right tabular-nums lg:block" title={v===null&&!metricPending(row)&&c.key!=='comments'?'A rede não informou esta métrica para este conteúdo (permissão, tipo de mídia ou dado ainda em processamento).':undefined}>
@@ -279,7 +296,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries,
      <p>{rows.length?`${current*PAGE_SIZE+1}–${Math.min(rows.length,(current+1)*PAGE_SIZE)} de ${rows.length} conteúdos`:'0 conteúdos'}{loadingRemote&&tab==='published'?' · consultando os perfis…':''}</p>
      {pageCount>1&&<div className="flex items-center gap-2"><button className={secondary} disabled={current===0} onClick={()=>setPage(current-1)} aria-label="Página anterior"><ChevronLeft size={16}/></button><span>Página {current+1} de {pageCount}</span><button className={secondary} disabled={current>=pageCount-1} onClick={()=>setPage(current+1)} aria-label="Próxima página"><ChevronRight size={16}/></button></div>}
     </div>
-    <p>Conteúdos criados aqui são agrupados pelas entregas. Para unir publicações externas, clique em “Agrupar” acima e marque as caixas. Grupos confirmados aparecem juntos quando todos os seus posts estão carregados.</p>
+    <p>Conteúdos criados aqui são agrupados pelas entregas. Para unir publicações externas, clique em “Agrupar” acima e marque as caixas. Um grupo salvo fica sempre em uma linha; a rede que ainda não foi lida aparece como “Aguardando leitura”.</p>
     {allowedTargets.map(n=><div key={n}>{remote[n]?.error&&<p>{names[n]}: {remote[n]?.error} <Link className="underline" href={shell==='admin'?'/admin/redes-sociais/contas':'/dashboard/redes-sociais/contas'}>Ver conexão</Link></p>}{tab==='published'&&remote[n]?.after&&!loading[n]&&!kept(n)&&(periodDays===null||remote[n]!.pages>=AUTO_PAGES)&&<button className={`${secondary} mt-1`} onClick={()=>void more(n)}>Carregar publicações mais antigas do {names[n]}</button>}</div>)}
    </footer>
   </>}

@@ -7,6 +7,7 @@ import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-acces
 import {MAX_METRIC_IDS,missingInsightPermissions,readContentMetrics} from '@/lib/meta/content-metrics';
 import {readProviderContent,readProviderInsights} from '@/lib/social/provider-content';
 import {rememberScreen} from '@/lib/social/content-sync';
+import {rememberTotals} from '@/lib/social/insights-storage';
 import type {SocialRemotePost} from '@/lib/social/insights-model';
 export async function GET(request:NextRequest){try{
   const query=request.nextUrl.searchParams,shell=query.get('shell'),network=query.get('network')??'';
@@ -17,13 +18,13 @@ export async function GET(request:NextRequest){try{
   const a=await socialAccess(shell,query.get('companyId'),false,network);
   await assertOrganicPublishingAccess(a.client,a.organizationId);
   if(network!==null&&isSocialProvider(network)){
-    if(ids!==null){const insights=await readProviderInsights(a.client,a.organizationId,network,ids.split(','));return NextResponse.json({metrics:Object.fromEntries(Object.entries(insights).map(([id,v])=>[id,v.values])),missingPermissions:[...new Set(Object.values(insights).flatMap(v=>v.missingPermissions))]},{headers:{'Cache-Control':'private, no-store'}});}
+    if(ids!==null){const insights=await readProviderInsights(a.client,a.organizationId,network,ids.split(','));afterResponse(()=>rememberTotals(a.client,a.organizationId,network,Object.fromEntries(Object.entries(insights).map(([id,v])=>[id,v.values]))));return NextResponse.json({metrics:Object.fromEntries(Object.entries(insights).map(([id,v])=>[id,v.values])),missingPermissions:[...new Set(Object.values(insights).flatMap(v=>v.missingPermissions))]},{headers:{'Cache-Control':'private, no-store'}});}
     const live=await readProviderContent(a.client,a.organizationId,network,after);
     afterResponse(()=>rememberScreen(a.client,a.organizationId,network,live.posts));
     return NextResponse.json(live,{headers:{'Cache-Control':'private, no-store'}});
   }
   const ctx=await loadInboxContext(a.client,a.organizationId);
-  if(ids!==null)return NextResponse.json({metrics:await readContentMetrics(ctx,network,ids.split(',')),missingPermissions:missingInsightPermissions(network,ctx.scopes??[])},{headers:{'Cache-Control':'private, no-store'}});
+  if(ids!==null){const metrics=await readContentMetrics(ctx,network,ids.split(','));afterResponse(()=>rememberTotals(a.client,a.organizationId,network,metrics));return NextResponse.json({metrics,missingPermissions:missingInsightPermissions(network,ctx.scopes??[])},{headers:{'Cache-Control':'private, no-store'}});}
   const page=await readInboxPosts(ctx,network,after);
   const posts:SocialRemotePost[]=page.posts.map(p=>({...p,accountId:inboxAsset(ctx,network)}));
   afterResponse(()=>rememberScreen(a.client,a.organizationId,network,posts));

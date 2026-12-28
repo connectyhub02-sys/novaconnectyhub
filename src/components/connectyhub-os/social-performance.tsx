@@ -159,6 +159,8 @@ export function SocialPerformance({companyId,shell}:{companyId:string;shell:Soci
   },[companyId,shell,days,round]);
   const reading=Boolean(data?.networks.some(n=>n.state==='reading'));
   useEffect(()=>{if(!reading)return;const t=setInterval(()=>setRound(r=>r+1),20_000);return()=>clearInterval(t);},[reading]);
+  // Read from what the panel keeps: no network is asked.
+  useEffect(()=>{const t=setInterval(()=>{if(!document.hidden)setRound(r=>r+1);},5*60_000);return()=>clearInterval(t);},[]);
   if(error&&!data)return <div role="alert" className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><span className="flex-1">{error}</span><button type="button" onClick={()=>setRound(r=>r+1)} className="ch-mini">Tentar de novo</button></div>;
   if(!data)return <p role="status" className="py-10 text-center text-sm text-slate-500">Abrindo o desempenho…</p>;
   if(!data.networks.length)return <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600"><p>Conecte uma rede para ver seus resultados aqui.</p><a href={shell==='admin'?'/admin/conexoes':'/dashboard/integracoes#redes-sociais'} className="ch-mini ch-mini-primary mt-3">Conectar rede</a></div>;

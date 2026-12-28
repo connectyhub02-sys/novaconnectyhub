@@ -17,6 +17,8 @@ export type SocialInsight = {
   advanced?: Partial<Record<AdvancedReportKey, AdvancedReport>>;
   youtubeAnalyticsVersion?: 1;
   metaAnalyticsVersion?: 2;
+  /** The network did not answer now: these are the last good numbers, from fetchedAt. */
+  refreshError?: string;
 };
 export const emptyInsightValues = (): InsightValues => Object.fromEntries(metricKeys.map(key => [key, null])) as InsightValues;
 export const finiteMetric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;

@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     if (!ids.length || ids.length > (detailed ? 4 : 20) || ids.some(id => !validSocialId(network, id))) throw Error('Identificadores de publicação inválidos.');
     const access = await socialAccess(shell, q.get('companyId'), false, network);
     await assertOrganicPublishingAccess(access.client, access.organizationId);
-    const insights = await cachedSocialInsights(access.client, access.organizationId, network, ids, detailed);
+    const insights = await cachedSocialInsights(access.client, access.organizationId, network, ids, detailed, q.get('fresh') === '1');
     return NextResponse.json({ insights }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) { return socialFailure(error); }
 }

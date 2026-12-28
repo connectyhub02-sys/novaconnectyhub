@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
 import { validSocialId } from './insights-model';
 import { confirmContentGroup, readContentGroups } from './content-groups';
+import { listedFacebookPost } from './facebook-identity';
 
 export type Republished = { organizationId: string; userId: string | null; origin: unknown; published: ContentReference };
 const networks = ['facebook', 'instagram', 'youtube', 'tiktok', 'threads', 'x', 'linkedin'], HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -13,12 +14,11 @@ const networks = ['facebook', 'instagram', 'youtube', 'tiktok', 'threads', 'x', 
  */
 async function listedReference(client: SupabaseClient, org: string, p: ContentReference): Promise<ContentReference | null> {
   if (p.network !== 'facebook' || p.id.includes('_')) return p;
-  const found = await client.from('social_remote_posts').select('external_id,permalink').eq('organization_id', org).eq('network', 'facebook').eq('account_id', p.accountId).like('permalink', `%/${p.id}%`).limit(5);
-  const post = found.error ? null : found.data.find(r => new RegExp(`/${p.id}(?:[/?#]|$)`).test(r.permalink ?? ''));
+  const post = await listedFacebookPost(client, org, p.accountId, p.id);
   if (!post) return null;
   // From here on the delivery and the post of the list are the same publication, with the same numbers.
-  const saved = await client.from('social_deliveries').update({ provider_id: post.external_id }).eq('organization_id', org).eq('target', 'facebook').eq('account_id', p.accountId).eq('provider_id', p.id);
-  return saved.error ? null : { ...p, id: post.external_id };
+  const saved = await client.from('social_deliveries').update({ provider_id: post }).eq('organization_id', org).eq('target', 'facebook').eq('account_id', p.accountId).eq('provider_id', p.id);
+  return saved.error ? null : { ...p, id: post };
 }
 
 /**
@@ -49,6 +49,20 @@ export async function joinOriginGroup(client: SupabaseClient, input: Republished
   }
 }
 
+/** A group saved with the number of the video receives the number of the post, so it never loses the member. */
+async function repairFacebookMembers(client: SupabaseClient, org: string, groups: Awaited<ReturnType<typeof readContentGroups>>) {
+  for (const g of groups) {
+    const fb = g.members.find(m => m.network === 'facebook' && !m.id.includes('_'));
+    const id = fb && await listedFacebookPost(client, org, fb.accountId, fb.id);
+    if (!id) continue;
+    const owner = await client.from('social_content_groups').select('created_by').eq('organization_id', org).eq('id', g.id).maybeSingle();
+    if (!owner.data?.created_by) continue;
+    const members = g.members.map(m => m === fb ? { ...m, id } : m);
+    try { await confirmContentGroup(client, org, owner.data.created_by, members, { id: g.id, expected: g.members }); g.members = members; }
+    catch { /* somebody changed it now: the next reading looks again */ }
+  }
+}
+
 /** Puts in its group every republished post that stayed out of it. Runs after each reading of the networks. */
 export async function joinPendingOrigins(client: SupabaseClient, org: string, now = Date.now()) {
   const [sent, groups] = await Promise.all([
@@ -56,6 +70,7 @@ export async function joinPendingOrigins(client: SupabaseClient, org: string, no
       .not('provider_id', 'is', null).is('api_data_deleted_at', null).not('social_posts.draft->origin', 'is', null).gte('updated_at', new Date(now - 30 * DAY).toISOString()).order('updated_at').limit(500),
     readContentGroups(client, org)]);
   if (sent.error) throw Error('Não foi possível conferir as republicações.');
+  await repairFacebookMembers(client, org, groups);
   const grouped = new Set(groups.flatMap(g => g.members.map(key)));
   let joined = 0, waiting = false;
   for (const d of sent.data as unknown as { target: ContentReference['network']; provider_id: string; account_id: string; updated_at: string; social_posts: { draft: { origin?: unknown[] }; created_by: string | null } }[]) {

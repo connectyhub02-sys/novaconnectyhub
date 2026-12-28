@@ -38,6 +38,8 @@ async function duePosts(client:SupabaseClient,org:string,network:SyncNetwork,acc
   const found=await Promise.all([
     base().is('stats_at',null).gte('posted_at',network==='x'?at(90*DAY):'2000-01-01'),
     base().gte('posted_at',at(recent)).lt('stats_at',at(fresh)),
+    // What was posted now is what the person is looking at when asking.
+    ...(force&&network!=='x'?[base().gte('posted_at',at(2*DAY)).lt('stats_at',at(HOUR/12))]:[]),
     ...(network==='x'?[]:[base().gte('posted_at',at(365*DAY)).lt('stats_at',at(7*DAY)),base().lt('posted_at',at(365*DAY)).lt('stats_at',at(30*DAY))])]);
   if(found.some(f=>f.error))throw Error('Não foi possível consultar as publicações.');
   return [...new Set(found.flatMap(f=>(f.data??[]).map(r=>r.external_id as string)))];
@@ -47,7 +49,7 @@ async function readPosts(client:SupabaseClient,org:string,network:SyncNetwork,gr
   const saved=await Promise.all(ids.map(id=>{
     const v=found[id],values=v&&v.accountId===grant.account?Object.fromEntries(Object.entries(v.values).filter(([,x])=>x!==null)):{};
     // An empty answer keeps what was known and is asked again another day.
-    return client.from('social_remote_posts').update(Object.keys(values).length?{stats:values,stats_at:at}:{stats_at:at}).eq('organization_id',org).eq('network',network).eq('account_id',grant.account).eq('external_id',id);
+    return client.from('social_remote_posts').update(Object.keys(values).length?{stats:{...values,readAt:Date.parse(at)},stats_at:at}:{stats_at:at}).eq('organization_id',org).eq('network',network).eq('account_id',grant.account).eq('external_id',id);
   }));
   if(saved.some(s=>s.error))throw Error('Não foi possível guardar os totais.');
 }

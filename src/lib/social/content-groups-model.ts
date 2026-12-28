@@ -32,16 +32,30 @@ export function parseContentOrigin(value: unknown): ContentReference[] {
   if (new Set(members.map(p => p.network)).size !== members.length) throw Error('Escolha somente uma publicação de cada rede.');
   return members;
 }
-/** Never infer identity from captions, dates or a partially loaded group. */
-export function confirmedRemoteGroups(posts: SocialRemotePost[], groups: ConfirmedContentGroup[]) {
+/** The numbers a Facebook link carries: the same Reel has one for the video and another for the post. */
+export const facebookNumbers = (permalink: string | null | undefined) => [...(permalink ?? '').matchAll(/(?:\/|[?&]v=)(\d+)(?=[/?#&]|$)/g)].map(m => m[1]);
+/** Video number -> number of the post in the list, only from links the Page itself returned. */
+export function facebookAliases(posts: Pick<SocialRemotePost, 'network' | 'id' | 'accountId' | 'permalink'>[]) {
+  const aliases = new Map<string, string>();
+  for (const p of posts) if (p.network === 'facebook' && p.accountId && p.id.includes('_'))
+    for (const n of facebookNumbers(p.permalink)) if (n !== p.accountId) aliases.set(`${p.accountId}:${n}`, p.id);
+  return aliases;
+}
+export const listedId = (aliases: Map<string, string>, network: string, accountId: string | null | undefined, id: string) =>
+  network === 'facebook' && accountId ? aliases.get(`${accountId}:${id}`) ?? id : id;
+
+/** Never infer identity from captions or dates. With partial, a saved group stays one row even while a member was not read. */
+export function confirmedRemoteGroups(posts: SocialRemotePost[], groups: ConfirmedContentGroup[], partial = false) {
   const byKey = new Map(posts.filter(p => p.accountId).map(p => [contentReferenceKey(p as ContentReference), p]));
   const consumed = new Set<string>();
-  const result: { groupId?: string; posts: SocialRemotePost[] }[] = [];
+  const result: { groupId?: string; posts: SocialRemotePost[]; missing?: ContentReference[] }[] = [];
   for (const group of groups) {
     const keys = group.members.map(contentReferenceKey);
-    if (keys.length < 2 || keys.some(k => !byKey.has(k) || consumed.has(k))) continue;
-    keys.forEach(k => consumed.add(k));
-    result.push({ groupId: group.id, posts: keys.map(k => byKey.get(k)!) });
+    if (keys.length < 2 || keys.some(k => consumed.has(k))) continue;
+    const here = keys.filter(k => byKey.has(k)), missing = group.members.filter(m => !byKey.has(contentReferenceKey(m)));
+    if (!here.length || (missing.length && !partial)) continue;
+    here.forEach(k => consumed.add(k));
+    result.push({ groupId: group.id, posts: here.map(k => byKey.get(k)!), ...(missing.length ? { missing } : {}) });
   }
   for (const post of posts) if (!post.accountId || !consumed.has(contentReferenceKey(post as ContentReference))) result.push({ posts: [post] });
   return result;
@@ -70,7 +84,7 @@ export function groupedPublicationHistory(remote: SocialRemotePost[], groups: Co
       permalink: d.result_url, media: post.legacy ? post.legacy.media.map(m => ({ type: m.type, url: m.url, thumbnail: null })) : url ? [{ type: 'video', url, thumbnail: null }] : [], commentsCount: null,
     } });
   }
-  const combined = confirmedRemoteGroups([...remote, ...[...projected.values()].map(p => p.remote)], groups.filter(g=>g.id!==options.expandedGroupId));
+  const combined = confirmedRemoteGroups([...remote, ...[...projected.values()].map(p => p.remote)], groups.filter(g=>g.id!==options.expandedGroupId), options.selectableReceipts);
   const hiddenPostIds = new Set<string>();
   for (const group of combined) if (group.groupId || options.selectableReceipts) for (const p of group.posts) {
     const local = projected.get(contentReferenceKey(p as ContentReference));

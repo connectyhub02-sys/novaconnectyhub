@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseContentReferences, type ConfirmedContentGroup } from './content-groups-model';
 import { insightAuthorization } from './insights-storage';
 import { readSocialInsights } from './insights';
+import { listedFacebookPost } from './facebook-identity';
 
 export async function readContentGroups(client: SupabaseClient, org: string): Promise<ConfirmedContentGroup[]> {
   const r = await client.from('social_content_groups').select('id,members').eq('organization_id', org).order('created_at').limit(1000);
@@ -14,7 +15,9 @@ export async function readContentGroups(client: SupabaseClient, org: string): Pr
 export async function confirmContentGroup(client: SupabaseClient, org: string, user: string, input: unknown, edit?: {id:string;expected:unknown}) {
   if(edit&&!/^[a-f0-9-]{36}$/i.test(edit.id))throw Error('Grupo inválido. Atualize a lista.');
   const expected=edit?parseContentReferences(edit.expected):null;
-  const members = parseContentReferences(input), verified = [];
+  const verified = [];
+  // The same Reel has two numbers: the group always keeps the one of the list.
+  const members = await Promise.all(parseContentReferences(input).map(async m => m.network === 'facebook' && !m.id.includes('_') ? { ...m, id: await listedFacebookPost(client, org, m.accountId, m.id) ?? m.id } : m));
   for (const member of members) {
     const grant = await insightAuthorization(client, org, member.network);
     if (grant.account !== member.accountId) throw Error('A conta mudou. Atualize a lista.');

@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { metricsDue } from '@/lib/social/sync-model';
 import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { RefreshCw, ExternalLink, Heart, MessageCircle, Share2, Bookmark, Repeat2 } from 'lucide-react';
@@ -16,6 +17,7 @@ import { SocialInsightComparison } from './social-insight-comparison';
 export type InsightDestination = { network: Target; id: string | null; status: string; caption: string; media: InboxMedia[]; permalink: string | null; timestamp: string };
 const names: Record<Target, string> = { threads:'Threads', x:'X', linkedin:'LinkedIn', facebook: 'Facebook', facebook_story: 'Facebook Stories', instagram: 'Instagram', instagram_story: 'Instagram Stories', youtube: 'YouTube', tiktok: 'TikTok', whatsapp_status: 'WhatsApp Status', whatsapp_groups: 'WhatsApp Grupos', whatsapp_channel: 'Canal do WhatsApp' };
 const statuses: Record<string, string> = { published: 'Publicada', processing: 'Processando na rede', queued: 'Na fila', failed: 'Falhou', cancelled: 'Cancelada', uncertain: 'Conferir na rede', draft: 'Rascunho' };
+const readMoment = (at: string) => { const d = new Date(at), time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? `às ${time}` : `em ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${time}`; };
 const detailKeys: InsightKey[] = ['reach','interactions','watchSeconds','averageWatchSeconds','skipRate','subscribers','facebookViews','crosspostedViews'];
 const engagementKeys = [{key:'likes',Icon:Heart},{key:'comments',Icon:MessageCircle},{key:'shares',Icon:Share2},{key:'saved',Icon:Bookmark},{key:'reposts',Icon:Repeat2}] as const;
 const overviewKeys: InsightKey[] = ['views', 'commonInteractions', 'comments', 'shares'];
@@ -25,24 +27,36 @@ const button = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border
 
 export function SocialPostInsights({ companyId, shell, destinations }: { companyId: string; shell: SocialShell; destinations: InsightDestination[] }) {
   const [section,setSection]=useState<'overview'|'engagement'|'audience'>('overview');
-  const [tab, setTab] = useState<Target | 'total'>('total'), [refresh, setRefresh] = useState(0);
+  const [tab, setTab] = useState<Target | 'total'>('total');
   const [data, setData] = useState<Record<string, SocialInsight>>({}), [errors, setErrors] = useState<Record<string, string>>({}), [loading, setLoading] = useState(false);
   const panelId = useId();
   const refs = destinations.filter(d => d.id && validSocialId(d.network, d.id) && d.status === 'published' && insightCapableTargets.includes(d.network)).map(d => `${d.network}:${d.id}`).join(',');
+  const dates = useRef(new Map<string, string>()), asked = useRef(new Map<string, number>()), ask = useRef<(fresh: boolean, only?: string[]) => void>(() => undefined);
+  useEffect(() => { dates.current = new Map(destinations.map(d => [`${d.network}:${d.id}`, d.timestamp])); }, [destinations]);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setErrors({}); setData({});
-    void Promise.all(refs.split(',').filter(Boolean).map(async ref => {
+    setErrors({}); setData({});
+    const read = (fresh: boolean, only = refs.split(',').filter(Boolean)) => {
+      if (!only.length) return;
+      only.forEach(ref => asked.current.set(ref, Date.now()));
+      setLoading(true);
+      void Promise.all(only.map(async ref => {
       const split = ref.indexOf(':'), network = ref.slice(0, split), id = ref.slice(split + 1);
       try {
-        const response = await fetch(`/api/dashboard/social/insights?shell=${shell}&companyId=${encodeURIComponent(companyId)}&network=${network}&ids=${encodeURIComponent(id)}&detail=1`, { cache: 'no-store', signal: controller.signal });
+        const response = await fetch(`/api/dashboard/social/insights?shell=${shell}&companyId=${encodeURIComponent(companyId)}&network=${network}&ids=${encodeURIComponent(id)}&detail=1${fresh ? '&fresh=1' : ''}`, { cache: 'no-store', signal: controller.signal });
         const result = await response.json();
         if (!response.ok) throw Error(result.error || 'Não foi possível consultar esta rede.');
-        if (!controller.signal.aborted) setData(current => ({ ...current, ...Object.fromEntries(Object.entries(result.insights as Record<string, SocialInsight>).map(([key, value]) => [`${network}:${key}`, value])) }));
+        if (!controller.signal.aborted) { setErrors(current => Object.fromEntries(Object.entries(current).filter(([key]) => key !== ref))); setData(current => ({ ...current, ...Object.fromEntries(Object.entries(result.insights as Record<string, SocialInsight>).map(([key, value]) => [`${network}:${key}`, value])) })); }
       } catch (error) { if (!controller.signal.aborted) setErrors(current => ({ ...current, [ref]: error instanceof Error ? error.message : 'Consulta indisponível.' })); }
     })).finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [companyId, shell, refs, refresh]);
+    };
+    ask.current = read; read(false);
+    // While it is open the numbers renew by themselves; hidden, nothing is asked.
+    const due = () => { if (!document.hidden) read(false, refs.split(',').filter(Boolean).filter(ref => metricsDue(ref.slice(0, ref.indexOf(':')) as Target, dates.current.get(ref), asked.current.get(ref), Date.now()))); };
+    const timer = setInterval(due, 60_000);
+    document.addEventListener('visibilitychange', due);
+    return () => { controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', due); };
+  }, [companyId, shell, refs]);
   const selected = destinations.filter(d => tab === 'total' || tab === d.network);
   const values = selected.flatMap(d => { const v = data[`${d.network}:${d.id}`]; return v ? [v] : []; });
   const [previewNetwork,setPreviewNetwork]=useState<Target|null>(null);
@@ -53,7 +67,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
       <div role="tablist" aria-label="Resultados por rede" className="flex max-w-full flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
         {(['total', ...new Set(destinations.map(d => d.network))] as const).map(network => <button key={network} type="button" role="tab" aria-selected={tab === network} aria-controls={panelId} className={`flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm ${tab === network ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`} onClick={() => setTab(network)}>{network !== 'total' && <SocialBrandMark brand={network} size={16}/>} {network === 'total' ? 'Todas as redes' : names[network]}</button>)}
       </div>
-      <button type="button" className={button} disabled={loading} onClick={() => setRefresh(v => v + 1)}><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/>{loading ? 'Consultando' : 'Recarregar'}</button>
+      <button type="button" className={button} disabled={loading} title="Busca números novos na rede. Lidos há menos de 5 minutos (no X, 1 hora) não são pedidos de novo." onClick={() => ask.current(true)}><RefreshCw size={15} className={loading ? 'animate-spin' : ''}/>{loading ? 'Consultando' : 'Recarregar'}</button>
     </div>
     <nav aria-label="Tipo de análise" className="flex gap-2 border-b">{([{id:'overview',label:'Visão geral'},{id:'engagement',label:'Engajamento'},{id:'audience',label:'Público'}] as const).map(item=><button key={item.id} aria-current={section===item.id?'page':undefined} className={`inline-flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-medium ${section===item.id?'border-blue-600 text-blue-700':'border-transparent text-slate-500'}`} onClick={()=>setSection(item.id)}><LabelIcon label={item.label} />{item.label}</button>)}</nav>
     <div role="tabpanel" id={panelId} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -75,8 +89,9 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
         {selected.map(destination => {
           const key = `${destination.network}:${destination.id}`, insight = data[key];
           return <section key={destination.network} className="space-y-3 rounded-xl border border-slate-200 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="flex items-center gap-2 font-semibold"><SocialBrandMark brand={destination.network} size={20}/>{names[destination.network]}</h4><span className="text-xs text-slate-500">{statuses[destination.status] ?? destination.status}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="flex items-center gap-2 font-semibold"><SocialBrandMark brand={destination.network} size={20}/>{names[destination.network]}</h4><span className="text-xs text-slate-500">{statuses[destination.status] ?? destination.status}{insight && ` · lido ${readMoment(insight.fetchedAt)}`}</span></div>
             {errors[key] && <p role="status" className="text-sm text-amber-800">{errors[key]}</p>}
+            {insight?.refreshError && <p role="status" className="text-sm text-amber-800">{insight.refreshError}</p>}
             {insight?.unavailableReason && <p className="text-sm text-amber-800">{insight.unavailableReason}</p>}
             {!!insight?.missingPermissions.length && <p className="text-sm text-amber-800">Algumas estatísticas dependem de autorização adicional da rede. A permissão de publicar permanece separada. Confira em Contas conectadas.</p>}
             {destination.status === 'published' && destination.network === 'tiktok' && (!destination.id || !validSocialId('tiktok', destination.id)) && <p className="text-sm text-slate-600">Publicação confirmada. O TikTok não disponibilizou um identificador público para consultar as métricas deste vídeo privado.</p>}
@@ -86,7 +101,7 @@ export function SocialPostInsights({ companyId, shell, destinations }: { company
               <dl className="grid grid-cols-2 gap-3">{detailKeys.filter(k=>typeof insight.values[k]==='number').map(k=><div key={k}><dt className="text-xs text-slate-500">{metricNames[k]}</dt><dd className="mt-1 font-semibold">{formatInsightValue(k,insight.values[k])}</dd></div>)}</dl>
               {insight.values.crosspostedViews!=null&&<p className="text-xs text-slate-500">As visualizações cruzadas já incluem Instagram e Facebook. São exibidas para contexto e não são somadas novamente ao total.</p>}
             </>}
-            {insight&&<div className="text-xs text-slate-500"><div className="cursor-pointer">Sobre estes dados</div><p className="mt-2">Consultado em {new Date(insight.fetchedAt).toLocaleString('pt-BR')}. O painel reutiliza consultas por até uma hora; a rede pode levar mais tempo para processar as métricas.</p>{insight.rangeMetrics?.length?<p className="mt-2">Analytics de {insight.since} até {insight.until}: {insight.rangeMetrics.map(k=>metricNames[k]).join(', ')}. Calendário do Pacífico; últimos dias podem estar incompletos.</p>:null}</div>}
+            {insight&&<div className="text-xs text-slate-500"><div className="cursor-pointer">Sobre estes dados</div><p className="mt-2">Consultado em {new Date(insight.fetchedAt).toLocaleString('pt-BR')}. Com esta tela aberta, publicações dos últimos 2 dias são lidas de novo a cada 15 minutos e as outras a cada hora; o X, só quando você abre ou recarrega. A rede pode demorar mais para contar.</p>{insight.rangeMetrics?.length?<p className="mt-2">Analytics de {insight.since} até {insight.until}: {insight.rangeMetrics.map(k=>metricNames[k]).join(', ')}. Calendário do Pacífico; últimos dias podem estar incompletos.</p>:null}</div>}
             {section==='overview'&&(insight?.series && insight.series.length > 1 ? <div><h5 className="text-sm font-medium">{insight.seriesKind === 'daily' ? 'Visualizações por dia (até 12 meses)' : 'Evolução observada das visualizações'}</h5><div className="mt-3 h-52 min-w-0"><ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{ width: 500, height: 208 }}><LineChart data={insight.series}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date" tick={{ fontSize: 11 }}/><YAxis width={45} tick={{ fontSize: 11 }}/><Tooltip/><Line type="linear" dataKey="views" name="Visualizações" stroke="#2F5BEA" dot={false} connectNulls={false}/></LineChart></ResponsiveContainer></div></div> : <p className="text-xs text-slate-500">Ainda não há série histórica disponível para desenhar a evolução deste conteúdo.</p>)}
             {insight&&section!=='engagement'&&<SocialAdvancedInsights insight={insight} reports={section==='audience'?['countries','demographics']:['retention','traffic']}/>}
           </section>;

@@ -184,6 +184,14 @@ describe('grouping the new publication with its origin', () => {
     expect(await joinPendingOrigins(db({ social_deliveries: sent, social_remote_posts: [{ external_id: 'p_9', permalink: 'https://www.facebook.com/reel/1816302049434868/' }] }), org, now)).toEqual({ joined: 1, waiting: false });
     expect(m.confirm.mock.calls[0][3]).toEqual([yt, { network: 'facebook', id: 'p_9', accountId: 'p' }]);
   });
+  it('gives a group saved with the number of the video the number of the post, keeping every other member', async () => {
+    m.confirm.mockReset(); m.confirm.mockResolvedValue('g');
+    const reel = { network: 'facebook' as const, id: '2518399435579512', accountId: 'p' }, tables = (link: string) => ({ social_content_groups: [{ created_by: user }], social_remote_posts: [{ external_id: 'p_9', permalink: link }] });
+    m.groups.mockResolvedValue([{ id: 'g', members: [yt, reel, ig] }]);
+    await joinPendingOrigins(db(tables('https://www.facebook.com/reel/99/')), org); expect(m.confirm).not.toHaveBeenCalled();
+    await joinPendingOrigins(db(tables('https://www.facebook.com/reel/2518399435579512/')), org);
+    expect(m.confirm).toHaveBeenCalledExactlyOnceWith(expect.anything(), org, user, [yt, { ...reel, id: 'p_9' }, ig], { id: 'g', expected: [yt, reel, ig] });
+  });
   it('checks only the copies that are out of a group', async () => {
     m.confirm.mockReset(); m.groups.mockResolvedValue([{ id: 'g', members: [yt, ig] }]);
     const sent = [{ target: 'instagram', provider_id: ig.id, account_id: ig.accountId, updated_at: '2026-12-27T19:30:00Z', social_posts: { draft: { origin: [yt] }, created_by: user } }];

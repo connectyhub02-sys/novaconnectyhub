@@ -12,3 +12,13 @@ export function syncAge(updatedAt:string|null,now:number){
   const hours=Math.floor(minutes/60);
   return hours<24?`há ${hours} h`:`há ${Math.floor(hours/24)} ${Math.floor(hours/24)===1?'dia':'dias'}`;
 }
+const MINUTE=60_000,NEW_POST_MS=48*60*MINUTE;
+/** For how long a number is still good to show. A new post changes fast; X charges for each reading and never shortens. */
+export function metricsMaxAge(network:Target,postedAt:string|null|undefined,now:number,asked=false){
+  if(network==='x')return 60*MINUTE;
+  if(asked)return 5*MINUTE;
+  return postedAt&&now-Date.parse(postedAt)<NEW_POST_MS?15*MINUTE:60*MINUTE;
+}
+/** On an open screen, whether this number is to be asked again by itself. X only when the person opens or asks. */
+export const metricsDue=(network:Target,postedAt:string|null|undefined,askedAt:number|undefined,now:number)=>
+  askedAt===undefined||(network!=='x'&&now-askedAt>=metricsMaxAge(network,postedAt,now));

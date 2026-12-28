@@ -33,7 +33,10 @@ export function useSocialSync(companyId:string,shell:SocialShell,enabled:boolean
  // The silent check of X never takes the button away from the person.
  const waiting=Boolean(asked&&pending.length&&now-asked.at<WAIT_MS),busy=waiting&&!asked?.quiet,reading=Boolean(data?.networks.some(s=>s.state==='reading'||s.state==='waiting'));
  useEffect(()=>{if(!enabled||(!waiting&&!reading))return;const c=new AbortController(),t=setInterval(()=>void load(c.signal),POLL_MS);return()=>{clearInterval(t);c.abort();};},[enabled,waiting,reading,load]);
- useEffect(()=>{if(!enabled)return;const t=setInterval(()=>setNow(Date.now()),60_000);return()=>clearInterval(t);},[enabled]);
+ useEffect(()=>{if(!enabled)return;const c=new AbortController();let round=0;
+  // An open screen follows what the panel learned meanwhile, without asking any network.
+  const t=setInterval(()=>{setNow(Date.now());if(++round%3===0&&!document.hidden)void load(c.signal);},60_000);
+  const back=()=>{if(!document.hidden)void load(c.signal);};document.addEventListener('visibilitychange',back);return()=>{clearInterval(t);c.abort();document.removeEventListener('visibilitychange',back);};},[enabled,load]);
  return {status:data?.networks??null,posts:data?.posts??[],settled,busy,message,now,run:n=>void run(n)};
 }
 export function SocialSyncBar({sync,names}:{sync:SocialSync;names:Partial<Record<SyncNetwork,string>>}){

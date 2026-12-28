@@ -38,6 +38,14 @@ it('what was scheduled leaves the queue without calling the network; what had st
   const started = fixture({ extended: { phase: 'processing', mediaId: 'urn:li:video:1' } });
   expect(await started.mod.processSocialDeliveries()).toEqual([{ id: 'd', status: 'published' }]);
 });
+it('TikTok waits for its approval too, while the connection keeps being read', async () => {
+  const { socialPostingPause, socialProviderAvailability } = serverModuleHarness<typeof import('@/lib/social/provider-availability')>('src/lib/social/provider-availability.ts');
+  vi.stubEnv('TIKTOK_DIRECT_POST_AUDITED', 'false'); vi.stubEnv('TIKTOK_OAUTH_ENABLED', 'true'); vi.stubEnv('TIKTOK_POSTING_ORGANIZATIONS', 'review');
+  expect(socialPostingPause('tiktok', 'own')).toContain('TikTok está fora das postagens');
+  expect(socialProviderAvailability('tiktok', 'own').enabled).toBe(true);
+  expect(socialPostingPause('tiktok', 'review')).toBeNull(); expect(socialPostingPause('instagram', 'own')).toBeNull();
+  vi.stubEnv('TIKTOK_DIRECT_POST_AUDITED', 'true'); expect(socialPostingPause('tiktok', 'own')).toBeNull();
+});
 it('the company of the review still publishes, and the approval opens it to everyone', async () => {
   vi.stubEnv('LINKEDIN_OAUTH_ENABLED', 'false'); vi.stubEnv('LINKEDIN_OAUTH_ORGANIZATIONS', 'own'); vi.stubEnv('LINKEDIN_POSTING_ORGANIZATIONS', 'own');
   expect(await fixture({}, 'draft').mod.reviewSocialDestinations(fixture({}, 'draft').client, 'own', 'p')).toMatchObject([{ target: 'linkedin' }]);

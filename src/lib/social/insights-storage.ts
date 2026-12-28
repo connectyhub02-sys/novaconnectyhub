@@ -4,7 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { selectedMetaAsset } from '@/lib/meta/ads-leads-context';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
 import { readSocialInsights } from './insights';
-import type { SocialInsight } from './insights-model';
+import { finiteMetric, type InsightKey, type SocialInsight } from './insights-model';
+import { metricsMaxAge } from './sync-model';
 import type { Target } from './publishing-policy';
 
 export async function insightAuthorization(client: SupabaseClient, org: string, network: Target) {
@@ -20,25 +21,52 @@ export async function insightAuthorization(client: SupabaseClient, org: string, 
   return { connection: social ? data.id : null, integration: social ? null : data.id, version: data.updated_at, account };
 }
 const authorization = insightAuthorization;
-export async function cachedSocialInsights(client: SupabaseClient, org: string, network: Target, ids: string[], detailed = false) {
+type Totals = Record<string, number>;
+const numbersOf = (values: object): Totals => Object.fromEntries(Object.entries(values).filter(([, v]) => finiteMetric(v) !== null));
+/** The list, the details and the results screen share the newest totals. readAt tells when numbers came: stats_at also marks empty answers.
+ * Never fails the screen that read them. */
+export async function rememberTotals(client: SupabaseClient, org: string, network: Target, read: Record<string, object>, account?: string) {
+  try {
+    const accountId = account ?? (await insightAuthorization(client, org, network)).account, now = Date.now();
+    const good = Object.entries(read).map(([id, v]) => [id, numbersOf(v)] as const).filter(([, v]) => Object.keys(v).length);
+    if (!good.length) return;
+    const mine = { organization_id: org, network, account_id: accountId };
+    const before = await client.from('social_remote_posts').select('external_id,stats').match(mine).in('external_id', good.map(([id]) => id));
+    if (before.error) return;
+    const old = new Map(before.data.map(r => [r.external_id as string, r.stats as Totals | null]));
+    await Promise.all(good.filter(([id]) => old.has(id)).map(([id, v]) =>
+      client.from('social_remote_posts').update({ stats: { ...old.get(id), ...v, readAt: now }, stats_at: new Date(now).toISOString() }).match(mine).eq('external_id', id)));
+  } catch { /* the daily reading fills it */ }
+}
+export async function cachedSocialInsights(client: SupabaseClient, org: string, network: Target, ids: string[], detailed = false, asked = false) {
   const grant = await authorization(client, org, network), results: Record<string, SocialInsight> = {};
   const cached = await client.from('social_insight_cache').select('id,external_id,insight,detailed,collected_at,connection_id,integration_id')
     .eq('organization_id', org).eq('network', network).eq('account_id', grant.account).in('external_id', ids).gt('expires_at', new Date().toISOString());
   if (cached.error && !['42P01', 'PGRST205'].includes(cached.error.code)) throw Error('Não foi possível consultar as métricas armazenadas.');
   const available = cached.error ? [] : cached.data ?? [];
-  const missing: string[] = [];
+  const stored = await client.from('social_remote_posts').select('external_id,posted_at,stats').eq('organization_id', org).eq('network', network).eq('account_id', grant.account).in('external_id', ids);
+  const posts = new Map((stored.error ? [] : stored.data ?? []).map(r => [r.external_id as string, r as { posted_at?: string; stats?: Totals | null }]));
+  const missing: string[] = [], last = new Map<string, SocialInsight>();
   for (const id of ids) {
     const row = available.find(r => r.external_id === id && r.connection_id === grant.connection && r.integration_id === grant.integration);
     const cachedInsight=row?.insight as SocialInsight|undefined;
     const currentAnalytics = !detailed || (network === 'youtube' ? cachedInsight?.youtubeAnalyticsVersion===1 : network==='instagram'||network==='facebook' ? cachedInsight?.metaAnalyticsVersion===2 : true);
-    if (row && currentAnalytics && (!detailed || row.detailed) && Date.now() - Date.parse(row.collected_at) < 3600000) results[id] = row.insight as SocialInsight;
+    if (cachedInsight) last.set(id, { ...cachedInsight, fetchedAt: row!.collected_at });
+    if (row && currentAnalytics && (!detailed || row.detailed) && Date.now() - Date.parse(row.collected_at) < metricsMaxAge(network, posts.get(id)?.posted_at, Date.now(), asked)) results[id] = row.insight as SocialInsight;
     else missing.push(id);
   }
   if (missing.length) {
-    const live = await readSocialInsights(client, org, network, missing, detailed);
+    let live: Record<string, SocialInsight> = {};
+    // A network out of the air never erases the last good numbers.
+    try { live = await readSocialInsights(client, org, network, missing, detailed); } catch (error) { if (missing.some(id => !last.has(id))) throw error; }
     // Revalidate after network I/O, including on schema-not-installed fallback.
     const current = await authorization(client, org, network);
     if (current.account !== grant.account || current.connection !== grant.connection || current.integration !== grant.integration || current.version !== grant.version) throw Error('A conexão mudou. Atualize a publicação.');
+    for (const id of missing) {
+      const kept = last.get(id);
+      if (kept && !(live[id] && Object.keys(numbersOf(live[id].values)).length)) { delete live[id]; results[id] = { ...kept, refreshError: 'A rede não respondeu agora. Estes são os últimos números lidos.' }; }
+    }
+    await rememberTotals(client, org, network, Object.fromEntries(Object.entries(live).map(([id, v]) => [id, v.values])), grant.account);
     for (const [id, insight] of Object.entries(live)) {
       results[id] = insight;
       if (!cached.error && Object.values(insight.values).some(v => typeof v === 'number')) {
@@ -48,6 +76,13 @@ export async function cachedSocialInsights(client: SupabaseClient, org: string, 
         if (existing) existing.id = saved.data; else available.push({ id: saved.data, external_id: id, insight, detailed, collected_at: insight.fetchedAt, connection_id: grant.connection, integration_id: grant.integration });
       }
     }
+  }
+  // The list or the daily round may have read this post after the details were kept.
+  for (const [id, insight] of Object.entries(results)) {
+    const { readAt, ...totals } = numbersOf(posts.get(id)?.stats ?? {});
+    if (!readAt || readAt <= Date.parse(insight.fetchedAt)) continue;
+    for (const [key, value] of Object.entries(totals)) if (key in insight.values && !insight.rangeMetrics?.includes(key as InsightKey)) insight.values[key as InsightKey] = value;
+    insight.fetchedAt = new Date(readAt).toISOString(); delete insight.refreshError;
   }
   if (detailed && !cached.error) for (const [id, insight] of Object.entries(results)) {
     if (insight.series?.length) continue;
