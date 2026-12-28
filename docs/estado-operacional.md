@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Conferência do X pela lista guardada (no ar)
+
+- No ar: `4405742f` no slot b. Volta: slot a (`b8d7df40`). Sem migração; contagens iguais antes e depois.
+- Republicação: o X é comparado com a cópia diária que o painel já guarda. Só vira dúvida se essa cópia faltar, estiver incompleta ou tiver mais de 2 dias.
+- Descrição repetida em 3 ou mais publicações do perfil não serve mais como prova de que dois vídeos são o mesmo.
+- Falta provar com o Max e um vídeo real.
+
 ## 27/12/2026 — Max envia vídeos do computador ao painel (no ar)
 
 - No ar: `b8d7df40` no slot a. Volta: slot b (`63a2e3ce`). Sem migração.
