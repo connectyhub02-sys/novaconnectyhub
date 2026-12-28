@@ -175,7 +175,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries:
   const k:ContentKind=p.legacy?(legacyMedia.length>1?'carousel':legacyMedia[0]?.type==='video'?'video':legacyMedia.length?'image':'text'):!p.draft.mediaId?'text':media.some(m=>m.id===p.draft.mediaId)||(!p.draft.gallery&&!p.draft.targets.every(isWhatsapp))?'video':p.draft.gallery?.length||p.draft.whatsapp?.gallery?.length?'carousel':'image';
   const refs=ds.filter(d=>d.status==='published'&&d.provider_id&&validSocialId(d.target,d.provider_id)&&allowedTargets.includes(d.target)).map(d=>({network:d.target as InboxNetwork,id:d.provider_id!}));
   return {key:`local:${p.id}`,...shapeOf(p,k,p.scheduled_for??p.created_at),title:p.draft.title||p.draft.caption||'Publicação sem legenda',post:p,group:[],refs,files:legacyMedia.length||1+(p.draft.gallery?.length??p.draft.whatsapp?.gallery?.length??0),thumb:coverOf([...legacyMedia.map(m=>({...m,thumbnail:null})),...copies])??photos.find(f=>f.id===p.draft.mediaId)?.url??null,video:media.find(m=>m.id===p.draft.mediaId)?.url??(legacyMedia[0]?.type==='video'?legacyMedia[0].url:null),comments:null,gone:tab==='removed'?[]:goneFrom(p),status:allGone(p)?'Fora da rede':contentStatus(p,ds,now)};
- }).filter(r=>matching(`${r.title} ${r.post!.draft.caption}`,r));
+ });
  const remoteRows:Row[]=!['all','published','removed'].includes(tab)?[]:history.groups.flatMap(({posts:stored,groupId,missing}):Row[]=>{
   const whole=stored.map(p=>{const copy=live.get(`${p.network}:${p.id}`);return {...withLiveCopy(p,copy),removed:Boolean(copy?.removed)};}),here=whole.filter(p=>!p.removed);
   if((tab==='removed')===here.length>0)return [];
@@ -184,13 +184,15 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries:
   const tube=group.find(p=>p.network==='youtube'),first=group[0],fullest=group.reduce((a,b)=>b.media.length>a.media.length?b:a),withThumb=coverOf(group.flatMap(p=>p.media));
   const counts=group.map(p=>p.commentsCount).filter((c):c is number=>typeof c==='number');
   return [{key:`remote:${group.map(p=>`${p.network}:${p.id}`).join('|')}`,groupId,missing,sourcePost:group.length===1?posts.find(p=>p.id===history.localPosts.get(contentReferenceKey(first as ContentReference))):undefined,date:first.timestamp,title:first.title||first.caption||'Publicação sem legenda',networks:group.map(p=>p.network),kind:remoteKind(fullest),duration:remoteKind(fullest)==='video'?Math.max(0,...group.map(p=>p.media[0]?.duration??0))||null:null,section:tube?youtubeSection(tube):null,files:fullest.media.length,post:null,group:whole,gone:here.length?whole.filter(p=>p.removed).map(p=>p.network):[],refs:group.map(p=>({network:p.network,id:p.id})),thumb:withThumb,video:group.flatMap(p=>p.media).find(m=>m.type==='video'&&m.url)?.url??null,comments:counts.length?counts.reduce((a,b)=>a+b,0):null,status:here.length?'Publicada':'Fora da rede'}];
- }).filter(r=>matching(r.title,r));
+ });
  const refKeys=(row:Row)=>row.post?deliveries.flatMap(d=>d.post_id===row.post!.id&&d.status==='published'&&d.provider_id&&d.account_id?[{key:contentReferenceKey({network:d.target,id:d.provider_id,accountId:d.account_id})}]:[]):row.group.flatMap(p=>p.accountId?[{key:contentReferenceKey(p as ContentReference)}]:[]);
  const every=[...ownRows,...remoteRows];
- const {riders,hidden}=ridersByRow(grouping||!['all','published'].includes(tab)?[]:every.map(r=>({key:r.key,groupId:r.groupId,post:r.post,sourcePost:r.sourcePost,refs:refKeys(r)})),deliveries,now);
+ const {riders,hidden,into}=ridersByRow(grouping||!['all','published'].includes(tab)?[]:every.map(r=>({key:r.key,groupId:r.groupId,post:r.post,sourcePost:r.sourcePost,refs:refKeys(r)})),deliveries,now);
  // What is being published stays on top until it ends.
  const busyRow=(r:Row)=>riders.get(r.key)?.some(x=>x.state==='publishing')?1:0;
- const rows=every.filter(r=>!hidden.has(r.key)).sort((a,b)=>busyRow(b)-busyRow(a)||Date.parse(b.date)-Date.parse(a.date));
+ // A filter that finds the Story finds the content it came from, even when the original is much older.
+ const found=new Set(every.filter(r=>matching(r.post?`${r.title} ${r.post.draft.caption}`:r.title,r)).map(r=>into.get(r.key)??r.key));
+ const rows=every.filter(r=>found.has(r.key)&&!hidden.has(r.key)).sort((a,b)=>busyRow(b)-busyRow(a)||Date.parse(b.date)-Date.parse(a.date));
  // The channel only counts as missing when there is one to receive the content.
  const wa=republish?.whatsapp,moments:Target[]=[...momentTargets.filter(t=>republish?.accounts?.[t]?.ready),...(wa?.instances.length?['whatsapp_groups' as const]:[])];
  const publishTargets:Target[]=[...allowedTargets.filter(t=>!paused(t)),...(wa?.targets.some(t=>t.type==='newsletter')?['whatsapp_channel' as const]:[])];
@@ -199,7 +201,7 @@ export function SocialContentBrowser({companyId,shell,calendar,posts,deliveries:
   if(!republish||!canManage||row.kind==='text'||row.status==='Fora da rede')return null;
   const ds=row.post?deliveries.filter(d=>d.post_id===row.post!.id):[];
   const own:ContentReference[]=row.post?ds.flatMap(d=>d.status==='published'&&d.provider_id&&d.account_id&&isReadableNetwork(d.target)&&validSocialId(d.target,d.provider_id)?[{network:d.target,id:d.provider_id,accountId:d.account_id}]:[])
-   :row.group.flatMap(p=>!p.removed&&p.accountId&&validSocialId(p.network,p.id)?[{network:p.network,id:p.id,accountId:p.accountId}]:[]);
+   :row.group.flatMap(p=>!p.removed&&p.accountId&&isReadableNetwork(p.network)&&validSocialId(p.network,p.id)?[{network:p.network,id:p.id,accountId:p.accountId}]:[]);
   if(!own.length)return null;
   const keys=new Set(own.map(contentReferenceKey)),related=joined.filter(g=>g.members.some(m=>keys.has(contentReferenceKey(m)))).flatMap(g=>g.members);
   const mine=(p:ContentPost)=>(p.draft.origin??[]).some(o=>keys.has(contentReferenceKey(o)));

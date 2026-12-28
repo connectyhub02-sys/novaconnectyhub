@@ -115,6 +115,8 @@ export type ClientMetaOrganicPost = {
   publishedAt: string | null;
   scheduledFor: string | null;
   audit: MetaOrganicAuditEntry[];
+  /** Already published posts with this same content (see SocialDraft.origin). */
+  origin?: { network: string; id: string; accountId: string }[];
 };
 
 export type ClientMetaOrganicMediaAsset = {
@@ -1019,6 +1021,7 @@ function mapPost(row: ContentPipelineRow, company: ClientCompany): ClientMetaOrg
     surfaceLabels: surfaces.map(getMetaOrganicSurfaceLabel),
     surfaces,
     title: row.title,
+    ...(Array.isArray(metadata.origin) && metadata.origin.length ? { origin: metadata.origin as ClientMetaOrganicPost["origin"] } : {}),
   };
 }
 

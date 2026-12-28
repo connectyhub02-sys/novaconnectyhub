@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { legacyContent } from '../src/lib/social/content-view';
+import { liveMoments } from '../src/lib/social/stories-model';
 import { comingFrom, ridersByRow } from '../src/lib/social/republish-riders';
 
 const now = Date.parse('2026-12-27T12:00:00Z'), ig = { network: 'instagram', id: '1', accountId: 'a' };
@@ -28,4 +30,16 @@ it('tells the window of a content what is on its way, with its time', () => {
   const list = comingFrom([ig] as never, ['youtube'], [post('p1', { scheduled_for: when }), post('p2', draft), post('p3'), post('p4'), post('p5')], [sent('p1', 'threads', 'queued'), sent('p3', 'linkedin', 'failed'), sent('p4', 'linkedin', 'processing'), sent('p5', 'youtube', 'failed')], now);
   expect(list.map(c => [c.target, c.state, c.at])).toEqual([['threads', 'scheduled', when], ['x', 'draft', null], ['linkedin', 'publishing', null]]);
   expect(comingFrom([{ ...ig, id: '2' }] as never, [], [post('p1')], [sent('p1', 'threads', 'queued')], now)).toEqual([]);
+});
+it('keeps the photo Stories of a republished content inside its row, days later and with their numbers', () => {
+  const photo = (id: string, surface: string, story: string) => ({ id, status: 'published', title: 'A IA', caption: 'A IA', format: 'story', surfaces: [surface], media: [], lastError: null, scheduledFor: null,
+    publishedAt: '2026-12-26T23:00:00Z', createdAt: '2026-12-26T22:54:00Z', origin: [ig], deliveryStatus: [{ surface, phase: 'published', id: story, accountId: 'a' }] }) as never;
+  const { posts, deliveries } = legacyContent([photo('s1', 'instagram_feed', '91'), photo('s2', 'facebook_page', '92')]);
+  const shown = posts.map(p => ({ key: p.id, post: null, sourcePost: p, refs: [] })), r = ridersByRow([...shown, host] as never, deliveries, now);
+  expect([...r.hidden]).toEqual(['meta:s1', 'meta:s2']); expect(r.into.get('meta:s1')).toBe('host');
+  expect(r.riders.get('host')!.map(x => [x.target, x.state])).toEqual([['instagram_story', 'published'], ['facebook_story', 'published']]);
+  const read = { target: 'instagram_story', post_id: 's1', part: 1, parts: 1, expires_at: '2026-12-27T23:00:00Z', state: 'ready', metrics: { views: 13 } } as never;
+  expect(liveMoments(host as never, posts, deliveries, [read], now).map(m => [m.target, m.views])).toEqual([['instagram_story', 13], ['facebook_story', null]]);
+  // Without the original on screen it stays visible, never lost.
+  expect(ridersByRow(shown as never, deliveries, now).hidden.size).toBe(0);
 });

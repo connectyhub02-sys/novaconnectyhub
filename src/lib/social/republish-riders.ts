@@ -14,8 +14,8 @@ const groupingMs = 2 * 3600000;
  * What failed or was not confirmed keeps its row, because someone has to look at it. A published one rides only
  * until its group is saved (soon after), so undoing a group by hand is respected; a channel, a Story and a Status never join a group.
  */
-export function ridersByRow(rows: RowLike[], deliveries: ContentDelivery[], now: number): { riders: Map<string, Rider[]>; hidden: Set<string> } {
-  const riders = new Map<string, Rider[]>(), hidden = new Set<string>();
+export function ridersByRow(rows: RowLike[], deliveries: ContentDelivery[], now: number): { riders: Map<string, Rider[]>; hidden: Set<string>; /** Row that left the list -> row it went into. */ into: Map<string, string> } {
+  const riders = new Map<string, Rider[]>(), hidden = new Set<string>(), into = new Map<string, string>();
   const found = rows.flatMap(row => {
     const post = row.post ?? row.sourcePost, origin = (post?.draft.origin ?? []) as ContentReference[];
     if (!post || row.groupId || !origin.length || post.state === 'draft' || post.state === 'cancelled') return [];
@@ -29,9 +29,9 @@ export function ridersByRow(rows: RowLike[], deliveries: ContentDelivery[], now:
   for (const { row, origin, list } of found) {
     const host = rows.find(r => !riding.has(r.key) && r.refs.some(ref => origin.has(ref.key)));
     if (!host) continue;
-    hidden.add(row.key); riders.set(host.key, [...(riders.get(host.key) ?? []), ...list]);
+    hidden.add(row.key); into.set(row.key, host.key); riders.set(host.key, [...(riders.get(host.key) ?? []), ...list]);
   }
-  return { riders, hidden };
+  return { riders, hidden, into };
 }
 
 /** Everything prepared from a content that is not live yet, network by network, for its own window. */

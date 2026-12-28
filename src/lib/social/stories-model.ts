@@ -19,7 +19,7 @@ export function liveMoments(row: { post: ContentPost | null; sourcePost?: Conten
   const ids = new Set(posts.filter(p => p.id === own?.id || (p.draft.origin as ContentReference[] | undefined)?.some(o => keys.has(contentReferenceKey(o)))).map(p => p.id));
   if (own) ids.add(own.id);
   return momentTargets.flatMap((target): LiveMoment[] => {
-    const read = stories.filter(s => s.target === target && s.post_id && ids.has(s.post_id) && Date.parse(s.expires_at) > now);
+    const read = stories.filter(s => s.target === target && s.post_id && (ids.has(s.post_id) || ids.has(`meta:${s.post_id}`)) && Date.parse(s.expires_at) > now);
     if (read.length) return [{ target, parts: read.length, views: add(read.map(s => count(s.metrics.views))), few: read.some(s => s.state === 'few'), until: read.map(s => s.expires_at).sort()[0],
       each: read.map(s => ({ part: s.part, views: count(s.metrics.views), few: s.state === 'few' })).sort((a, b) => a.part - b.part) }];
     const sent = deliveries.filter(d => d.target === target && ids.has(d.post_id) && d.status === 'published' && Date.parse(d.updated_at ?? '') > now - storyLifetimeMs);
