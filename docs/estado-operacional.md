@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Max: arquivos, produtos, disparo oficial, agenda única e avisos (no ar)
+
+- No ar: `a15161b3` no slot a. Volta: slot b (`4405742f`). Migrações 0374 e 0375 aplicadas; contagens iguais antes e depois.
+- Max instalado: `5c6c1b1`. Exe anterior em `Desenvolvimento/max-antes-5c6c1b1.exe`.
+- Arquivos: `panel_file` (porta assinada) e `/api/public/max-file`, bucket privado `max-files`, até 100 MB, 24 horas. Vale para as 16 rotas que recebem arquivo; `tests/max-files.test.ts` falha se surgir uma que o Max não alcance.
+- Agenda: `max_agenda_items` é a dona; o computador guarda cópia. Marca `agenda_here` ligada na primeira conversa do Max novo.
+- Correção na hora: `max_internal_identity` só libera escrita coluna a coluna; faltava `agenda_here` (0375).
+- Falta provar com o titular: envio real de arquivo, produto, modelo com imagem, aviso de aprovação e de ligação.
+
 ## 27/12/2026 — Conferência do X pela lista guardada (no ar)
 
 - No ar: `4405742f` no slot b. Volta: slot a (`b8d7df40`). Sem migração; contagens iguais antes e depois.

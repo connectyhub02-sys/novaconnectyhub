@@ -62,6 +62,9 @@ describe("a agenda mora na ConnectyHub", () => {
     await pg.exec(readFileSync("supabase/migrations/0374_max_files_and_agenda.sql", "utf8"));
     expect((await pg.query("select id,rev from max_agenda_items")).rows).toEqual([{ id: "A1", rev: 1 }]);
     expect((await pg.query("select public from storage.buckets")).rows).toEqual([{ public: false }]);
+    // The real table is writable one column at a time, so the new mark needs its own permission.
+    await pg.exec(readFileSync("supabase/migrations/0375_max_agenda_mark_grant.sql", "utf8"));
+    expect((await pg.query("select has_column_privilege('service_role','max_internal_identity','agenda_here','UPDATE') as ok")).rows).toEqual([{ ok: true }]);
     const file = (size: number) => pg.query("insert into max_files(device,actor,name,type,size,token_hash) values($1,$1,'a.png','image/png',$2,$3)", [id, size, "a".repeat(64)]);
     await file(10); await expect(file(20)).rejects.toThrow(); await expect(file(200 * 1024 * 1024)).rejects.toThrow();
     await pg.close();
