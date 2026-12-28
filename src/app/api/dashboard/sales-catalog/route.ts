@@ -10,6 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { assertBillableAccess, BillingAccessError, getOrganizationBillingAccess } from "@/lib/billing/trial";
 import {
   getOrganizationSalesCatalogSettings,
+  listOrganizationSalesCatalog,
   mapSalesCatalogItem,
   mapSalesCatalogOrder,
   mapSalesCatalogPaymentIntegration,
@@ -124,6 +125,7 @@ import {
   recordOrganizationStorageUsage,
 } from "@/lib/storage/quotas";
 import { createServiceClient } from "@/lib/supabase/service";
+import { catalogItemFields, readCatalogItem } from "@/lib/max-panel/products";
 import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
 import { appendLeadTrackingParams, buildTrackedLinkUrl, createTrackedLinkSlug, createTrackedLinkTag, normalizeHttpUrl } from "@/lib/tracking/tracked-links";
 
@@ -202,6 +204,28 @@ const salesCatalogOrderSelect = [
 
 const salesCatalogOrderItemSelect = "id, order_id, organization_id, catalog_item_id, sku_id, sku_code, title, tag, quantity, unit_price, sale_price, total, attributes, fulfillment, product_origin_type, commercial_flow_type, revenue_owner_type, commission_eligible, platform_product_id, metadata, created_at";
 const salesCatalogPaymentIntegrationSelect = "id, organization_id, provider, mode, status, account_label, provider_account_id, public_key, access_token_encrypted, refresh_token_encrypted, token_scope, token_expires_at, connected_at, last_error, webhook_secret_encrypted, webhook_url, metadata, created_at, updated_at";
+
+/** The products of the company in use: the list, or one of them in full with ?id=. */
+export async function GET(request: NextRequest) {
+  const headers = { "Cache-Control": "private, no-store" }, workspace = await getOperationWorkspace();
+  if (!workspace) return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401, headers });
+  const params = request.nextUrl.searchParams, id = params.get("id"), search = params.get("search")?.trim().toLowerCase();
+  try {
+    const client = createServiceClient();
+    const companyId = resolveDashboardCompanyId({ workspace, requestedCompanyId: params.get("companyId"), missingMessage: "Escolha uma empresa." });
+    const company = await requireOperationCompanyAccess({ userId: workspace.user.id, companyId, client });
+    if (id) {
+      if (!normalizeUuid(id)) return NextResponse.json({ error: "Produto invalido." }, { status: 422, headers });
+      const item = await readCatalogItem(client, company.id, id);
+      return NextResponse.json({ item: { id: item.id, ...catalogItemFields(item), media: item.media } }, { headers });
+    }
+    const items = await listOrganizationSalesCatalog(client, company.id, 300);
+    return NextResponse.json({ items: items.filter((i) => !search || `${i.title} ${i.category ?? ""}`.toLowerCase().includes(search))
+      .map((i) => ({ id: i.id, title: i.title, category: i.category, price: i.price, status: i.status, stock: i.inventory.quantity, variations: i.skus.length, photos: i.media.length })) }, { headers });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Nao foi possivel ler o catalogo." }, { status: 422, headers });
+  }
+}
 
 export async function POST(request: NextRequest) {
   const workspace = await getOperationWorkspace();

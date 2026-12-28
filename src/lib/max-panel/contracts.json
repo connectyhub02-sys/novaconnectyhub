@@ -5,7 +5,13 @@
     "buffer",
     "byteOffset",
     "byteLength"
-   ]
+   ],
+   "form": {
+    "files": [
+     "avatar"
+    ],
+    "fields": []
+   }
   }
  },
  "/api/admin/agents/[agentId]/prompt": {
@@ -673,11 +679,7 @@
  },
  "/api/admin/max-agenda": {
   "GET": {},
-  "POST": {
-   "fields": [
-    "id"
-   ]
-  }
+  "POST": {}
  },
  "/api/admin/meta/social-agent": {
   "GET": {},
@@ -755,12 +757,149 @@
   "PUT": {
    "fields": [
     "files"
-   ]
+   ],
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "body"
+    ]
+   }
   }
  },
  "/api/admin/platform-products": {
-  "POST": {},
-  "PATCH": {},
+  "GET": {
+   "params": [
+    "id",
+    "search"
+   ]
+  },
+  "POST": {
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "productId",
+     "name",
+     "commercialDescription",
+     "shortDescription",
+     "category",
+     "keepMediaIds",
+     "productCode",
+     "slug",
+     "agentTag",
+     "ownerType",
+     "salesChannelType",
+     "revenueOwnerType",
+     "commissionPolicyType",
+     "payoutTargetType",
+     "commissionPercentage",
+     "billingCycle",
+     "billingInterval",
+     "highlightLabel",
+     "status",
+     "marketplaceStatus",
+     "price",
+     "currency",
+     "attributes",
+     "skus",
+     "agentPrompt",
+     "salesNotes",
+     "commissionBase",
+     "commissionReleaseDays",
+     "recurringCommissionMonths",
+     "refundWindowDays",
+     "weightGrams",
+     "lengthCm",
+     "widthCm",
+     "heightCm",
+     "shippingProfile",
+     "shippingNotes",
+     "inventoryStatus",
+     "stockQuantity",
+     "lowStockThreshold",
+     "allowBackorder",
+     "inventoryNotes",
+     "salePrice",
+     "saleStartsAt",
+     "saleEndsAt",
+     "couponCode",
+     "couponDescription",
+     "callToAction",
+     "offerNotes",
+     "fulfillmentMode",
+     "schedulingRequired",
+     "serviceDuration",
+     "deliveryInstructions",
+     "accessInstructions"
+    ],
+    "json": true
+   }
+  },
+  "PATCH": {
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "productId",
+     "name",
+     "commercialDescription",
+     "shortDescription",
+     "category",
+     "keepMediaIds",
+     "productCode",
+     "slug",
+     "agentTag",
+     "ownerType",
+     "salesChannelType",
+     "revenueOwnerType",
+     "commissionPolicyType",
+     "payoutTargetType",
+     "commissionPercentage",
+     "billingCycle",
+     "billingInterval",
+     "highlightLabel",
+     "status",
+     "marketplaceStatus",
+     "price",
+     "currency",
+     "attributes",
+     "skus",
+     "agentPrompt",
+     "salesNotes",
+     "commissionBase",
+     "commissionReleaseDays",
+     "recurringCommissionMonths",
+     "refundWindowDays",
+     "weightGrams",
+     "lengthCm",
+     "widthCm",
+     "heightCm",
+     "shippingProfile",
+     "shippingNotes",
+     "inventoryStatus",
+     "stockQuantity",
+     "lowStockThreshold",
+     "allowBackorder",
+     "inventoryNotes",
+     "salePrice",
+     "saleStartsAt",
+     "saleEndsAt",
+     "couponCode",
+     "couponDescription",
+     "callToAction",
+     "offerNotes",
+     "fulfillmentMode",
+     "schedulingRequired",
+     "serviceDuration",
+     "deliveryInstructions",
+     "accessInstructions"
+    ]
+   }
+  },
   "DELETE": {
    "fields": [
     "productId"
@@ -1039,7 +1178,15 @@
     "id",
     "title",
     "created_at"
-   ]
+   ],
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": [
+     "sectorId"
+    ]
+   }
   }
  },
  "/api/admin/whatsapp/internal/links": {
@@ -1173,7 +1320,19 @@
   }
  },
  "/api/admin/whatsapp/internal/voices": {
-  "POST": {},
+  "POST": {
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "sectorId",
+     "name",
+     "consentAccepted",
+     "removeBackgroundNoise"
+    ]
+   }
+  },
   "DELETE": {
    "fields": [
     "sectorId",
@@ -1696,7 +1855,16 @@
     "companyId"
    ]
   },
-  "POST": {}
+  "POST": {
+   "form": {
+    "files": [
+     "logo"
+    ],
+    "fields": [
+     "companyId"
+    ]
+   }
+  }
  },
  "/api/dashboard/companies": {
   "GET": {},
@@ -2363,7 +2531,21 @@
     "source"
    ]
   },
-  "POST": {},
+  "POST": {
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": [
+     "text",
+     "action",
+     "accepted",
+     "id",
+     "revision",
+     "name"
+    ]
+   }
+  },
   "DELETE": {}
  },
  "/api/dashboard/integrations/meta/whatsapp/measurement": {
@@ -2470,6 +2652,15 @@
      "label"
     ],
     "disconnect": []
+   },
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": [
+     "sender"
+    ],
+    "json": true
    }
   }
  },
@@ -2489,7 +2680,14 @@
  },
  "/api/dashboard/integrations/meta/whatsapp/template-media": {
   "GET": {},
-  "POST": {}
+  "POST": {
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": []
+   }
+  }
  },
  "/api/dashboard/integrations/oauth/disconnect": {
   "POST": {
@@ -2586,7 +2784,15 @@
     "id",
     "title",
     "created_at"
-   ]
+   ],
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": [
+     "companyId"
+    ]
+   }
   }
  },
  "/api/dashboard/lead-archive/[archiveId]/file": {
@@ -2932,7 +3138,16 @@
   }
  },
  "/api/dashboard/meta-organic/media": {
-  "POST": {}
+  "POST": {
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": [
+     "keepFile"
+    ]
+   }
+  }
  },
  "/api/dashboard/meta-organic": {
   "GET": {
@@ -3193,7 +3408,25 @@
     "text",
     "title",
     "client"
-   ]
+   ],
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "sourcePlatform",
+     "sourceKind",
+     "companyId",
+     "targetMode",
+     "defaultSalesDestination",
+     "text",
+     "sourceUrl",
+     "title",
+     "assignedAgentIds",
+     "assignedWhatsappInstanceIds"
+    ],
+    "json": true
+   }
   }
  },
  "/api/dashboard/sales-catalog/maps/config": {
@@ -3256,6 +3489,13 @@
   }
  },
  "/api/dashboard/sales-catalog": {
+  "GET": {
+   "params": [
+    "id",
+    "search",
+    "companyId"
+   ]
+  },
   "POST": {
    "fields": [
     "id",
@@ -3334,6 +3574,66 @@
      "itemId",
      "visible"
     ]
+   },
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "companyId",
+     "itemId",
+     "title",
+     "description",
+     "category",
+     "price",
+     "currency",
+     "status",
+     "salesDestination",
+     "productUrl",
+     "externalButtonLabel",
+     "attributes",
+     "foodComposition",
+     "billingCycle",
+     "billingInterval",
+     "skus",
+     "returnAfterDays",
+     "storeFeatured",
+     "storeFeaturedRank",
+     "keepMediaIds",
+     "highlightLabel",
+     "returnRepeat",
+     "weightGrams",
+     "lengthCm",
+     "widthCm",
+     "heightCm",
+     "shippingProfile",
+     "shippingNotes",
+     "pageFullDescription",
+     "pageUsage",
+     "pageShippingInfo",
+     "pageFaq",
+     "pageImportantNotice",
+     "pageQuickDetails",
+     "inventoryStatus",
+     "stockQuantity",
+     "lowStockThreshold",
+     "allowBackorder",
+     "inventoryNotes",
+     "salePrice",
+     "saleStartsAt",
+     "saleEndsAt",
+     "couponCode",
+     "couponDescription",
+     "callToAction",
+     "offerNotes",
+     "fulfillmentMode",
+     "agendaResourceId",
+     "schedulingRequired",
+     "serviceDuration",
+     "deliveryInstructions",
+     "accessInstructions"
+    ],
+    "json": true
    }
   },
   "DELETE": {
@@ -3584,7 +3884,14 @@
   }
  },
  "/api/dashboard/storefront-pro/upload": {
-  "POST": {}
+  "POST": {
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": []
+   }
+  }
  },
  "/api/dashboard/traffic/actions": {
   "GET": {
@@ -3702,7 +4009,19 @@
   }
  },
  "/api/dashboard/voices": {
-  "POST": {},
+  "POST": {
+   "form": {
+    "files": [
+     "files"
+    ],
+    "fields": [
+     "companyId",
+     "name",
+     "consentAccepted",
+     "removeBackgroundNoise"
+    ]
+   }
+  },
   "DELETE": {
    "fields": [
     "companyId",

@@ -43,6 +43,7 @@ import {
 } from "@/lib/sales-catalog/shared";
 import { loadR2Config, putR2Object } from "@/lib/storage/r2";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
+import { platformProductFields, readPlatformProduct } from "@/lib/max-panel/products";
 import { checkProductAgainstCompliance } from "@/lib/compliance/product-compliance";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -52,6 +53,26 @@ export const dynamic = "force-dynamic";
 const maxProductFiles = 12;
 const maxProductFileBytes = 25 * 1024 * 1024;
 const maxProductTotalBytes = 100 * 1024 * 1024;
+
+/** The registered products: the list, or one of them in full with ?id=. */
+export async function GET(request: NextRequest) {
+  const auth = await requirePlatformAdmin();
+  if (auth instanceof NextResponse) return auth;
+  const headers = { "Cache-Control": "private, no-store" }, id = request.nextUrl.searchParams.get("id"), search = request.nextUrl.searchParams.get("search")?.trim().toLowerCase();
+  try {
+    const client = createServiceClient();
+    if (id) {
+      if (!normalizeUuid(id)) return NextResponse.json({ error: "Produto invalido." }, { status: 422, headers });
+      const product = await readPlatformProduct(client, id);
+      return NextResponse.json({ product: { id: product.id, ...platformProductFields(product), media: product.media } }, { headers });
+    }
+    const { data, error } = await client.from("platform_products").select("id,name,product_code,category,price,status,marketplace_status,sales_channel_type,updated_at").order("updated_at", { ascending: false }).limit(300);
+    if (error) throw new Error("Nao foi possivel ler os produtos.");
+    return NextResponse.json({ products: search ? data.filter((p) => `${p.name} ${p.category ?? ""} ${p.product_code}`.toLowerCase().includes(search)) : data }, { headers });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Nao foi possivel ler os produtos." }, { status: 422, headers });
+  }
+}
 
 export async function POST(request: NextRequest) {
   if ((request.headers.get("content-type") ?? "").includes("application/json")) {

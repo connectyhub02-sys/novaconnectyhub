@@ -33,7 +33,7 @@ export function MaxAgendaPanel() {
     try {
       const response = await fetch("/api/admin/max-agenda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      setNotice({ ok: true, text: "Pedido enviado. O Max aplica em até dois minutos, se estiver aberto." }); await load(); return true;
+      setNotice({ ok: true, text: result.applied ? "Pronto. Já está na agenda." : "Pedido enviado. O Max aplica em até dois minutos, se estiver aberto." }); await load(); return true;
     } catch (error) { setNotice({ ok: false, text: error instanceof Error && error.message ? error.message : "Não foi possível enviar agora." }); return false; }
     finally { setBusy(""); }
   }

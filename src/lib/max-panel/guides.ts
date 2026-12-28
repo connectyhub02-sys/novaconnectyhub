@@ -61,12 +61,43 @@ Campanha nova: ai_quote {goal, kind: SEARCH|PERFORMANCE_MAX|DEMAND_GEN|DISPLAY, 
 Regras: rule_save {name, enabled, agree, config:{level, action, days, conditions:[{metric, op, value}], percent, limit}}; rule_toggle {id, enabled, agree}.`,
   },
   {
+    name: "Produtos", words: "produto produtos catalogo cadastrar cadastro estoque preco variacao afiliado afiliados revenda loja oferta frete cupom digital curso ebook foto imagem",
+    routes: ["/api/admin/platform-products", "/api/admin/platform-products/[productId]/content", "/api/dashboard/sales-catalog", "/api/dashboard/sales-catalog/imports"],
+    text: `São dois lugares. Produtos da ConnectyHub, que os clientes compram ou revendem como afiliados: /api/admin/platform-products. Catálogo da própria loja: /api/dashboard/sales-catalog.
+Ler: GET com search acha; GET com id traz o produto inteiro, com os nomes dos campos usados para salvar.
+Fotos: mande antes com panel_upload {files:[{path}]} e use os ids em attach:{files:[ids]}. A primeira imagem é a capa.
+Cadastrar na ConnectyHub: POST com input {name, commercialDescription, shortDescription, category, price:"97,00", billingCycle: one_time|recurring, billingInterval, fulfillmentMode, salesChannelType: direct (venda direta) | resale | affiliate, commissionPolicyType: none|percentage, commissionPercentage, inventoryStatus: in_stock|out_of_stock|on_backorder, stockQuantity, weightGrams, lengthCm, widthCm, heightCm, salePrice, couponCode, attributes:[{name, values}], skus:[{skuCode, title, attributes, price, stockQuantity}], status:"draft", marketplaceStatus:"hidden"}. Mudar: PATCH com productId e só o que muda.
+Cadastrar na loja: POST com title, description, category, price, salesDestination: connectyhub_checkout|external_site (com productUrl), pageFullDescription, pageUsage, pageFaq, pageShippingInfo e os mesmos campos de estoque, frete, oferta e skus, status:"draft". Mudar: POST com itemId e só o que muda.
+Sempre cadastre em rascunho, conte como ficou e pergunte se pode publicar. Publicar: status "active" e, na ConnectyHub, marketplaceStatus "visible" ou "featured". O que você não mandar na edição fica como está. Mudou o preço de produto com variações? Mande também skus com os preços novos. keepMediaIds com os ids das fotos que ficam serve para tirar ou reordenar; sem ele, todas ficam.
+Produto digital, o que o comprador recebe: PUT /api/admin/platform-products/ID/content {body: texto} com attach:{files:[ids]}. Os arquivos somam aos que já estão lá.
+Nunca invente preço, estoque, comissão, garantia nem característica: pergunte o que faltar.`,
+  },
+  {
+    name: "WhatsApp oficial e disparo", words: "disparo massa modelo modelos template aprovacao aprovar meta oficial lista listas contatos campanha enviar envio criativo imagem carrossel whatsapp",
+    routes: ["/api/dashboard/integrations/meta/whatsapp", "/api/dashboard/integrations/meta/whatsapp/template-media", "/api/dashboard/integrations/meta/whatsapp/lists", "/api/dashboard/integrations/meta/whatsapp/library"],
+    text: `É a API oficial da Meta, diferente do WhatsApp da clone Eliane. Números: GET /api/dashboard/integrations/meta/whatsapp, pick "connections"; sender é o phone_number_id. Modelos e situação: a mesma leitura com params sender, pick "templates".
+Modelo com imagem: 1) panel_upload da foto JPG ou PNG de até 5 MB; 2) POST .../template-media com params {sender} e attach:{file:id}, que devolve asset.id; 3) POST /api/dashboard/integrations/meta/whatsapp {action:"create_template", sender, requestKey:"$uuid", format:"image", assetId, name: minúsculas_e_sublinhado, category: MARKETING|UTILITY, language:"pt_BR", text, examples: um por {{1}}, actions:[{type:"QUICK_REPLY", text} | {type:"URL", text, url} | {type:"PHONE_NUMBER", text, phone_number}], signature}. Só texto: format "text", sem assetId. Carrossel: format "carousel", cards:[{assetId, text}] de 2 a 10 e cardActions.
+Leia o texto exato ao dono antes de enviar para a Meta. A resposta pode levar até 24 horas; quando sair, você é avisado.
+Lista: panel_open com method POST em .../lists {action:"preview"} e attach:{file:id} (planilha ou CSV), ou text com um contato por linha, confere sem salvar. Salvar: panel_change {action:"save", accepted:true, name} com o mesmo arquivo. Listas prontas: GET .../lists. Pergunte sempre de onde vieram os contatos e se autorizaram receber mensagens; sem essa resposta do dono, não prossiga.
+Disparo: {action:"campaign_prepare", requestKey:"$uuid", sender, name, templateName, language, parameters: um texto por variável ou {source:"recipient_name", fallback}, listId, listRevision, consent:true, consentNote: a origem que o dono contou, scheduledAt se for programado}. Isto só prepara.
+Antes de começar: GET com params {billing: id da campanha} traz destinatários e custo. Diga nome do modelo, quantas pessoas, quanto custa e quem cobra. billedBy customer_meta é cobrado pela Meta: diga que o valor sai na conta de lá. Só depois do sim: {action:"campaign_action", id, operation:"start", costAccepted:true, reviewedVersion: updated_at lida em GET params {view:"campaigns"}}. pause para na hora; cancel encerra.`,
+  },
+  {
+    name: "Fotos, logo e vozes", words: "foto avatar perfil logo marca imagem banner vitrine voz vozes clonar audio trocar arquivo arquivos enviar upload documento",
+    routes: ["/api/admin/agents/[agentId]/avatar", "/api/dashboard/companies/logo", "/api/dashboard/storefront-pro/upload", "/api/dashboard/voices", "/api/admin/whatsapp/internal/voices"],
+    text: `Qualquer arquivo do computador entra no painel sem abrir tela: panel_upload {files:[{path}]} devolve um id para cada um, que vale 24 horas. Depois use a ação do lugar com attach:{campo: id}. O nome do campo aparece em panel_actions, em files. Vale para foto, vídeo de até 100 MB, áudio, PDF, planilha, documento e zip. Vídeo para redes sociais vai por social_upload.
+Foto da clone Eliane ou de outro agente: POST /api/admin/agents/ID/avatar com attach:{avatar:id}, JPG, PNG ou WEBP de até 5 MB. O ID vem de GET /api/admin/whatsapp/internal, pick "agent.id".
+Logo: POST /api/dashboard/companies/logo {companyId:"$company"} com attach:{logo:id}, até 4 MB. Imagem da loja: POST /api/dashboard/storefront-pro/upload com attach:{file:id} devolve o endereço para usar no editor.
+Foto para publicar no Instagram e no Facebook: POST /api/dashboard/meta-organic/media {companyId:"$company"} com attach:{file:id}.
+Clonar voz: attach:{files:[ids]} com name e consentAccepted:true. Só com autorização clara da pessoa dona da voz, dita agora pelo dono; nunca marque por conta própria.`,
+  },
+  {
     name: "Clone Eliane", words: "eliane clone instrucao instrucoes prompt agente atendimento whatsapp comportamento personalidade conhecimento arquivo link treinamento",
     routes: ["/api/admin/whatsapp/internal", "/api/admin/whatsapp/internal/knowledge", "/api/admin/whatsapp/internal/links", "/api/admin/agents/[agentId]/prompt", "/api/admin/whatsapp/internal/prompt-assistant", "/api/admin/whatsapp/internal/channels"],
     text: `Leia: GET /api/admin/whatsapp/internal. companies lista os setores e selectedCompanyId é o aberto; para outro, params sectorId. Instruções completas: pick "agent.prompt". Ajustes: pick "behavior", "agent.cloneProfile", "agent.qualification". Arquivos: "knowledge.files".
 Mudar um trecho das instruções: panel_change PATCH /api/admin/whatsapp/internal com input {sectorId} e edits [{find: trecho exato e único, replace: novo texto}]. Para acrescentar no fim use find "". Leia antes e nunca reescreva tudo para mudar uma parte. Conte o que mudou.
 behavior, cloneProfile, qualificationConfig e promptTemplateConfig: mande o bloco inteiro lido antes, com a mudança. channelConfig muda onde ela responde sozinha e pede confirmação.
-Ensinar um conteúdo: POST /api/admin/whatsapp/internal/knowledge {sectorId, fileName:"assunto.txt", text}. Botão com link: POST .../links {sectorId, label, url}. Aprendizado errado: discard_clone_lesson {sectorId, lessonId}. send_test {sectorId, phone, text} manda mensagem de verdade.
+Ensinar um conteúdo: POST /api/admin/whatsapp/internal/knowledge {sectorId, fileName:"assunto.txt", text}, ou um PDF, documento ou planilha com {sectorId} e attach:{file:id de panel_upload}. Botão com link: POST .../links {sectorId, label, url}. Aprendizado errado: discard_clone_lesson {sectorId, lessonId}. send_test {sectorId, phone, text} manda mensagem de verdade.
 Ela fala com clientes: não ponha valores internos, dados de outros clientes, nomes de fornecedores nem senhas. O mapa do painel dela já se atualiza sozinho.`,
   },
   {

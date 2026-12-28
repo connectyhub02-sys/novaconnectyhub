@@ -54,6 +54,21 @@ const file='src/lib/panel-map/inventory.json';
 // What each route accepts, read from its own source. Max finds here the name of an action and its fields.
 const fieldsIn=text=>[...new Set([...text.matchAll(/\b(?:body|b|p|input|data|raw|payload)\??\.([a-zA-Z_]\w*)(?!\w*\()/g)].map(m=>m[1]))]
  .filter(f=>!['action','data','error','success','get','has','ok','status','refused','body','map','filter','length'].includes(f));
+// Files that a method receives. It may read them itself or hand the request to another function of the same file.
+function form(text,part){
+ const all=[...text.matchAll(/^(?:export )?(?:async )?function (\w+)/gm)];
+ const bodies=new Map(all.map((m,i)=>[m[1],text.slice(m.index,all[i+1]?.index)]));
+ // The last method of a file would otherwise carry every helper written below it.
+ const next=part.slice(1).search(/^(?:export )?(?:async )?function \w+/m);if(next>=0)part=part.slice(0,next+1);
+ const seen=new Set();
+ const reach=piece=>{for(const [name,body] of bodies)if(!seen.has(name)&&!piece.startsWith(body)&&new RegExp('\\b'+name+'\\b').test(piece.replace(/^.*function \w+/,''))){seen.add(name);reach(body)}};
+ reach(part);
+ const whole=[part,...[...seen].map(n=>bodies.get(n))].join('\n');
+ if(!/\.formData\(\)/.test(whole))return null;
+ const names=[...new Set([...whole.matchAll(/(?:\b(?:formData|form)\??|formData\(\)\))\.(?:get|getAll|has)\(\s*["'](\w+)["']/g)].map(m=>m[1]))];
+ const isFile=n=>/^(files?|avatar|logo)$/.test(n);
+ return {files:names.filter(isFile),fields:names.filter(n=>!isFile(n)),...(/\brequest\.json\(\)/.test(whole)?{json:true}:{})};
+}
 function contract(route){
  const text=source('src/app'+route+'/route.ts');
  const starts=[...text.matchAll(/export (?:async function|const) (GET|POST|PUT|PATCH|DELETE)\b/g)].map(m=>({name:m[1],at:m.index}));
@@ -68,8 +83,9 @@ function contract(route){
    named[m[1]]=[...new Set([...(named[m[1]]??[]),...fieldsIn(piece),...(/[(,]\s*(?:b|body)\s*[),]/.test(piece)?['*']:[])])];
   }
   const params=[...new Set([...part.matchAll(/(?:searchParams|params|\bp|\bq)\.(?:get|getAll)\("([\w-]+)"\)/g)].map(m=>m[1]))];
+  const sent=s.name==='GET'?null:form(text,part);
   const fields=s.name==='GET'?[]:fieldsIn(marks.length?part.slice(0,marks[0].index):part);
-  out[s.name]={...(params.length?{params}:{}),...(fields.length?{fields}:{}),...(marks.length?{actions:named}:{})};
+  out[s.name]={...(params.length?{params}:{}),...(fields.length?{fields}:{}),...(marks.length?{actions:named}:{}),...(sent?{form:sent}:{})};
  }
  return out;
 }

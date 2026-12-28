@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseMaxAgendaOrder, readMaxAgenda } from "@/lib/max-agenda";
+import { changeMaxAgenda, parseMaxAgendaOrder, readMaxAgenda } from "@/lib/max-agenda";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -24,7 +24,6 @@ export async function POST(request: Request) {
   try {
     const client = createServiceClient(), { device } = await readMaxAgenda(client);
     if (!device) return json({ error: "Nenhum Max vinculado." }, 409);
-    const { data, error } = await client.from("max_agenda_orders").insert({ ...order, device: device.id, created_by: workspace.user.id }).select("id").single();
-    return error ? json({ error: "Não foi possível guardar o pedido." }, 500) : json({ id: data.id });
-  } catch { return json({ error: "Não foi possível guardar o pedido." }, 502); }
+    return json(await changeMaxAgenda(client, device.id, order, workspace.user.id));
+  } catch (e) { return json({ error: e instanceof Error && e.message.length < 200 ? e.message : "Não foi possível guardar o pedido." }, 422); }
 }

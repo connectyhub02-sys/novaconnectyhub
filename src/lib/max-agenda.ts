@@ -1,6 +1,8 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listOperationUnits } from "@/lib/admin/operation-units";
+import { maxNews } from "./max-news";
 
 export type MaxAgendaItem = { device: string; id: string; at: string; kind: string; contact: string; goal: string; repeat: string; status: string; result: string | null; updated_at: string };
 export type MaxAgendaOrder = { id: string; action: string; item_id: string | null; payload: Record<string, unknown>; state: string; error: string | null; created_at: string };
@@ -10,10 +12,61 @@ const uuid = /^[0-9a-f-]{36}$/;
 const clip = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 const fail = (what: string): never => { throw new Error(`Não foi possível ${what}.`); };
 
+const itemColumns = "id,at,kind,contact,goal,repeat,status,result,rev";
+const states = ["pending", "running", "done", "failed", "cancelled", "missed", "paused"], open = ["pending", "running", "paused"];
+
+/**
+ * Where the commitments live, since Max stopped being their owner. The computer keeps a copy for its timer and sends
+ * only what happened there, with the rev it had seen. When both sides changed, this one wins and the computer takes it.
+ */
+async function applyChanges(client: SupabaseClient, device: string, raw: unknown[], now: string) {
+  for (const change of raw.slice(0, 300) as Record<string, unknown>[]) {
+    const id = clip(change?.id, 60), at = new Date(Number(change?.at)), rev = Number(change?.rev) || 0;
+    if (id.length < 2 || !Number.isFinite(at.getTime()) || !kinds.includes(String(change.kind)) || !states.includes(String(change.status))) continue;
+    const row = { at: at.toISOString(), kind: change.kind, contact: clip(change.contact, 160), goal: clip(change.goal, 500), repeat: clip(change.repeat, 40) || "none", status: change.status, result: clip(change.result, 600) || null, updated_at: now };
+    // Routines run inside Max, so what he says about them is always the truth.
+    // Anything else created there and already here is the same request coming twice: nothing is repeated.
+    const r = id.startsWith("R") ? await client.from("max_agenda_items").upsert({ device, id, ...row }, { onConflict: "device,id" })
+      : rev < 1 ? await client.from("max_agenda_items").upsert({ device, id, ...row, rev: 1 }, { onConflict: "device,id", ignoreDuplicates: true })
+      : await client.from("max_agenda_items").update({ ...row, rev: rev + 1 }).eq("device", device).eq("id", id).eq("rev", rev);
+    if (r.error) fail("guardar os compromissos do Max");
+  }
+}
+/** The screen writes here directly. Routines are different: they run inside Max, so that request still goes to him. */
+export async function changeMaxAgenda(client: SupabaseClient, device: string, order: { action: string; item_id: string | null; payload: Record<string, unknown> }, user: string) {
+  const now = new Date().toISOString(), { data: here } = await client.from("max_internal_identity").select("agenda_here").eq("id", device).maybeSingle();
+  if (!here?.agenda_here || order.item_id?.startsWith("R") || ["run", "pause", "resume"].includes(order.action)) {
+    const r = await client.from("max_agenda_orders").insert({ ...order, device, created_by: user }).select("id").single();
+    return r.error ? fail("guardar o pedido") : { id: r.data.id as string, applied: false };
+  }
+  const at = Number(order.payload.at), minute = Math.floor(at / 60_000) * 60_000, calls = ["call", "video"];
+  const kind = order.action === "add" ? String(order.payload.kind) : order.action === "reschedule" ? String((await client.from("max_agenda_items").select("kind").eq("device", device).eq("id", String(order.item_id)).maybeSingle()).data?.kind) : "";
+  if (calls.includes(kind)) {
+    const busy = await client.from("max_agenda_items").select("id").eq("device", device).eq("status", "pending").in("kind", calls).neq("id", order.item_id ?? "-")
+      .gte("at", new Date(minute).toISOString()).lt("at", new Date(minute + 60_000).toISOString()).limit(1);
+    if (busy.error || busy.data?.length) throw Error("Já há uma ligação nesse horário. Escolha outro.");
+  }
+  if (order.action === "add") {
+    const id = `P${randomUUID().replaceAll("-", "")}`;
+    const r = await client.from("max_agenda_items").insert({ device, id, contact: "", ...order.payload, at: new Date(at).toISOString(), status: "pending", updated_at: now });
+    return r.error ? fail("guardar o compromisso") : { id, applied: true };
+  }
+  const current = await client.from("max_agenda_items").select("rev").eq("device", device).eq("id", String(order.item_id)).in("status", open).maybeSingle();
+  if (current.error || !current.data) throw Error("Esse compromisso já terminou ou foi cancelado.");
+  const change = order.action === "cancel" ? { status: "cancelled" } : { status: "pending", at: new Date(at).toISOString() };
+  const r = await client.from("max_agenda_items").update({ ...change, rev: current.data.rev + 1, updated_at: now }).eq("device", device).eq("id", String(order.item_id)).eq("rev", current.data.rev).select("id").maybeSingle();
+  if (r.error || !r.data) throw Error("O compromisso mudou agora mesmo. Atualize e tente de novo.");
+  return { id: String(order.item_id), applied: true };
+}
+
 /** The computer sends its commitments and takes what was asked on the screen. The timer never depends on this. */
 export async function syncMaxAgenda(client: SupabaseClient, input: Record<string, unknown>, device: string) {
-  const now = new Date().toISOString();
-  if (Array.isArray(input.items)) {
+  const now = new Date().toISOString(), here = Array.isArray(input.changes);
+  if (here) {
+    await applyChanges(client, device, input.changes as unknown[], now);
+    const mark = await client.from("max_internal_identity").update({ agenda_here: true }).eq("id", device).eq("agenda_here", false);
+    if (mark.error) fail("ligar a agenda");
+  } else if (Array.isArray(input.items)) {
     const rows = (input.items as Record<string, unknown>[]).slice(0, 300).flatMap(i => {
       const id = clip(i.id, 60), at = new Date(Number(i.at));
       if (id.length < 2 || !Number.isFinite(at.getTime()) || !kinds.includes(String(i.kind))) return [];
@@ -44,7 +97,15 @@ export async function syncMaxAgenda(client: SupabaseClient, input: Record<string
       return { id: b.id, at: Date.parse(b.starts_at), with: lead?.display_name ?? "contato", what: resource?.service_name ?? resource?.name ?? "atendimento", confirmed: Boolean(b.confirmed_at), meet: b.google_meet_url ?? null };
     });
   }
-  return { orders: orders.data ?? [], bookings };
+  let agenda: unknown[] | undefined;
+  if (here) {
+    // Everything still open, plus what closed lately, so that the copy in the computer closes too.
+    const r = await client.from("max_agenda_items").select(itemColumns).eq("device", device).or(`status.in.(${open.join(",")}),updated_at.gt.${new Date(Date.now() - 2 * 86_400_000).toISOString()}`).order("at").limit(300);
+    if (r.error) fail("ler os compromissos");
+    agenda = (r.data ?? []).map(i => ({ ...i, at: Date.parse(i.at) }));
+  }
+  const news = Number.isFinite(input.since) ? await maxNews(client, units.map(u => u.id), Number(input.since)) : undefined;
+  return { orders: orders.data ?? [], bookings, ...(agenda ? { agenda } : {}), ...(news ? { news } : {}) };
 }
 
 export async function readMaxAgenda(client: SupabaseClient) {

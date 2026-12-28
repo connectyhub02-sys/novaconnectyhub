@@ -97,7 +97,7 @@ export function maxContext(device:string,now:Date,operations=false){
 }
 
 /** The panel's own actions, through max-panel/gateway. Only a device with full access has them. */
-export const maxPanelUse=['panel_actions','panel_open','panel_change','panel_confirm','panel_cancel','panel_receipts'];
+export const maxPanelUse=['panel_actions','panel_open','panel_change','panel_confirm','panel_cancel','panel_receipts','panel_file'];
 /** Max keeps the timer; the panel shows his commitments and sends what was asked on the screen. */
 export const maxAgendaSync='max_agenda_sync';
 export function parseMaxOperation(body:string,digest:string){
@@ -120,7 +120,7 @@ export function parseMaxOperation(body:string,digest:string){
     // Either an exact amount or an explicit order for the whole balance, never both.
     if(input.action==='remove_credits'&&(input.removeAll===true ? input.amount!==undefined :
       input.removeAll!==undefined&&input.removeAll!==false||typeof input.amount!=='number'||!(input.amount>0)))return null;
-    if(input.action===maxAgendaSync&&(input.organizationId||[input.items,input.applied].some(v=>v!==undefined&&(!Array.isArray(v)||v.length>300||v.some((i:unknown)=>!i||typeof i!=='object')))))return null;
+    if(input.action===maxAgendaSync&&(input.organizationId||[input.items,input.applied,input.changes].some(v=>v!==undefined&&(!Array.isArray(v)||v.length>300||v.some((i:unknown)=>!i||typeof i!=='object')))))return null;
     if((input.action.startsWith('ai_presence')||input.action.startsWith('panel_'))&&input.organizationId)return null;
     if(input.action==='ai_presence_save'&&(!Object.hasOwn(engines,input.engine??'')||typeof input.anonymous!=='boolean'||
       [input.answers,input.improvements].filter(v=>v!==undefined).length!==1||

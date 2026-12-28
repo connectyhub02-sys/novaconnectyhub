@@ -84,7 +84,16 @@ const rules: Record<string, Rule> = {
   // Looking for the groups of a number sends nothing.
   "/api/dashboard/social/whatsapp-targets": { free: [""] },
   "/api/dashboard/social/groups": { free: ["group", "edit"] },
-  "/api/dashboard/sales-catalog": { read: ["calculate_shipping_quote"] },
+  // A draft is seen by nobody. Changing a product that exists, or putting one on sale, is said first.
+  "/api/dashboard/sales-catalog": { read: ["calculate_shipping_quote"], when: (a, b) => !a && b.status === "draft" && !b.itemId ? "free" : null },
+  "/api/admin/platform-products": { when: (a, b, m) => m === "POST" && !a && b.status === "draft" && b.marketplaceStatus === "hidden" ? "free" : null },
+  // Files that only wait to be used by another request, which asks when it has to.
+  "/api/dashboard/integrations/meta/whatsapp/template-media": { free: [""] },
+  "/api/dashboard/meta-organic/media": { free: [""] },
+  "/api/dashboard/storefront-pro/upload": { free: [""] },
+  "/api/dashboard/integrations/meta/whatsapp/lists": { read: ["preview"] },
+  // Preparing a mass message sends nothing, and stopping one saves money. Starting always asks.
+  "/api/dashboard/integrations/meta/whatsapp": { free: ["", "campaign_prepare", "campaign_update"], when: (a, b) => a === "campaign_action" && b.operation === "pause" ? "free" : null },
 };
 
 export const isClosedRoute = (route: string) => closedRoutes.some(r => r.test(route));

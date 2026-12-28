@@ -424,7 +424,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "fb68ae333c"
+      "stamp": "2021a5347f"
     },
     "/admin/operacao/infraestrutura": {
       "removed": false,
@@ -593,7 +593,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "adfd73e345"
+      "stamp": "08c7f64674"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -739,7 +739,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "a01fe16089"
+      "stamp": "9ebf94c815"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -796,7 +796,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "0a5efa8a68"
+      "stamp": "10afc212de"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -1000,7 +1000,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "202e7ad216"
+      "stamp": "6d7ee448ff"
     },
     "/dashboard/google": {
       "removed": false,
@@ -1309,7 +1309,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "e1ec074c1a"
+      "stamp": "7fd1959bc9"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1430,7 +1430,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "c76cc71526"
+      "stamp": "718d42558c"
     }
   },
   "routes": {
@@ -1670,6 +1670,7 @@
     ],
     "/api/admin/platform-products": [
       "DELETE",
+      "GET",
       "PATCH",
       "POST"
     ],
@@ -2204,6 +2205,7 @@
     ],
     "/api/dashboard/sales-catalog": [
       "DELETE",
+      "GET",
       "POST"
     ],
     "/api/dashboard/seo": [

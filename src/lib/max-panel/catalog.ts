@@ -3,7 +3,7 @@ import { guides } from "./guides";
 import { decide, isClosedRoute } from "./policy";
 import { panelPages } from "@/lib/panel-map/model";
 
-type Method = { params?: string[]; fields?: string[]; actions?: Record<string, string[]> };
+type Method = { params?: string[]; fields?: string[]; actions?: Record<string, string[]>; form?: { files: string[]; fields: string[]; json?: boolean } };
 export const panelContracts = contracts as unknown as Record<string, Record<string, Method>>;
 const words = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
 const levels = { read: "leitura", free: "faz na hora", confirm: "pede confirmação", blocked: "só na tela" } as const;
@@ -12,7 +12,7 @@ function describe(route: string) {
   return Object.fromEntries(Object.entries(panelContracts[route]).map(([method, m]) => {
     if (method === "GET") return [method, { ...(m.params ? { params: m.params } : {}), ...(m.actions ? { view: Object.keys(m.actions) } : {}) }];
     const actions = Object.fromEntries(Object.entries(m.actions ?? {}).map(([name, fields]) => [name, `${levels[decide(route, method, name)]}${fields.length ? ": " + fields.join(", ").replace("*", "e outros") : ""}`]));
-    return [method, { ...(m.fields ? { fields: m.fields } : {}), ...(m.actions ? { actions } : { level: levels[decide(route, method, "")] }) }];
+    return [method, { ...(m.form ? { files: m.form.files, form: m.form.fields } : {}), ...(m.fields ? { fields: m.fields } : {}), ...(m.actions ? { actions } : { level: levels[decide(route, method, "")] }) }];
   }));
 }
 /** Which screens use each route, so that Max finds "estoque" or "notas" without a manual. */
