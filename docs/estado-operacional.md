@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 27/12/2026 — Max envia vídeos do computador ao painel (no ar)
+
+- No ar: `b8d7df40` no slot a. Volta: slot b (`63a2e3ce`). Sem migração.
+- `phone-upload` ficou livre para o Max: o código só recebe um arquivo e não fica no histórico. Publicar continua pedindo o sim do dono. A origem virou opcional, para vídeo que ainda não está em nenhuma rede.
+- "$company" passou a valer também nas leituras do Max (`params`).
+- No Max (`99e120a`): `social_upload`, perguntas abertas do Codex e do Claude e pausa correta para avisos.
+- Falta provar com o Max real: enviar os 11 vídeos do YouTube de 05 a 07/05/2025 e republicar com agrupamento. Nenhum dos 11 estava em grupo.
+
 ## LinkedIn fora das postagens até a aprovação (27/12/2026)
 
 - No ar: `960d529e` no slot a. Volta: slot b (`00ef6583`). Sem migração. Cópia `social-before-960d529e.dump`.
