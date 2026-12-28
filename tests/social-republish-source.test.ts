@@ -22,7 +22,7 @@ const ref = (network: Target) => ({ network, accountId: 'conta', id: network ===
 type Tables = Record<string, Record<string, unknown>[]>;
 function db(tables: Tables = {}) {
   const from = (table: string) => { const q: Record<string, unknown> = {}; let linked = false; const rows = () => (tables[table] ?? []).filter(r => table !== 'content_pipeline_items' || Boolean(r.copy) === linked);
-    for (const k of ['select', 'eq', 'in', 'neq', 'not', 'order', 'limit']) q[k] = () => q;
+    for (const k of ['select', 'eq', 'in', 'neq', 'not', 'order', 'limit', 'is', 'range']) q[k] = () => q;
     q.maybeSingle = async () => ({ data: rows()[0] ?? null, error: null });
     q.contains = (_: string, v: Record<string, unknown>) => { linked = 'source_post_id' in v; return q; };
     q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(ok); return q; };
@@ -137,6 +137,20 @@ describe('which networks are really missing', () => {
     expect(kinds(await ask(['tiktok'], { use: ref('threads') }))).toMatchObject({ threads: 'published', facebook: 'free' });
   });
   it('does not call a profile it could not read free', async () => { history([], ['tiktok']); expect((await ask(['instagram'])).tiktok).toMatchObject({ state: 'doubt', ids: ['unread'] }); });
+  it('a standard description used in many videos does not make them the same video', async () => {
+    history([entry('facebook', undefined, '2026-01-01T00:00:00Z')]);
+    const saved = (n: number) => db({ social_remote_posts: Array.from({ length: n }, (_, i) => ({ external_id: `y${i}`, title: `Vídeo número ${i}`, caption: entry('facebook').caption })) });
+    expect((await ask(['instagram'], {}, saved(2))).facebook).toMatchObject({ state: 'doubt' });
+    turn++; history([entry('facebook', undefined, '2026-01-01T00:00:00Z')]);
+    expect((await ask(['instagram'], {}, saved(3))).facebook).toMatchObject({ state: 'free' });
+  });
+  it('answers about X from what the panel keeps, without reading the network', async () => {
+    const now = new Date().toISOString(), sync = [{ account_id: 'c', connection_id: 'k', full_at: now, completed_at: now }], post = (caption: string, posted_at = '2025-01-01T00:00:00Z') => [{ external_id: '77', account_id: 'c', title: '', caption, posted_at }];
+    expect((await ask(['instagram'], {}, db({ social_sync_state: sync, social_remote_posts: post('Nada a ver com isso') }))).x).toMatchObject({ state: 'free' });
+    expect((await ask(['instagram'], {}, db({ social_sync_state: sync, social_remote_posts: post('Outro texto completamente diferente', when) }))).x).toMatchObject({ state: 'doubt', ids: ['77'] });
+    for (const bad of [{ full_at: null }, { completed_at: '2026-01-01T00:00:00Z' }]) expect((await ask(['instagram'], {}, db({ social_sync_state: [{ ...sync[0], ...bad }], social_remote_posts: [] }))).x).toMatchObject({ state: 'doubt', ids: ['unread'] });
+    for (const [networks] of m.history.mock.calls.map(c => [c[2] as Target[]])) expect(networks).not.toContain('x');
+  });
   it('sees a post of the panel with the same file or text and no link to the content', async () => {
     const client = db({ social_posts: [{ id: 'solto', state: 'approved', created_at: when, scheduled_for: when, draft: { title: 'x', caption: 'nada', targets: ['tiktok'], mediaId: 'v' } }], social_deliveries: [{ post_id: 'solto', target: 'tiktok', status: 'queued', provider_id: null }] });
     expect((await ask(['instagram'], { mediaId: 'v' }, client)).tiktok).toMatchObject({ state: 'doubt', ids: ['post:solto'] });
