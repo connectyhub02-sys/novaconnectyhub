@@ -43,8 +43,8 @@ export async function readOrder(input: Row, fallback: string): Promise<Order> {
   const units = await listOperationUnits();
   const unit = input.unitId === undefined ? units[0] : units.find(u => u.id === input.unitId);
   if (!unit) throw Error("Só as empresas da própria ConnectyHub. Para clientes use as operações de clientes.");
-  const search = new URLSearchParams(inline);
-  for (const [k, v] of Object.entries(record(input.params))) for (const item of Array.isArray(v) ? v : [v]) if (item !== null && item !== undefined) search.append(k, String(item));
+  const search = new URLSearchParams([...new URLSearchParams(inline)].map(([k, v]) => [k, String(filled(v, unit.id))]));
+  for (const [k, v] of Object.entries(record(filled(record(input.params), unit.id)))) for (const item of Array.isArray(v) ? v : [v]) if (item !== null && item !== undefined) search.append(k, String(item));
   const body = record(filled(record(input.input), unit.id));
   if (carriesSecret(body) || carriesSecret(search.toString())) throw Error("O pedido traz senha ou chave. Isso só o dono digita, na tela.");
   // Inside the client area only the companies of the ConnectyHub itself, whatever the field is called.
@@ -121,7 +121,9 @@ async function perform(client: SupabaseClient, id: string, order: Order, actor: 
     state = status < 300 ? "done" : status >= 500 || record(data).uncertain === true ? "uncertain" : "refused";
   } catch (e) { data = { error: e instanceof Error && e.message.length < 300 ? e.message : "Falha ao executar." }; }
   const answer = compact(withoutSecrets(data), 5000);
-  const note = await client.from(table).update({ state, result: { status, answer: compact(answer, 2500) }, finished_at: new Date().toISOString() }).eq("id", id);
+  // The code of an upload is for the computer that asked, never for the history.
+  const kept = order.route === "/api/dashboard/social/phone-upload" ? { id: record(answer).id } : answer;
+  const note = await client.from(table).update({ state, result: { status, answer: compact(kept, 2500) }, finished_at: new Date().toISOString() }).eq("id", id);
   if (note.error) console.error("max_panel_changes", note.error.message);
   return {
     receiptId: id, state, applied: state === "done", ...(changes ? { changes } : {}),

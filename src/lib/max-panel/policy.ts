@@ -79,6 +79,8 @@ const rules: Record<string, Rule> = {
     // Leaving drafts is preparation; publishing, scheduling and deleting ask.
     when: (a, b) => a === "republish" && b.mode === "draft" ? "free" : null,
   },
+  // The code only receives one file. Publishing it is another request, and that one asks.
+  "/api/dashboard/social/phone-upload": { free: [""] },
   // Looking for the groups of a number sends nothing.
   "/api/dashboard/social/whatsapp-targets": { free: [""] },
   "/api/dashboard/social/groups": { free: ["group", "edit"] },

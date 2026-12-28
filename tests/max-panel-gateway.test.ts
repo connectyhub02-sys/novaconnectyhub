@@ -57,6 +57,18 @@ describe("o que o Max pode no painel", () => {
     expect(decide("/api/admin/whatsapp/internal", "PATCH", "", { agentPrompt: "x" })).toBe("free");
     expect(decide("/api/admin/whatsapp/internal", "PATCH", "", { channelConfig: {} })).toBe("confirm");
   });
+  it("prepara o envio de um vídeo sem perguntar, mas publicar pergunta, e o código não fica no histórico", async () => {
+    seen.reply = () => Response.json({ id: "envio", token: "codigo-de-uso-unico" });
+    const r = await ask({ action: "panel_change", path: "/api/dashboard/social/phone-upload", input: { shell: "admin", companyId: "$company" } });
+    expect(r).toMatchObject({ state: "done", answer: { id: "envio", token: "codigo-de-uso-unico" } });
+    expect(seen.calls[0].body).toMatchObject({ companyId: office });
+    expect(JSON.stringify(rows)).not.toContain("codigo-de-uso-unico");
+    expect(decide("/api/dashboard/social/publishing", "POST", "republish", { mode: "now" })).toBe("confirm");
+  });
+  it("entende a empresa em uso também nas leituras", async () => {
+    await ask({ action: "panel_open", path: "/api/dashboard/social/performance", params: { shell: "admin", companyId: "$company" } });
+    expect(new URL(seen.calls[0].url).searchParams.get("companyId")).toBe(office);
+  });
   it("nunca chega em senhas, chaves, cartões e acessos", () => {
     for (const r of ["/api/admin/credentials", "/api/admin/users/access-link", "/api/admin/users/assisted-access", "/api/dashboard/account/security", "/api/dashboard/billing/payment-methods",
       "/api/dashboard/integrations/credentials", "/api/dashboard/integrations/meta/connect", "/api/admin/infrastructure/[project]/migrations", "/api/admin/billing/mercado-pago/connect"]) {

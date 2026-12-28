@@ -17,7 +17,8 @@ const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 const sendingMs = 2 * 3600000;
 
 export async function createPhoneUpload(client: SupabaseClient, org: string, user: string, raw: { origin?: unknown; title?: unknown }) {
-  const origin = parseContentOrigin(raw.origin), token = randomBytes(24).toString('base64url'), now = new Date().toISOString();
+  // A video that is not on any network yet has no origin.
+  const origin = raw.origin === undefined ? [] : parseContentOrigin(raw.origin), token = randomBytes(24).toString('base64url'), now = new Date().toISOString();
   // One open code per person: making another one closes the code nobody used.
   const old = await client.from('social_phone_uploads').update({ expires_at: now }).eq('organization_id', org).eq('created_by', user).is('fingerprint', null).gt('expires_at', now);
   if (old.error) throw Error('O envio pelo celular está indisponível agora. Tente de novo em instantes.');
