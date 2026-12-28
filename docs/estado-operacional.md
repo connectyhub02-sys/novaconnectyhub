@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 28/12/2026 — TikTok em espera, grupos inteiros e números atualizados (no ar)
+
+- No ar: `ae1559fd` no slot b. Volta: slot a (`a15161b3`). Sem migração; contagens iguais antes e depois.
+- TikTok fora das postagens pelo painel até a auditoria, como o LinkedIn; leitura e métricas continuam. Volta com `TIKTOK_DIRECT_POST_AUDITED=true`. `TIKTOK_POSTING_ORGANIZATIONS` mantém só a Buffalo Mass, usada na revisão do TikTok. Cópia anterior: `config/production.env.before-tiktok-pause-20261228`.
+- Facebook: o número do vídeo e o da publicação são o mesmo post (`facebook-identity.ts`). Grupo salvo fica em uma linha mesmo com rede ainda não lida.
+- Números: lista, detalhe e Desempenho usam a leitura mais nova (`stats.readAt`). Tela aberta relê em 15 min (posts de até 48 h) ou 1 h; Recarregar, mínimo de 5 min; X no máximo 1 vez por hora e nunca sozinho.
+- Conferido no ar: grupo 57a037e8 em uma linha com 7 redes lidas.
+- Falta provar: fluxo completo do Max (editar, postar, Stories/Status, navegador, agrupar).
+
 ## 27/12/2026 — Max: arquivos, produtos, disparo oficial, agenda única e avisos (no ar)
 
 - No ar: `a15161b3` no slot a. Volta: slot b (`4405742f`). Migrações 0374 e 0375 aplicadas; contagens iguais antes e depois.
