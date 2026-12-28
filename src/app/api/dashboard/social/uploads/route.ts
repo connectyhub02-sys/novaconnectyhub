@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { socialAccess } from '@/lib/social/access';
 import { socialFailure } from '@/lib/social/oauth';
 import { isSameOriginRequest } from '@/lib/security/same-origin-request';
@@ -7,7 +7,7 @@ import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-acc
 import { assertPublishingContract } from '@/lib/billing/publishing-service-access';
 import { boundedBytes } from '@/lib/social/media';
 import { socialUploadPartBytes } from '@/lib/social/upload-policy';
-import { largeUploadsEnabled, socialUploadOverview, startSocialUpload, writeSocialUploadPart, completeSocialUpload, cancelSocialUpload } from '@/lib/social/uploads';
+import { largeUploadsEnabled, socialUploadOverview, startSocialUpload, writeSocialUploadPart, completeSocialUpload, cancelSocialUpload, inspectSocialUpload } from '@/lib/social/uploads';
 export const runtime = 'nodejs';
 export const maxDuration = 120;
 async function access(request: NextRequest, write = false) {
@@ -35,7 +35,12 @@ export async function POST(request: NextRequest) {
     if (part) return json(await writeSocialUploadPart(client, org, request.nextUrl.searchParams.get('id') ?? '', Number(request.nextUrl.searchParams.get('part')), await boundedBytes(request.body, socialUploadPartBytes)));
     const body = JSON.parse((await boundedBytes(request.body, 32000)).toString());
     if (body.action === 'start') return json(await startSocialUpload(client, org, a.workspace.user.id, body));
-    if (body.action === 'complete') return json(await completeSocialUpload(client, org, body.id));
+    if (body.action === 'complete') {
+      const upload = await completeSocialUpload(client, org, body.id);
+      // The person is waiting on screen: check now. The minute worker stays as the safety net; the lease keeps them from overlapping.
+      if (upload.status === 'processing') after(() => inspectSocialUpload(client, org, upload.id).catch(() => undefined));
+      return json(upload);
+    }
     if (body.action === 'cancel') return json(await cancelSocialUpload(client, org, body.id));
     throw Error('Ação inválida.');
   } catch (e) { return socialFailure(e); }
