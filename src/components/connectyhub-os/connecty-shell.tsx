@@ -1680,9 +1680,9 @@ function AccountCompletionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[10000] grid place-items-center px-4 py-6 backdrop-blur-md" style={{ background: "rgba(15,23,42,0.34)" }}>
+    <div className="ch-dialog-frame fixed inset-0 z-[10000] grid place-items-center px-3 sm:px-4">
       <div
-        className="w-full max-w-[560px] rounded-2xl p-5 shadow-2xl"
+        className="w-full max-w-[560px] rounded-2xl p-4 shadow-2xl sm:p-5"
         role="dialog"
         aria-modal="true"
         aria-label="Complete seu cadastro"
@@ -1718,7 +1718,7 @@ function AccountCompletionModal({
         </div>
 
         {step === "profile" ? (
-          <form className="mt-5 grid gap-3" onSubmit={handleProfileSubmit}>
+          <form className="mt-4 grid gap-3" onSubmit={handleProfileSubmit}>
             <AccountCompletionTypeControl
               value={accountType}
               onChange={(nextType) => {
@@ -1770,15 +1770,17 @@ function AccountCompletionModal({
               required={status.missingFields.includes("cpf")}
               value={documentValue}
             />
-            <AccountCompletionFeedback error={error} message={message} />
-            <button
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-400 px-4 font-mono text-[11px] font-black uppercase tracking-wide text-slate-950 transition hover:bg-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={working || !whatsappValidated}
-              type="submit"
-            >
-              {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-              {whatsappCheck.state === "checking" ? "Verificando WhatsApp" : whatsappValidated ? "Salvar e enviar codigo" : "Aguardando WhatsApp valido"}
-            </button>
+            <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 grid gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:-bottom-5 sm:-mx-5 sm:-mb-5 sm:px-5">
+              <AccountCompletionFeedback error={error} message={message} />
+              <button
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-400 px-4 font-mono text-[11px] font-black uppercase tracking-wide text-slate-950 transition hover:bg-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={working || !whatsappValidated}
+                type="submit"
+              >
+                {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                {whatsappCheck.state === "checking" ? "Verificando WhatsApp" : whatsappValidated ? "Salvar e enviar codigo" : "Aguardando WhatsApp valido"}
+              </button>
+            </div>
           </form>
         ) : (
           <form className="mt-5 grid gap-3" onSubmit={handleCodeSubmit}>
