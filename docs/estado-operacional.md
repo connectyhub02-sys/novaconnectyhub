@@ -1,8 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## Exclusão de clientes e limpeza de cadastros — 29/12/2026
+
+- No ar: `c507ceb5` no slot b. Volta: slot a (`32d63862`), que funciona com o banco novo, mas traz de volta o defeito da exclusão.
+- Causa do erro "statement timeout" em Clientes → Excluir: chaves estrangeiras sem índice (entregas de webhook, 1,5 GB) somadas a registros internos que prendiam a empresa. Migrações 0378 (20 índices, criados com `concurrently`) e 0379 (`admin_delete_customer`) aplicadas.
+- A função apaga todas as empresas do dono numa transação só. Recusa administrador, pagamento aprovado/reembolsado/em processamento, cobrança ou Pix em aberto, plano ativo, WhatsApp conectado, outros usuários na empresa e empresa que paga por outra. O login sai em seguida pelo Supabase Auth.
+- Limpeza autorizada pelo titular: 18 cadastros e 555 empresas (quase todas cópias repetidas) excluídos pela função, com auditoria em `maintenance_audit_logs`. Ficaram 11 logins e 34 empresas. Mantidos: Meta App Review, LinkedIn App Review, Buffalo Mass, Pizzaria Macedo&Dias, Ivan, Vision, Diva, administrador; e, em dúvida, Guilherme Pilger, Renata Macedo e Oauthtest Nawaz.
+- A limpeza foi feita direto no banco com a mesma função. Falta provar o botão do painel com uma sessão real. Arquivos no armazenamento e números arquivados na uazapi dos excluídos não foram verificados.
+
 ## 29/12/2026 — Triagem de entrada e orientação guiada (no ar)
 
-- No ar: `32d63862` no slot a, com telas e textos aprovados pelo titular. Volta: slot b (`a1fef034`), que funciona com o banco novo. Migração 0377 aplicada (589 empresas antes e depois). Inngest registrado. Branch `claude/atendimento-llm-2912`.
+- Publicada em `32d63862`, com telas e textos aprovados pelo titular. Volta: slot b (`a1fef034`), que funciona com o banco novo. Migração 0377 aplicada (589 empresas antes e depois). Inngest registrado. Branch `claude/atendimento-llm-2912`.
 - `/dashboard/comecar`: uma pergunta por vez, por ramo (44 ramos em 14 famílias, `src/lib/company-profile/questions.ts`). `?revisar=1` abre "Como atendo".
 - As respostas viram o bloco "COMO A EMPRESA ATENDE" no WhatsApp, na loja e no Instagram/Messenger, montado a cada conversa. A configuração real vale mais que a resposta. Sem a tabela, o agente segue como antes.
 - Ao sair das perguntas, cria mesas e serviços e liga a agenda. Não duplica e não altera cadastro feito ou editado à mão.
