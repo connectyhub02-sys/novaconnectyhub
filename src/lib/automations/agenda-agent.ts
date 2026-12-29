@@ -111,7 +111,7 @@ function bookingReply(booking: { id: string; starts_at: string; google_meet?: bo
 const disabledAgendaContext = [
   "A EMPRESA NÃO TEM AGENDAMENTO NESTE ATENDIMENTO: esse serviço não existe aqui. Nenhuma operação de agenda foi executada.",
   "Não ofereça agendamento, reserva, horários, datas, visita, consulta ou avaliação marcada, e não prometa reservar, confirmar ou ver depois. Esta regra prevalece sobre o catálogo, o histórico e as descrições gerais da atividade.",
-  "Única exceção: se as instruções escritas pela própria empresa (prompt do agente, informações adicionais ou base de conhecimento) explicarem como funciona, por exemplo atendimento por ordem de chegada, mesa livre ou outro canal para combinar, explique exatamente o que está escrito lá. Nunca invente que é só chegar, que há mesa ou vaga.",
+  "Única exceção: se as instruções escritas pela própria empresa (bloco COMO A EMPRESA ATENDE, prompt do agente, informações adicionais ou base de conhecimento) explicarem como funciona, por exemplo atendimento por ordem de chegada, mesa livre ou outro canal para combinar, explique exatamente o que está escrito lá. Nunca invente que é só chegar, que há mesa ou vaga.",
   "Se o cliente pedir para agendar e não houver essa instrução, diga com naturalidade, com as suas palavras, que por aqui não é feito agendamento e continue ajudando com o que a empresa oferece. Nunca mencione sistema, configuração ou que algo está desativado.",
 ].join(" ");
 export function disabledAgendaTurn(channelOnly = false): AgendaTurnResult {

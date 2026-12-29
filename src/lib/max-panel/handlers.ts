@@ -121,6 +121,7 @@ export const panelHandlers: Record<string, () => Promise<Record<string, unknown>
   "/api/dashboard/commercial-campaigns": () => import("@/app/api/dashboard/commercial-campaigns/route"),
   "/api/dashboard/companies/logo": () => import("@/app/api/dashboard/companies/logo/route"),
   "/api/dashboard/companies": () => import("@/app/api/dashboard/companies/route"),
+  "/api/dashboard/company-profile": () => import("@/app/api/dashboard/company-profile/route"),
   "/api/dashboard/company-selection": () => import("@/app/api/dashboard/company-selection/route"),
   "/api/dashboard/connectyhub-api": () => import("@/app/api/dashboard/connectyhub-api/route"),
   "/api/dashboard/conversations/handoff": () => import("@/app/api/dashboard/conversations/handoff/route"),

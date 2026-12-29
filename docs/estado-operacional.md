@@ -1,5 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## 29/12/2026 — Triagem de entrada e orientação guiada (construída, NÃO publicada)
+
+- Aguarda aprovação das telas e textos pelo titular. Nada no ar; migração `0377_company_profile.sql` não aplicada. Branch `claude/atendimento-llm-2912`.
+- `/dashboard/comecar`: uma pergunta por vez, por ramo (44 ramos em 14 famílias, `src/lib/company-profile/questions.ts`). `?revisar=1` abre "Como atendo".
+- As respostas viram o bloco "COMO A EMPRESA ATENDE" no WhatsApp, na loja e no Instagram/Messenger, montado a cada conversa. A configuração real vale mais que a resposta. Sem a tabela, o agente segue como antes.
+- Ao sair das perguntas, cria mesas e serviços e liga a agenda. Não duplica e não altera cadastro feito ou editado à mão.
+- O convite na entrada substitui a janela que pedia o ramo. Quem já tem agente vê só um cartão no Início.
+- Administrativo: `/admin/clientes/respostas`, com etapas, agrupamentos, busca e ficha.
+- Google: um cartão "Reuniões por vídeo (Google Meet)", com Agenda e pós-reunião juntos. Fluxo de autorização e escopos iguais aos enviados ao Google em 22 e 24/12.
+- Conferido em testes simulados (PGlite) e em prévia local com dados de exemplo. Falta provar: conversa real com a LLM usando as respostas, QR Code real pela tela nova e conexão Google a partir dela.
+- Fora desta etapa: o roteiro das ligações ainda não lê as respostas; a voz não é ligada sozinha (aparece em "Falta fazer"); não há detecção automática de contradição com o texto do agente.
+
 ## 29/12/2026 — Atendimento sempre pela LLM (no ar)
 
 - No ar: `a1fef034` no slot b. Volta: slot a (`57610f9d`). Sem migração. Inngest registrado; rotina `connectyhub-whatsapp-always-online` executando a cada minuto. Branch `claude/atendimento-llm-2912`.

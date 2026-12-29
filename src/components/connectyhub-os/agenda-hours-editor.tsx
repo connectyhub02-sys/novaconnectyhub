@@ -20,7 +20,7 @@ export function hoursError(row:Hours[number], duration:number) {
   return "";
 }
 
-export function AgendaHoursEditor({ value, onChange, duration }: { value: Hours; onChange: (value: Hours) => void; duration: number }) {
+export function AgendaHoursEditor({ value, onChange, duration, weeklyOnly = false }: { value: Hours; onChange: (value: Hours) => void; duration: number; weeklyOnly?: boolean }) {
   function change(index:number, patch:Partial<Hours[number]>) {
     onChange(value.map((row,i)=>i===index ? {...row,...patch} : row));
   }
@@ -30,11 +30,11 @@ export function AgendaHoursEditor({ value, onChange, duration }: { value: Hours;
       const error=hoursError(row,duration);
       return <fieldset key={index} className="min-w-0 space-y-3 rounded-xl border border-slate-200 p-3">
         <legend className="px-1 text-sm font-semibold">Horários {index+1}</legend>
-        <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
+        {!weeklyOnly && <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
           {["Toda semana","Por período"].map((name,i)=><button key={name} type="button" aria-pressed={bounded===!!i}
             className={"min-h-10 flex-1 rounded-lg text-sm font-semibold "+(bounded===!!i?"bg-white text-blue-700 shadow-sm":"text-slate-600")}
             onClick={()=>{if(bounded!==!!i)change(index,{startDate:i?"":undefined,endDate:i?"":undefined});}}>{name}</button>)}
-        </div>
+        </div>}
         {bounded && <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0 font-medium">De<input type="date" className={field} value={row.startDate} onChange={e=>change(index,{startDate:e.target.value})}/></label>
           <label className="min-w-0 font-medium">Até<input type="date" className={field} min={row.startDate} value={row.endDate} onChange={e=>change(index,{endDate:e.target.value})}/></label>
@@ -54,7 +54,7 @@ export function AgendaHoursEditor({ value, onChange, duration }: { value: Hours;
           <label className="min-w-0 flex-1">Fim<input type="time" className={field} value={row.end} onChange={e=>change(index,{end:e.target.value})}/></label>
           {value.length>1 && <button type="button" aria-label={`Remover turno ${index+1}`} className="rounded-lg border p-2 text-rose-700" onClick={()=>onChange(value.filter((_,i)=>i!==index))}><Trash2 className="size-4"/></button>}
         </div>
-        <p className={!error?"text-xs text-slate-600":"text-xs text-amber-800"}>{!error ? `${row.end<row.start?"O turno começa no dia marcado e termina no dia seguinte. ":""}Último início possível às ${last}.` : error}</p>
+        {!(weeklyOnly && !error) && <p className={!error?"text-xs text-slate-600":"text-xs text-amber-800"}>{!error ? `${row.end<row.start?"O turno começa no dia marcado e termina no dia seguinte. ":""}Último início possível às ${last}.` : error}</p>}
       </fieldset>;
     })}
     <button type="button" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 disabled:opacity-50" disabled={value.length>=14} onClick={()=>onChange([...value,{...value[value.length-1],...(value.at(-1)?.startDate!==undefined?{startDate:"",endDate:""}:{})}])}><Plus className="size-4"/>Adicionar período ou turno</button>

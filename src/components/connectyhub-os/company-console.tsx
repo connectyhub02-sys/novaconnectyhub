@@ -8,6 +8,7 @@ import { PageHeader, Panel } from "./panel-primitives";
 import { InfinityLoader } from "./infinity-loader";
 import { cn } from "@/lib/utils";
 import { ActivitySelect } from "./activity-select";
+import { uiPrimaryButton, uiSecondaryButton } from "./ui-kit";
 import { agentPromptTemplates, type AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 
 type ClientCompany = {
@@ -152,6 +153,11 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
         await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id }) }).catch(() => null);
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the company lists include the new company.
         window.location.href = `/dashboard/whatsapp?novo=1&empresa=${encodeURIComponent(company.id)}`;
+      } else if (!initialOffice) {
+        // A new company goes straight to the questions that prepare its agent and panel.
+        const chosen = await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id }) }).catch(() => null);
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the whole panel follows the new company.
+        if (chosen?.ok) window.location.href = "/dashboard/comecar";
       }
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao cadastrar empresa." });
@@ -322,6 +328,10 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
         title="Empresa"
         description={initialOffice ? "Dados da ConnectyHub e atendentes da nossa operação." : "Suas empresas, logotipos e os setores com atendentes diferentes dentro de cada uma."}
       />
+      {!initialOffice && companies.length > 0 ? <div className="flex flex-wrap gap-2">
+        <Link href="/dashboard/comecar?revisar=1" className={uiPrimaryButton}>Como atendo</Link>
+        <Link href="/dashboard?orientacao=1" className={uiSecondaryButton}>Rever a orientação do painel</Link>
+      </div> : null}
 
       {notice && <NoticeBar notice={notice} />}
 

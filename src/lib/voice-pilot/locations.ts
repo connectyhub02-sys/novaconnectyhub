@@ -22,7 +22,7 @@ export const googleTools = {
   },
 } as const;
 export type GoogleTool = keyof typeof googleTools;
-export const googleCards = { drive: "google-drive", contacts: "google-contatos", meet: "google-meet", calendar: "google-agenda" } as const;
+export const googleCards = { drive: "google-drive", contacts: "google-contatos", meet: "google-agenda", calendar: "google-agenda" } as const;
 
 export function googleHubPath(tool: keyof typeof googleCards, admin: boolean) {
   return (admin ? googleTools.drive.admin : googleTools.drive.client) + "#" + googleCards[tool];

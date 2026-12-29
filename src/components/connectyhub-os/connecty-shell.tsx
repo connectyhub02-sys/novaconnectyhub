@@ -4,7 +4,7 @@ import {GoogleContactsIcon} from "@/components/brand/google-pilot";
 import { ActivitySelect } from "@/components/connectyhub-os/activity-select";
 import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 import { PlanLimitDialog } from "./plan-limit-dialog";
-import { BusinessActivityPrompt } from "./business-activity-prompt";
+import { CompanySetupPrompt } from "./company-setup-prompt";
 import { CompanyScopeBar } from "./company-scope-bar";
 import {consultationMoney} from '@/lib/intelligence/money';
 import { clientPresentationPath } from "@/lib/ui/operation-routes";
@@ -1214,7 +1214,7 @@ function ConnectyShellRoot({
             {showContacts && contextLinks.length<=1 && isAllowedHref(active) && <Link href={googlePath("contacts",mode==="admin")} className="mb-2 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-blue-50"><GoogleContactsIcon size={18}/>{googleTools.contacts.title}</Link>}
             {children}
             {mode === "client" && <PlanLimitDialog />}
-            {mode === "client" && !isPlatformAdmin && !restricted ? <BusinessActivityPrompt /> : null}
+            {mode === "client" && !isPlatformAdmin && !restricted ? <CompanySetupPrompt /> : null}
           </div>
         </main>
       </div>

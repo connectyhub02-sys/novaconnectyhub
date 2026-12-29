@@ -1,6 +1,7 @@
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import { buildStoreInsightLines, loadStoreInsights, type StoreInsights } from "@/lib/sales-catalog/store-intelligence";
 import { isPublicCommerceAvailable, storeUnavailableMessage } from "@/lib/sales-catalog/public-commerce-access";
+import { loadCompanyFacts } from "@/lib/company-profile/server";
 import { readAgendaActivation } from "@/lib/automations/agenda-activation";
 import { loadCommerceOffers } from "@/lib/sales-catalog/commerce-offers";
 import { loadStorefrontAgentId } from "@/lib/storefront-pro/server";
@@ -203,6 +204,7 @@ type OfferProduct = {
 
 type CommerceAgentPromptContext = {
   agendaEnabled: boolean;
+  companyFacts?: string[];
   currentProduct: OfferProduct | null;
   contextualOffer: OfferProduct | null;
   recentProductViews: OfferProduct[];
@@ -1117,11 +1119,13 @@ async function loadCommerceAgentPromptContext(
   const recentProductViews = await loadRecentProductViews(context, recentEvents, currentProduct).catch(() => []);
   const agendaEnabled = (await readAgendaActivation(context.client, context.organization.id).catch(() => ({ enabled: false }))).enabled;
   const storeInsights = await loadStoreInsights(context.client, context.organization.id).catch(() => null);
+  const companyFacts = await loadCompanyFacts(context.client, context.organization.id, null, "other").catch(() => [] as string[]);
   const applyAgendaState = (product: OfferProduct | null) => product && product.salesDestination === "appointment" && !agendaEnabled
     ? { ...product, actionLabel: "Agendamento online indisponível; solicitar atendimento" } : product;
 
   return {
     agendaEnabled,
+    companyFacts,
     currentProduct: applyAgendaState(currentProduct),
     contextualOffer: applyAgendaState(contextualOffer),
     recentProductViews: recentProductViews.map(product => applyAgendaState(product)!),
@@ -2090,6 +2094,7 @@ function buildCommerceAgentSystemInstruction(
     ...buildActivityProfileInstruction(activity.templateId, activity.professionalIdentity),
     "A ação do item atual prevalece sobre orientações genéricas de varejo. Agendamento não permite carrinho, pedido nem Pix. O chat não executa reservas: nunca afirme ter agendado ou confirmado. Site externo encaminha para o destino cadastrado. Somente itens de venda na loja participam de checkout e aumento de carrinho.",
     promptContext.agendaEnabled ? "Agenda da empresa ativa. Oriente abrir Agendar na página e consultar horários; só a confirmação gravada pela agenda comprova uma reserva." : "A EMPRESA NÃO TEM AGENDAMENTO NESTE ATENDIMENTO. Esta regra prevalece sobre o histórico, o catálogo e a descrição da atividade: não ofereça agendamento, horários, datas ou link para agendar, nem prometa reserva. Única exceção: se as instruções escritas pela própria empresa explicarem como funciona, por exemplo por ordem de chegada, explique exatamente o que está escrito; nunca invente. Sem essa instrução, diga com naturalidade que por aqui não é feito agendamento e continue ajudando com os demais assuntos.",
+    ...(promptContext.companyFacts ?? []),
     "",
     ...buildStoreInsightLines(promptContext.storeInsights ?? null),
     "CANAL ATUAL: LOJA CONNECTYHUB",

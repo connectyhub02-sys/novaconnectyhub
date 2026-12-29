@@ -1902,6 +1902,38 @@
    ]
   }
  },
+ "/api/dashboard/company-profile": {
+  "GET": {
+   "params": [
+    "summary"
+   ]
+  },
+  "POST": {
+   "fields": [
+    "companyId"
+   ],
+   "actions": {
+    "activity": [
+     "activity",
+     "step"
+    ],
+    "location": [
+     "location"
+    ],
+    "save": [
+     "answers",
+     "step",
+     "skip"
+    ],
+    "apply": [],
+    "finish": [],
+    "dismiss": [
+     "state"
+    ],
+    "tour": []
+   }
+  }
+ },
  "/api/dashboard/company-selection": {
   "GET": {},
   "POST": {

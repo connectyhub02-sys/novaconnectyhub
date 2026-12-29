@@ -111,7 +111,13 @@
         "/api/admin/users/assisted-access",
         "/api/admin/users/avatar-from-whatsapp"
       ],
-      "stamp": "cad64f17e6"
+      "stamp": "085aa10ab3"
+    },
+    "/admin/clientes/respostas": {
+      "removed": false,
+      "title": "Como os clientes atendem",
+      "apiReferences": [],
+      "stamp": "5537098249"
     },
     "/admin/clientes/whatsapp": {
       "removed": false,
@@ -167,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "9ba7379f6f"
+      "stamp": "cc88887dfb"
     },
     "/admin/configuracoes": {
       "removed": false,
@@ -424,7 +430,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "2021a5347f"
+      "stamp": "c904b8b272"
     },
     "/admin/operacao/infraestrutura": {
       "removed": false,
@@ -796,7 +802,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "035b9f9a20"
+      "stamp": "393d0e21eb"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -933,6 +939,18 @@
       ],
       "stamp": "4d01e04cb5"
     },
+    "/dashboard/comecar": {
+      "removed": false,
+      "title": "Como atendo",
+      "apiReferences": [
+        "/api/dashboard/agents",
+        "/api/dashboard/billing/address/postal-code",
+        "/api/dashboard/company-profile",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/whatsapp"
+      ],
+      "stamp": "b508b51dea"
+    },
     "/dashboard/conhecer": {
       "removed": false,
       "title": "Publicação nas redes",
@@ -1000,7 +1018,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "6d7ee448ff"
+      "stamp": "28644926d0"
     },
     "/dashboard/google": {
       "removed": false,
@@ -1062,7 +1080,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "55d9a7a4ea"
+      "stamp": "8c210fa46b"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1863,6 +1881,10 @@
       "DELETE",
       "GET",
       "PATCH",
+      "POST"
+    ],
+    "/api/dashboard/company-profile": [
+      "GET",
       "POST"
     ],
     "/api/dashboard/company-selection": [

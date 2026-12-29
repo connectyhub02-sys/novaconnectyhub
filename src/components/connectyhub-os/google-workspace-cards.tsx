@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import {
-  GoogleCalendarIcon,
   GoogleMeetIcon,
 } from "@/components/brand/google-workspace";
 import {
@@ -262,7 +261,8 @@ function GoogleAccount({
   );
 }
 
-function CalendarCard({ companyId, admin }: Props) {
+/** One card for video meetings: the calendar creates the Meet link and the follow-up reads the finished meeting. */
+function CalendarCard({ companyId, admin, children }: Props & { children: ReactNode }) {
   const { data, error, retry } = useConnections<Calendar>(companyId, true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -291,10 +291,10 @@ function CalendarCard({ companyId, admin }: Props) {
   const count = data?.connections.length ?? 0;
   return (
     <WorkspaceCard
-      title="Google Agenda"
-      icon={<GoogleCalendarIcon size={28} />}
+      title="Reuniões por vídeo (Google Meet)"
+      icon={<GoogleMeetIcon size={28} />}
       id={googleCards.calendar}
-      detail="Reservas e links do Meet"
+      detail="Google Agenda e links do Meet"
       loaded={!!data}
       retry={retry}
       error={error}
@@ -329,6 +329,10 @@ function CalendarCard({ companyId, admin }: Props) {
         Abrir Agenda
         <ArrowRight size={16} />
       </a>
+      <section className="space-y-3 border-t border-slate-200 pt-4">
+        <h3 className="font-semibold">Depois da reunião</h3>
+        {children}
+      </section>
     </WorkspaceCard>
   );
 }
@@ -337,8 +341,23 @@ export function GoogleWorkspaceCards(props: Props) {
   const { data, error, retry } = useConnections<Links>(props.companyId, false);
   return (
     <>
-      <CalendarCard {...props} />
-      {(["meet", "drive", "contacts"] as const).map((product) => {
+      <CalendarCard {...props}>
+        {error ? (
+          <button type="button" className={secondary} onClick={retry}>
+            Tentar novamente
+          </button>
+        ) : data ? (
+          <GoogleAccount
+            {...props}
+            product="meet"
+            account={data.connections.find((c) => c.product === "meet")?.account}
+            reload={retry}
+          />
+        ) : (
+          <p role="status">Consultando conexão…</p>
+        )}
+      </CalendarCard>
+      {(["drive", "contacts"] as const).map((product) => {
         const { icon: Icon, label } = tools[product];
         const account = data?.connections.find(
           (c) => c.product === product,
@@ -346,11 +365,7 @@ export function GoogleWorkspaceCards(props: Props) {
         return (
           <WorkspaceCard
             key={product}
-            title={
-              product === "meet"
-                ? "Google Meet · Pós-reunião"
-                : googleTools[product].title
-            }
+            title={googleTools[product].title}
             id={googleCards[product]}
             icon={<Icon size={28} />}
             detail={label}

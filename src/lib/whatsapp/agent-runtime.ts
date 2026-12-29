@@ -1,5 +1,6 @@
 import { geminiLowThinkingConfig, normalizeGeminiModel } from "@/lib/gemini/models";
 import { loadFormationLines } from "@/lib/client-os/formation-context";
+import { loadCompanyFacts } from "@/lib/company-profile/server";
 import { teamJournalLines } from "@/lib/client-os/agent-journal";
 import { activeLessonLists, appendCloneLesson, readLessonCandidate } from "./clone-lessons";
 import { buildStoreInsightLines, loadStoreInsights, type StoreInsights } from "@/lib/sales-catalog/store-intelligence";
@@ -1402,7 +1403,7 @@ async function processWhatsappAgentRunWithScope(input: {
       knowledge: context.knowledge, linkButtons: context.linkButtons, companyLocations: context.companyLocations,
       salesCatalog: context.salesCatalog, salesCatalogSettings: context.salesCatalogSettings,
       salesCatalogShippingSettings: context.salesCatalogShippingSettings, salesCatalogShippingQuotes,
-      salesCatalogOrders: context.salesCatalogOrders, storeInsights: context.storeInsights, learnings: context.learnings, formation: context.formation,
+      salesCatalogOrders: context.salesCatalogOrders, storeInsights: context.storeInsights, learnings: context.learnings, formation: context.formation, companyFacts: context.companyFacts,
       crossAgentContext: context.crossAgentContext, commerceStoreContext: context.commerceStoreContext,
       registeredClientContext, messages: context.messages, latestInbound,
       userText: [userText, agentClosing?.agentClosingNote, ...turnNotes].filter(Boolean).join("\n"),
@@ -2000,6 +2001,7 @@ async function loadRunContext(client: SupabaseClient, runId: string) {
     salesCatalogOrders,
     storeInsights,
     learnings,
+    companyFacts: isPlatformWhatsapp ? [] : await loadCompanyFacts(client, run.organization_id, agent.id).catch(() => [] as string[]),
     formation: isPlatformWhatsapp ? [] : [
       ...await loadFormationLines(client, run.organization_id, "support").catch(() => [] as string[]),
       ...await teamJournalLines(client, run.organization_id, "support", 5).catch(() => [] as string[]),
@@ -5043,6 +5045,8 @@ async function generateAgentResponse(input: {
   salesCatalogOrders: RuntimeSalesCatalogOrder[];
   learnings: KnowledgeMemoryRow[];
   formation?: string[];
+  /** How the company answered that it works, already checked against what is switched on. */
+  companyFacts?: string[];
   socialMemory?: string[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
@@ -5512,6 +5516,8 @@ function buildSystemInstructionSections(input: {
   storeInsights?: StoreInsights | null;
   learnings: KnowledgeMemoryRow[];
   formation?: string[];
+  /** How the company answered that it works, already checked against what is switched on. */
+  companyFacts?: string[];
   socialMemory?: string[];
   crossAgentContext: CrossAgentConversationContext | null;
   commerceStoreContext: CommerceStoreContext | null;
@@ -5575,6 +5581,7 @@ function buildSystemInstructionSections(input: {
     { key: "company_context", lines: [
       "CONTEXTO DA EMPRESA:",
       ...(input.agendaContext ? ["AGENDA: RESULTADO VERIFICADO NESTA TENTATIVA", input.agendaContext] : []),
+      ...(input.companyFacts ?? []),
       ...(input.extraToolLines ?? []),
       `- Empresa: ${input.organization.name}`,
       `- Agente: ${input.agent.persona_name?.trim() || input.agent.name}`,
