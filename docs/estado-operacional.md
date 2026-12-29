@@ -1,8 +1,8 @@
 # Estado operacional da ConnectyHub
 
-## 29/12/2026 — Atendimento sempre pela LLM (na branch, NÃO publicado)
+## 29/12/2026 — Atendimento sempre pela LLM (no ar)
 
-- Branch `claude/atendimento-llm-2912`, sobre `57610f9d`. Sem migração.
+- No ar: `a1fef034` no slot b. Volta: slot a (`57610f9d`). Sem migração. Inngest registrado; rotina `connectyhub-whatsapp-always-online` executando a cada minuto. Branch `claude/atendimento-llm-2912`.
 - Causa na pizzaria: agenda desligada trocava a resposta por texto pronto; `chamar_responsavel` pausava 1 hora e as mensagens dessa hora eram descartadas como antigas.
 - WhatsApp: saíram as trocas de texto (agenda, identidade, conformidade), os avisos fixos (visualização única, comprovante, descadastro, chamada de pessoa, mídia em análise, dados que faltam, falha de pagamento). O sistema passa o fato em "Nota interna" e a LLM escreve. Resposta que afirma algo não executado volta para ela reescrever.
 - `chamar_responsavel`, comprovante e falha de pagamento avisam o responsável sem pausar. Só pausa quando uma pessoa escreve ou assume pelo painel.
