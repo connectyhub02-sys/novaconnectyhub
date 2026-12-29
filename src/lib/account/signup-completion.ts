@@ -2,7 +2,6 @@ import { fetchWhatsappOutbound, type WhatsappOutboundScope } from "@/lib/whatsap
 import { PlanLimitError } from "@/lib/billing/plan-limit-error";
 import "server-only";
 
-import { randomInt } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeProfileAvatarUrl, syncAuthUserWhatsappAvatar } from "@/lib/account/profile-avatar-sync";
 import { grantTrialCredits, scheduleTrialConversionMessages, TRIAL_PLAN_CODE } from "@/lib/billing/trial";
@@ -36,18 +35,6 @@ type ProfileCompletionRow = {
   trial_whatsapp_opt_in: boolean | null;
 };
 
-type PhoneVerificationRow = {
-  id: string;
-  user_id: string;
-  phone: string;
-  phone_normalized: string;
-  code_hash: string;
-  status: string;
-  attempts: number;
-  max_attempts: number;
-  expires_at: string;
-};
-
 type OrganizationTrialRow = {
   id: string;
   name: string;
@@ -72,6 +59,7 @@ type BillingSettingsRow = {
 type WhatsappInstanceRow = {
   id: string;
   status: string | null;
+  phone_number: string | null;
   instance_token_encrypted: string | null;
 };
 
@@ -407,232 +395,6 @@ export async function loadAccountDocument(input: {
   return decryptAccountDocument(data.cpf_encrypted, data.document_type);
 }
 
-export async function sendPhoneVerificationCode(input: {
-  userId: string;
-  phone: string;
-  client?: SupabaseClient;
-}) {
-  const client = input.client ?? createServiceClient();
-  const phoneNormalized = normalizeBrazilPhone(input.phone);
-
-  if (!phoneNormalized) {
-    throw new Error("Informe um WhatsApp valido com DDD.");
-  }
-
-  const code = String(randomInt(100000, 999999));
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
-  const displayPhone = formatBrazilPhone(phoneNormalized);
-  const transport = await loadSignupWhatsappTransport(client);
-  const whatsappCheck = await checkSignupWhatsappNumber(transport, phoneNormalized);
-
-  if (!whatsappCheck.exists) {
-    throw new Error("Este numero nao possui WhatsApp ativo. Revise o numero ou informe outro WhatsApp.");
-  }
-
-  await client
-    .from("account_phone_verification_codes")
-    .update({
-      status: "expired",
-      error_message: "Substituido por novo codigo.",
-      updated_at: now.toISOString(),
-    })
-    .eq("user_id", input.userId)
-    .eq("status", "pending");
-
-  const { data: inserted, error: insertError } = await client
-    .from("account_phone_verification_codes")
-    .insert({
-      user_id: input.userId,
-      phone: displayPhone,
-      phone_normalized: phoneNormalized,
-      code_hash: buildCodeHash(input.userId, phoneNormalized, code),
-      expires_at: expiresAt,
-      sent_at: now.toISOString(),
-      metadata: {
-        source: "signup_phone_verification",
-        whatsapp_check: {
-          exists: whatsappCheck.exists,
-          provider_response: sanitizeProviderData(whatsappCheck.providerResponse),
-        },
-      },
-    })
-    .select("id")
-    .maybeSingle<{ id: string }>();
-
-  if (insertError || !inserted) {
-    throw new Error(`Nao foi possivel criar o codigo de verificacao: ${insertError?.message ?? "sem retorno"}`);
-  }
-
-  try {
-    const providerResponse = await sendSignupVerificationWhatsapp(client, {
-      transport,
-      code,
-      phone: phoneNormalized,
-      verificationId: inserted.id,
-    });
-
-    await client
-      .from("account_phone_verification_codes")
-      .update({
-        provider_message_id: readProviderMessageId(providerResponse),
-        metadata: {
-          source: "signup_phone_verification",
-          whatsapp_check: {
-            exists: whatsappCheck.exists,
-            provider_response: sanitizeProviderData(whatsappCheck.providerResponse),
-          },
-          provider_response: sanitizeProviderData(providerResponse),
-        },
-      })
-      .eq("id", inserted.id);
-
-    await client
-      .from("profiles")
-      .update({
-        phone: displayPhone,
-        phone_normalized: phoneNormalized,
-        phone_verified_at: null,
-        phone_whatsapp_exists: true,
-        phone_whatsapp_checked_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", input.userId);
-  } catch (error) {
-    await client
-      .from("account_phone_verification_codes")
-      .update({
-        status: "failed",
-        error_message: error instanceof Error ? error.message : "Falha ao enviar codigo.",
-      })
-      .eq("id", inserted.id);
-
-    throw error;
-  }
-
-  return {
-    ok: true,
-    phone: displayPhone,
-    phoneNormalized,
-    expiresAt,
-  };
-}
-
-export async function checkPhoneWhatsappAvailability(input: {
-  phone: string;
-  client?: SupabaseClient;
-}) {
-  const client = input.client ?? createServiceClient();
-  const phoneNormalized = normalizeBrazilPhone(input.phone);
-
-  if (!phoneNormalized) {
-    throw new Error("Informe um WhatsApp valido com DDD.");
-  }
-
-  const transport = await loadSignupWhatsappTransport(client);
-  const whatsappCheck = await checkSignupWhatsappNumber(transport, phoneNormalized);
-
-  return {
-    exists: whatsappCheck.exists,
-    phone: formatBrazilPhone(phoneNormalized),
-    phoneNormalized,
-    checkedAt: new Date().toISOString(),
-  };
-}
-
-export async function verifyPhoneCompletionCode(input: {
-  userId: string;
-  code: string;
-  client?: SupabaseClient;
-}) {
-  const client = input.client ?? createServiceClient();
-  const code = input.code.replace(/\D/g, "");
-
-  if (code.length !== 6) {
-    throw new Error("Informe o codigo de 6 digitos.");
-  }
-
-  const { data: rows, error } = await client
-    .from("account_phone_verification_codes")
-    .select("id, user_id, phone, phone_normalized, code_hash, status, attempts, max_attempts, expires_at")
-    .eq("user_id", input.userId)
-    .eq("status", "pending")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .returns<PhoneVerificationRow[]>();
-
-  if (error) {
-    throw new Error(`Nao foi possivel validar o codigo: ${error.message}`);
-  }
-
-  const verification = rows?.[0] ?? null;
-
-  if (!verification) {
-    throw new Error("Nenhum codigo pendente encontrado. Solicite um novo codigo.");
-  }
-
-  if (new Date(verification.expires_at).getTime() < Date.now()) {
-    await client
-      .from("account_phone_verification_codes")
-      .update({ status: "expired", error_message: "Codigo expirado." })
-      .eq("id", verification.id);
-    throw new Error("Codigo expirado. Solicite um novo codigo.");
-  }
-
-  if (verification.attempts >= verification.max_attempts) {
-    await client
-      .from("account_phone_verification_codes")
-      .update({ status: "failed", error_message: "Limite de tentativas atingido." })
-      .eq("id", verification.id);
-    throw new Error("Limite de tentativas atingido. Solicite um novo codigo.");
-  }
-
-  const expected = buildCodeHash(input.userId, verification.phone_normalized, code);
-
-  if (expected !== verification.code_hash) {
-    await client
-      .from("account_phone_verification_codes")
-      .update({ attempts: verification.attempts + 1 })
-      .eq("id", verification.id);
-    throw new Error("Codigo incorreto.");
-  }
-
-  const verifiedAt = new Date().toISOString();
-
-  await Promise.all([
-    client
-      .from("account_phone_verification_codes")
-      .update({
-        status: "verified",
-        verified_at: verifiedAt,
-      })
-      .eq("id", verification.id),
-    client
-      .from("profiles")
-      .update({
-        phone: verification.phone,
-        phone_normalized: verification.phone_normalized,
-        phone_verified_at: verifiedAt,
-        phone_whatsapp_exists: true,
-        phone_whatsapp_checked_at: verifiedAt,
-        updated_at: verifiedAt,
-      })
-      .eq("id", input.userId),
-  ]);
-
-  await syncVerifiedPhoneWhatsappAvatar(client, {
-    userId: input.userId,
-    phoneNormalized: verification.phone_normalized,
-  }).catch(() => null);
-
-  await markSignupCompleteIfReady(client, {
-    userId: input.userId,
-    source: "phone_verification",
-  });
-
-  return getAccountCompletionStatusForUser({ userId: input.userId, client });
-}
-
 export async function markSignupCompleteIfReady(
   client: SupabaseClient,
   input: {
@@ -860,7 +622,7 @@ function formatDocumentPreview(document: { type: AccountDocumentType; number: st
   return `***.***.***-${document.number.slice(-2)}`;
 }
 
-function formatBrazilPhone(phoneNormalized: string) {
+export function formatBrazilPhone(phoneNormalized: string) {
   const local = phoneNormalized.startsWith("55") ? phoneNormalized.slice(2) : phoneNormalized;
 
   if (local.length === 11) {
@@ -872,10 +634,6 @@ function formatBrazilPhone(phoneNormalized: string) {
   }
 
   return `+${phoneNormalized}`;
-}
-
-function buildCodeHash(userId: string, phoneNormalized: string, code: string) {
-  return hashCredentialValue(`signup-phone:${userId}:${phoneNormalized}:${code}`);
 }
 
 async function loadProfileCompletion(client: SupabaseClient, userId: string) {
@@ -912,43 +670,7 @@ async function loadProfileCompletion(client: SupabaseClient, userId: string) {
   return data ?? null;
 }
 
-async function sendSignupVerificationWhatsapp(
-  client: SupabaseClient,
-  input: {
-    transport: SignupWhatsappTransport;
-    phone: string;
-    code: string;
-    verificationId: string;
-  },
-) {
-  const { credentials, instance, token } = input.transport;
-
-  const response = await callUazapi(credentials, "/send/text", {
-      outbound: { instanceId: instance.id, client, sensitive: true },
-    method: "POST",
-    token,
-    body: {
-      number: input.phone,
-      text: [
-        `Seu codigo ConnectyHub: ${input.code}`,
-        "",
-        "Use este codigo para confirmar seu WhatsApp e liberar seu teste gratis.",
-      ].join("\n"),
-      linkPreview: false,
-      track_source: "connectyhub",
-      track_id: `signup_verify_${input.verificationId}_${Date.now()}`,
-    },
-  });
-
-  await client
-    .from("whatsapp_instances")
-    .update({ last_message_at: new Date().toISOString() })
-    .eq("id", instance.id);
-
-  return response.data;
-}
-
-async function loadSignupWhatsappTransport(client: SupabaseClient): Promise<SignupWhatsappTransport> {
+export async function loadSignupWhatsappTransport(client: SupabaseClient): Promise<SignupWhatsappTransport> {
   const [settings, credentials] = await Promise.all([
     loadBillingSettings(client),
     loadUazapiCredentials(client),
@@ -971,43 +693,6 @@ async function loadSignupWhatsappTransport(client: SupabaseClient): Promise<Sign
   const token = decryptCredentialValue(instance.instance_token_encrypted);
 
   return { credentials, instance, token };
-}
-
-async function checkSignupWhatsappNumber(
-  transport: SignupWhatsappTransport,
-  phoneNormalized: string,
-) {
-  let response: Awaited<ReturnType<typeof callUazapi>>;
-
-  try {
-    response = await callUazapi(transport.credentials, "/chat/check", {
-      method: "POST",
-      token: transport.token,
-      body: {
-        numbers: [phoneNormalized],
-      },
-    });
-  } catch (error) {
-    if (error instanceof UazapiSignupRequestError && isProviderMissingWhatsappError(error)) {
-      return {
-        exists: false,
-        providerResponse: error.data,
-      };
-    }
-
-    throw error;
-  }
-
-  const exists = readWhatsappExists(response.data);
-
-  if (exists === null) {
-    throw new Error("Nao foi possivel confirmar se este numero possui WhatsApp. Tente novamente.");
-  }
-
-  return {
-    exists,
-    providerResponse: response.data,
-  };
 }
 
 export async function syncVerifiedPhoneWhatsappAvatar(
@@ -1111,7 +796,7 @@ async function loadBillingSettings(client: SupabaseClient) {
 async function loadBillingAgentWhatsappInstance(client: SupabaseClient, agentId: string) {
   const { data, error } = await client
     .from("whatsapp_instances")
-    .select("id, status, instance_token_encrypted")
+    .select("id, status, phone_number, instance_token_encrypted")
     .contains("metadata", { agent_id: agentId, admin_whatsapp: true, platform_whatsapp: true })
     .order("updated_at", { ascending: false })
     .limit(1)
@@ -1185,173 +870,6 @@ function readProviderError(value: unknown): string | null {
   }
 
   return null;
-}
-
-function readProviderMessageId(value: unknown) {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-
-  const record = value as JsonRecord;
-  const candidates = [
-    record.id,
-    record.messageId,
-    record.message_id,
-    record.key && typeof record.key === "object" ? (record.key as JsonRecord).id : null,
-  ];
-
-  for (const candidate of candidates) {
-    if (typeof candidate === "string" && candidate.trim()) {
-      return candidate.trim();
-    }
-  }
-
-  return null;
-}
-
-function readWhatsappExists(value: unknown): boolean | null {
-  if (typeof value === "boolean") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    return readWhatsappExistsFromText(value);
-  }
-
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const nested = readWhatsappExists(item);
-
-      if (nested !== null) {
-        return nested;
-      }
-    }
-
-    return null;
-  }
-
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-
-  const record = value as JsonRecord;
-  const booleanKeys = [
-    "exists",
-    "exist",
-    "numberExists",
-    "isWhatsapp",
-    "isWhatsApp",
-    "isInWhatsapp",
-    "isInWhatsApp",
-    "inWhatsapp",
-    "inWhatsApp",
-    "hasWhatsapp",
-    "hasWhatsApp",
-    "registered",
-    "onWhatsapp",
-    "onWhatsApp",
-    "isWAContact",
-    "canReceive",
-    "isValid",
-    "valid",
-  ];
-
-  for (const key of booleanKeys) {
-    const direct = record[key];
-
-    if (typeof direct === "boolean") {
-      return direct;
-    }
-  }
-
-  const identityCandidates = [
-    record.jid,
-    record.chatid,
-    record.chatId,
-    record.id,
-    record.wid,
-    record.number && typeof record.number === "object" ? (record.number as JsonRecord).jid : null,
-    record.key && typeof record.key === "object" ? (record.key as JsonRecord).remoteJid : null,
-  ];
-
-  if (identityCandidates.some((candidate) => isWhatsappIdentity(candidate))) {
-    return true;
-  }
-
-  for (const key of ["status", "message", "error", "detail"]) {
-    const nestedText = readWhatsappExistsFromText(record[key]);
-
-    if (nestedText !== null) {
-      return nestedText;
-    }
-  }
-
-  for (const key of ["data", "result", "response", "contact", "chat", "user", "item"]) {
-    const nested = readWhatsappExists(record[key]);
-
-    if (nested !== null) {
-      return nested;
-    }
-  }
-
-  return null;
-}
-
-function readWhatsappExistsFromText(value: unknown) {
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const normalized = value.toLowerCase();
-
-  if (isWhatsappIdentity(value)) {
-    return true;
-  }
-
-  if (
-    normalized.includes("not found") ||
-    normalized.includes("not exist") ||
-    normalized.includes("does not exist") ||
-    normalized.includes("not registered") ||
-    normalized.includes("no whatsapp") ||
-    normalized.includes("invalid whatsapp") ||
-    normalized.includes("invalid number") ||
-    normalized.includes("numero invalido") ||
-    normalized.includes("numero nao") ||
-    normalized.includes("número não")
-  ) {
-    return false;
-  }
-
-  if (
-    normalized === "valid" ||
-    normalized === "exists" ||
-    normalized === "registered" ||
-    normalized.includes("whatsapp user")
-  ) {
-    return true;
-  }
-
-  return null;
-}
-
-function isWhatsappIdentity(value: unknown) {
-  return typeof value === "string" && (
-    value.includes("@s.whatsapp.net") ||
-    value.includes("@c.us") ||
-    value.includes("@lid")
-  );
-}
-
-function isProviderMissingWhatsappError(error: UazapiSignupRequestError) {
-  if (![400, 404, 422].includes(error.status)) {
-    return false;
-  }
-
-  const providerMessage = readProviderError(error.data) ?? error.message;
-  const exists = readWhatsappExistsFromText(providerMessage);
-
-  return exists === false;
 }
 
 function formatPhonePreview(phoneNormalized: string) {

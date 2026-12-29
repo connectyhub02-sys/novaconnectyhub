@@ -20,11 +20,3 @@ export async function setCompanyActivity(client: SupabaseClient, organizationId:
   const { error } = await query;
   if (error) throw new Error(`Não foi possível salvar o ramo de atuação: ${error.message}`);
 }
-
-/** Gives the activity chosen at signup to the account's companies that have none yet. */
-export async function applyAccountActivity(client: SupabaseClient, userId: string, activity: AgentActivityId) {
-  const { data } = await client.from("organizations").select("id")
-    .eq("owner_id", userId).is("business_activity", null).neq("plan_code", "internal")
-    .not("status", "in", "(archived,cancelled,canceled,deleted)");
-  for (const row of data ?? []) await setCompanyActivity(client, row.id, activity, true);
-}

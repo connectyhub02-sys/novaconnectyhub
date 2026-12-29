@@ -14,7 +14,6 @@ import { grantTrialCredits, scheduleTrialConversionMessages, TRIAL_PLAN_CODE } f
 import { sendTrialStartedNotification } from "@/lib/billing/trial-notifications";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
-import { createInitialCompany } from "@/lib/account/initial-company";
 import { getAdminAssistedAccess } from "@/lib/admin-assisted-access";
 
 export type CurrentProfile = {
@@ -240,16 +239,8 @@ export async function ensureStarterOrganization() {
     return result.data ? mapOwnedOrganization(result.data) : null;
   }
 
-  const starterOrganization = await createInitialCompany({
-    client: supabase, userId: workspace.user.id, automatic: true,
-  });
-  if (!starterOrganization) return null;
-  // Trial provisioning is atomic in the first-company RPC. No personal-name fallback.
-  if (starterOrganization.status === "trial") {
-    await ensureTrialSetup({ organizationId: starterOrganization.id, userId: workspace.user.id,
-      optIn: workspace.profile.trialWhatsappOptIn, client: supabase });
-  }
-  return mapOwnedOrganization(starterOrganization);
+  // The signup is only the account. The person names the company in the guided setup.
+  return null;
 }
 
 async function findExistingOwnedOrganization(

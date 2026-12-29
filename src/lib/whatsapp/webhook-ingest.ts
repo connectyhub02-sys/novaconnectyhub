@@ -324,6 +324,16 @@ export async function ingestUazapiWebhook(input: {
     const storeHandoffText = message.direction === "inbound" && !message.isGroupChat ? message.textContent : null;
     const storeHandoffCode = readStoreHandoffCode(storeHandoffText);
     if (storeHandoffCode && storeHandoffText) message = { ...message, textContent: stripStoreHandoffCode(storeHandoffText) };
+    // A signup code sent to our own number releases the account of whoever wrote it, before any model reads the message.
+    const release = !archiveOnlyReason && !input.suppressAgentRun && message.direction === "inbound" && !message.isGroupChat
+      && readRecord(instance.metadata)?.platform_whatsapp === true
+      ? await import("@/lib/account/whatsapp-release").then(module => module.claimWhatsappRelease(client, { text: message.textContent, phone: message.phoneNumber }))
+        .catch((error: unknown) => {
+          console.error("signup_release_failed", { message: error instanceof Error ? error.message : "unknown" });
+          return { note: "Nota interna: a liberação da conta falhou por um problema nosso. Peça desculpas e oriente a enviar a mesma mensagem de novo em um minuto. Não diga que a conta foi liberada.", released: undefined };
+        })
+      : null;
+    if (release?.note) message = { ...message, textContent: `${message.textContent}\n${release.note}` };
     const behavior = normalizeWhatsappBehaviorConfig(readRecord(instance.metadata)?.behavior_config);
     const isHandoffNotificationReply = message.direction === "inbound"
       && !message.isGroupChat
@@ -388,6 +398,14 @@ export async function ingestUazapiWebhook(input: {
       await markWebhookEvent(client, eventResult.eventId, "processed", `Somente histórico: ${archiveOnlyReason}`);
       return { ...baseResult, status: "processed", leadId: lead?.id ?? null,
         conversationId: conversation.id, messageId: savedMessage.id };
+    }
+    if (release?.released && instance.instance_token_encrypted) {
+      const account = release.released, tokenEncrypted = instance.instance_token_encrypted;
+      runWebhookSideEffect("signup-release", async () => (await import("@/lib/account/whatsapp-release")).sendReleaseMessages(client, {
+        account, tokenEncrypted, instanceId: instance.id, organizationId: instance.organization_id, conversationId: conversation.id, leadId: lead?.id ?? null,
+      }));
+      await markWebhookEvent(client, eventResult.eventId, "processed", "Conta liberada pelo WhatsApp do cadastro");
+      return { ...baseResult, status: "processed", leadId: lead?.id ?? null, conversationId: conversation.id, messageId: savedMessage.id };
     }
     // A responsible person reporting an order stage (button, 1/2/3 or tracking code) is not a lead message:
     // the system records the stage and the agent tells the customer.

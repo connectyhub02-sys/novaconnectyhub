@@ -1,26 +1,16 @@
 "use client";
 
-import { ActivitySelect } from "@/components/connectyhub-os/activity-select";
-import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, ArrowRight, Building2, CheckCircle2, Loader2, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, LockKeyhole, Mail } from "lucide-react";
 import { ConnectyLogo } from "@/components/brand/connecty-logo";
-import { formatBrazilPhoneInput, formatCnpjInput, formatCpfInput, normalizeBrazilPhoneForApi } from "@/lib/account/input-format";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 type AuthMode = "login" | "signup";
-type SignupAccountType = "person" | "company";
-
-type WhatsappCheckState = {
-  state: "idle" | "incomplete" | "checking" | "valid" | "not_found" | "error";
-  phoneNormalized: string | null;
-  message: string | null;
-};
 
 export function AuthCard({
   mode,
@@ -38,132 +28,13 @@ export function AuthCard({
   const router = useRouter();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [accountType, setAccountType] = useState<SignupAccountType>("person");
-  const [companyName, setCompanyName] = useState("");
-  const [businessActivity, setBusinessActivity] = useState<AgentPromptTemplateId | "">("");
-  const [phone, setPhone] = useState("");
-  const [documentValue, setDocumentValue] = useState("");
-  const [verificationCode, setVerificationCode] = useState("");
-  const [awaitingPhoneVerification, setAwaitingPhoneVerification] = useState(false);
   const [trialWhatsappOptIn, setTrialWhatsappOptIn] = useState(purpose === "platform");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
-  const [remoteWhatsappCheck, setRemoteWhatsappCheck] = useState<WhatsappCheckState | null>(null);
   const [manualCredentialsOpen, setManualCredentialsOpen] = useState(purpose !== "platform");
 
   const isSignup = mode === "signup";
   const benefitItems = ["Sessao persistente", "Painel do cliente", "Credenciais seguras"];
-  const documentType = accountType === "company" ? "cnpj" : "cpf";
-  const documentLabel = accountType === "company" ? "CNPJ" : "CPF";
-  const showCredentialForm = manualCredentialsOpen || awaitingPhoneVerification;
-  const currentPhoneForVerification = normalizeBrazilPhoneForApi(phone);
-  const whatsappCheck = useMemo<WhatsappCheckState>(() => {
-    if (!isSignup || awaitingPhoneVerification) {
-      return {
-        state: "idle",
-        phoneNormalized: null,
-        message: null,
-      };
-    }
-
-    if (!phone.trim()) {
-      return {
-        state: "idle",
-        phoneNormalized: null,
-        message: "Digite DDD + numero para validar o WhatsApp.",
-      };
-    }
-
-    if (!currentPhoneForVerification) {
-      const localLength = getBrazilPhoneLocalDigitCount(phone);
-
-      return {
-        state: "incomplete",
-        phoneNormalized: null,
-        message: localLength >= 10
-          ? "Use um WhatsApp valido com DDD. Ex.: (47) 99999-9999."
-          : "Complete o WhatsApp com DDD para validar.",
-      };
-    }
-
-    if (remoteWhatsappCheck?.phoneNormalized === currentPhoneForVerification) {
-      return remoteWhatsappCheck;
-    }
-
-    return {
-      state: "idle",
-      phoneNormalized: currentPhoneForVerification,
-      message: "Aguardando validacao do WhatsApp.",
-    };
-  }, [awaitingPhoneVerification, currentPhoneForVerification, isSignup, phone, remoteWhatsappCheck]);
-  const whatsappValidated = !isSignup
-    || awaitingPhoneVerification
-    || (whatsappCheck.state === "valid" && whatsappCheck.phoneNormalized === currentPhoneForVerification);
-
-  useEffect(() => {
-    if (!isSignup || awaitingPhoneVerification || !currentPhoneForVerification) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setRemoteWhatsappCheck({
-        state: "checking",
-        phoneNormalized: currentPhoneForVerification,
-        message: "Verificando se este numero possui WhatsApp...",
-      });
-
-      try {
-        const response = await fetch("/api/account/phone-verification/public-check", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: currentPhoneForVerification }),
-          signal: controller.signal,
-        });
-        const data = (await response.json().catch(() => null)) as {
-          exists?: boolean;
-          error?: string;
-          phoneNormalized?: string;
-        } | null;
-
-        if (!response.ok) {
-          throw new Error(data?.error ?? "Nao foi possivel validar o WhatsApp.");
-        }
-
-        if (data?.exists) {
-          setRemoteWhatsappCheck({
-            state: "valid",
-            phoneNormalized: data.phoneNormalized ?? currentPhoneForVerification,
-            message: "WhatsApp encontrado. Agora você pode criar a conta.",
-          });
-          return;
-        }
-
-        setRemoteWhatsappCheck({
-          state: "not_found",
-          phoneNormalized: currentPhoneForVerification,
-          message: "Nao encontramos WhatsApp ativo neste numero.",
-        });
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
-          return;
-        }
-
-        setRemoteWhatsappCheck({
-          state: "error",
-          phoneNormalized: currentPhoneForVerification,
-          message: error instanceof Error ? error.message : "Nao foi possivel validar o WhatsApp.",
-        });
-      }
-    }, 650);
-
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [awaitingPhoneVerification, currentPhoneForVerification, isSignup]);
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("loading");
@@ -178,61 +49,7 @@ export function AuthCard({
     try {
       const supabase = createClient();
 
-      if (awaitingPhoneVerification) {
-        const phoneForVerification = normalizeBrazilPhoneForApi(phone);
-
-        if (!phoneForVerification) {
-          setStatus("error");
-          setMessage("Informe um WhatsApp valido com DDD. Ex.: (47) 99999-9999.");
-          return;
-        }
-
-        const response = await fetch("/api/account/phone-verification/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: verificationCode }),
-        });
-        const data = (await response.json().catch(() => null)) as { error?: string } | null;
-
-        if (!response.ok) {
-          setStatus("error");
-          setMessage(data?.error ?? "Nao foi possivel validar o codigo.");
-          return;
-        }
-
-        const bootstrap = await bootstrapAccount();
-        router.replace(resolvePostLoginPath(nextPath, bootstrap?.redirectPath));
-        router.refresh();
-        return;
-      }
-
       if (isSignup) {
-        const phoneForVerification = normalizeBrazilPhoneForApi(phone);
-
-        if (accountType === "company" && companyName.trim().length < 2) {
-          setStatus("error");
-          setMessage("Informe o nome da empresa.");
-          return;
-        }
-
-        if (purpose === "platform" && !businessActivity) {
-          setStatus("error");
-          setMessage("Escolha o ramo de atuação. A equipe de agentes é formada para ele.");
-          return;
-        }
-
-        if (!phoneForVerification) {
-          setStatus("error");
-          setMessage("Informe um WhatsApp valido com DDD. Ex.: (47) 99999-9999.");
-          return;
-        }
-
-        if (!whatsappValidated) {
-          setStatus("error");
-          setMessage("Valide um WhatsApp ativo antes de criar a conta.");
-          return;
-        }
-
         const redirectTo = buildAuthCallbackUrl(nextPath);
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -241,10 +58,6 @@ export function AuthCard({
             emailRedirectTo: redirectTo,
             data: {
               signup_intent: purpose === "intelligence" ? "intelligence_service" : "platform",
-              full_name: fullName,
-              account_type: accountType,
-              company_name: accountType === "company" ? companyName : null,
-              business_activity: businessActivity || null,
               password_set_at: new Date().toISOString(),
               trial_whatsapp_opt_in: trialWhatsappOptIn,
               trial_whatsapp_opt_in_at: trialWhatsappOptIn ? new Date().toISOString() : null,
@@ -270,19 +83,10 @@ export function AuthCard({
         }
 
         if (data.session) {
-          await saveSignupCompletion({
-            fullName,
-            companyName: accountType === "company" ? companyName : null,
-            businessActivity: businessActivity || null,
-            accountType,
-            document: documentValue,
-            documentType,
-            passwordSet: true,
-          });
-          await requestPhoneVerification(phoneForVerification);
-          setAwaitingPhoneVerification(true);
-          setStatus("success");
-          setMessage(purpose !== "platform" ? "Confirme o código enviado ao WhatsApp para continuar ao pagamento." : "Enviamos um codigo para seu WhatsApp. Confirme para liberar o teste gratis.");
+          // The rest of the account (name, document and WhatsApp) is asked once, inside the panel.
+          const bootstrap = await bootstrapAccount();
+          router.replace(resolvePostLoginPath(nextPath, bootstrap?.redirectPath));
+          router.refresh();
           return;
         }
 
@@ -338,26 +142,6 @@ export function AuthCard({
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "Nao foi possivel entrar com Google.");
-    }
-  }
-
-  async function resendPhoneVerification() {
-    setStatus("loading");
-    setMessage("");
-
-    try {
-      const phoneForVerification = normalizeBrazilPhoneForApi(phone);
-
-      if (!phoneForVerification) {
-        throw new Error("Informe um WhatsApp valido com DDD. Ex.: (47) 99999-9999.");
-      }
-
-      await requestPhoneVerification(phoneForVerification);
-      setStatus("success");
-      setMessage("Codigo reenviado para seu WhatsApp.");
-    } catch (error) {
-      setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Nao foi possivel enviar o codigo.");
     }
   }
 
@@ -433,7 +217,7 @@ export function AuthCard({
             </button>
           ) : null}
 
-          {!awaitingPhoneVerification && purpose === "platform" ? (
+          {purpose === "platform" ? (
             <div className="my-4">
               <button
                 className={cn(
@@ -462,130 +246,14 @@ export function AuthCard({
 
           <AuthStatusMessage message={message} status={status} />
 
-          {showCredentialForm ? (
+          {manualCredentialsOpen ? (
             <form
               className={cn(
-                "space-y-4",
-                (!isSignup || awaitingPhoneVerification) && "mt-4",
-                isSignup && !awaitingPhoneVerification && "mt-4 border-t border-white/[0.08] pt-4",
+                "mt-4 space-y-4",
+                isSignup && "border-t border-white/[0.08] pt-4",
               )}
               onSubmit={handleSubmit}
             >
-              {isSignup ? (
-                <>
-                  {!awaitingPhoneVerification ? (
-                    <>
-                      <SignupAccountTypeControl
-                        value={accountType}
-                        onChange={(nextType) => {
-                          setAccountType(nextType);
-                          setDocumentValue("");
-                          setMessage("");
-                        }}
-                      />
-                      <FormField
-                        icon={UserRound}
-                        label={accountType === "company" ? "Responsavel" : "Nome"}
-                        name="full_name"
-                        onChange={setFullName}
-                        placeholder="Seu nome completo"
-                        value={fullName}
-                      />
-                      {accountType === "company" ? (
-                        <FormField
-                          icon={Building2}
-                          label="Empresa"
-                          name="company_name"
-                          onChange={setCompanyName}
-                          placeholder="Nome da empresa"
-                          required
-                          value={companyName}
-                        />
-                      ) : null}
-                      {purpose === "platform" ? (
-                        <div className="block">
-                          <span className="mb-2 block font-mono text-[10px] uppercase text-zinc-500">Ramo de atuação</span>
-                          <div className="text-sm text-white [&>button]:rounded-md [&>button]:border-white/[0.08] [&>button]:bg-black/30">
-                            <ActivitySelect value={businessActivity} onChange={setBusinessActivity} placeholder="Escolha o ramo do seu negócio" label="Ramo de atuação" />
-                          </div>
-                          <span className="mt-1.5 block text-[11px] text-zinc-500">Sua equipe de agentes vem formada para esse ramo.</span>
-                        </div>
-                      ) : null}
-                      <FormField
-                        icon={Phone}
-                        label="WhatsApp"
-                        name="phone"
-                        inputMode="tel"
-                        maxLength={19}
-                        onChange={(value) => {
-                          setPhone(formatBrazilPhoneInput(value));
-                          setMessage("");
-                        }}
-                        placeholder="(47) 99999-9999"
-                        type="tel"
-                        value={phone}
-                      />
-                      <SignupWhatsappCheck check={whatsappCheck} />
-                      <FormField
-                        icon={CheckCircle2}
-                        label={documentLabel}
-                        name="document"
-                        inputMode="numeric"
-                        maxLength={accountType === "company" ? 18 : 14}
-                        onChange={(value) => setDocumentValue(accountType === "company" ? formatCnpjInput(value) : formatCpfInput(value))}
-                        placeholder={accountType === "company" ? "00.000.000/0000-00" : "000.000.000-00"}
-                        value={documentValue}
-                      />
-                      {purpose === "platform" && <label className="flex gap-3 rounded-md border border-white/[0.08] bg-black/25 p-3 text-left">
-                        <input
-                          checked={trialWhatsappOptIn}
-                          className="mt-0.5 h-4 w-4 accent-[#0aff0a]"
-                          onChange={(event) => setTrialWhatsappOptIn(event.target.checked)}
-                          type="checkbox"
-                        />
-                        <span className="text-xs leading-5 text-zinc-400">
-                          Aceito receber avisos importantes sobre meu teste gratis, creditos e assinatura pelo WhatsApp.
-                        </span>
-                      </label>}
-                    </>
-                  ) : (
-                    <>
-                      <FormField
-                        icon={Phone}
-                        label="WhatsApp"
-                        name="phone"
-                        inputMode="tel"
-                        maxLength={19}
-                        onChange={(value) => setPhone(formatBrazilPhoneInput(value))}
-                        placeholder="(47) 99999-9999"
-                        type="tel"
-                        value={phone}
-                      />
-                      <FormField
-                        icon={CheckCircle2}
-                        label="Codigo"
-                        name="verification_code"
-                        inputMode="numeric"
-                        maxLength={6}
-                        onChange={(value) => setVerificationCode(value.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="000000"
-                        value={verificationCode}
-                      />
-                      <button
-                        className="h-10 rounded-md border border-[#00f3ff]/30 px-4 font-mono text-[10px] font-bold uppercase text-[#00f3ff] transition hover:bg-[#00f3ff]/10 disabled:cursor-not-allowed disabled:opacity-60"
-                        disabled={status === "loading"}
-                        onClick={resendPhoneVerification}
-                        type="button"
-                      >
-                        Reenviar codigo
-                      </button>
-                    </>
-                  )}
-                </>
-              ) : null}
-
-              {!awaitingPhoneVerification ? (
-                <>
                   <FormField
                     icon={Mail}
                     label="Email"
@@ -604,24 +272,25 @@ export function AuthCard({
                     type="password"
                     value={password}
                   />
-                </>
-              ) : null}
+                  {isSignup && purpose === "platform" && <label className="flex gap-3 rounded-md border border-white/[0.08] bg-black/25 p-3 text-left">
+                        <input
+                          checked={trialWhatsappOptIn}
+                          className="mt-0.5 h-4 w-4 accent-[#0aff0a]"
+                          onChange={(event) => setTrialWhatsappOptIn(event.target.checked)}
+                          type="checkbox"
+                        />
+                        <span className="text-xs leading-5 text-zinc-400">
+                          Aceito receber avisos importantes sobre meu teste gratis, creditos e assinatura pelo WhatsApp.
+                        </span>
+                      </label>}
 
               <button
                 className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[#0aff0a] px-4 font-mono text-xs font-bold uppercase text-black transition hover:bg-[#5cff5c] disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={status === "loading" || (isSignup && !awaitingPhoneVerification && !whatsappValidated)}
+                disabled={status === "loading"}
                 type="submit"
               >
                 {status === "loading" ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
-                {awaitingPhoneVerification
-                  ? "Confirmar WhatsApp"
-                  : isSignup
-                    ? whatsappCheck.state === "checking"
-                      ? "Verificando WhatsApp"
-                      : whatsappValidated
-                        ? "Criar conta e validar"
-                        : "Aguardando WhatsApp valido"
-                    : "Entrar no painel"}
+                {isSignup ? "Criar conta" : "Entrar no painel"}
               </button>
             </form>
           ) : null}
@@ -679,73 +348,6 @@ function AuthStatusMessage({
   );
 }
 
-function SignupWhatsappCheck({ check }: { check: WhatsappCheckState }) {
-  if (!check.message) {
-    return null;
-  }
-
-  const isValid = check.state === "valid";
-  const isChecking = check.state === "checking";
-  const isNeutral = check.state === "idle" || check.state === "incomplete";
-  const Icon = isValid ? CheckCircle2 : isChecking ? Loader2 : AlertTriangle;
-
-  return (
-    <div className={cn(
-      "flex items-start gap-2 rounded-md border p-3 text-xs leading-5",
-      isValid
-        ? "border-[#0aff0a]/25 bg-[#0aff0a]/8 text-[#b7ffb7]"
-        : isNeutral
-          ? "border-[#00f3ff]/20 bg-[#00f3ff]/8 text-cyan-100"
-          : "border-rose-300/25 bg-rose-300/8 text-rose-100",
-    )}>
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", isChecking && "animate-spin")} />
-      <span>{check.message}</span>
-    </div>
-  );
-}
-
-function SignupAccountTypeControl({
-  onChange,
-  value,
-}: {
-  onChange: (value: SignupAccountType) => void;
-  value: SignupAccountType;
-}) {
-  const options: Array<{ icon: LucideIcon; label: string; value: SignupAccountType }> = [
-    { icon: UserRound, label: "Pessoa fisica", value: "person" },
-    { icon: Building2, label: "Empresa", value: "company" },
-  ];
-
-  return (
-    <div>
-      <span className="mb-2 block font-mono text-[10px] uppercase text-zinc-500">Tipo de cadastro</span>
-      <div className="grid grid-cols-2 gap-2 rounded-md border border-white/[0.08] bg-black/25 p-1">
-        {options.map((option) => {
-          const Icon = option.icon;
-          const selected = option.value === value;
-
-          return (
-            <button
-              key={option.value}
-              className={cn(
-                "inline-flex min-h-10 items-center justify-center gap-2 rounded-[5px] px-3 text-xs font-semibold transition",
-                selected
-                  ? "bg-[#0aff0a] text-black"
-                  : "text-zinc-400 hover:bg-white/[0.06] hover:text-white",
-              )}
-              onClick={() => onChange(option.value)}
-              type="button"
-            >
-              <Icon size={15} />
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 async function bootstrapAccount() {
   const response = await fetch("/api/account/bootstrap", {
     method: "POST",
@@ -756,44 +358,6 @@ async function bootstrapAccount() {
   }
 
   return (await response.json().catch(() => null)) as { redirectPath?: string } | null;
-}
-
-async function saveSignupCompletion(input: {
-  fullName: string;
-  companyName: string | null;
-  businessActivity?: string | null;
-  accountType: SignupAccountType;
-  document: string;
-  documentType: "cpf" | "cnpj";
-  passwordSet: boolean;
-}) {
-  const response = await fetch("/api/account/completion", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  const data = (await response.json().catch(() => null)) as { error?: string } | null;
-
-  if (!response.ok) {
-    throw new Error(data?.error ?? "Nao foi possivel salvar os dados do cadastro.");
-  }
-
-  return data;
-}
-
-async function requestPhoneVerification(phone: string) {
-  const response = await fetch("/api/account/phone-verification/send", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone }),
-  });
-  const data = (await response.json().catch(() => null)) as { error?: string } | null;
-
-  if (!response.ok) {
-    throw new Error(data?.error ?? "Nao foi possivel enviar o codigo no WhatsApp.");
-  }
-
-  return data;
 }
 
 function GoogleLogoIcon() {
@@ -834,13 +398,6 @@ function resolvePostLoginPath(nextPath: string, rolePath?: string) {
   }
 
   return rolePath ?? nextPath;
-}
-
-function getBrazilPhoneLocalDigitCount(value: string) {
-  const digits = value.replace(/\D/g, "");
-  const local = digits.startsWith("55") ? digits.slice(2) : digits;
-
-  return local.length;
 }
 
 function FormField({

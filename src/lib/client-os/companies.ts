@@ -76,7 +76,7 @@ export async function createClientCompany(input: {
   const { data: memberships, error: scopeError } = await client.from("organization_members").select("organization_id").eq("user_id", input.userId).order("created_at").limit(1);
   if (scopeError) throw new Error("Não foi possível verificar as empresas da conta.");
   if (!memberships?.[0]) {
-    const first = await createInitialCompany({ userId: input.userId, name: input.name, automatic: false, client });
+    const first = await createInitialCompany({ userId: input.userId, name: input.name, client });
     if (!first) throw new Error("Não foi possível criar a primeira empresa.");
     return { id: first.id, name: first.name, slug: first.slug, planCode: first.plan_code,
       status: first.status, createdAt: first.created_at, role: "owner", brandLogoUrl: null, brandLogoAlt: first.name } satisfies ClientCompany;

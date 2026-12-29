@@ -1,4 +1,5 @@
 "use client";
+import { useWhatsappRelease, WhatsappReleaseWait } from "./whatsapp-release";
 import { BillingAddressEditor } from "./billing-address-editor";
 import type { AccountPaymentNotice } from "@/lib/billing/account-payment-notice";
 import { CreditsConsole } from "./credits-console";
@@ -205,12 +206,6 @@ type AccountData = {
 type AccountApiResponse = {
   account?: AccountData;
   error?: string;
-};
-
-type WhatsappCheckState = {
-  state: "idle" | "checking" | "valid" | "not_found" | "error";
-  phoneNormalized: string | null;
-  message: string | null;
 };
 
 type BillingTab = "payments" | "subscriptions" | "credits" | "cycles";
@@ -516,20 +511,11 @@ function AccountDetailsCard({
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [phone, setPhone] = useState(formatBrazilPhoneInput(profile.phone ?? profile.phoneNormalized ?? ""));
-  const [phoneCode, setPhoneCode] = useState("");
-  const [phoneStep, setPhoneStep] = useState<"idle" | "code">("idle");
-  const [phoneWorking, setPhoneWorking] = useState(false);
-  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [phoneMessage, setPhoneMessage] = useState<string | null>(null);
-  const [phoneCheck, setPhoneCheck] = useState<WhatsappCheckState>({
-    state: "idle",
-    phoneNormalized: null,
-    message: null,
-  });
+  const phoneFlow = useWhatsappRelease(() => { setPhoneMessage("WhatsApp confirmado."); setEditingWhatsapp(false); void onReload(); });
   const phoneNormalized = normalizeBrazilPhoneForApi(phone);
   const currentPhoneNormalized = profile.phoneNormalized ?? normalizeBrazilPhoneForApi(profile.phone);
   const phoneIsCurrent = Boolean(phoneNormalized && currentPhoneNormalized === phoneNormalized && profile.phoneVerified);
-  const phoneValidated = phoneCheck.state === "valid" && phoneCheck.phoneNormalized === phoneNormalized;
 
   async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -562,172 +548,6 @@ function AccountDetailsCard({
     }
   }
 
-  async function handlePhoneCheck() {
-    setPhoneWorking(true);
-    setPhoneError(null);
-    setPhoneMessage(null);
-
-    try {
-      if (!phoneNormalized) {
-        throw new Error("Informe um WhatsApp valido com DDD.");
-      }
-
-      if (phoneIsCurrent) {
-        setPhoneCheck({
-          state: "valid",
-          phoneNormalized,
-          message: "Este WhatsApp ja esta confirmado.",
-        });
-        return;
-      }
-
-      setPhoneCheck({
-        state: "checking",
-        phoneNormalized,
-        message: "Verificando WhatsApp...",
-      });
-
-      const response = await fetch("/api/account/phone-verification/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneNormalized }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        exists?: boolean;
-        error?: string;
-        phoneNormalized?: string;
-      } | null;
-
-      if (!response.ok) {
-        throw new Error(data?.error ?? "Nao foi possivel validar o WhatsApp.");
-      }
-
-      if (!data?.exists) {
-        setPhoneCheck({
-          state: "not_found",
-          phoneNormalized,
-          message: "Nao encontramos WhatsApp ativo neste numero.",
-        });
-        return;
-      }
-
-      setPhoneCheck({
-        state: "valid",
-        phoneNormalized: data.phoneNormalized ?? phoneNormalized,
-        message: "WhatsApp encontrado. Envie o codigo para confirmar.",
-      });
-    } catch (checkError) {
-      const message = checkError instanceof Error ? checkError.message : "Erro ao validar WhatsApp.";
-      setPhoneCheck({
-        state: "error",
-        phoneNormalized,
-        message,
-      });
-      setPhoneError(message);
-    } finally {
-      setPhoneWorking(false);
-    }
-  }
-
-  async function handlePhoneSend() {
-    setPhoneWorking(true);
-    setPhoneError(null);
-    setPhoneMessage(null);
-
-    try {
-      if (!phoneNormalized) {
-        throw new Error("Informe um WhatsApp valido com DDD.");
-      }
-
-      if (phoneIsCurrent) {
-        throw new Error("Este WhatsApp ja esta confirmado na sua conta.");
-      }
-
-      if (!phoneValidated) {
-        throw new Error("Valide o WhatsApp antes de enviar o codigo.");
-      }
-
-      const response = await fetch("/api/account/phone-verification/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneNormalized }),
-      });
-      const data = (await response.json().catch(() => null)) as { error?: string } | null;
-
-      if (!response.ok) {
-        throw new Error(data?.error ?? "Nao foi possivel enviar o codigo.");
-      }
-
-      setPhoneStep("code");
-      setPhoneMessage("Codigo enviado no WhatsApp informado.");
-    } catch (sendError) {
-      setPhoneError(sendError instanceof Error ? sendError.message : "Erro ao enviar codigo.");
-    } finally {
-      setPhoneWorking(false);
-    }
-  }
-
-  async function handlePhoneVerify(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPhoneWorking(true);
-    setPhoneError(null);
-    setPhoneMessage(null);
-
-    try {
-      const code = phoneCode.replace(/\D/g, "");
-
-      if (code.length !== 6) {
-        throw new Error("Informe o codigo de 6 digitos.");
-      }
-
-      const response = await fetch("/api/account/phone-verification/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        accountCompletion?: AccountCompletionStatus;
-        avatarUrl?: string | null;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.accountCompletion) {
-        throw new Error(data?.error ?? "Nao foi possivel confirmar o codigo.");
-      }
-
-      if (data.avatarUrl) {
-        window.dispatchEvent(new CustomEvent("connectyhub:avatar-updated", { detail: { avatarUrl: data.avatarUrl } }));
-      }
-
-      setPhoneStep("idle");
-      setPhoneCode("");
-      setPhoneCheck({
-        state: "valid",
-        phoneNormalized,
-        message: "WhatsApp confirmado.",
-      });
-      setPhoneMessage("WhatsApp atualizado e confirmado.");
-      void onReload();
-    } catch (verifyError) {
-      setPhoneError(verifyError instanceof Error ? verifyError.message : "Codigo invalido.");
-    } finally {
-      setPhoneWorking(false);
-    }
-  }
-
-  function handlePhoneChange(value: string) {
-    setPhone(formatBrazilPhoneInput(value));
-    setPhoneStep("idle");
-    setPhoneCode("");
-    setPhoneError(null);
-    setPhoneMessage(null);
-    setPhoneCheck({
-      state: "idle",
-      phoneNormalized: null,
-      message: null,
-    });
-  }
-
   return (
     <Surface className="flex xl:col-span-5">
       <div className="flex min-h-full flex-1 flex-col gap-5">
@@ -752,8 +572,8 @@ function AccountDetailsCard({
               variant={editingWhatsapp ? "success" : "secondary"}
               onClick={() => {
                 setEditingWhatsapp((current) => !current);
-                setPhoneError(null);
                 setPhoneMessage(null);
+                phoneFlow.setError(null);
               }}
             >
               WhatsApp
@@ -818,63 +638,22 @@ function AccountDetailsCard({
           </dl>
         )}
 
+        {phoneMessage && !editingWhatsapp ? <Feedback tone="success">{phoneMessage}</Feedback> : null}
         {editingWhatsapp ? (
           <div className="rounded-md border border-emerald-200 bg-emerald-50/70 p-4">
-            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
-              <Field label="Alterar WhatsApp">
-                <input
-                  className={inputClassName}
-                  inputMode="tel"
-                  placeholder="(47) 99999-9999"
-                  value={phone}
-                  onChange={(event) => handlePhoneChange(event.target.value)}
-                />
-              </Field>
-              <ActionButton
-                icon={ShieldCheck}
-                loading={phoneWorking && phoneCheck.state === "checking"}
-                type="button"
-                variant="secondary"
-                onClick={handlePhoneCheck}
-              >
-                Validar
-              </ActionButton>
-              <ActionButton
-                icon={Send}
-                disabled={phoneWorking || phoneIsCurrent || !phoneValidated}
-                loading={phoneWorking && phoneStep === "idle" && phoneValidated}
-                type="button"
-                variant="success"
-                onClick={handlePhoneSend}
-              >
-                Enviar codigo
-              </ActionButton>
+            <Field label="Novo WhatsApp">
+              <input
+                className={inputClassName}
+                inputMode="tel"
+                placeholder="(47) 99999-9999"
+                value={phone}
+                onChange={(event) => { setPhone(formatBrazilPhoneInput(event.target.value)); phoneFlow.setError(null); }}
+              />
+            </Field>
+            <div className="mt-4">
+              {phoneIsCurrent ? <Feedback tone="neutral">Este WhatsApp já está confirmado.</Feedback>
+                : <WhatsappReleaseWait flow={phoneFlow} doneText="WhatsApp confirmado!" onOpen={() => void phoneFlow.open(phoneNormalized ?? "")} />}
             </div>
-
-            {phoneCheck.message ? (
-              <Feedback tone={phoneCheck.state === "valid" ? "success" : phoneCheck.state === "not_found" || phoneCheck.state === "error" ? "error" : "neutral"}>
-                {phoneCheck.message}
-              </Feedback>
-            ) : null}
-
-            {phoneStep === "code" ? (
-              <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={handlePhoneVerify}>
-                <input
-                  className={cn(inputClassName, "font-semibold tracking-[0.18em] sm:max-w-[170px]")}
-                  inputMode="numeric"
-                  maxLength={6}
-                  placeholder="000000"
-                  value={phoneCode}
-                  onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                />
-                <ActionButton icon={CheckCircle2} loading={phoneWorking} type="submit" variant="primary">
-                  Confirmar
-                </ActionButton>
-              </form>
-            ) : null}
-
-            {phoneMessage ? <Feedback tone="success">{phoneMessage}</Feedback> : null}
-            {phoneError ? <Feedback tone="error">{phoneError}</Feedback> : null}
           </div>
         ) : null}
       </div>

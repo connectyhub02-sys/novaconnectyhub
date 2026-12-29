@@ -14,6 +14,14 @@ function sourceBetween(source: string, start: string, end: string) {
 }
 
 describe("WhatsApp webhook ingest resilience", () => {
+  it("releases a signup without the model answering the same message", () => {
+    const ingest = webhookIngestSource.slice(webhookIngestSource.indexOf("export async function ingestUazapiWebhook"));
+    const claim = ingest.indexOf("module.claimWhatsappRelease("), saved = ingest.indexOf("await insertConversationMessage("), done = ingest.indexOf("if (release?.released"), run = ingest.indexOf("await enqueueWhatsappAgentRun(");
+    expect(claim).toBeGreaterThan(0); expect(saved).toBeGreaterThan(claim); expect(done).toBeGreaterThan(saved); expect(run).toBeGreaterThan(done);
+    expect(ingest.slice(done, run)).toContain("Conta liberada pelo WhatsApp do cadastro");
+    expect(ingest.slice(claim - 500, claim)).toContain("platform_whatsapp === true");
+  });
+
   it("keeps a group message in the group, never in the sender's private conversation", () => {
     const extractor = sourceBetween(webhookIngestSource, "function extractMessageSnapshot", "type MessageAuthorType");
     expect(extractor.indexOf("findSharedChatId(payload, messageRecord)")).toBeGreaterThan(-1);

@@ -89,6 +89,11 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
           setCompanies(workspace.companies);
           setAgents(workspace.agents);
         }
+        // The first company starts in the form itself; a company signup already told us its name.
+        if (!workspace.companies.length) {
+          const signup = await fetch("/api/account/completion", { cache: "no-store" }).then(response => response.json() as Promise<{ accountCompletion?: { companyName?: string | null } }>).catch(() => null);
+          if (!cancelled) { setName(signup?.accountCompletion?.companyName ?? ""); setShowForm(true); }
+        }
       } catch (error) {
         if (!cancelled) {
           setNotice({ tone: "error", message: error instanceof Error ? error.message : "Não foi possível carregar as empresas." });
@@ -413,7 +418,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
 
       {showForm ? (
         <Panel
-          title="Nova empresa"
+          title={companies.length ? "Nova empresa" : "Qual é a sua empresa?"}
           action={creating ? <Loader2 className="h-4 w-4 animate-spin text-blue-700" /> : null}
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">

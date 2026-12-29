@@ -11,15 +11,10 @@ function read(path: string) {
 }
 
 describe("starter organization flow", () => {
-  it("delegates automatic creation to the PF/PJ policy without a personal-name fallback", () => {
-    expect(profileSource).toContain("await createInitialCompany(");
-    expect(profileSource).toContain("automatic: true");
+  it("never creates a company from the signup, for a person or a company", () => {
+    expect(profileSource).not.toContain("createInitialCompany");
     expect(profileSource).not.toContain("buildStarterOrganizationName");
-  });
-
-  it("creates the starter workspace as soon as account completion is saved", () => {
-    expect(accountCompletionRouteSource).toContain("if (accountCompletion.isComplete)");
-    expect(accountCompletionRouteSource).toContain("await ensureStarterOrganization();");
+    expect(accountCompletionRouteSource).not.toMatch(/ensureStarterOrganization|createInitialCompany/);
   });
 
   it("does not require a manually created company before plan checkout", () => {

@@ -5,6 +5,7 @@ import {
   statusForAccountCompletionError,
 } from "@/lib/account/signup-completion";
 import { createClientCompany, deleteClientCompany, listClientCompanies, requireClientCompanyAccess, updateClientCompany } from "@/lib/client-os/companies";
+import { scheduleTrialConversionMessages } from "@/lib/billing/trial";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { readBusinessActivity, setCompanyActivity } from "@/lib/client-os/business-activity";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -48,6 +49,11 @@ export async function POST(request: NextRequest) {
       name: typeof body?.name === "string" ? body.name : "",
     });
     await setCompanyActivity(client, company.id, activity);
+    // The free trial starts with the first company, never at the signup.
+    if (company.status === "trial") {
+      await scheduleTrialConversionMessages({ organizationId: company.id, userId: workspace.user.id, optIn: workspace.profile.trialWhatsappOptIn, client })
+        .catch(() => 0);
+    }
 
     return NextResponse.json({ company }, { status: 201 });
   } catch (error) {

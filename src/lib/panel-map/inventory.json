@@ -430,7 +430,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "c904b8b272"
+      "stamp": "1de1c1a04c"
     },
     "/admin/operacao/infraestrutura": {
       "removed": false,
@@ -1018,7 +1018,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "28644926d0"
+      "stamp": "0db16aa664"
     },
     "/dashboard/google": {
       "removed": false,
@@ -1246,7 +1246,7 @@
         "/api/dashboard/meus-produtos/comprar",
         "/api/dashboard/notification-sender"
       ],
-      "stamp": "26bac44255"
+      "stamp": "1f4ca665be"
     },
     "/dashboard": {
       "removed": false,

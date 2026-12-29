@@ -5,23 +5,19 @@ import {NextRequest,NextResponse} from 'next/server';
 import {serverModuleHarness} from './helpers/server-module-harness';
 
 it('mantém CPF e validação do WhatsApp sem enviar senha ao completar o perfil do Google',async()=>{
-  const src=readFileSync('src/components/connectyhub-os/connecty-shell.tsx','utf8');
-  const modal=src.slice(src.indexOf('function AccountCompletionModal('),src.indexOf('function AccountCompletionWhatsappCheck('));
+  const modal=readFileSync('src/components/connectyhub-os/account-completion-modal.tsx','utf8');
   expect(modal).not.toMatch(/auth\.updateUser|type="password"|Criar senha|passwordSet/);
-  expect(modal).toContain('phone-verification');
+  expect(modal).toContain('useWhatsappRelease');
   const saveAccountCompletionProfile=vi.fn(async()=>({isComplete:false}));
-  const ensureStarterOrganization=vi.fn();
   const {POST}=serverModuleHarness<typeof import('@/app/api/account/completion/route')>('src/app/api/account/completion/route.ts',{
     'next/server':{NextResponse},
-    '@/lib/supabase/profile':{getCurrentWorkspace:async()=>({user:{id:'user',app_metadata:{provider:'google'}}}),ensureStarterOrganization},
+    '@/lib/supabase/profile':{getCurrentWorkspace:async()=>({user:{id:'user',app_metadata:{provider:'google'}}})},
     '@/lib/account/signup-completion':{saveAccountCompletionProfile},
-    '@/lib/supabase/service':{createServiceClient:()=>({})},
-    '@/lib/client-os/business-activity':{readBusinessActivity:()=>null,applyAccountActivity:vi.fn()}
+    '@/lib/supabase/service':{createServiceClient:()=>({})}
   });
   const r=await POST(new NextRequest('https://example.org/api/account/completion',{method:'POST',body:JSON.stringify({passwordSet:true,document:'test-id'})}));
   expect(r.status).toBe(200);
   expect(saveAccountCompletionProfile).toHaveBeenCalledWith(expect.objectContaining({userId:'user',document:'test-id',passwordSet:false}));
-  expect(ensureStarterOrganization).not.toHaveBeenCalled();
 });
 
 it('amarra as ações WhatsApp à empresa da URL, ao dono da empresa e ao administrador autenticado',async()=>{

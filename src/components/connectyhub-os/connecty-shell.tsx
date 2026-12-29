@@ -1,8 +1,6 @@
 "use client";
 import {googleTools,googlePath} from "@/lib/voice-pilot/locations";
 import {GoogleContactsIcon} from "@/components/brand/google-pilot";
-import { ActivitySelect } from "@/components/connectyhub-os/activity-select";
-import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 import { PlanLimitDialog } from "./plan-limit-dialog";
 import { CompanySetupPrompt } from "./company-setup-prompt";
 import { CompanyScopeBar } from "./company-scope-bar";
@@ -17,9 +15,10 @@ import { metaWorkspaceItems } from "@/lib/meta/workspace-navigation";
 import { socialNavigation } from "@/lib/social/policy";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { isClientBillingRecoveryPage } from "@/lib/billing/recovery-paths";
+import { AccountCompletionModal, type AccountCompletionClientStatus } from "./account-completion-modal";
 import { GoogleSignupMeasurement } from "@/components/tracking/google-signup-measurement";
 
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ChangeEvent } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import Image from "next/image";
@@ -28,7 +27,6 @@ import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeft,
-  AlertTriangle,
   BarChart3,
   Bell,
   Bot,
@@ -80,7 +78,6 @@ import {
   Receipt,
   Share2,
   Store,
-  TrendingUp,
   Link2,
 } from "lucide-react";
 import {
@@ -98,7 +95,6 @@ import {
   readAdminImpersonationReturn,
   type AdminImpersonationReturn,
 } from "@/lib/admin-impersonation";
-import { formatBrazilPhoneInput, formatCnpjInput, formatCpfInput, normalizeBrazilPhoneForApi } from "@/lib/account/input-format";
 import {
   isMetaComingSoonClientHref,
   metaFeatureComingSoonMessage,
@@ -153,31 +149,6 @@ type BillingAccessClientStatus = {
   bannerDescription: string;
   ctaLabel: string;
   ctaHref: string;
-};
-
-type AccountCompletionAccountType = "person" | "company";
-
-type AccountCompletionClientStatus = {
-  isComplete: boolean;
-  missingFields: string[];
-  fullName: string | null;
-  email: string | null;
-  phone: string | null;
-  phoneNormalized: string | null;
-  phoneVerified: boolean;
-  phoneWhatsappExists: boolean | null;
-  cpfPreview: string | null;
-  documentType: "cpf" | "cnpj" | null;
-  accountType: AccountCompletionAccountType | null;
-  companyName: string | null;
-  signupCompletedAt: string | null;
-  isPlatformAdmin: boolean;
-};
-
-type WhatsappCheckState = {
-  state: "idle" | "incomplete" | "checking" | "valid" | "not_found" | "error";
-  phoneNormalized: string | null;
-  message: string | null;
 };
 
 type ConnectyShellNotificationsContextValue = {
@@ -1236,18 +1207,8 @@ function ConnectyShellRoot({
       ) : null}
       {mode === "client" ? (
         <AccountCompletionModal
-          key={accountCompletion
-            ? [
-                accountCompletion.email,
-                accountCompletion.phone,
-                accountCompletion.cpfPreview,
-                accountCompletion.accountType,
-                accountCompletion.companyName,
-                accountCompletion.missingFields.join("|"),
-              ].join(":")
-            : "account-completion-empty"}
+          key={accountCompletion ? "account-completion" : "account-completion-empty"}
           status={accountCompletion}
-          onAvatarSynced={setAvatarUrl}
           onCompleted={(nextStatus) => {
             setAccountCompletion(nextStatus);
             setAccountCompletionChecked(true);
@@ -1431,404 +1392,6 @@ function AccountCompletionPill() {
   );
 }
 
-function AccountCompletionModal({
-  status,
-  onAvatarSynced,
-  onCompleted,
-}: {
-  status: AccountCompletionClientStatus | null;
-  onAvatarSynced: (avatarUrl: string) => void;
-  onCompleted: (status: AccountCompletionClientStatus) => void;
-}) {
-  const [fullName, setFullName] = useState(status?.fullName ?? "");
-  const [accountType, setAccountType] = useState<AccountCompletionAccountType>(status?.accountType === "company" ? "company" : "person");
-  const [companyName, setCompanyName] = useState(status?.companyName ?? "");
-  const [businessActivity, setBusinessActivity] = useState<AgentPromptTemplateId | "">("");
-  const [phone, setPhone] = useState(formatBrazilPhoneInput(status?.phone ?? ""));
-  const [documentValue, setDocumentValue] = useState("");
-  const [code, setCode] = useState("");
-  const [step, setStep] = useState<"profile" | "code">("profile");
-  const [working, setWorking] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [remoteWhatsappCheck, setRemoteWhatsappCheck] = useState<WhatsappCheckState | null>(null);
-
-  const currentPhoneForVerification = normalizeBrazilPhoneForApi(phone);
-  const documentType = accountType === "company" ? "cnpj" : "cpf";
-  const documentLabel = accountType === "company" ? "CNPJ" : "CPF";
-  const whatsappCheck = useMemo<WhatsappCheckState>(() => {
-    if (!phone.trim()) {
-      return {
-        state: "idle",
-        phoneNormalized: null,
-        message: "Digite DDD + numero para validar o WhatsApp.",
-      };
-    }
-
-    if (!currentPhoneForVerification) {
-      const localLength = getBrazilPhoneLocalDigitCount(phone);
-
-      return {
-        state: "incomplete",
-        phoneNormalized: null,
-        message: localLength >= 10
-          ? "Use um WhatsApp valido com DDD. Ex.: (47) 99999-9999."
-          : "Complete o WhatsApp com DDD para validar.",
-      };
-    }
-
-    if (status?.phoneVerified && status.phoneWhatsappExists && status.phoneNormalized === currentPhoneForVerification) {
-      return {
-        state: "valid",
-        phoneNormalized: currentPhoneForVerification,
-        message: "WhatsApp ja confirmado neste cadastro.",
-      };
-    }
-
-    if (remoteWhatsappCheck?.phoneNormalized === currentPhoneForVerification) {
-      return remoteWhatsappCheck;
-    }
-
-    return {
-      state: "idle",
-      phoneNormalized: currentPhoneForVerification,
-      message: "Aguardando validacao do WhatsApp.",
-    };
-  }, [
-    currentPhoneForVerification,
-    phone,
-    remoteWhatsappCheck,
-    status?.phoneNormalized,
-    status?.phoneVerified,
-    status?.phoneWhatsappExists,
-  ]);
-  const whatsappValidated = whatsappCheck.state === "valid" && whatsappCheck.phoneNormalized === currentPhoneForVerification;
-
-  useEffect(() => {
-    if (!status || status.isComplete || step !== "profile" || !currentPhoneForVerification) {
-      return;
-    }
-
-    if (status.phoneVerified && status.phoneWhatsappExists && status.phoneNormalized === currentPhoneForVerification) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setRemoteWhatsappCheck({
-        state: "checking",
-        phoneNormalized: currentPhoneForVerification,
-        message: "Verificando se este numero possui WhatsApp...",
-      });
-
-      try {
-        const response = await fetch("/api/account/phone-verification/check", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: currentPhoneForVerification }),
-          signal: controller.signal,
-        });
-        const data = (await response.json().catch(() => null)) as {
-          exists?: boolean;
-          error?: string;
-          phoneNormalized?: string;
-        } | null;
-
-        if (!response.ok) {
-          throw new Error(data?.error ?? "Nao foi possivel validar o WhatsApp.");
-        }
-
-        if (data?.exists) {
-          setRemoteWhatsappCheck({
-            state: "valid",
-            phoneNormalized: data.phoneNormalized ?? currentPhoneForVerification,
-            message: "WhatsApp encontrado. Agora você pode enviar o código.",
-          });
-          return;
-        }
-
-        setRemoteWhatsappCheck({
-          state: "not_found",
-          phoneNormalized: currentPhoneForVerification,
-          message: "Nao encontramos WhatsApp ativo neste numero.",
-        });
-      } catch (checkError) {
-        if (checkError instanceof Error && checkError.name === "AbortError") {
-          return;
-        }
-
-        setRemoteWhatsappCheck({
-          state: "error",
-          phoneNormalized: currentPhoneForVerification,
-          message: checkError instanceof Error ? checkError.message : "Nao foi possivel validar o WhatsApp.",
-        });
-      }
-    }, 650);
-
-    return () => {
-      controller.abort();
-      window.clearTimeout(timer);
-    };
-  }, [
-    currentPhoneForVerification,
-    status,
-    status?.isComplete,
-    status?.phoneNormalized,
-    status?.phoneVerified,
-    status?.phoneWhatsappExists,
-    step,
-  ]);
-
-  if (!status || status.isComplete) {
-    return null;
-  }
-
-  async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setWorking(true);
-    setError(null);
-    setMessage(null);
-
-    try {
-      const phoneForVerification = normalizeBrazilPhoneForApi(phone);
-
-      if (!phoneForVerification) {
-        throw new Error("Informe um WhatsApp valido com DDD. Ex.: (47) 99999-9999.");
-      }
-
-      if (accountType === "company" && companyName.trim().length < 2) {
-        throw new Error("Informe o nome da empresa.");
-      }
-
-      if (!businessActivity) {
-        throw new Error("Escolha o ramo de atuação. A equipe de agentes é formada para ele.");
-      }
-
-      if (whatsappCheck.state !== "valid" || whatsappCheck.phoneNormalized !== phoneForVerification) {
-        throw new Error("Valide um WhatsApp ativo antes de enviar o codigo.");
-      }
-
-      // This user is already authenticated. Completing a profile must not change login credentials.
-      const profileResponse = await fetch("/api/account/completion", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName,
-          companyName: accountType === "company" ? companyName : null,
-          businessActivity,
-          accountType,
-          document: documentValue,
-          documentType,
-        }),
-      });
-      const profileData = (await profileResponse.json().catch(() => null)) as {
-        accountCompletion?: AccountCompletionClientStatus;
-        error?: string;
-      } | null;
-
-      if (!profileResponse.ok || !profileData?.accountCompletion) {
-        throw new Error(profileData?.error ?? "Nao foi possivel salvar o cadastro.");
-      }
-
-      const currentPhoneNormalized = status?.phoneNormalized ?? normalizeBrazilPhoneForApi(status?.phone);
-
-      if (profileData.accountCompletion.isComplete && currentPhoneNormalized === phoneForVerification) {
-        onCompleted(profileData.accountCompletion);
-        return;
-      }
-
-      const phoneResponse = await fetch("/api/account/phone-verification/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phoneForVerification }),
-      });
-      const phoneData = (await phoneResponse.json().catch(() => null)) as { error?: string } | null;
-
-      if (!phoneResponse.ok) {
-        throw new Error(phoneData?.error ?? "Nao foi possivel enviar o codigo no WhatsApp.");
-      }
-
-      setStep("code");
-      setMessage("Codigo enviado no WhatsApp. Confira a conversa do numero informado.");
-    } catch (profileError) {
-      setError(profileError instanceof Error ? profileError.message : "Nao foi possivel completar o cadastro.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function handleCodeSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setWorking(true);
-    setError(null);
-
-    try {
-      const response = await fetch("/api/account/phone-verification/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        accountCompletion?: AccountCompletionClientStatus;
-        avatarUrl?: string | null;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !data?.accountCompletion) {
-        throw new Error(data?.error ?? "Nao foi possivel validar o codigo.");
-      }
-
-      if (data.avatarUrl) {
-        onAvatarSynced(data.avatarUrl);
-      }
-
-      onCompleted(data.accountCompletion);
-      window.location.reload();
-    } catch (codeError) {
-      setError(codeError instanceof Error ? codeError.message : "Codigo invalido.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  return (
-    <div className="ch-dialog-frame fixed inset-0 z-[10000] grid place-items-center px-3 sm:px-4">
-      <div
-        className="w-full max-w-[560px] rounded-2xl p-4 shadow-2xl sm:p-5"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Complete seu cadastro"
-        style={{
-          background: "linear-gradient(180deg, rgba(255,255,255,0.99) 0%, rgba(250,250,250,0.98) 100%)",
-          border: "1px solid rgba(244,63,94,0.26)",
-          color: "var(--ch-text)",
-          boxShadow: "0 34px 110px rgba(15,23,42,0.18)",
-        }}
-      >
-        <div className="flex items-start gap-4">
-          <div className="flex min-w-0 gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose-400/16 text-rose-300">
-              <UserCheck className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-rose-300">
-                Cadastro obrigatorio
-              </p>
-              <h2 className="mt-1 text-2xl font-bold leading-7" style={{ color: "var(--ch-text)" }}>Complete seu cadastro</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Confirme CPF/CNPJ e WhatsApp para liberar agentes, WhatsApp, creditos, checkout e recursos de atendimento.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <AccountCompletionBadge label="Nome" ok={!status.missingFields.includes("full_name")} />
-          <AccountCompletionBadge label="Documento" ok={!status.missingFields.includes("cpf")} />
-          <AccountCompletionBadge label={accountType === "company" ? "Empresa" : "Tipo"} ok={accountType !== "company" || !status.missingFields.includes("company_name")} />
-          <AccountCompletionBadge label="WhatsApp" ok={!status.missingFields.includes("phone_verification")} />
-        </div>
-
-        {step === "profile" ? (
-          <form className="mt-4 grid gap-3" onSubmit={handleProfileSubmit}>
-            <AccountCompletionTypeControl
-              value={accountType}
-              onChange={(nextType) => {
-                setAccountType(nextType);
-                setDocumentValue("");
-                setError(null);
-                setMessage(null);
-              }}
-            />
-            <AccountCompletionInput
-              label={accountType === "company" ? "Nome do responsavel" : "Nome completo"}
-              onChange={setFullName}
-              placeholder="Seu nome completo"
-              value={fullName}
-            />
-            {accountType === "company" ? (
-              <AccountCompletionInput
-                label="Nome da empresa"
-                onChange={setCompanyName}
-                placeholder="Razao social ou nome fantasia"
-                required
-                value={companyName}
-              />
-            ) : null}
-            <div className="block">
-              <span className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">Ramo de atuação</span>
-              <ActivitySelect value={businessActivity} onChange={setBusinessActivity} placeholder="Escolha o ramo do seu negócio" label="Ramo de atuação" />
-              <span className="mt-1 block text-xs text-slate-500">Sua equipe de agentes vem formada para esse ramo.</span>
-            </div>
-            <AccountCompletionInput
-              inputMode="tel"
-              label="WhatsApp"
-              maxLength={19}
-              onChange={(value) => {
-                setPhone(formatBrazilPhoneInput(value));
-                setMessage(null);
-              }}
-              placeholder="(47) 99999-9999"
-              type="tel"
-              value={phone}
-            />
-            <AccountCompletionWhatsappCheck check={whatsappCheck} />
-            <AccountCompletionInput
-              inputMode="numeric"
-              label={documentLabel}
-              maxLength={accountType === "company" ? 18 : 14}
-              onChange={(value) => setDocumentValue(accountType === "company" ? formatCnpjInput(value) : formatCpfInput(value))}
-              placeholder={status.cpfPreview ?? (accountType === "company" ? "00.000.000/0000-00" : "000.000.000-00")}
-              required={status.missingFields.includes("cpf")}
-              value={documentValue}
-            />
-            <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 grid gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:-bottom-5 sm:-mx-5 sm:-mb-5 sm:px-5">
-              <AccountCompletionFeedback error={error} message={message} />
-              <button
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-400 px-4 font-mono text-[11px] font-black uppercase tracking-wide text-slate-950 transition hover:bg-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={working || !whatsappValidated}
-                type="submit"
-              >
-                {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                {whatsappCheck.state === "checking" ? "Verificando WhatsApp" : whatsappValidated ? "Salvar e enviar codigo" : "Aguardando WhatsApp valido"}
-              </button>
-            </div>
-          </form>
-        ) : (
-          <form className="mt-5 grid gap-3" onSubmit={handleCodeSubmit}>
-            <AccountCompletionInput
-              inputMode="numeric"
-              label="Codigo recebido no WhatsApp"
-              maxLength={6}
-              onChange={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))}
-              placeholder="000000"
-              value={code}
-            />
-            <AccountCompletionFeedback error={error} message={message} />
-            <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-              <button
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-rose-400 px-4 font-mono text-[11px] font-black uppercase tracking-wide text-slate-950 transition hover:bg-rose-300 disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={working}
-                type="submit"
-              >
-                {working ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                Validar WhatsApp
-              </button>
-              <button
-                className="h-12 rounded-xl border border-cyan-300/30 px-4 font-mono text-[11px] font-bold uppercase tracking-wide text-cyan-700 transition hover:bg-cyan-300/10"
-                onClick={() => setStep("profile")}
-                type="button"
-              >
-                Editar numero
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function TrialWelcomeModal({
   status,
   milestoneCredits,
@@ -1955,146 +1518,6 @@ function TrialWelcomePoint({ children }: { children: ReactNode }) {
     <div className="flex gap-2 rounded-xl border px-3 py-2.5" style={{ background: "var(--ch-surface-2)", borderColor: "var(--ch-border)" }}>
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
       <span>{children}</span>
-    </div>
-  );
-}
-
-function AccountCompletionWhatsappCheck({ check }: { check: WhatsappCheckState }) {
-  const isValid = check.state === "valid";
-  const isChecking = check.state === "checking";
-  const isNeutral = check.state === "idle" || check.state === "incomplete";
-  const Icon = isValid ? CheckCircle2 : isChecking ? Loader2 : AlertTriangle;
-
-  return (
-    <div className={cn(
-      "flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-5",
-      isValid
-        ? "border-emerald-300/25 bg-emerald-300/10 text-emerald-100"
-        : isNeutral
-          ? "border-cyan-300/20 bg-cyan-300/8 text-cyan-100"
-          : "border-rose-300/30 bg-rose-300/10 text-rose-100",
-    )}>
-      <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", isChecking && "animate-spin")} />
-      <span>{check.message}</span>
-    </div>
-  );
-}
-
-function AccountCompletionBadge({ label, ok }: { label: string; ok: boolean }) {
-  return (
-    <div className="rounded-xl border px-3 py-2" style={{
-      background: ok ? "rgba(5,150,105,0.10)" : "rgba(225,29,72,0.10)",
-      borderColor: ok ? "rgba(5,150,105,0.24)" : "rgba(225,29,72,0.24)",
-      color: ok ? "#047857" : "#be123c",
-    }}>
-      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em]">{label}</p>
-      <p className="mt-0.5 text-[11px] font-semibold">{ok ? "OK" : "Pendente"}</p>
-    </div>
-  );
-}
-
-function AccountCompletionTypeControl({
-  onChange,
-  value,
-}: {
-  onChange: (value: AccountCompletionAccountType) => void;
-  value: AccountCompletionAccountType;
-}) {
-  const options: Array<{ icon: LucideIcon; label: string; value: AccountCompletionAccountType }> = [
-    { icon: UserCheck, label: "Pessoa fisica", value: "person" },
-    { icon: Building2, label: "Empresa", value: "company" },
-  ];
-
-  return (
-    <div>
-      <span className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        Tipo de cadastro
-      </span>
-      <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-300 bg-slate-100 p-1">
-        {options.map((option) => {
-          const Icon = option.icon;
-          const selected = option.value === value;
-
-          return (
-            <button
-              key={option.value}
-              className={cn(
-                "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold transition",
-                selected
-                  ? "bg-cyan-300 text-slate-950"
-                  : "text-slate-500 hover:bg-white hover:text-slate-900",
-              )}
-              onClick={() => onChange(option.value)}
-              type="button"
-            >
-              <Icon className="h-4 w-4" />
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function AccountCompletionInput({
-  inputMode,
-  label,
-  maxLength,
-  onChange,
-  placeholder,
-  required = true,
-  type = "text",
-  value,
-}: {
-  inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
-  label: string;
-  maxLength?: number;
-  onChange: (value: string) => void;
-  placeholder: string;
-  required?: boolean;
-  type?: string;
-  value: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-        {label}
-      </span>
-      <input
-        className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none placeholder:text-slate-400 focus:border-cyan-300/50"
-        inputMode={inputMode}
-        maxLength={maxLength}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        required={required}
-        type={type}
-        value={value}
-      />
-    </label>
-  );
-}
-
-function getBrazilPhoneLocalDigitCount(value: string) {
-  const digits = value.replace(/\D/g, "");
-  const local = digits.startsWith("55") ? digits.slice(2) : digits;
-
-  return local.length;
-}
-
-function AccountCompletionFeedback({ error, message }: { error: string | null; message: string | null }) {
-  if (!error && !message) {
-    return null;
-  }
-
-  return (
-    <div className={cn(
-      "rounded-xl border px-3 py-2 text-sm leading-6",
-      error
-        ? "border-rose-300/30 bg-rose-300/10 text-rose-700"
-        : "border-emerald-300/25 bg-emerald-300/10 text-emerald-700",
-    )}>
-      {error ?? message}
     </div>
   );
 }

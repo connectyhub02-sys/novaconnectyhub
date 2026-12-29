@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { applyAccountActivity, readBusinessActivity } from "@/lib/client-os/business-activity";
 import {
   getAccountCompletionStatusForUser,
   saveAccountCompletionProfile,
 } from "@/lib/account/signup-completion";
-import { ensureStarterOrganization, getCurrentWorkspace } from "@/lib/supabase/profile";
+import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -58,19 +57,6 @@ export async function POST(request: NextRequest) {
       source: "account_completion_modal",
       client,
     });
-
-    if (accountCompletion.isComplete) {
-      await ensureStarterOrganization();
-    }
-
-    // The activity is kept on the account and given to its company as soon as the company exists.
-    const activity = readBusinessActivity(body.businessActivity);
-    if (activity) {
-      await client.auth.admin.updateUserById(workspace.user.id, {
-        user_metadata: { ...(workspace.user.user_metadata ?? {}), business_activity: activity },
-      });
-      await applyAccountActivity(client, workspace.user.id, activity);
-    }
 
     return NextResponse.json({ accountCompletion });
   } catch (error) {
