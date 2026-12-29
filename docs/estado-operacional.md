@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## 28/12/2026 — Envio de vídeo com etapas visíveis (no ar)
+
+- No ar: `9903e8c9` no slot b. Volta: slot a (`bb6ca24c`). Sem migração.
+- Republicar e Biblioteca: barra com Preparar, Enviar, Conferir e Aprovado; queda de conexão continua de onde parou; recusa mostra o motivo.
+- A conferência começa quando o arquivo chega (`after` na rota de uploads). A rotina de um minuto continua como reserva, com a mesma trava.
+- Conferido com dados fictícios: aprovado, queda e recusa. Falta provar: envio real pelo titular.
+
 ## 28/12/2026 — Stories de foto dentro do conteúdo de origem (no ar)
 
 - No ar: `bb6ca24c` no slot a. Volta: slot b (`ae1559fd`). Sem migração; contagens iguais antes e depois.
