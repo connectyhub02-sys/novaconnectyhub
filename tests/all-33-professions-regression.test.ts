@@ -79,12 +79,12 @@ describe("Suíte Permanente de Regressão — Todas as 33 Profissões ConnectyHu
   it("never wipes valid operating-hours or informative Pix answers across all 33 professions", () => {
     const hoursReply = "Nosso horário de funcionamento é das 09:00 às 18:00 e aceitamos Pix e cartão.";
     for (const [id] of allPresets) {
-      const afterAgenda = runtime<string>("enforceAgendaResponse", hoursReply, "qual o horário de funcionamento e aceitam pix?", {
+      const afterAgenda = runtime<string | null>("agendaClaimNote", hoursReply, "qual o horário de funcionamento e aceitam pix?", {
         disabled: true,
         booked: false,
         fallback: "Agenda desativada.",
       });
-      expect([id, afterAgenda]).toEqual([id, hoursReply]);
+      expect([id, afterAgenda]).toEqual([id, null]);
     }
     expect(hasCheckoutActionClaim("Sim, aceitamos Pix e cartão de crédito!")).toBe(false);
     expect(isCommerceBudgetStatement("chega ate 21:00? parcela em ate 6 vezes?")).toBe(false);

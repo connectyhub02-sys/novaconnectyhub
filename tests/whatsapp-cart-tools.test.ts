@@ -225,12 +225,6 @@ describe("first purchase with cart tools", () => {
     expect(result.calls).toHaveLength(7);
   });
 
-  it("tells the customer the last concrete reason when nothing could be done", () => {
-    const t = cart();
-    expect(t.call("orderToolFallbackText", [{ name: "montar_pedido", ok: false, reason: "Falta o endereço completo de entrega." }], []))
-      .toBe("Para seguir com o seu pedido: Falta o endereço completo de entrega.");
-  });
-
   it("offers the cart tools to the model and returns the real summary result", async () => {
     const t = cart();
     t.say(address);

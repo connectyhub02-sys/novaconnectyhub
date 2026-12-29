@@ -35,6 +35,6 @@ describe("honest attendance: no invented services, no fake handoff", () => {
   it("a company without scheduling never tells the customer that scheduling is disabled", () => {
     const turn = disabledAgendaTurn();
     expect(turn.fallback).not.toMatch(/agend|desativ|sistema/i);
-    expect(turn.context).toContain("Nunca mencione agenda, sistema, configuração ou que algo está desativado");
+    expect(turn.context).toContain("Nunca mencione sistema, configuração ou que algo está desativado");
   });
 });

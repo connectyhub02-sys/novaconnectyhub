@@ -58,7 +58,7 @@ function scenario(options: { quantities?: [string, number][]; freightAvailable?:
       rules: options.freightAvailable === false ? [] : [{ uf: "SC", state: "Santa Catarina", active: true, price: "10,00", freeShippingThreshold: "100,00", minDays: 1, maxDays: 2,
         services: [], cepStart: null, cepEnd: null }] },
     organization: { id: "store", name: "Loja de roupas de teste", plan_code: "pro" }, agent: { id: "agent", name: "Agente de teste" },
-    instance: { id: "instance", metadata: {} }, conversationId: "conversation", conversationMetadata: {}, run: { id: "run" },
+    instance: { id: "instance", metadata: { order_tools_v2: false } }, conversationId: "conversation", conversationMetadata: {}, run: { id: "run" },
     lead: { id: "lead", display_name: "Maria Oliveira", metadata: structuredClone(originalMetadata) as Row },
     behavior: { proactiveFollowUp: false }, linkButtons: [], salesCatalogSettings: null, credentials: { baseUrl: "https://whatsapp.invalid" },
   };

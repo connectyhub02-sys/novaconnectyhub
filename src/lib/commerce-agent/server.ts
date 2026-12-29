@@ -1,7 +1,7 @@
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import { buildStoreInsightLines, loadStoreInsights, type StoreInsights } from "@/lib/sales-catalog/store-intelligence";
 import { isPublicCommerceAvailable, storeUnavailableMessage } from "@/lib/sales-catalog/public-commerce-access";
-import { readAgendaActivation, agendaUnavailableCustomerReply } from "@/lib/automations/agenda-activation";
+import { readAgendaActivation } from "@/lib/automations/agenda-activation";
 import { loadCommerceOffers } from "@/lib/sales-catalog/commerce-offers";
 import { loadStorefrontAgentId } from "@/lib/storefront-pro/server";
 import "server-only";
@@ -224,25 +224,16 @@ const geminiSafetySettings = [
   { category: "HARM_CATEGORY_CIVIC_INTEGRITY", threshold: "BLOCK_NONE" },
 ];
 
+export const agentReplyUnavailableMessage = "Não consegui gerar a resposta agora. Envie sua mensagem de novo em instantes.";
 const commerceAgentResponseTimeoutMs = 45000;
 const commerceAgentMaxOutputTokens = 1024;
 const commerceAgentAssistantMaxLength = 1600;
 const commerceAgentWelcomeBackAfterMs = 24 * 60 * 60 * 1000;
 
-function stripNonBookingScheduleTerms(text: string) {
-  return text
-    .replace(/\bhor[aá]rios?\s+(?:de\s+)?(?:funcionamento|atendimento|entrega|retirada|abertura|fechamento|pico)\b/gi, "")
-    .replace(/\b(?:ate|at[ée])\s+que\s+hor[aá]rio\b/gi, "")
-    .replace(/\b(?:nosso|meu|o)\s+hor[aá]rio\s+(?:[ée]|fica|funciona|de\s+funcionamento|de\s+atendimento)(?=\s|$|[.,!?])/gi, "")
-    .replace(/\bhor[aá]rio\s+(?:das|de)\s+\d{1,2}(?::\d{2}|h)/gi, "")
-    .replace(/\b(?:chave|pe[çc]a|pneu|estepe|bateria)\s+reserva\b/gi, "");
-}
-
-function guardCommerceAgendaReply(text: string, userText: string, enabled: boolean) {
-  const cleaned = stripNonBookingScheduleTerms(`${text} ${userText}`);
-  if (!enabled && /\b(agend\w*|reserv\w*|remarc\w*|marcar|marcad[oa]|hor[aá]rios?)\b/i.test(cleaned)) return agendaUnavailableCustomerReply;
-  if (/\b(agendei|reservei|marquei|remarquei|(?:hor[aá]rio|agendamento|reserva|visita|atendimento)\s+(?:(?:est[aá]|ficou|foi)\s+)?(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) return enabled ? "Para consultar os horários e confirmar uma reserva, use a agenda na página do item." : agendaUnavailableCustomerReply;
-  return text;
+/** The store chat never books. A reply that claims a booking goes back to the model with this note; its text is never replaced. */
+function commerceAgendaNote(text: string, enabled: boolean) {
+  if (!/\b(agendei|reservei|marquei|remarquei|(?:hor[aá]rio|agendamento|reserva|visita|atendimento)\s+(?:(?:est[aá]|ficou|foi)\s+)(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) return null;
+  return `Nota interna: sua resposta afirma uma reserva, mas o chat da loja não grava reservas. Reescreva sem afirmar isso. ${enabled ? "Oriente a escolher o horário na agenda da página do item." : "Siga as instruções da empresa sobre como o atendimento funciona."}`;
 }
 
 export type CommerceAgentResolvedContext =
@@ -713,30 +704,31 @@ export async function recordCommerceAgentAction(input: {
 export async function buildCommerceAgentReply(input: {
   context: Extract<CommerceAgentResolvedContext, { ok: true }>;
   message: string;
+  /** What the page is about to do or show; the model tells the visitor in its own words. */
+  actionNote?: string;
 }) {
-  if (input.context.humanInterventionActive) {
-    return "Um atendente da nossa equipe já assumiu sua conversa no WhatsApp e segue falando com você por lá.";
-  }
+  const note = input.context.humanInterventionActive
+    ? "Nota interna: uma pessoa da equipe já assumiu a conversa deste cliente no WhatsApp. Diga isso com as suas palavras e que ela segue por lá; não negocie, não feche nada e não responda no lugar dela."
+    : input.actionNote ?? null;
 
   try {
-    const generated = await generateCommerceAgentReply(input);
-
-    if (generated) {
-      return generated;
-    }
+    return await generateCommerceAgentReply(input, note);
   } catch (error) {
-    if (isCommerceAgentBillingError(error)) {
-      throw error;
+    if (isCommerceAgentBillingError(error)) throw error;
+    // No ready-made reply stands in for the model: a passing failure gets one more try, then the page shows the error.
+    try {
+      return await generateCommerceAgentReply(input, note, ":retry");
+    } catch (retryError) {
+      if (isCommerceAgentBillingError(retryError)) throw retryError;
+      throw new Error(agentReplyUnavailableMessage);
     }
   }
-
-  return buildFallbackCommerceAgentReply(input);
 }
 
 async function generateCommerceAgentReply(input: {
   context: Extract<CommerceAgentResolvedContext, { ok: true }>;
   message: string;
-}) {
+}, note: string | null, attempt = "") {
   const promptContext = await loadCommerceAgentPromptContext(input.context);
   await assertBillableAccess({
     client: input.context.client,
@@ -745,7 +737,22 @@ async function generateCommerceAgentReply(input: {
   const credentials = await loadGeminiCredentials(input.context.client);
   const modelId = normalizeGeminiModel(input.context.agentModelId || credentials.model);
   const systemInstruction = buildCommerceAgentSystemInstruction(input.context, promptContext);
-  const turnPrompt = buildCommerceAgentTurnPrompt(input.context, input.message, promptContext);
+  const basePrompt = buildCommerceAgentTurnPrompt(input.context, input.message, promptContext);
+  const generation = { input, credentials, modelId, systemInstruction };
+  const text = await generateMeteredCommerceText({ ...generation, turnPrompt: [basePrompt, note].filter(Boolean).join("\n\n"), attempt });
+  const review = commerceAgendaNote(text, promptContext.agendaEnabled);
+  if (!review) return text;
+  const rewritten = await generateMeteredCommerceText({ ...generation, attempt: `${attempt}:review`,
+    turnPrompt: [basePrompt, note, `Sua resposta anterior foi: "${text}"`, review].filter(Boolean).join("\n\n") });
+  if (commerceAgendaNote(rewritten, promptContext.agendaEnabled)) throw new Error("Resposta afirmou uma reserva inexistente.");
+  return rewritten;
+}
+
+async function generateMeteredCommerceText(generation: {
+  input: { context: Extract<CommerceAgentResolvedContext, { ok: true }>; message: string };
+  credentials: GeminiCredentials; modelId: string; systemInstruction: string; turnPrompt: string; attempt: string;
+}) {
+  const { input, credentials, modelId, systemInstruction, turnPrompt } = generation;
   const data = await callGeminiCommerceAgent({
     credentials,
     modelId,
@@ -774,7 +781,7 @@ async function generateCommerceAgentReply(input: {
       promptText: [systemInstruction, turnPrompt],
       outputText: text,
       responseData: data,
-      requestId: buildCommerceAgentRequestId(input.context, input.message),
+      requestId: `${buildCommerceAgentRequestId(input.context, input.message)}${generation.attempt}`,
       debitDescription: "Atendimento do agente na loja",
       metadata: {
         source: "commerce_agent",
@@ -794,8 +801,7 @@ async function generateCommerceAgentReply(input: {
     );
   }
 
-  const enabled = (await readAgendaActivation(input.context.client, input.context.organization.id).catch(() => ({ enabled: false }))).enabled;
-  return guardCommerceAgendaReply(text, input.message, enabled);
+  return text;
 }
 
 async function callGeminiCommerceAgent(input: {
@@ -835,58 +841,6 @@ async function callGeminiCommerceAgent(input: {
   }
 
   return data;
-}
-
-async function buildFallbackCommerceAgentReply(input: {
-  context: Extract<CommerceAgentResolvedContext, { ok: true }>;
-  message: string;
-}) {
-  const text = input.message.toLowerCase();
-  const promptContext = await loadCommerceAgentPromptContext(input.context, { includeMessages: false }).catch(() => emptyPromptContext());
-  const offer = promptContext.contextualOffer ?? await resolveContextualOffer(input.context).catch(() => null);
-
-  if (isAppointmentJourney(input.context, promptContext)) {
-    if (!promptContext.agendaEnabled) return agendaUnavailableCustomerReply;
-    return promptContext.currentProduct
-      ? `Posso ajudar com os detalhes de ${promptContext.currentProduct.title}. Para consultar horários, abra a opção Agendar na página. Se não houver horários disponíveis, podemos continuar pelo WhatsApp.`
-      : "Posso ajudar a escolher o atendimento e orientar o agendamento. Qual opção você quer conhecer melhor?";
-  }
-
-  if (text.includes("whatsapp")) {
-    return input.context.whatsappHref
-      ? "Claro. Se quiser, voce pode voltar para o WhatsApp pelo atalho daqui, e eu continuo com o contexto desta compra."
-      : "Posso continuar por aqui. Seu atendimento permanece conectado ao pedido.";
-  }
-
-  if (text.includes("carrinho") || text.includes("pedido") || text.includes("revisar")) {
-    return offer
-      ? `Seu pedido esta no caminho certo. Tambem posso sugerir ${offer.title}, que combina com essa compra. Quer que eu te mostre?`
-      : "Posso revisar seu pedido com voce antes de finalizar. Se quiser, me diga o que esta em duvida.";
-  }
-
-  if (text.includes("sugest") || text.includes("combina") || text.includes("oferta") || text.includes("adicionar")) {
-    return offer
-      ? `A melhor sugestao agora e ${offer.title}${offer.priceLabel ? ` (${offer.priceLabel})` : ""}. Ela faz sentido como complemento para esta compra.`
-      : buildNoOfferMessage(input.context);
-  }
-
-  if (input.context.surface === "product" && promptContext.currentProduct) {
-    return offer && offer.id !== promptContext.currentProduct.id
-      ? `${promptContext.currentProduct.title} esta na tela agora. Se quiser montar uma compra mais completa, eu comparo com ${offer.title} e te digo qual encaixa melhor.`
-      : `${promptContext.currentProduct.title} e o produto que voce esta vendo agora. Me diz o que voce quer comparar nele que eu te ajudo a decidir.`;
-  }
-
-  if (input.context.surface === "checkout") {
-    const orderLine = formatOrderItemsForSentence(promptContext.orderItems);
-
-    return offer
-      ? `${orderLine ? `Seu pedido esta com ${orderLine}. ` : ""}Antes de pagar, ${offer.title} pode ser uma boa adicao se fizer sentido pra voce.`
-      : "Estou aqui para ajudar na finalizacao. Se algo travar no pagamento ou no pedido, me chama por aqui.";
-  }
-
-  return offer
-    ? `Posso te ajudar com essa escolha. Pelo contexto, ${offer.title} parece uma boa opcao complementar.`
-    : "Estou acompanhando sua compra por aqui. Me diga sua duvida e eu te ajudo a escolher ou finalizar.";
 }
 
 async function ensureCommerceSession(context: Extract<CommerceAgentResolvedContext, { ok: true }>) {
@@ -2135,7 +2089,7 @@ function buildCommerceAgentSystemInstruction(
     resolveCommerceRuntimeAgentPrompt(context, promptContext),
     ...buildActivityProfileInstruction(activity.templateId, activity.professionalIdentity),
     "A ação do item atual prevalece sobre orientações genéricas de varejo. Agendamento não permite carrinho, pedido nem Pix. O chat não executa reservas: nunca afirme ter agendado ou confirmado. Site externo encaminha para o destino cadastrado. Somente itens de venda na loja participam de checkout e aumento de carrinho.",
-    promptContext.agendaEnabled ? "Agenda da empresa ativa. Oriente abrir Agendar na página e consultar horários; só a confirmação gravada pela agenda comprova uma reserva." : "AGENDA DESATIVADA pela empresa. Esta regra prevalece sobre o histórico, o catálogo e a atividade: não ofereça agendamento, horários, seleção de datas ou link para agendar, nem prometa reserva. Informe indisponibilidade do agendamento online quando solicitado e ofereça atendimento para combinar os próximos passos. Continue esclarecendo os demais detalhes do produto.",
+    promptContext.agendaEnabled ? "Agenda da empresa ativa. Oriente abrir Agendar na página e consultar horários; só a confirmação gravada pela agenda comprova uma reserva." : "A EMPRESA NÃO TEM AGENDAMENTO NESTE ATENDIMENTO. Esta regra prevalece sobre o histórico, o catálogo e a descrição da atividade: não ofereça agendamento, horários, datas ou link para agendar, nem prometa reserva. Única exceção: se as instruções escritas pela própria empresa explicarem como funciona, por exemplo por ordem de chegada, explique exatamente o que está escrito; nunca invente. Sem essa instrução, diga com naturalidade que por aqui não é feito agendamento e continue ajudando com os demais assuntos.",
     "",
     ...buildStoreInsightLines(promptContext.storeInsights ?? null),
     "CANAL ATUAL: LOJA CONNECTYHUB",
@@ -2895,18 +2849,6 @@ function buildQuickActions(context: Extract<CommerceAgentResolvedContext, { ok: 
     { id: "suggest_offer", label: "Sugestoes", message: "O que combina com essa compra?" },
     { id: "review_order", label: "Revisar pedido", message: "Revise meu pedido comigo." },
   ];
-}
-
-function buildNoOfferMessage(context: Extract<CommerceAgentResolvedContext, { ok: true }>) {
-  if (context.settings.commerceAgent.verticalPlaybook === "real_estate") {
-    return "Nesse tipo de compra, o melhor proximo passo costuma ser visita, simulacao ou comparar opcoes parecidas.";
-  }
-
-  if (context.settings.commerceAgent.verticalPlaybook === "services") {
-    return "Posso procurar um complemento de servico ou o melhor proximo passo para fechar com seguranca.";
-  }
-
-  return "Nao vou inventar oferta. Se a loja tiver um complemento cadastrado, eu te mostro; se nao, sigo te ajudando na escolha principal.";
 }
 
 function getPlaybookCategoryHints(playbook: ClientSalesCatalogSettings["commerceAgent"]["verticalPlaybook"]) {

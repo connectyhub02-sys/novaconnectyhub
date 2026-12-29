@@ -99,7 +99,7 @@ describe("Onda 3 — Ecossistema Proativo: Agente Onipresente, Ticket, 'A Mesma 
       const dockSource = readFileSync("src/components/commerce-agent/commerce-agent-dock.tsx", "utf8");
       expect(serverSource).toContain("const commerceAgentMaxOutputTokens = 1024;");
       expect(serverSource).toContain("previous_product_id: previousProductId");
-      expect(serverSource).toContain("if (input.context.humanInterventionActive)");
+      expect(serverSource).toContain("const note = input.context.humanInterventionActive");
       expect(serverSource).toContain("isConversationHumanInterventionActive");
       expect(dockSource).not.toContain("if (!session || loading || paymentFocused)");
     });

@@ -14,7 +14,7 @@ describe("low thinking for attendance tasks", () => {
 
   it("is applied to every Gemini request of the WhatsApp attendance and its automations", () => {
     const files = {
-      "src/lib/whatsapp/agent-runtime.ts": 13,
+      "src/lib/whatsapp/agent-runtime.ts": 12,
       "src/lib/whatsapp/proactive-followup.ts": 1,
       "src/lib/automations/agenda-agent.ts": 1,
       "src/lib/commerce-agent/server.ts": 1,

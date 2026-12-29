@@ -101,7 +101,7 @@ describe("Commerce Agent checkout continuity", () => {
     expect(commerceAgentServerSource).toContain("PEDIDO/CHECKOUT ATUAL");
     expect(commerceAgentServerSource).toContain("OFERTA CONTEXTUAL POSSIVEL");
     expect(commerceAgentServerSource).toContain("Nao repita a ultima resposta");
-    expect(commerceAgentServerSource).toContain("buildFallbackCommerceAgentReply");
+    expect(commerceAgentServerSource).not.toContain("buildFallbackCommerceAgentReply");
   });
 
   it("hydrates lead and agent identity from an active commerce session when navigation drops URL params", () => {

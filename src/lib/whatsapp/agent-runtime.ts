@@ -44,17 +44,23 @@ function stripNonBookingScheduleTerms(text: string) {
     .replace(/\b(?:chave|pe[çc]a|pneu|estepe|bateria)\s+reserva\b/gi, "");
 }
 
-function enforceAgendaResponse(text: string, userText: string, result: { disabled?: boolean; booked: boolean; fallback: string; reply?: string }) {
-  if (result.reply) return result.reply;
+/**
+ * A reply about scheduling that the calendar does not back up goes back to the model with a note.
+ * The text is never swapped for a ready-made one: the model always writes what the customer reads.
+ */
+function agendaClaimNote(text: string, userText: string, result: { disabled?: boolean; booked: boolean }) {
+  if (result.booked) return null;
+  if (/\b(agendei|reservei|marquei|remarquei|(?:hor[aá]rio|agendamento|reserva|visita|atendimento)\s+(?:(?:est[aá]|ficou|foi)\s+)?(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) {
+    return `Nota interna: sua resposta afirma um agendamento ou uma reserva que a agenda não gravou agora. Se você está falando de uma reserva ativa que aparece no contexto, ou negando que exista reserva, pode manter. Caso contrário, não afirme: ${result.disabled
+      ? "explique com naturalidade como o atendimento funciona, seguindo as instruções da empresa."
+      : "use as ferramentas da agenda agora ou pergunte o que falta para agendar."}`;
+  }
   const scheduling = /\b(agend\w*|reserv\w*|remarc\w*|marcar|marcad[oa]|hor[aá]rios?)\b/i;
-  const cleanedText = stripNonBookingScheduleTerms(text);
-  const cleanedUserText = stripNonBookingScheduleTerms(userText);
-  if (result.disabled && (scheduling.test(cleanedText) || scheduling.test(cleanedUserText))) return result.fallback;
-  if (!result.booked && /\b(agendei|reservei|marquei|remarquei|(?:hor[aá]rio|agendamento|reserva|visita|atendimento)\s+(?:(?:est[aá]|ficou|foi)\s+)?(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) return result.fallback;
-  if (!result.booked && /\b(?:vou|vamos|assim que|deixei|já)\b.{0,100}\b(?:consultar|confirmar|reservar|anotad[oa]|retorno|retornar)\b/i.test(text) && (scheduling.test(cleanedText) || scheduling.test(cleanedUserText))) return result.fallback;
-  if (!result.booked && (scheduling.test(cleanedText) || scheduling.test(cleanedUserText))
-    && /\b(?:deixa\s+eu|vou|vamos|s[oó]\s+um\s+minutinho|j[aá]\s+te)\b[\s\S]{0,160}\b(?:checar|verificar|olhar|confirmo|confirmar|retorno|retornar)\b/i.test(text)) return result.fallback;
-  return text;
+  const promises = /\b(?:deixa\s+eu|vou|vamos|s[oó]\s+um\s+minutinho|j[aá]\s+te)\b[\s\S]{0,160}\b(?:checar|consultar|verificar|olhar|confirmo|confirmar|reservar|retorno|retornar)\b/i;
+  if (!result.disabled && promises.test(text) && (scheduling.test(stripNonBookingScheduleTerms(text)) || scheduling.test(stripNonBookingScheduleTerms(userText)))) {
+    return "Nota interna: sua resposta promete consultar ou confirmar um horário depois. Não prometa: consulte agora com as ferramentas da agenda e responda com o resultado, ou pergunte o dia e o horário que faltam.";
+  }
+  return null;
 }
 import { loadPlatformCustomerContext } from "@/lib/billing/customer-journey";
 import { customSoftwareContext } from "./custom-software";
@@ -230,7 +236,7 @@ type AgentHumanHandoffRequest = { motivo: string; resumo: string | null };
 /** The agent decides when a person takes over; the system then pauses and notifies the responsible. */
 const humanHandoffToolDeclaration = {
   name: "chamar_responsavel",
-  description: "Chama o responsável humano da empresa para assumir esta conversa: ele recebe um aviso no WhatsApp e o atendimento automático pausa depois da sua resposta. Use quando o cliente pedir para falar com uma pessoa (responsável, atendente, dono, gerente, humano), quando aceitar a sua oferta de chamar alguém, ou quando houver algo que só uma pessoa resolve e você não consegue resolver com as informações e ferramentas que tem (reclamação séria, problema de pagamento ou entrega sem solução, negociação fora das regras). Não use para dúvidas que você mesmo responde, nem quando o cliente só cita outra pessoa sem pedir atendimento (ex.: 'vou ver com meu marido').",
+  description: "Avisa o responsável humano da empresa no WhatsApp para ele entrar nesta conversa. Você continua atendendo normalmente até ele escrever. Use quando o cliente pedir para falar com uma pessoa (responsável, atendente, dono, gerente, humano), quando aceitar a sua oferta de chamar alguém, ou quando houver algo que só uma pessoa resolve e você não consegue resolver com as informações e ferramentas que tem (reclamação séria, problema de pagamento ou entrega sem solução, negociação fora das regras). Não use para dúvidas que você mesmo responde, nem quando o cliente só cita outra pessoa sem pedir atendimento (ex.: 'vou ver com meu marido').",
   parameters: { type: "object", properties: {
     motivo: { type: "string", description: "Por que o responsável precisa assumir, em uma frase." },
     resumo: { type: "string", description: "Resumo curto do que o cliente quer, para o responsável já entrar sabendo." },
@@ -240,7 +246,7 @@ const humanHandoffToolDeclaration = {
 const humanHandoffToolInstructionLines = [
   "ENCAMINHAMENTO PARA PESSOAS:",
   "- Você decide quando chamar o responsável humano, com a ferramenta chamar_responsavel. Use-a quando o cliente pedir para falar com uma pessoa (com quaisquer palavras), quando ele aceitar a sua oferta de chamar alguém, ou quando só uma pessoa puder resolver.",
-  "- Depois que a ferramenta confirmar, responda com as suas palavras que chamou o responsável e que ele continua a conversa por aqui, sem prometer prazo. Sem essa confirmação, nunca diga que avisou, encaminhou ou passou a conversa para alguém.",
+  "- Depois que a ferramenta confirmar, responda com as suas palavras que chamou o responsável e que ele vai falar com o cliente por aqui, sem prometer prazo. Enquanto ele não entrar, continue respondendo e ajudando em tudo o que você consegue resolver. Sem essa confirmação, nunca diga que avisou, encaminhou ou passou a conversa para alguém.",
   "- Se o cliente só mencionar outra pessoa sem pedir atendimento (ex.: 'vou ver com meu marido'), ou pedir uma orientação que você consegue dar, continue atendendo normalmente.",
   "- Não ofereça serviço, profissional, especialista, avaliação ou consulta que a empresa não vende. Se o cliente pedir algo que não existe no catálogo, diga com naturalidade que a empresa não oferece e continue ajudando.",
 ];
@@ -250,6 +256,13 @@ function readHumanHandoffToolArgs(args: JsonRecord): AgentHumanHandoffRequest {
 }
 
 const generalToolMaxRounds = 4;
+
+/** The agent, not a phrase list, decides that the contact asked to stop receiving messages. */
+const stopContactToolDeclaration = {
+  name: "parar_mensagens",
+  description: "Registra que o contato não quer mais receber mensagens da empresa e encerra o atendimento. Use somente quando ele pedir claramente para parar de receber mensagens, sair da lista ou não ser mais chamado. Não use quando ele só recusa um produto, encerra a conversa, adia a compra ou cancela um pedido.",
+  parameters: { type: "object", properties: {} },
+};
 
 /** Flag v2: the agent, not a phrase list, decides when the company's location card is sent. */
 const companyLocationToolDeclaration = {
@@ -281,7 +294,7 @@ function selectCompanyLocationToSend(locations: RuntimeOrganizationLocation[], a
 /** Tools that write (agenda, post-sale request): a confirmed reply after one of them is the system's fact, not a claim. */
 const agendaWriteToolNames = new Set(["agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca", "solicitar_pos_venda"]);
 
-const humanHandoffToolResult = { ok: true, mensagem: "Responsável chamado. Ele recebe o aviso assim que você enviar esta resposta e o atendimento automático pausa. Diga ao cliente, com suas palavras, que chamou o responsável e que ele segue a conversa por aqui; não prometa prazo." };
+const humanHandoffToolResult = { ok: true, mensagem: "Responsável chamado. Ele recebe o aviso assim que você enviar esta resposta. Diga ao cliente, com suas palavras, que chamou o responsável e que ele vai falar por aqui; não prometa prazo. Você continua atendendo até ele entrar na conversa." };
 
 const geminiSafetySettings = [
   { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
@@ -688,7 +701,7 @@ async function expireZombieRuns(client: SupabaseClient) {
   const zombieCutoff = new Date(Date.now() - ZOMBIE_TIMEOUT_MS).toISOString();
   const queuedCutoff = new Date(Date.now() - QUEUED_EXPIRY_MS).toISOString();
 
-  const [zombies, expired, expiredWindow] = await Promise.all([
+  const [zombies, expired, expiredPause, expiredWindow] = await Promise.all([
     client
       .from("agent_runs")
       .update({
@@ -710,6 +723,19 @@ async function expireZombieRuns(client: SupabaseClient) {
       .lt("created_at", queuedCutoff)
       // A run waiting for the AI window ages from the moment the window opens, not from its creation.
       .or("metadata->>ai_schedule_deferred.is.null,metadata->>ai_schedule_deferred.neq.true")
+      // Same for a message held while a person had the conversation: it ages from the end of the pause.
+      .or("metadata->>humanFallback.is.null,metadata->>humanFallback.neq.true")
+      .select("id"),
+    client
+      .from("agent_runs")
+      .update({
+        run_status: "failed",
+        error_message: "Timeout: run retida por atendimento humano sem processamento 1 hora apos a pausa.",
+        finished_at: now,
+      })
+      .eq("run_status", "queued")
+      .eq("metadata->>humanFallback", "true")
+      .lt("metadata->>humanFallbackResumeAt", queuedCutoff)
       .select("id"),
     client
       .from("agent_runs")
@@ -726,7 +752,7 @@ async function expireZombieRuns(client: SupabaseClient) {
 
   return {
     zombies: (zombies.data ?? []).length,
-    expiredQueued: (expired.data ?? []).length + (expiredWindow.data ?? []).length,
+    expiredQueued: (expired.data ?? []).length + (expiredPause.data ?? []).length + (expiredWindow.data ?? []).length,
   };
 }
 
@@ -813,7 +839,8 @@ async function processWhatsappAgentRunWithScope(input: {
       await assertWhatsappRunIsLive(client, { organizationId: organization.id, instanceId: context.instance.id,
         providerMessageId: asString(run.metadata?.providerMessageId),
         webhookEventId: asString(run.metadata?.webhookEventId), eventType: asString(run.metadata?.providerEventType) ?? "messages",
-        scheduled: run.metadata?.ai_schedule_deferred === true });
+        // A message held by the AI window or by a person's pause is judged by when it arrived, not by the wait.
+        scheduled: run.metadata?.ai_schedule_deferred === true || run.metadata?.humanFallback === true });
       await assertAgentAttendanceAllowed(client, attendanceInput);
     };
     if (outboundScope) outboundScope.assertAttendance = assertAttendance;
@@ -887,15 +914,13 @@ async function processWhatsappAgentRunWithScope(input: {
     }
 
     const latestInbound = findLatestInbound(context.messages);
+    // Facts the system verified in this turn. The model reads them and writes the reply; none of them is sent as is.
+    const turnNotes: string[] = [];
     if (latestInbound && JSON.stringify(latestInbound).includes("agenda-action:")) {
       await assertRunStillTargetsLatestInbound(client, context, latestInbound);
       const { consumeAgendaAction } = await import("@/lib/automations/agenda-notifications");
       const reply = await consumeAgendaAction(client, { organizationId: organization.id, phone, payload: latestInbound.payload, text: latestInbound.text_content ?? "" });
-      if (reply) {
-        const sent = await sendWhatsappText({ credentials: context.credentials, token, phone, text: reply, trackId: `agenda_action_${run.id}` });
-        await saveOutboundMessage(client, context, { text: reply, mode: "text", providerResponse: sent });
-        return await completeRun(client, run.id, reply, { sent: true, reason: "customer_agenda_action" });
-      }
+      if (reply) turnNotes.push(`Nota interna: o cliente tocou em um botão da agenda. Resultado registrado pelo sistema: ${reply.replace(/\s+/g, " ")} Conte isso a ele com as suas palavras, sem mudar os fatos.`);
     }
     const conversationPaused = readHumanPauseUntil(context.conversationMetadata);
     if (behavior.humanIntervention && conversationPaused && conversationPaused.getTime() > Date.now()) {
@@ -911,30 +936,10 @@ async function processWhatsappAgentRunWithScope(input: {
       });
     }
 
-    const viewOnceReply = await maybeHandleViewOnceInboundMessage({
-      client,
-      context,
-      token,
-      phone,
-      latestInbound,
-    });
+    const viewOnce = isViewOnceInboundMessage(latestInbound);
+    if (viewOnce) turnNotes.push("Nota interna: o cliente enviou uma mídia de visualização única, que não pode ser aberta por aqui. Peça, com as suas palavras, que ele reenvie como mídia normal ou descreva o que era. Não finja que viu.");
 
-    if (viewOnceReply) {
-      if (behavior.markAsRead) {
-        await markConversationRead(context.credentials, token, phone, context.providerChatId, context.providerMessageId);
-      }
-
-      await maybeSetInstanceAvailable(context, token, "after");
-
-      return await completeRun(client, run.id, preview(viewOnceReply.text, 500), {
-        sent: true,
-        reason: "view_once_message_requires_resend",
-        messages: 1,
-        mode: viewOnceReply.mode,
-      });
-    }
-
-    await maybeSendMediaProcessingAcknowledgement({
+    if (!viewOnce) await maybeSendMediaProcessingAcknowledgement({
       client,
       context,
       token,
@@ -948,7 +953,7 @@ async function processWhatsappAgentRunWithScope(input: {
       await persistMediaAcknowledgementFailure(client, context, latestInbound, error);
     });
 
-    let userText = await resolveInboundUserText({
+    let userText = viewOnce ? latestInbound?.text_content?.trim() || "[mídia de visualização única]" : await resolveInboundUserText({
       client,
       context,
       token,
@@ -1028,32 +1033,18 @@ async function processWhatsappAgentRunWithScope(input: {
       const custom = await customSoftwareContext(client,{organizationId:organization.id,leadId:lead.id,conversationId:context.conversationId,text:userText}).catch(()=>({instruction:"A consulta de agenda está temporariamente indisponível. Registre a preferência do interessado para a equipe. Não confirme horário nem apresente preço para desenvolvimento personalizado.",reply:null}));
       if(custom){
         context.knowledge.unshift({id:"custom-software-live",title:"SOLUÇÕES PERSONALIZADAS — REUNIÃO",content:custom.instruction,metadata:{extracted_text:true},created_at:new Date().toISOString()});
-        if(custom.reply){
-          await assertRunStillTargetsLatestInbound(client,context,latestInbound);
-          const sent=await sendAgentResponse({client,context,token,phone,text:custom.reply});
-          for(const message of sent)if(!message.persisted)await saveOutboundMessage(client,context,message);
-          return await completeRun(client,run.id,custom.reply,{sent:true,reason:"custom_software_meeting",messages:sent.length,mode:"text"});
-        }
+        if(custom.reply)turnNotes.push(`Nota interna: a reunião foi reservada agora pelo sistema. ${custom.reply.replace(/\s+/g," ")} Confirme ao cliente com as suas palavras, sem mudar a data nem o link.`);
       }
     }
 
-    const financialReply = await handleLeadFinancialEvidence({
-      client,
-      context,
-      latestInbound,
-      userText,
-      token,
-      phone,
-    });
-
-    if (financialReply) {
-      return await completeRun(client, run.id, preview(financialReply, 500), { sent: true, reason: "financial_review", messages: 1, mode: "text" });
-    }
+    const financialReview = await handleLeadFinancialEvidence({ client, context, latestInbound, userText });
+    if (financialReview) turnNotes.push(financialReview.note);
 
     // With order tools the model interprets edits and payment changes; the
     // legacy phrase routes stay in place for every other instance.
-    const orderToolScope = latestInbound ? resolveOrderToolScope(context) ?? resolveCartToolScope(context) : null;
-    const revisedOrder = orderToolScope ? null : await maybeHandleSalesCatalogOrderRevision({ client, context, token, phone, latestInbound, userText });
+    const orderToolScope = latestInbound ? resolveOrderToolScope(context, financialReview?.review) ?? resolveCartToolScope(context) : null;
+    const phraseRoutes = !orderToolScope && !orderToolsV2(context);
+    const revisedOrder = !phraseRoutes ? null : await maybeHandleSalesCatalogOrderRevision({ client, context, token, phone, latestInbound, userText });
     if (revisedOrder) {
       return await completeRun(client, run.id, preview(revisedOrder.text, 500), { sent: true, reason: "sales_catalog_order_revision", messages: 1, mode: revisedOrder.mode });
     }
@@ -1137,29 +1128,11 @@ async function processWhatsappAgentRunWithScope(input: {
       return await completeRun(client, run.id, "Protecao contra loop acionada.", { skipped: true, reason: "bot_loop_protection" });
     }
 
-    if (behavior.detectOptOut && behaviorSignals.some((signal) => signal.type === "whatsapp.lead.opt_out")) {
-      await recordLeadOptOut(client, context);
-      const optOutText = "Entendido. Vou respeitar seu pedido e não seguir com novas mensagens por aqui.";
-      const sent = await sendWhatsappText({
-        credentials: context.credentials,
-        token,
-        phone,
-        text: optOutText,
-        trackId: `lead_opt_out_${run.id}`,
-        replyId: latestInbound?.provider_message_id ?? undefined,
-        mentions: resolveGroupMentions(context, latestInbound),
-      });
-      await pauseConversationForHuman(client, context.conversationId, behavior, "lead_opt_out");
-      await saveOutboundMessage(client, context, {
-        text: optOutText,
-        mode: "text",
-        providerResponse: sent,
-      });
-
-      return await completeRun(client, run.id, "Lead pediu opt-out.", { sent: true, reason: "lead_opt_out" });
+    if (behavior.detectOptOut && lead?.id && behaviorSignals.some((signal) => signal.type === "whatsapp.lead.opt_out")) {
+      turnNotes.push("Nota interna: esta mensagem parece um pedido para parar de receber mensagens. Se for isso mesmo, chame parar_mensagens e responda uma única frase curta e respeitosa, sem oferecer nada.");
     }
 
-    const existingCheckoutLink = orderToolScope ? null : await maybeSendExistingSalesCatalogCheckoutLink({
+    const existingCheckoutLink = !phraseRoutes ? null : await maybeSendExistingSalesCatalogCheckoutLink({
       client,
       context,
       token,
@@ -1195,25 +1168,10 @@ async function processWhatsappAgentRunWithScope(input: {
 
     const humanRequestText = getLeadAuthoredHumanRequestText(latestInbound, userText);
 
-    // With the tool the agent decides; the phrase list only covers a reply that fails to generate.
-    const handoffByTool = behavior.humanIntervention && behavior.detectHumanRequest && !isGroupChat && orderToolsV2(context);
+    // The agent decides. The phrase list never answers: it only makes sure the responsible is told when no reply could be generated.
+    const handoffByTool = behavior.humanIntervention && behavior.detectHumanRequest;
     const keywordHandoff = handoffByTool && Boolean(humanRequestText.trim()) && !isConsultativeSalesGuidanceRequest(humanRequestText)
       && (isHumanHandoffRequest(humanRequestText) || acceptsOfferedHumanHandoff(context.messages, humanRequestText));
-    const humanHandoffIntent = behavior.humanIntervention && behavior.detectHumanRequest && !handoffByTool
-      ? await detectHumanHandoffIntent({ client, context, text: humanRequestText, useAiContext: behavior.humanHandoffAiDetection }).catch(() => null)
-      : null;
-
-    if (humanHandoffIntent?.handoff) {
-      return await handleLeadHumanHandoffRequest({
-        client,
-        context,
-        token,
-        phone,
-        latestInbound,
-        requestText: humanRequestText || userText,
-        detection: humanHandoffIntent,
-      });
-    }
 
     if (isLeadQualificationPlaybookActive(context.qualification) && lead?.id) {
       await analyzeAndPersistLeadQualification(client, context).catch(async (error: unknown) => {
@@ -1319,8 +1277,9 @@ async function processWhatsappAgentRunWithScope(input: {
     const goodbye = lead?.id && !isGroupChat && latestInbound && !agentClosing && mayBeGoodbye(stripRuntimeNotes(userText))
       && context.messages.some(message => message.direction === "outbound")
       ? { silent: agentSaidGoodbye(context.messages.filter(message => !isAgentSideDisplayMessage(message)), latestInbound.id), chosen: false } : null;
-    const extraTools: RuntimeExtraTools | null = goodbye || support || callNow || agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
-      declarations: [...(goodbye ? [endConversationToolDeclaration] : []), ...(callNow ? [callNow.callNowToolDeclaration] : []), ...(support?.supportToolDeclarations ?? []), ...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
+    const stopContact = behavior.detectOptOut && lead?.id && latestInbound ? { chosen: false } : null;
+    const extraTools: RuntimeExtraTools | null = stopContact || goodbye || support || callNow || agendaTools || postSaleModule || companyLocations.length || menuByAgent || intelligenceTools ? {
+      declarations: [...(stopContact ? [stopContactToolDeclaration] : []), ...(goodbye ? [endConversationToolDeclaration] : []), ...(callNow ? [callNow.callNowToolDeclaration] : []), ...(support?.supportToolDeclarations ?? []), ...(intelligenceTools?.declarations ?? []), ...(agendaTools?.declarations ?? []), ...(postSaleModule ? [postSaleModule.postSaleToolDeclaration] : []),
         ...(companyLocations.length ? [companyLocationToolDeclaration] : []), ...(menuByAgent ? [salesCatalogMenuToolDeclaration] : [])],
       execute: async (name, args) => {
         if (intelligenceTools?.declarations.some(tool => tool.name === name)) return intelligenceTools.execute(name, args);
@@ -1332,6 +1291,12 @@ async function processWhatsappAgentRunWithScope(input: {
               // The history keeps that it was sent, never the link itself.
               await saveOutboundMessage(client, context, { text: "Link para criar uma nova senha enviado.", mode: "text", providerResponse: JSON.parse(support.hidePasswordCode(JSON.stringify(providerResponse ?? {}))), chunkIndex: 0, chunksTotal: 1 });
             } }, name, args);
+        }
+        if (stopContact && name === stopContactToolDeclaration.name) {
+          await assertRunStillTargetsLatestInbound(client, context, latestInbound);
+          await recordLeadOptOut(client, context);
+          stopContact.chosen = true;
+          return { ok: true, aviso: "Registrado: a empresa não vai mais chamar este contato. Escreva uma única frase curta e respeitosa confirmando, sem pergunta e sem oferta." };
         }
         if (goodbye && name === endConversationToolDeclaration.name) {
           goodbye.chosen = true;
@@ -1382,9 +1347,7 @@ async function processWhatsappAgentRunWithScope(input: {
       try {
         const { queueAgendaHandoff } = await import("@/lib/automations/agenda-handoff");
         await queueAgendaHandoff(client, { organizationId: organization.id, leadId: lead.id, conversationId: context.conversationId, agentId: agent.id, runId: run.id, instanceId: context.instance.id, reason: agendaTurn.handoffReason, requestText: stripRuntimeNotes(userText) || (latestInbound?.text_content ?? "") });
-        // Let the LLM compose a natural, empathetic response instead of a robotic
-        // system message.  The agendaContext guides the model; enforceAgendaResponse
-        // still blocks any false booking confirmation via result.fallback.
+        // The model writes the reply; a false booking confirmation goes back to it with a note.
         agendaTurn.context += " O pedido de agendamento foi encaminhado para o responsável humano verificar a disponibilidade. Avise o lead naturalmente que o horário foi repassado ao responsável para confirmação. Não afirme que o horário está confirmado nem que a reserva foi feita. Não use tom de sistema ou frases como 'não consegui concluir'.";
         agendaTurn.reply = undefined;
       } catch {
@@ -1392,6 +1355,19 @@ async function processWhatsappAgentRunWithScope(input: {
         agendaTurn.reply = undefined;
       }
     }
+    if (agendaTurn?.reply) {
+      agendaTurn.context += ` Resultado da agenda para você contar ao cliente com as suas palavras, sem mudar dia, hora ou local: ${agendaTurn.reply.replace(/\s+/g, " ")}`;
+    }
+    const complianceBoundary = restrictedMedicalCommerceReply(context, "");
+    if (complianceBoundary) turnNotes.push(complianceNote(complianceBoundary));
+    // What the system can prove wrong in a reply. The model gets the note and writes again; its text is never replaced.
+    const reviewReply = (text: string) => [
+      identityNote(text, behavior, agent),
+      ((blocked) => blocked ? complianceNote(blocked) : null)(offersRestrictedItem(text, context)),
+      agendaTurn ? agendaClaimNote(text, userText, { disabled: agendaTurn.disabled, booked: agendaTurn.booked || Boolean(agendaTools?.outcome.changed) }) : null,
+      orderToolScope || isGroupChat || !(runtimeAllowsCheckout(context) ? guardUnexecutedCheckoutClaim(text, context) : hasCheckoutActionClaim(text)) ? null
+        : "Nota interna: sua resposta fala em gerar, enviar ou fechar um pedido ou pagamento, mas nada disso aconteceu nesta conversa agora. Reescreva sem afirmar nem prometer isso e siga ajudando com o que o cliente pediu.",
+    ].filter(Boolean).join("\n") || null;
     const cachedAiResponse = readCachedRunResponse(context.run.metadata);
     const salesCatalogShippingQuotes = buildRuntimeSalesCatalogShippingQuoteContext({
       context,
@@ -1429,7 +1405,8 @@ async function processWhatsappAgentRunWithScope(input: {
       salesCatalogOrders: context.salesCatalogOrders, storeInsights: context.storeInsights, learnings: context.learnings, formation: context.formation,
       crossAgentContext: context.crossAgentContext, commerceStoreContext: context.commerceStoreContext,
       registeredClientContext, messages: context.messages, latestInbound,
-      userText: agentClosing ? `${userText}\n${agentClosing.agentClosingNote}` : userText,
+      userText: [userText, agentClosing?.agentClosingNote, ...turnNotes].filter(Boolean).join("\n"),
+      reviewReply,
       conversationMetadata: context.conversationMetadata,
       humanHandoffTool: handoffByTool,
       extraTools,
@@ -1469,14 +1446,18 @@ async function processWhatsappAgentRunWithScope(input: {
       throw error;
     });
     if (!thinking) {
-      return await handleLeadHumanHandoffRequest({ client, context, token, phone, latestInbound, requestText: humanRequestText || userText,
+      // No ready-made reply goes to the customer: the responsible is told and takes it from here.
+      const { notificationResult } = await applyLeadHumanHandoff({ client, context, latestInbound, requestText: humanRequestText || userText,
         detection: { handoff: true, source: "keyword", confidence: 0.98, reason: "generation_failed_explicit_request" } });
+      return await completeRun(client, run.id, "Resposta não gerada; responsável avisado.", { skipped: true, reason: "generation_failed_responsible_called", handoffNotification: notificationResult });
     }
     // The notice was sent by the tool and the phone is about to ring: a second message would only get in the way.
     if (callNowState.started) {
       return await completeRun(client, run.id, "Ligação pedida pelo contato", { sent: true, reason: "voice_call_requested", messages: 1, mode: "text" });
     }
     const { toolTurn, generated, thinkingMs } = thinking;
+    // The model was told the rule and offered the item anyway: the text is not delivered.
+    if (offersRestrictedItem(generated.text, context)) throw new Error("Resposta recusada pela regra de conformidade da empresa.");
     // Both sides already said goodbye: at most a reaction, never another message.
     if (goodbye?.chosen && goodbye.silent && !toolTurn?.deferred.length && !toolTurn?.calls.some(call => call.ok && call.name !== endConversationToolDeclaration.name) && !generated.humanHandoff) {
       await assertRunStillTargetsLatestInbound(client, context, latestInbound);
@@ -1497,14 +1478,6 @@ async function processWhatsappAgentRunWithScope(input: {
       agendaTurn = { ...agendaTurn, booked: true, bookingId: aiResponse.agendaChange.bookingId, actionUrls: aiResponse.agendaChange.actionUrls };
     }
 
-    if (agendaTurn) {
-      // A company may pause scheduling while the model is composing its reply.
-      const activation = await client.from("customer_agenda_settings").select("enabled").eq("organization_id", organization.id).maybeSingle();
-      if (!agendaTurn.booked && (activation.error || !activation.data?.enabled)) {
-        agendaTurn = (await import("@/lib/automations/agenda-agent")).disabledAgendaTurn();
-      }
-      aiResponse = { ...aiResponse, text: enforceAgendaResponse(aiResponse.text, userText, agendaTurn) };
-    }
     const aiText = aiResponse.text;
 
     if (!cachedAiResponse) {
@@ -1596,6 +1569,8 @@ async function processWhatsappAgentRunWithScope(input: {
           summary: aiResponse.humanHandoff.resumo })
       : null;
 
+    if (stopContact?.chosen && !isGroupChat) await pauseConversationForHuman(client, context.conversationId, behavior, "lead_opt_out");
+
     const sticker = await sendContextualSticker(context.credentials, token, phone, aiText, behavior).catch(() => null);
     if (sticker) await recordAgentSideMessage(client, context, { messageType: "StickerMessage", text: null, providerResponse: sticker.providerResponse, extra: { sent_media: { kind: "sticker", url: sticker.url } } }).catch(() => {});
 
@@ -1616,7 +1591,7 @@ async function processWhatsappAgentRunWithScope(input: {
         extractNegotiationState(client, context),
       ]);
     }
-    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome && !agentClosing && !goodbye?.chosen) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
+    if (!agendaTurn?.booked && !agendaTurn?.handoffReason && !humanHandoffOutcome && !agentClosing && !goodbye?.chosen && !stopContact?.chosen) await scheduleProactiveFollowUp(context, outbound.map(message => message.text).join("\n")).catch((error) => console.error("follow_up_schedule_failed", { runId: context.run.id, message: error instanceof Error ? error.message : "unknown" }));
 
     if (isGroupChat && context.groupSender) await noteGroupConversation(client, context, userText);
 
@@ -1627,7 +1602,7 @@ async function processWhatsappAgentRunWithScope(input: {
       agenda_booking_id: agendaTurn?.bookingId ?? null,
       agenda_handoff: Boolean(agendaTurn?.handoffReason),
       order_tool_calls: toolTurn?.calls ?? null,
-      human_handoff: humanHandoffOutcome ? { reason: aiResponse.humanHandoff?.motivo ?? null, pausedUntil: humanHandoffOutcome.pausedUntil, notification: humanHandoffOutcome.notificationResult } : null,
+      human_handoff: humanHandoffOutcome ? { reason: aiResponse.humanHandoff?.motivo ?? null, notification: humanHandoffOutcome.notificationResult } : null,
       text_usage_event_id: textMetering?.usageEventId ?? null,
       text_usage_billing_mode: textMetering?.billingMode ?? null,
       text_usage_charge_credits: textMetering?.chargeCredits ?? null,
@@ -2661,9 +2636,7 @@ async function handleLeadFinancialEvidence(input: {
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
   latestInbound: ConversationMessageRow | null;
   userText: string;
-  token: string;
-  phone: string;
-}): Promise<string | null> {
+}): Promise<{ note: string; review: { orderId: string | null } } | null> {
   const { client, context, latestInbound } = input;
   if (!context.lead?.id || !latestInbound) return null;
   const intent = paymentEvidenceIntent(latestInbound.text_content ?? "", Boolean(detectInboundMediaKind(latestInbound)), input.userText);
@@ -2693,8 +2666,8 @@ async function handleLeadFinancialEvidence(input: {
     "Consulte o processador/extrato. Não libere entrega nem peça novo pagamento com base apenas no comprovante.",
     `Revisão: ${review.id}. Consulte o arquivo do lead no painel.`,
   ].filter(Boolean).join("\n");
-  const pausedUntil = await pauseConversationForHuman(client, context.conversationId, context.behavior, "financial_review", {
-    source: "payment_review", status: "awaiting_human", review_id: review.id, order_id: review.order_id,
+  await markConversationAwaitingHuman(client, context.conversationId, "financial_review", {
+    source: "payment_review", requested_text: "conferir o pagamento informado pelo cliente", review_id: review.id, order_id: review.order_id,
     requested_at: review.requested_at, lead_id: context.lead.id,
   });
   await updateLeadMetadata({ client, organizationId: context.organization.id, leadId: context.lead.id,
@@ -2703,7 +2676,7 @@ async function handleLeadFinancialEvidence(input: {
     const notification: WhatsappHandoffNotificationEventData = {
       organizationId: context.organization.id, whatsappInstanceId: context.instance.id, conversationId: context.conversationId,
       leadId: context.lead.id, agentId: context.agent.id, agentRunId: context.run.id, leadName: context.lead.display_name,
-      leadPhone: context.lead.phone_number, requestText, requestedAt: review.requested_at, pausedUntil,
+      leadPhone: context.lead.phone_number, requestText, requestedAt: review.requested_at,
       notificationNumbers: resolveHumanHandoffNotificationNumbers(context, "payment_issue"),
       notificationCooldownMinutes: context.behavior.humanHandoffNotificationCooldownMinutes, source: "financial_review",
     };
@@ -2712,12 +2685,12 @@ async function handleLeadFinancialEvidence(input: {
   }
   // A durable pending notification remains visible and retryable if delivery fails.
   await deliverPaymentReviewNotification(client, review.id).catch(() => undefined);
-  const text = intent.evidence
-    ? "Recebi sua informação e registrei o caso para nossa equipe conferir. Ainda não temos confirmação desse pagamento. Se apareceu um débito, você pode verificar com seu banco; aguarde nossa conferência antes de tentar pagar novamente."
-    : "Esse pagamento está em conferência pela nossa equipe. Ainda não temos confirmação; vamos conferir antes de pedir uma nova tentativa.";
-  const sent = await sendWhatsappText({ credentials: context.credentials, token: input.token, phone: input.phone, text, trackId: `financial_review_${context.run.id}` });
-  await saveOutboundMessage(client, context, { text, mode: "text", providerResponse: sent });
-  return text;
+  const note = `Nota interna: ${intent.evidence
+    ? "o cliente informou um pagamento ou mandou um comprovante. O sistema registrou e avisou a equipe, que vai conferir."
+    : "há um pagamento deste cliente em conferência pela equipe."} O pagamento AINDA NÃO está confirmado: não diga que foi aprovado nem recusado, não peça para pagar de novo e não reenvie cobrança desse pedido. ${intent.evidence
+    ? "Conte isso a ele com as suas palavras; se apareceu um débito, ele também pode verificar com o banco."
+    : "Só toque nesse assunto se ele perguntar. Se ele falar de outra coisa, atenda normalmente."}`;
+  return { note, review: { orderId: review.order_id } };
 }
 async function maybeAttachSalesCatalogShippingQuoteToOrder(input: {
   client: SupabaseClient;
@@ -5084,6 +5057,8 @@ async function generateAgentResponse(input: {
   extraTools?: RuntimeExtraTools | null;
   /** Rules for the extra tools, shown with the company context. */
   extraToolLines?: string[];
+  /** Internal note when the reply contradicts a verified fact; the model rewrites it. */
+  reviewReply?: (text: string) => string | null;
 }): Promise<AgentResponseResult> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
@@ -5112,10 +5087,23 @@ async function generateAgentResponse(input: {
   let humanHandoff: AgentHumanHandoffRequest | null = null;
   let toolUsage: GeminiTokenUsage | null = null;
   // Up to a few tool rounds (check slots, then book); the last one must answer the customer.
-  for (let round = 0; toolDeclarations.length && round < generalToolMaxRounds; round++) {
+  let corrected = false, emptyRetried = false;
+  for (let round = 0; round < generalToolMaxRounds + 2; round++) {
+    const lastToolRound = round >= generalToolMaxRounds - 1;
     const parts = readGeminiCandidateParts(data);
-    const calls = parts.map(part => readRecord(readRecord(part)?.functionCall)).filter((call): call is JsonRecord => Boolean(call?.name));
-    if (!calls.length) break;
+    const calls = round < generalToolMaxRounds ? parts.map(part => readRecord(readRecord(part)?.functionCall)).filter((call): call is JsonRecord => Boolean(call?.name)) : [];
+    if (!calls.length) {
+      const draft = extractCompleteGeminiAgentText(data);
+      const note = draft ? corrected ? null : input.reviewReply?.(draft) : emptyRetried || extractGeminiBlockReason(data) ? null : emptyReplyNote;
+      if (!note) break;
+      if (draft) corrected = true; else emptyRetried = true;
+      toolUsage = sumGeminiUsage(toolUsage, extractGeminiUsageMetadata(data));
+      if (draft) contents.push({ role: "model", parts: [{ text: draft }] });
+      contents.push({ role: "user", parts: [{ text: note }] });
+      ({ response, data, explicitCache } = await generate(toolDeclarations.length ? lastToolRound ? "NONE" : "AUTO" : null));
+      if (!response.ok) throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
+      continue;
+    }
     toolUsage = sumGeminiUsage(toolUsage, extractGeminiUsageMetadata(data));
     const responses: JsonRecord[] = [];
     for (const call of calls) {
@@ -5134,7 +5122,7 @@ async function generateAgentResponse(input: {
       responses.push({ functionResponse: { name, ...(call.id ? { id: call.id } : {}), response: result } });
     }
     contents.push({ role: "model", parts }, { role: "user", parts: responses });
-    ({ response, data, explicitCache } = await generate(round === generalToolMaxRounds - 1 ? "NONE" : "AUTO"));
+    ({ response, data, explicitCache } = await generate(lastToolRound ? "NONE" : "AUTO"));
     if (!response.ok) throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
   }
 
@@ -5147,11 +5135,7 @@ async function generateAgentResponse(input: {
       : "Gemini nao retornou uma resposta para o lead.");
   }
 
-  const renderedText = enforceIdentityGuard(
-    normalizeAssistantText(renderLinkButtonTags(text, input.linkButtons, input)),
-    input.behavior,
-    input.agent,
-  );
+  const renderedText = normalizeAssistantText(renderLinkButtonTags(text, input.linkButtons, input));
 
   return {
     text: renderedText,
@@ -5166,6 +5150,9 @@ async function generateAgentResponse(input: {
   };
 }
 
+const emptyReplyNote = "Nota interna: sua resposta veio vazia. Escreva agora a mensagem para o cliente, com as suas palavras, respondendo ao que ele disse e usando o que as ferramentas já devolveram.";
+const transientGeminiStatus = new Set([429, 500, 502, 503, 504]);
+
 /**
  * One agent generation. With the explicit cache (pilot), the stable sections travel
  * as a provider cache and only the changing sections as the request instruction;
@@ -5177,9 +5164,15 @@ async function postAgentGeneration(input: {
 }): Promise<{ response: Response; data: unknown; explicitCache: string }> {
   const { url } = input;
   const send = async (body: JsonRecord) => {
-    const response = await fetchWithTimeout(url, {
+    const request = () => fetchWithTimeout(url, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store",
     }, geminiAgentResponseTimeoutMs, input.label);
+    let response = await request();
+    // There is no ready-made reply to fall back on: a passing provider failure gets one more try.
+    if (transientGeminiStatus.has(response.status)) {
+      await sleep(1500);
+      response = await request();
+    }
     const data = await withTimeout(readProviderResponse(response), geminiAgentResponseTimeoutMs, `${input.label} (leitura)`);
     return { response, data };
   };
@@ -5466,6 +5459,22 @@ function buildHumanHandbackInstruction(conversationMetadata: Record<string, unkn
   ].filter(Boolean);
 }
 
+const awaitingHumanWindowMs = 24 * 60 * 60 * 1000;
+
+/** The responsible was already told: the agent keeps answering and does not call again for the same thing. */
+function buildAwaitingHumanInstruction(conversationMetadata: Record<string, unknown> | null, now = Date.now()) {
+  const human = readRecord(readRecord(conversationMetadata)?.human_intervention);
+  const requestedAt = Date.parse(asString(human?.requested_at) ?? "");
+  if (human?.status !== "awaiting_human" || !Number.isFinite(requestedAt) || now - requestedAt > awaitingHumanWindowMs) return [];
+  if (Date.parse(asString(human.last_human_message_at) ?? "") > requestedAt) return [];
+  const about = asString(human.detection_reason) ?? asString(human.requested_text);
+  return [
+    "RESPONSÁVEL JÁ AVISADO",
+    `O responsável da empresa já recebeu o aviso desta conversa há ${Math.max(1, Math.round((now - requestedAt) / 60000))} min${about ? ` (motivo: ${preview(about.replace(/\s+/g, " "), 200)})` : ""} e ainda não escreveu.`,
+    "Continue atendendo normalmente e responda tudo o que você consegue resolver. Não chame de novo pelo mesmo motivo e não repita a cada mensagem que ele foi chamado; se o cliente perguntar, diga que ele já foi avisado e fala por aqui assim que puder.",
+  ];
+}
+
 const groupAttendanceRules = [
   "ATENDIMENTO EM GRUPO (prioridade máxima, acima de qualquer instrução de venda ou fechamento):",
   "- Você está respondendo dentro de um grupo do WhatsApp, com várias pessoas lendo. Responda só a pessoa que perguntou, de forma curta, útil e simpática.",
@@ -5688,6 +5697,7 @@ function buildSystemInstructionSections(input: {
       ...buildConversationArcInstruction(input.behavior, input.conversationMetadata),
       ...buildNegotiationStateInstruction(input.behavior, input.conversationMetadata),
       ...buildHumanHandbackInstruction(input.conversationMetadata, input.messages),
+      ...buildAwaitingHumanInstruction(input.conversationMetadata),
       ...buildSmallTalkContext(input.behavior),
     ] },
     { key: "commerce_conversation", lines: [
@@ -7244,6 +7254,19 @@ function runtimeAllowsCheckout(context: { agent: Pick<AgentRow, "metadata">; sal
   if (readRecord((context as { run?: { metadata?: unknown } }).run?.metadata)?.isGroupChat === true) return false;
   const inbound = findLatestInbound(context.messages);
   const current = text ?? inbound?.text_content ?? "";
+  const run = context as Partial<RunContext>;
+  if (run.instance && orderToolsV2(run as Pick<RunContext, "instance">)) {
+    // The model decides what the conversation is about: a budget, a visit or a table booked a moment ago never
+    // takes the order tools or the payment away. Only the catalog and the compliance rules do.
+    const activeRules = resolveContextComplianceRules(context).filter(rule => rule.is_enabled);
+    const open = (run.salesCatalogOrders ?? []).find(order => order.conversationId === run.conversationId && order.leadId === run.lead?.id
+      && isPaymentRecoverableCheckoutOrder(order));
+    if (open) return open.items.every(line => !activeRules.length || !isItemRestrictedByCompliance(line.title, activeRules));
+    if (selectSalesCatalogItemsFromText(context.salesCatalog, current).some(item => isRestrictedComplianceCatalogItem(item, activeRules))) return false;
+    return context.salesCatalog.length
+      ? context.salesCatalog.some(item => !isRestrictedComplianceCatalogItem(item, activeRules) && effectiveRuntimeDestination(item, context.agent) === "connectyhub_checkout")
+      : resolveRuntimeCommerceJourney(context.agent) === "checkout";
+  }
   if (isCommerceBudgetStatement(current)) return false;
   let selected = selectSalesCatalogItemsFromText(context.salesCatalog, current);
   if (!selected.length) {
@@ -8566,9 +8589,9 @@ async function maybeSendMediaProcessingAcknowledgement(input: {
     previousAcknowledgements,
   }).catch(() => null);
   const normalizedGenerated = normalizeMediaAcknowledgementText(generated?.text);
-  const acknowledgementText = normalizedGenerated && !isTooSimilarToRecentAcknowledgement(normalizedGenerated, previousAcknowledgements)
-    ? normalizedGenerated
-    : pickFallbackMediaAcknowledgement(input.context, target, previousAcknowledgements);
+  // Only the model writes this notice; without a good one, the reply about the media speaks for itself.
+  if (!normalizedGenerated || isTooSimilarToRecentAcknowledgement(normalizedGenerated, previousAcknowledgements)) return null;
+  const acknowledgementText = normalizedGenerated;
   const trackId = `agent_media_ack_${input.context.run.id}_${target.primaryMessage.id.slice(0, 8)}`;
   const runtimeEvent = buildMediaAcknowledgementRuntimeEvent(input.context, target, acknowledgementText);
 
@@ -8860,7 +8883,7 @@ function normalizeMediaAcknowledgementText(value: string | null | undefined) {
     .replace(/\s+/g, " ")
     .trim();
 
-  // A cut-off generation ("and", "Vou dar") is not an acknowledgement: the ready-made one is used instead.
+  // A cut-off generation ("and", "Vou dar") is not an acknowledgement: nothing is sent.
   if (!text || text.length > 140 || text.length < 12 || text.split(" ").length < 3) {
     return "";
   }
@@ -8906,70 +8929,6 @@ function tokenSimilarity(left: string, right: string) {
   }
 
   return intersection / union.size;
-}
-
-function pickFallbackMediaAcknowledgement(
-  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>,
-  target: MediaAcknowledgementTarget,
-  previous: string[],
-) {
-  const options = target.messages.length > 1
-    ? [
-        "opa, vou conferir essas midias aqui e ja te falo",
-        "recebi aqui, deixa eu olhar esse conjunto rapidinho",
-        "boa, vou abrir tudo aqui com calma e ja volto",
-        "ja chegaram aqui, vou conferir uma por uma rapidinho",
-      ]
-    : fallbackAcknowledgementOptionsForKind(target.primaryKind);
-  const seed = `${context.run.id}:${target.primaryMessage.id}:${context.messages.length}`;
-  const index = stableIndex(seed, options.length);
-
-  for (let attempt = 0; attempt < options.length; attempt += 1) {
-    const candidate = options[(index + attempt) % options.length];
-    if (!isTooSimilarToRecentAcknowledgement(candidate, previous)) {
-      return candidate;
-    }
-  }
-
-  return options[index];
-}
-
-function fallbackAcknowledgementOptionsForKind(kind: InboundMediaKind) {
-  if (kind === "video") {
-    return [
-      "opa, vou ver esse video aqui e ja te falo",
-      "boa, deixa eu assistir aqui rapidinho",
-      "recebi o video, vou olhar com calma agora",
-      "ja abri aqui, me da um momentinho pra ver",
-    ];
-  }
-
-  if (kind === "image") {
-    return [
-      "boa, deixa eu olhar essa foto aqui",
-      "recebi a foto, vou conferir rapidinho",
-      "opa, vou dar uma olhada nela agora",
-      "ja abriu aqui, me da so um momentinho",
-    ];
-  }
-
-  return [
-    "recebi o documento, vou abrir aqui rapidinho",
-    "boa, deixa eu conferir esse arquivo",
-    "vou verificar o documento aqui e ja te falo",
-    "ja chegou aqui, vou ler com calma rapidinho",
-  ];
-}
-
-function stableIndex(seed: string, length: number) {
-  if (length <= 1) return 0;
-
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = ((hash << 5) - hash + seed.charCodeAt(index)) | 0;
-  }
-
-  return Math.abs(hash) % length;
 }
 
 function buildMediaAcknowledgementRuntimeEvent(
@@ -9025,34 +8984,6 @@ async function persistMediaAcknowledgementFailure(
       providerMessageId: latestInbound?.provider_message_id ?? null,
       mediaKind,
     },
-  });
-}
-
-async function maybeHandleViewOnceInboundMessage(input: {
-  client: SupabaseClient;
-  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
-  token: string;
-  phone: string;
-  latestInbound: ConversationMessageRow | null;
-}) {
-  if (!isViewOnceInboundMessage(input.latestInbound)) {
-    return null;
-  }
-
-  await assertRunStillTargetsLatestInbound(input.client, input.context, input.latestInbound);
-  await setChatPresence(input.context.credentials, input.token, input.phone, "composing", 8000).catch(() => {});
-
-  return sendTextOutboundChunk({
-    client: input.client,
-    context: input.context,
-    token: input.token,
-    phone: input.phone,
-    text: "Recebi uma mídia de visualização única, mas por aqui eu não consigo abrir esse tipo de mensagem. Me envia de novo como mídia normal ou me descreve rapidinho o que era?",
-    chunkIndex: 1,
-    chunksTotal: 1,
-    replyId: input.latestInbound?.provider_message_id ?? undefined,
-    mentionMessage: input.latestInbound,
-    trackIdPrefix: "agent_view_once_resend",
   });
 }
 
@@ -9655,22 +9586,24 @@ async function sendAgentResponse(input: {
 }) {
   const { context } = input;
   const commerceJourney = resolveRuntimeCommerceJourney(context.agent);
-  const checkoutAllowed = runtimeAllowsCheckout(context);
-  const latestInbound = findLatestInbound(context.messages);
-  const medicalReply = restrictedMedicalCommerceReply(context, input.text);
-  if (medicalReply) {
-    await assertRunStillTargetsLatestInbound(input.client, context, latestInbound);
+  // A restricted subject gets the model's words only: no product photo, button or checkout goes with them.
+  if (restrictedMedicalCommerceReply(context, input.text)) {
+    await assertRunStillTargetsLatestInbound(input.client, context, findLatestInbound(context.messages));
     const providerResponse = await sendWhatsappText({ credentials: context.credentials, token: input.token, phone: input.phone,
-      text: medicalReply, trackId: `medical_boundary_${context.run.id}`, mentions: resolveGroupMentions(context) });
-    const outbound: OutboundMessage = { text: medicalReply, mode: "text", providerResponse, persisted: true };
+      text: input.text, trackId: `medical_boundary_${context.run.id}`, mentions: resolveGroupMentions(context) });
+    const outbound: OutboundMessage = { text: input.text, mode: "text", providerResponse, persisted: true };
     await saveOutboundMessage(input.client, context, outbound);
     return [outbound];
   }
+  // With the order tools the model runs the sale: this sender only delivers what it wrote.
+  const writtenByAgent = orderToolsV2(context);
+  const checkoutAllowed = !writtenByAgent && runtimeAllowsCheckout(context);
+  const latestInbound = findLatestInbound(context.messages);
   const foodProposal = extractFoodConversationProposal(input.text, context.salesCatalog);
   input = { ...input, text: foodProposal.text };
   const catalogReference = resolveCurrentCatalogReference(context.salesCatalog, buildSalesCatalogOrderIntentText(latestInbound, "", context), context.messages);
   const quotedPhotoRequest = catalogReference.quoted && /\b(fotos?|galeria|detalhes|imagens)\b/i.test(latestInbound?.text_content ?? "");
-  if (quotedPhotoRequest) input = { ...input, text: catalogReference.items.length === 1
+  if (quotedPhotoRequest && !writtenByAgent) input = { ...input, text: catalogReference.items.length === 1
     ? `Fotos e detalhes de ${formatSalesCatalogCustomerMention(catalogReference.items[0])}.`
     : "Não consegui identificar com segurança o imóvel ou produto dessa mensagem citada. Qual é o nome da opção que você quer ver?" };
   const revisionClaimReply = checkoutAllowed ? guardUnexecutedOrderRevisionClaim(input.text, context) : null;
@@ -9713,12 +9646,12 @@ async function sendAgentResponse(input: {
         context.messages.filter(message => message.direction === "outbound").slice(-4).reverse().map(message => message.text_content ?? ""),
       );
   const budgetOnly = isCommerceBudgetStatement(buildSalesCatalogOrderIntentText(latestInbound, "", context));
-  const safeCatalogText = hasCheckoutActionClaim(customerCatalogText) && (!checkoutAllowed || budgetOnly)
+  const safeCatalogText = !writtenByAgent && hasCheckoutActionClaim(customerCatalogText) && (!checkoutAllowed || budgetOnly)
     ? isWhatsappGroupChatContext(context) ? customerCatalogText : checkoutAllowed
       ? "Entendi sua faixa de investimento. Que características você procura para eu indicar uma opção adequada?"
       : buildConsultativeCommerceReply(commerceJourney, budgetOnly)
     : customerCatalogText;
-  const cleanText = applyTextEmojiPreference(normalizeAssistantText(ensureLinkPromiseIsActionable(safeCatalogText, context)), context.behavior);
+  const cleanText = applyTextEmojiPreference(normalizeAssistantText(writtenByAgent ? safeCatalogText : ensureLinkPromiseIsActionable(safeCatalogText, context)), context.behavior);
   const orderIntentText = normalizeRuntimeCheckoutIntent(buildSalesCatalogOrderIntentText(latestInbound, cleanText, context));
   if (checkoutAllowed) await invalidateRuntimeCheckoutDraft(input.client, context, orderIntentText);
   const hasConfirmedCheckoutIntent = checkoutAllowed && !foodProposal.items && hasRecentSalesCatalogCheckoutConfirmation(context, orderIntentText);
@@ -9759,7 +9692,7 @@ async function sendAgentResponse(input: {
   })
     .filter(isRuntimeCheckoutOrderSelection)
     .slice(0, salesCatalogCheckoutItemLimit) : [];
-  const foodRequested = !requiresCommerceConversationReply(orderIntentText) && (hasOrderIntent || isRuntimeCheckoutDraftChange(orderIntentText, context));
+  const foodRequested = !writtenByAgent && !requiresCommerceConversationReply(orderIntentText) && (hasOrderIntent || isRuntimeCheckoutDraftChange(orderIntentText, context));
   if (foodProposal.items && foodRequested) {
     const proposedIds = new Set(foodProposal.items.map(item => item.productId));
     checkoutOrderSelections = [...checkoutOrderSelections.filter(selection => !proposedIds.has(selection.item.id)), ...foodProposal.items.map(proposed => ({
@@ -14477,13 +14410,13 @@ async function finishRuntimeRevisionPaymentDelivery(client: SupabaseClient, cont
 // ---------------------------------------------------------------------------
 
 type RunContext = NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
-type OrderToolScope = { kind: "order"; order: RuntimeSalesCatalogOrder } | { kind: "cart" };
+type OrderToolScope = { kind: "order"; order: RuntimeSalesCatalogOrder; underReview?: boolean } | { kind: "cart" };
 type OrderToolDeferred = () => Promise<OutboundMessage>;
 type OrderToolCall = { name: string; ok: boolean; reason?: string };
 
 const orderToolMaxRounds = 8;
 
-function resolveOrderToolScope(context: RunContext): OrderToolScope | null {
+function resolveOrderToolScope(context: RunContext, review?: { orderId: string | null } | null): OrderToolScope | null {
   if (readRecord(context.instance.metadata)?.order_tools === false) return null;
   if (!context.lead) return null;
   // Flag v2: an order already open in this conversation opens the tools in any profession; the
@@ -14492,22 +14425,24 @@ function resolveOrderToolScope(context: RunContext): OrderToolScope | null {
   const progress = readRecord(readRecord(context.lead.metadata)?.checkout_runtime_state);
   const activeId = progress?.conversation_id === context.conversationId && progress?.instance_id === context.instance.id
     ? asString(progress.order_id) : null;
+  // Flag v2: also an order still waiting for data or with a refused payment. Every open order is handled by the
+  // model with tools, from the first payment on; no phrase decides what is sent.
+  const v2 = orderToolsV2(context);
   const editable = context.salesCatalogOrders.filter(order => order.companyId === context.organization.id
     && order.conversationId === context.conversationId && order.leadId === context.lead!.id
-    && isCurrentRuntimeCheckoutOrder(context, order) && isEditableCheckoutOrder(order) && !order.checkoutPaymentLock);
-  const order = editable.find(candidate => candidate.id === activeId) ?? (editable.length === 1 ? editable[0] : null);
+    && isCurrentRuntimeCheckoutOrder(context, order, v2) && !order.checkoutPaymentLock);
+  const newest = v2 ? [...editable].sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""))[0] : null;
+  const order = editable.find(candidate => candidate.id === activeId) ?? (editable.length === 1 ? editable[0] : newest);
+  if (v2) return order ? { kind: "order", order, underReview: Boolean(review && (!review.orderId || review.orderId === order.id)) } : null;
   // The first payment is completed by the legacy route: it collects missing
   // billing data (name, CPF) and generates the payment as soon as it arrives.
   // Tools take over only once the payment access was actually delivered.
   const delivered = order && (progress?.order_id === order.id && typeof progress.stage === "string"
     ? progress.stage === "payment_sent" : Boolean(order.latestPaymentSessionId));
   if (!delivered) return null;
-  // Custom compositions and repeated variants keep the legacy route and its human review,
-  // except with order_tools_v2: food units (one line each) are edited with their montagem.
-  const v2 = orderToolsV2(context);
-  if (!order || order.items.some(line => (!v2 && line.foodSummary) || !line.catalogItemId)) return null;
-  const plainIds = order.items.filter(line => !(v2 && line.foodSelection)).map(line => line.catalogItemId);
-  if (v2 && order.items.some(line => line.foodSummary && !line.foodSelection)) return null;
+  // Custom compositions and repeated variants keep the legacy route and its human review.
+  if (!order || order.items.some(line => line.foodSummary || !line.catalogItemId)) return null;
+  const plainIds = order.items.map(line => line.catalogItemId);
   if (new Set(plainIds).size !== plainIds.length) return null;
   return { kind: "order", order };
 }
@@ -14551,12 +14486,84 @@ const orderToolInstructionLines = [
   "Chame confirmar_alteracao somente quando a última mensagem do cliente aceitar o resumo enviado (por exemplo 'sim', 'pode', 'confirmo', 'fechado' ou um joinha respondendo ao resumo). Dúvida, elogio ou pergunta não é aceite.",
   "Para trocar só a forma de pagamento, use trocar_forma_pagamento. Se houver proposta aguardando confirmação, inclua a nova forma em propor_alteracao.",
   "Chame cancelar_pedido somente quando o cliente pedir explicitamente para cancelar o pedido inteiro em aberto.",
-  "Chame enviar_pagamento quando o cliente pedir o link ou o código de novo, disser que não recebeu, ou quiser pagar e o pagamento ainda não foi enviado (veja ver_pedido). Se ele só avisou que vai pagar ou já está pagando, apenas responda: não reenvie o pagamento. Não diga que está preparando ou vai gerar o pagamento: chame a ferramenta.",
+  "Chame enviar_pagamento quando o cliente pedir o link ou o código de novo, disser que não recebeu, ou quiser pagar e o pagamento ainda não foi enviado (veja ver_pedido). Chame também quando faltavam dados para o pagamento (nome, e-mail, CPF, endereço) e o cliente acabou de informar. Se ele só avisou que vai pagar ou já está pagando, apenas responda: não reenvie o pagamento. Não diga que está preparando ou vai gerar o pagamento: chame a ferramenta.",
   "Perguntas sobre parcelamento, prazo ou produtos são respondidas sem ferramentas de alteração.",
   "Quando o cliente pedir fotos, vídeo ou para ver o produto, chame mostrar_produto com o produto_id (use buscar_produtos se precisar). Não diga que enviou fotos ou o acesso sem chamar a ferramenta.",
   "Nunca diga que alterou, confirmou, cancelou, gerou, enviou ou trocou algo se a ferramenta correspondente não retornou ok=true nesta resposta. Se uma ferramenta recusar, explique o motivo ao cliente com naturalidade.",
   "Não escreva links nem códigos de pagamento: o acesso ao pagamento é enviado pelo sistema.",
 ];
+
+/** Lines the tools can rebuild without losing what the customer chose; the others need a person to change them. */
+function canReviseOrderLines(order: RuntimeSalesCatalogOrder) {
+  if (order.items.some(line => !line.catalogItemId || line.foodSummary && !line.foodSelection)) return false;
+  const plainIds = order.items.filter(line => !line.foodSelection).map(line => line.catalogItemId);
+  return new Set(plainIds).size === plainIds.length;
+}
+
+/** The company's compliance rule that forbids selling this item in the conversation, if any. */
+function restrictedItemReason(context: RunContext, title: string) {
+  const activeRules = resolveContextComplianceRules(context).filter(rule => rule.is_enabled);
+  if (!activeRules.length) return null;
+  const evaluation = evaluateComplianceInteraction({ currentText: "", requestedItemTitles: [title], mentionedItemTitles: [], recentOutboundItemTitles: [], activeRules });
+  return evaluation.shouldBlock ? evaluation.blockedMessage || "Este item não pode ser vendido por aqui." : null;
+}
+
+const paymentFieldLabels = { customer_document: "CPF ou CNPJ", customer_name: "nome completo", customer_email: "e-mail",
+  customer_phone: "telefone com DDD", billing_address: "endereço completo com CEP e número" };
+
+/**
+ * What came out of a payment the model asked for. Only a real payment access goes to the customer as a system
+ * message; missing data, a refused field or a gateway failure return to the model, which tells the customer.
+ */
+async function settleToolPayment(input: {
+  client: SupabaseClient; context: RunContext; payment: SalesCatalogPaymentLinkResult; notifyResponsible: boolean;
+  send: () => void;
+}): Promise<{ sent: true } | { sent: false; motivo: string; extra: JsonRecord }> {
+  const { client, context, payment } = input;
+  const recovery = payment.paymentRecovery;
+  if (recovery?.safe_to_retry && recovery.category === "validation" && recovery.field) {
+    await persistRuntimeCheckoutProgress(input, "payment_customer_correction_pending");
+    return { sent: false, motivo: `O provedor de pagamento não aceitou o ${paymentFieldLabels[recovery.field]} informado. Peça o dado correto e, quando o cliente enviar, chame enviar_pagamento.`,
+      extra: { faltam: [paymentFieldLabels[recovery.field]] } };
+  }
+  const missing = payment.paymentDeferred ? readMissingPaymentData(context, payment) : null;
+  if (missing?.needsHumanForDelivery) {
+    await persistRuntimeCheckoutProgress(input, "payment_data_pending");
+    await notifyResponsibleHumanAboutPaymentIssue({ client, context, payment, reason: "delivery_unavailable" })
+      .catch(async (error: unknown) => { await persistPaymentIssueHumanHandoffFailure(client, context, payment, error); });
+    return { sent: false, motivo: "A loja não tem frete, entrega local ou retirada configurados para este pedido. O responsável já foi avisado para combinar a entrega; diga isso ao cliente sem prometer prazo.", extra: {} };
+  }
+  if (missing && (missing.missingDataLabels.length || missing.savedDeliveryAddress)) {
+    await persistRuntimeCheckoutProgress(input, "payment_data_pending");
+    return { sent: false, motivo: "O pagamento ainda não foi gerado porque faltam dados. Peça tudo em uma mensagem, com as suas palavras. Quando o cliente responder, chame enviar_pagamento.",
+      extra: { faltam: missing.missingDataLabels,
+        ...(missing.savedDeliveryAddress ? { endereco_salvo: missing.savedDeliveryAddress, endereco_observacao: "Pergunte se pode usar este endereço neste pedido; se ele confirmar ou informar outro, use alterar_entrega." } : {}),
+        ...(missing.canPickup ? { retirada_na_loja: "disponível, sem taxa de entrega" } : {}) } };
+  }
+  const pixCodeMissing = shouldResolveSalesCatalogPixInsideWhatsapp(payment) && !shouldSendSalesCatalogPixInsideWhatsapp(payment);
+  if (payment.paymentDeferred || payment.gatewayUnavailable || pixCodeMissing) {
+    if (!input.notifyResponsible) return { sent: false, extra: {}, motivo: payment.failureReason
+      ? `${payment.failureReason} Explique isso ao cliente com sinceridade e peça o dado correto, se for o caso. Não diga que alguém da equipe vai conferir.`
+      : "O pagamento não pôde ser preparado agora. Explique ao cliente com sinceridade e ofereça manter a forma de pagamento atual ou tentar de novo em instantes. Não diga que alguém da equipe vai conferir." };
+    await persistRuntimeCheckoutProgress(input, payment.confirmationPending ? "payment_confirmation_pending" : "payment_generation_failed");
+    await notifyResponsibleHumanAboutPaymentIssue({ client, context, payment, reason: pixCodeMissing ? "pix_code_missing" : "gateway_unavailable" })
+      .catch(async (error: unknown) => { await persistPaymentIssueHumanHandoffFailure(client, context, payment, error); });
+    return { sent: false, extra: {}, motivo: payment.confirmationPending
+      ? "Existe uma tentativa de pagamento que precisa ser conferida antes de outra cobrança. O responsável já foi avisado. Explique ao cliente sem prometer prazo e não peça para pagar de novo."
+      : "O pedido está registrado, mas o pagamento não pôde ser gerado agora. O responsável já foi avisado para resolver. Explique ao cliente sem prometer prazo." };
+  }
+  input.send();
+  return { sent: true };
+}
+
+/** A refused payment can be retried only when nothing about the previous attempt is still open at the provider. */
+async function canRetryRefusedPayment(client: SupabaseClient, context: RunContext, order: RuntimeSalesCatalogOrder) {
+  if (order.paymentStatus !== "failed" || !order.latestPaymentSessionId) return true;
+  const { data } = await client.from("sales_catalog_payment_sessions")
+    .select("id, order_id, provider, method, amount, status, expires_at, provider_payment_id, checkout_url, pix_qr_code, pix_ticket_url, provider_status, provider_status_detail, failure_reason, metadata")
+    .eq("id", order.latestPaymentSessionId).eq("organization_id", context.organization.id).eq("order_id", order.id).maybeSingle<SalesCatalogPaymentSessionLinkRow>();
+  return Boolean(data && await loadRuntimePaymentRecoverySnapshot(client, context, order, data));
+}
 
 /**
  * The catalog in the prompt shows each product by its tag ({{produto_…}}), so
@@ -14572,6 +14579,9 @@ function describeOrderForTool(context: RunContext, order: RuntimeSalesCatalogOrd
   const draft = readRuntimeOrderRevision(context);
   const pending = draft && !draft.applied && draft.ready && draft.order_id === order.id && draft.fingerprint;
   const v2 = orderToolsV2(context);
+  const progress = readRecord(readRecord(context.lead?.metadata)?.checkout_runtime_state);
+  const paymentSent = v2 && progress?.order_id === order.id && typeof progress.stage === "string"
+    ? progress.stage === "payment_sent" : Boolean(order.latestPaymentSessionId);
   return {
     itens: order.items.map(line => ({ produto_id: line.catalogItemId, nome: [line.title, ...(line.attributes ?? []).flatMap(attribute => attribute.values)].join(" "), quantidade: line.quantity, total: line.total,
       ...(v2 && line.foodSelection ? { montagem_atual: line.foodSummary ?? null, montagem: {
@@ -14583,7 +14593,8 @@ function describeOrderForTool(context: RunContext, order: RuntimeSalesCatalogOrd
     frete: order.shippingTotal, metodo_entrega: order.shippingMethod, entrega: order.destinationAddress, total: order.total,
     forma_pagamento: readRuntimeOrderPaymentPreference(context, order.id) ?? order.preferredPaymentMethod ?? null,
     formas_disponiveis: getEnabledSalesCatalogRuntimePaymentChoices(context.salesCatalogSettings).map(choice => choice.preference),
-    pagamento_enviado: Boolean(order.latestPaymentSessionId), status_pagamento: order.paymentStatus,
+    pagamento_enviado: paymentSent, status_pagamento: order.paymentStatus,
+    ...(v2 && !paymentSent ? { dados_de_cobranca_faltando: missingCheckoutBillingLabels(context.lead) } : {}),
     proposta_pendente: pending ? { codigo_proposta: draft.fingerprint!.slice(0, 12), resumo: draft.preview_text } : null,
   };
 }
@@ -14637,6 +14648,11 @@ async function executeOrderTool(input: {
   };
 
   if (input.name === "ver_pedido") return { ok: true, pedido: describeOrderForTool(context, order) };
+  if (input.scope.underReview && input.name !== "buscar_produtos") return fail("O pagamento deste pedido está em conferência pela equipe. Até a conferência terminar, o pedido não pode ser alterado, cancelado nem cobrado de novo. Explique isso com as suas palavras.");
+  if (["propor_alteracao", "alterar_entrega"].includes(input.name) && orderToolsV2(context)) {
+    if (order.paymentStatus === "failed") return fail("O último pagamento deste pedido foi recusado. Resolva primeiro o pagamento com trocar_forma_pagamento ou enviar_pagamento, ou pergunte se o cliente prefere fazer um pedido novo.");
+    if (!canReviseOrderLines(order)) return fail("Este pedido tem itens personalizados que só a equipe consegue alterar sem perder as escolhas. Se o cliente quiser mesmo mudar, chame o responsável.");
+  }
   if (input.name === "buscar_produtos") {
     const text = asString(input.args.texto);
     if (!text) return fail("Informe o texto da busca.");
@@ -14659,6 +14675,8 @@ async function executeOrderTool(input: {
       const item = findToolCatalogItem(context, id);
       if (!item || !isSalesCatalogItemSellable(item) || effectiveRuntimeDestination(item, context.agent) !== "connectyhub_checkout") return fail(`Produto ${id ?? "sem id"} não está disponível para venda.`);
       if (items.some(existingLine => existingLine.id === item.id)) return fail(`${item.title} aparece repetido; informe uma linha por produto.`);
+      const restriction = restrictedItemReason(context, item.title);
+      if (restriction) return fail(restriction);
       if (v2 && item.foodComposition?.enabled) {
         // Pizza: the composition of every unit; omitted, the current one is kept.
         const current = order.items.filter(orderLine => orderLine.catalogItemId === item.id).map(orderLine => orderLine.foodSelection);
@@ -14730,7 +14748,10 @@ async function executeOrderTool(input: {
     await assertRunStillTargetsLatestInbound(client, context, latestInbound);
     const applied = await applyRuntimeRevisionProposal(client, context, order, draft, proposal);
     if (!applied.ok) return fail(applied.message);
-    deferPayment(applied.payment, true);
+    if (orderToolsV2(context)) {
+      const settled = await settleToolPayment({ client, context, payment: applied.payment, notifyResponsible: true, send: () => deferPayment(applied.payment, true) });
+      if (!settled.sent) return { ok: true, total: proposal.total, forma_pagamento: draft.preferred_method, pagamento_enviado: false, observacao: `Pedido atualizado. ${settled.motivo}`, ...settled.extra };
+    } else deferPayment(applied.payment, true);
     return { ok: true, total: proposal.total, forma_pagamento: draft.preferred_method,
       observacao: "Pedido atualizado. O acesso ao pagamento será enviado logo após a sua mensagem." };
   }
@@ -14847,7 +14868,21 @@ async function executeOrderTool(input: {
       await persistRuntimeOrderPaymentPreference(client, context, order.id, requested, latestInbound);
     }
     const total = draft?.applied ? draft.total ?? order.total : order.total;
-    const payment = await maybeCreateSalesCatalogPaymentLink({ client, context, orderId: order.id, total, preferredMethod: method });
+    // Data the provider refused (e.g. CPF): the customer's new value is checked and saved before charging again.
+    const correction = orderToolsV2(context) && input.name === "enviar_pagamento" && readRuntimePaymentDataRecovery(context)
+      ? await correctRuntimePaymentData({ client, context, latestInbound, userText: latestInbound.text_content ?? "" }) : null;
+    if (!correction && orderToolsV2(context) && !await canRetryRefusedPayment(client, context, order)) {
+      const blocked = await settleToolPayment({ client, context, notifyResponsible: true, send: () => undefined,
+        payment: unavailableRuntimePayment(order.id, order.total, method, "A tentativa anterior precisa de conferência antes de gerar outro pagamento.", true) });
+      return fail(blocked.sent ? "" : blocked.motivo);
+    }
+    const payment = correction ?? await maybeCreateSalesCatalogPaymentLink({ client, context, orderId: order.id, total, preferredMethod: method });
+    if (payment && orderToolsV2(context)) {
+      const settled = await settleToolPayment({ client, context, payment, notifyResponsible: false, send: () => deferPayment(payment, Boolean(draft?.applied)) });
+      return settled.sent
+        ? { ok: true, forma_pagamento: method, total, observacao: "O acesso ao pagamento será enviado logo após a sua mensagem." }
+        : { ...fail(settled.motivo), ...settled.extra };
+    }
     // The provider's reason (e.g. "Confira o CPF") is what the customer needs to hear.
     // Nobody is notified by this tool: never promise that a team will check it.
     if (!payment || payment.gatewayUnavailable) return fail(payment?.failureReason
@@ -15158,6 +15193,8 @@ async function executeCartTool(input: {
       const item = findToolCatalogItem(context, id);
       if (!item || !isSalesCatalogItemSellable(item) || effectiveRuntimeDestination(item, context.agent) !== "connectyhub_checkout") return fail(`Produto ${id ?? "sem id"} não está disponível para venda.`);
       if (selections.some(selection => selection.item.id === item.id)) return fail(`${item.title} aparece repetido; informe uma linha por produto.`);
+      const restriction = restrictedItemReason(context, item.title);
+      if (restriction) return fail(restriction);
       let quantity = typeof line?.quantidade === "number" ? line.quantidade : NaN;
       let mention = item.title;
       let foodUnits: FoodUnitSelection[] | undefined;
@@ -15247,11 +15284,17 @@ async function executeCartTool(input: {
     if (!payment) return fail("Não consegui criar o pedido com segurança agora. Explique ao cliente com sinceridade e peça para tentar de novo em instantes. Não diga que alguém da equipe vai conferir.");
     await persistCartToolState(client, context, null);
     const queued = input.deferred as OrderToolDeferred[] & { paymentQueued?: boolean };
-    if (!queued.paymentQueued) {
+    const send = () => {
+      if (queued.paymentQueued) return;
       queued.paymentQueued = true;
       const framed = orderToolsV2(context) ? { ...payment, afterAgentReply: true } : payment;
       input.deferred.push(() => sendSalesCatalogPaymentLink({ client, context, token: input.token, phone: input.phone, payment: framed }));
-    }
+    };
+    if (orderToolsV2(context)) {
+      const settled = await settleToolPayment({ client, context, payment, notifyResponsible: true, send });
+      if (!settled.sent) return { ok: true, total: quote.total, forma_pagamento: method, pagamento_enviado: false,
+        observacao: `Pedido registrado. Não diga que o Pix, o código ou o link foi gerado ou está sendo enviado. ${settled.motivo}`, ...settled.extra };
+    } else send();
     return { ok: true, total: quote.total, forma_pagamento: method,
       observacao: payment.paymentDeferred
         ? `Pedido registrado, mas o pagamento AINDA NÃO foi gerado: falta ${missingCheckoutBillingLabels(context.lead).join(", ") || "um dado de cobrança"}. Não diga que o Pix, o código ou o link foi gerado ou está sendo enviado. Diga apenas que o pedido foi registrado; o sistema pede o dado que falta logo após a sua mensagem.`
@@ -15267,6 +15310,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   client: SupabaseClient; context: RunContext; scope: OrderToolScope; token: string; phone: string; latestInbound: ConversationMessageRow;
   humanHandoffTool?: boolean;
   extraTools?: RuntimeExtraTools | null;
+  reviewReply?: (text: string) => string | null;
 }): Promise<{ response: AgentResponseResult; deferred: OrderToolDeferred[]; calls: OrderToolCall[] }> {
   const modelId = normalizeGeminiModel(input.agent.model_id || input.credentials.model);
   const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`);
@@ -15281,7 +15325,7 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
   const deferred: OrderToolDeferred[] = [];
   const calls: OrderToolCall[] = [];
   let usage: GeminiTokenUsage | null = null;
-  let corrected = false;
+  let corrected = false, emptyRetried = false;
   const seenCalls = new Set<string>();
   const explicitCacheRounds: string[] = [];
   try {
@@ -15345,19 +15389,28 @@ async function runOrderToolTurn(input: Pick<Parameters<typeof generateAgentRespo
       }
       const text = parts.filter(part => readRecord(part)?.thought !== true).map(part => asString(readRecord(part)?.text) ?? "").join("\n").trim();
       if (!text) {
-        if (!lastRound) throw new Error("Gemini nao retornou uma resposta para o lead.");
-        return { response: { text: humanHandoff ? "Chamei o responsável, ele segue com você por aqui." : orderToolFallbackText(calls, deferred), modelId, usage, humanHandoff, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
+        // The summary or payment the tools queued already answers the customer.
+        if (deferred.length) return { response: { text: "", modelId, usage, humanHandoff, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
+        if (lastRound || emptyRetried) throw new Error("Gemini nao retornou uma resposta para o lead.");
+        emptyRetried = true;
+        contents.push({ role: "user", parts: [{ text: emptyReplyNote }] });
+        continue;
       }
       // A claimed action needs a successful tool in this same turn.
       // "Done" needs an executing tool; a proposal only justifies announcing the summary.
       const executed = calls.some(call => call.ok && (orderToolExecutingNames.has(call.name) || agendaWriteToolNames.has(call.name)));
       const proposed = calls.some(call => call.ok && (call.name === "propor_alteracao" || call.name === "montar_pedido"));
-      if (!corrected && !lastRound && !executed && claimsUnexecutedOrderAction(text, !proposed)) {
+      const notes = corrected || lastRound ? "" : [
+        !executed && claimsUnexecutedOrderAction(text, !proposed)
+          ? "Nota interna: sua resposta afirmou uma ação no pedido que nenhuma ferramenta executou. Reescreva sem afirmar ações; se o cliente pediu uma alteração, use a ferramenta adequada." : null,
+        input.reviewReply?.(text),
+      ].filter(Boolean).join("\n");
+      if (notes) {
         corrected = true;
-        contents.push({ role: "model", parts: [{ text }] }, { role: "user", parts: [{ text: "Nota interna: sua resposta afirmou uma ação no pedido que nenhuma ferramenta executou. Reescreva sem afirmar ações; se o cliente pediu uma alteração, use a ferramenta adequada." }] });
+        contents.push({ role: "model", parts: [{ text }] }, { role: "user", parts: [{ text: notes }] });
         continue;
       }
-      const rendered = enforceIdentityGuard(normalizeAssistantText(text.replace(/https?:\/\/\S+/g, "").trim()), input.behavior, input.agent);
+      const rendered = normalizeAssistantText(text.replace(/https?:\/\/\S+/g, "").trim());
       return { response: { text: rendered, modelId, usage, humanHandoff, finishReason: extractGeminiCandidateFinishReason(data), explicitCache: explicitCacheRounds.join(",") }, deferred, calls };
     }
     throw new Error(`O atendimento com ferramentas do pedido excedeu o limite de etapas: ${calls.map(call => `${call.name}${call.ok ? "" : "(recusada)"}`).join(", ")}.`);
@@ -15380,17 +15433,6 @@ async function meterAbsorbedOrderToolUsage(client: SupabaseClient, context: RunC
   });
 }
 
-/**
- * When the model ends without an answer: the system messages already produced
- * (summary, payment) speak for themselves; otherwise tell the customer the last
- * concrete reason a tool gave, instead of staying silent.
- */
-function orderToolFallbackText(calls: OrderToolCall[], deferred: OrderToolDeferred[]) {
-  if (deferred.length) return "";
-  const reason = [...calls].reverse().find(call => !call.ok && call.reason && !call.reason.startsWith("Esta ferramenta já foi chamada"))?.reason;
-  return reason ? `Para seguir com o seu pedido: ${reason}` : "Me conta de novo o que você precisa para eu seguir com o seu pedido?";
-}
-
 /** Sends the reply as plain text, then the system messages produced by the tools. */
 export function isOnlySummaryAnnouncement(text: string) {
   const value = text.trim();
@@ -15406,8 +15448,7 @@ async function sendOrderToolTurn(input: {
     .replace(/<food_order>[\s\S]*?<\/food_order>/gi, "")
     .replace(/<food_order>[\s\S]*$/gi, "")
     .trim();
-  const complianceOverride = restrictedMedicalCommerceReply(input.context, strippedFoodXml);
-  const rendered = renderSalesCatalogTags(complianceOverride ?? strippedFoodXml, input.context.salesCatalog);
+  const rendered = renderSalesCatalogTags(strippedFoodXml, input.context.salesCatalog);
   const withLinks = renderLinkButtonTags(rendered.text, input.context.linkButtons, {
     lead: input.context.lead,
     conversationId: input.context.conversationId,
@@ -15536,10 +15577,16 @@ function runtimePaymentCorrectionNeedsConversation(text: string, context: NonNul
     || hasRuntimeAddressText(remainder) || /\bcep\b/i.test(remainder);
 }
 
-async function maybeHandleRuntimePaymentDataRecovery(input: {
-  client: SupabaseClient; context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>; token: string; phone: string;
+async function maybeHandleRuntimePaymentDataRecovery(input: Parameters<typeof correctRuntimePaymentData>[0] & { token: string; phone: string }): Promise<OutboundMessage | null> {
+  const payment = await correctRuntimePaymentData(input);
+  return payment ? sendSalesCatalogPaymentLink({ ...input, payment }) : null;
+}
+
+/** Saves the payer's corrected data and prepares the payment again; the caller decides how the customer hears about it. */
+async function correctRuntimePaymentData(input: {
+  client: SupabaseClient; context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
   latestInbound: ConversationMessageRow | null; userText: string;
-}): Promise<OutboundMessage | null> {
+}): Promise<SalesCatalogPaymentLinkResult | null> {
   const pending = readRuntimePaymentDataRecovery(input.context);
   if (!pending || !input.context.lead || !input.latestInbound || isNewPurchaseIntent(input.userText)
     || isHumanHandoffRequest(input.userText) || runtimePaymentCorrectionNeedsConversation(input.userText, input.context)) return null;
@@ -15572,12 +15619,12 @@ async function maybeHandleRuntimePaymentDataRecovery(input: {
   const currentRecovery = data ? readAsaasPixSessionRecovery(data) : null;
   if (error || !data || !currentRecovery?.safe_to_retry || currentRecovery.field !== field
     || !await loadRuntimePaymentRecoverySnapshot(input.client, input.context, order, data, true)) {
-    return sendSalesCatalogPaymentLink({ ...input, payment: unavailableRuntimePayment(order.id, order.total, method,
-      "O estado do pagamento mudou. Preciso conferir a tentativa antes de continuar.", true) });
+    return unavailableRuntimePayment(order.id, order.total, method,
+      "O estado do pagamento mudou. Preciso conferir a tentativa antes de continuar.", true);
   }
   if (!value) {
-    return sendSalesCatalogPaymentLink({ ...input, payment: { ...unavailableRuntimePayment(order.id, order.total, method,
-      "Um dado do pagador precisa ser corrigido."), paymentRecovery: recovery, paymentSessionId: data.id } });
+    return { ...unavailableRuntimePayment(order.id, order.total, method,
+      "Um dado do pagador precisa ser corrigido."), paymentRecovery: recovery, paymentSessionId: data.id };
   }
   await assertRunStillTargetsLatestInbound(input.client, input.context, input.latestInbound);
   // The RPC takes the order lock, checks scope, the exact rejected field, current
@@ -15588,12 +15635,12 @@ async function maybeHandleRuntimePaymentDataRecovery(input: {
     p_field: field, p_value: value,
   });
   if (corrected.error?.message?.includes("CHECKOUT_RECOVERY_INVALID_VALUE") || corrected.error?.message?.includes("CHECKOUT_RECOVERY_VALUE_UNCHANGED")) {
-    return sendSalesCatalogPaymentLink({ ...input, payment: { ...unavailableRuntimePayment(order.id, order.total, method,
-      "O dado informado ainda precisa ser corrigido."), paymentRecovery: recovery, paymentSessionId: data.id } });
+    return { ...unavailableRuntimePayment(order.id, order.total, method,
+      "O dado informado ainda precisa ser corrigido."), paymentRecovery: recovery, paymentSessionId: data.id };
   }
   if (corrected.error || corrected.data?.order_id !== order.id) {
-    return sendSalesCatalogPaymentLink({ ...input, payment: unavailableRuntimePayment(order.id, order.total, method,
-      "Não consegui confirmar a correção porque o pedido ou pagamento mudou.", true) });
+    return unavailableRuntimePayment(order.id, order.total, method,
+      "Não consegui confirmar a correção porque o pedido ou pagamento mudou.", true);
   }
   order.checkoutRevision = Number(corrected.data.checkout_revision);
   if (field === "customer_document") order.customerDocument = value;
@@ -15603,7 +15650,7 @@ async function maybeHandleRuntimePaymentDataRecovery(input: {
   await assertRunStillTargetsLatestInbound(input.client, input.context, input.latestInbound);
   const payment = await maybeCreateSalesCatalogPaymentLink({ client: input.client, context: input.context,
     orderId: order.id, total: order.total, preferredMethod: method });
-  return payment ? sendSalesCatalogPaymentLink({ ...input, payment }) : null;
+  return payment;
 }
 
 async function maybeSendExistingSalesCatalogCheckoutLink(input: {
@@ -16371,14 +16418,9 @@ function appendCheckoutPaymentMethod(rawUrl: string, method: "card" | "pix") {
   }
 }
 
-async function sendSalesCatalogPaymentDeferredWhatsapp(input: {
-  client: SupabaseClient;
-  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
-  token: string;
-  phone: string;
-  payment: SalesCatalogPaymentLinkResult;
-}): Promise<OutboundMessage> {
-  if (!runtimeAllowsCheckout(input.context)) throw new Error("A atividade exige negociacao com o responsavel, sem pagamento automatico.");
+/** What still has to come from the customer before a deferred payment can be generated. */
+function readMissingPaymentData(context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>, payment: SalesCatalogPaymentLinkResult) {
+  const input = { context, payment };
   const order = input.context.salesCatalogOrders.find((item) => item.id === input.payment.orderId) ?? null;
   const shippingSettings = input.context.salesCatalogShippingSettings;
   const canShip = Boolean(shippingSettings?.configured && shippingSettings.shippingEnabled);
@@ -16421,6 +16463,19 @@ async function sendSalesCatalogPaymentDeferredWhatsapp(input: {
     ...missingCustomerDataLabels,
     needsDeliveryAddress && savedDeliveryLines.length === 0 ? deliveryDataLabel : null,
   ].filter((item): item is string => Boolean(item));
+  return { needsHumanForDelivery, needsDeliveryAddress, canPickup: needsDeliveryAddress && canPickup, missingDataLabels, savedDeliveryLines,
+    savedDeliveryAddress: savedDeliveryLines.length && savedDeliveryAddress ? formatLeadSavedDeliveryAddress(savedDeliveryAddress) : null };
+}
+
+async function sendSalesCatalogPaymentDeferredWhatsapp(input: {
+  client: SupabaseClient;
+  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
+  token: string;
+  phone: string;
+  payment: SalesCatalogPaymentLinkResult;
+}): Promise<OutboundMessage> {
+  if (!runtimeAllowsCheckout(input.context)) throw new Error("A atividade exige negociacao com o responsavel, sem pagamento automatico.");
+  const { needsHumanForDelivery, needsDeliveryAddress, canPickup, missingDataLabels, savedDeliveryLines } = readMissingPaymentData(input.context, input.payment);
   if (!needsHumanForDelivery && missingDataLabels.length === 0 && savedDeliveryLines.length === 0) {
     // The customer has nothing left to supply; do not send an empty data request forever.
     return sendSalesCatalogPaymentUnavailableWhatsapp(input);
@@ -16553,9 +16608,8 @@ async function notifyResponsibleHumanAboutPaymentIssue(input: {
       ? "payment_pix_code_missing"
       : "payment_gateway_unavailable";
   const requestText = buildPaymentIssueHumanRequestText(input.payment, input.reason);
-  const pausedUntil = await pauseConversationForHuman(input.client, input.context.conversationId, input.context.behavior, handoffReason, {
+  await markConversationAwaitingHuman(input.client, input.context.conversationId, handoffReason, {
     source: "sales_catalog_payment",
-    status: "awaiting_human",
     requested_at: requestedAt,
     requested_text: preview(requestText, 700),
     request_message_id: latestInbound?.id ?? null,
@@ -16573,7 +16627,6 @@ async function notifyResponsibleHumanAboutPaymentIssue(input: {
 
   await persistLeadHumanHandoff(input.client, input.context, {
     requestedAt,
-    pausedUntil,
     requestText,
     latestInbound,
     handoffReason,
@@ -16583,7 +16636,6 @@ async function notifyResponsibleHumanAboutPaymentIssue(input: {
 
   await persistHumanHandoffEvent(input.client, input.context, {
     requestedAt,
-    pausedUntil,
     requestText,
     latestInbound,
     eventType: "whatsapp.handoff.payment_issue_requested",
@@ -16617,7 +16669,6 @@ async function notifyResponsibleHumanAboutPaymentIssue(input: {
     leadPhone: input.context.lead?.phone_number ?? null,
     requestText,
     requestedAt,
-    pausedUntil,
     notificationNumbers: resolveHumanHandoffNotificationNumbers(input.context, "payment_issue"),
     notificationCooldownMinutes: input.context.behavior.humanHandoffNotificationCooldownMinutes,
     source: handoffReason,
@@ -19403,58 +19454,7 @@ async function persistBehaviorSignals(
   );
 }
 
-async function handleLeadHumanHandoffRequest(input: {
-  client: SupabaseClient;
-  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
-  token: string;
-  phone: string;
-  latestInbound: ConversationMessageRow | null;
-  requestText: string;
-  detection?: HumanHandoffIntent;
-}) {
-  const { client, context, latestInbound, requestText, detection } = input;
-  const handoffText = buildHumanHandoffText();
-  const sent = await sendWhatsappText({
-    credentials: context.credentials,
-    token: input.token,
-    phone: input.phone,
-    text: handoffText,
-    trackId: `human_handoff_${context.run.id}`,
-    replyId: latestInbound?.provider_message_id ?? undefined,
-    mentions: resolveGroupMentions(context, latestInbound),
-  });
-
-  await saveOutboundMessage(client, context, {
-    text: handoffText,
-    mode: "text",
-    providerResponse: sent,
-  });
-
-  const { pausedUntil, notificationResult } = await applyLeadHumanHandoff({ client, context, latestInbound, requestText, detection });
-
-  if (context.behavior.qualityMetrics || context.behavior.cloneRealTestMode) {
-    await persistCloneRealTestTurn(client, context, {
-      userText: requestText,
-      aiText: handoffText,
-      latestInbound,
-      outbound: [{
-        text: handoffText,
-        mode: "text",
-        providerResponse: sent,
-        persisted: true,
-      }],
-    }).catch(() => {});
-  }
-
-  return await completeRun(client, context.run.id, "Lead pediu atendimento humano.", {
-    sent: true,
-    reason: "lead_requested_human",
-    pausedUntil,
-    handoffNotification: notificationResult,
-  });
-}
-
-/** Pauses the automatic attendance and tells the responsible; the reply to the lead was already sent. */
+/** Tells the responsible. The agent keeps answering until a person actually writes in the conversation. */
 async function applyLeadHumanHandoff(input: {
   client: SupabaseClient;
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
@@ -19467,9 +19467,8 @@ async function applyLeadHumanHandoff(input: {
   const requestedAt = new Date().toISOString();
   // The agent's summary helps the responsible join already knowing what the customer wants.
   const requestText = input.summary ? `${input.requestText}\n\nResumo do agente: ${input.summary}${detection?.source === "ai_tool" ? `\nMotivo: ${detection.reason}` : ""}` : input.requestText;
-  const pausedUntil = await pauseConversationForHuman(client, context.conversationId, context.behavior, "lead_requested_human", {
+  await markConversationAwaitingHuman(client, context.conversationId, "lead_requested_human", {
     source: detection?.source === "ai_tool" ? "agent_decision" : "lead_request",
-    status: "awaiting_human",
     requested_at: requestedAt,
     requested_text: preview(requestText, 700),
     detection_source: detection?.source ?? null,
@@ -19483,7 +19482,6 @@ async function applyLeadHumanHandoff(input: {
 
   await persistLeadHumanHandoff(client, context, {
     requestedAt,
-    pausedUntil,
     requestText,
     latestInbound,
     detection,
@@ -19491,7 +19489,6 @@ async function applyLeadHumanHandoff(input: {
 
   await persistHumanHandoffEvent(client, context, {
     requestedAt,
-    pausedUntil,
     requestText,
     latestInbound,
     detection,
@@ -19513,13 +19510,12 @@ async function applyLeadHumanHandoff(input: {
     leadPhone: context.lead?.phone_number ?? null,
     requestText,
     requestedAt,
-    pausedUntil,
     notificationNumbers: resolveHumanHandoffNotificationNumbers(context, "handoff"),
     notificationCooldownMinutes: context.behavior.humanHandoffNotificationCooldownMinutes,
     source: "lead_requested_human",
   };
   const notificationResult = await sendHumanHandoffNotificationNowOrQueue(client, context, notificationData);
-  return { pausedUntil, notificationResult };
+  return { notificationResult };
 }
 
 function resolveHumanHandoffNotificationNumbers(
@@ -19622,16 +19618,12 @@ async function persistHumanHandoffNotificationQueueFailure(
   });
 }
 
-function buildHumanHandoffText() {
-  return "claro, vou chamar alguem da equipe para seguir com você por aqui.";
-}
-
 async function persistLeadHumanHandoff(
   client: SupabaseClient,
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>,
   input: {
     requestedAt: string;
-    pausedUntil: string;
+    pausedUntil?: string | null;
     requestText: string;
     latestInbound: ConversationMessageRow | null;
     detection?: HumanHandoffIntent;
@@ -19654,7 +19646,7 @@ async function persistLeadHumanHandoff(
     reason: input.handoffReason ?? "lead_requested_human",
     source: input.handoffSource ?? "lead_request",
     requested_at: input.requestedAt,
-    paused_until: input.pausedUntil,
+    paused_until: input.pausedUntil ?? null,
     conversation_id: context.conversationId,
     agent_run_id: context.run.id,
     request_message_id: input.latestInbound?.id ?? null,
@@ -19687,7 +19679,7 @@ async function persistHumanHandoffEvent(
   context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>,
   input: {
     requestedAt: string;
-    pausedUntil: string;
+    pausedUntil?: string | null;
     requestText: string;
     latestInbound: ConversationMessageRow | null;
     detection?: HumanHandoffIntent;
@@ -19718,7 +19710,7 @@ async function persistHumanHandoffEvent(
       messageId: input.latestInbound?.id ?? null,
       providerMessageId: input.latestInbound?.provider_message_id ?? null,
       requestedAt: input.requestedAt,
-      pausedUntil: input.pausedUntil,
+      pausedUntil: input.pausedUntil ?? null,
       status: "awaiting_human",
       detection: input.detection ?? null,
     },
@@ -20638,6 +20630,20 @@ function readCachedGeminiUsage(value: unknown): GeminiTokenUsage | null {
     toolInputTokens: asNumber(record.toolInputTokens) ?? undefined,
     raw: readRecord(record.raw) ?? {},
   };
+}
+
+/** The responsible was told and has not joined yet. Nothing is paused: only a person writing in the conversation pauses the agent. */
+async function markConversationAwaitingHuman(client: SupabaseClient, conversationId: string, reason: string, details: JsonRecord = {}) {
+  const now = new Date().toISOString();
+  const { data } = await client.from("conversations").select("metadata").eq("id", conversationId).maybeSingle<{ metadata: JsonRecord | null }>();
+  const metadata = readRecord(data?.metadata);
+  // A person who took the conversation over meanwhile keeps it.
+  const pausedUntil = readHumanPauseUntil(metadata);
+  if (readRecord(metadata?.human_intervention)?.active === true && (!pausedUntil || pausedUntil.getTime() > Date.now())) return;
+  await client.from("conversations").update({ metadata: { ...(metadata ?? {}), human_intervention: {
+    ...(readRecord(metadata?.human_intervention) ?? {}), requested_at: now, ...details,
+    active: false, status: "awaiting_human", reason, paused_until: null, updated_at: now,
+  } } }).eq("id", conversationId);
 }
 
 async function pauseConversationForHuman(
@@ -22082,38 +22088,6 @@ function isLowSignalLeadPing(value: string) {
   return /^(oi+|ola+|opa+|bom dia|boa tarde|boa noite|ei|hey|hello|alo|teste|ok|sim|nao|blz|beleza|hum|hmm)$/.test(value);
 }
 
-async function detectHumanHandoffIntent(input: {
-  client: SupabaseClient;
-  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
-  text: string;
-  useAiContext: boolean;
-}): Promise<HumanHandoffIntent> {
-  const text = input.text.trim();
-
-  if (!text) {
-    return { handoff: false, source: "keyword", confidence: 0, reason: "empty_text" };
-  }
-
-  if (isConsultativeSalesGuidanceRequest(text)) {
-    return { handoff: false, source: "keyword", confidence: 0.15, reason: "sales_guidance_request" };
-  }
-
-  if (isHumanHandoffRequest(text)) {
-    return { handoff: true, source: "keyword", confidence: 0.98, reason: "explicit_handoff_phrase" };
-  }
-
-  // "Sim" to the agent's own offer to pass the conversation on is a real request: it must happen, not be promised.
-  if (acceptsOfferedHumanHandoff(input.context.messages, text)) {
-    return { handoff: true, source: "keyword", confidence: 0.9, reason: "accepted_agent_handoff_offer" };
-  }
-
-  if (!input.useAiContext || shouldSkipHumanHandoffAiClassifier(text)) {
-    return { handoff: false, source: "keyword", confidence: 0.2, reason: "low_signal_or_unrelated" };
-  }
-
-  return classifyHumanHandoffIntentWithGemini(input);
-}
-
 const handoffOfferPattern = /\b(?:te\s+)?(?:encaminh\w*|pass\w*|transfer\w*|cham\w*|avis\w*)\b[^.?!]{0,60}\b(?:responsavel|atendente|equipe|humano|pessoa|gerente|dono|vendedor|consultor|time)\b/;
 
 function acceptsOfferedHumanHandoff(messages: ConversationMessageRow[], text: string) {
@@ -22123,122 +22097,6 @@ function acceptsOfferedHumanHandoff(messages: ConversationMessageRow[], text: st
   // Only a question the agent asked counts as an offer; "te encaminhei os valores" is not.
   const questions = (lastOutbound?.text_content ?? "").match(/[^.?!]*\?/g) ?? [];
   return questions.some((question) => handoffOfferPattern.test(normalizeSearch(question)));
-}
-
-function shouldSkipHumanHandoffAiClassifier(text: string) {
-  const normalized = normalizeSearch(text);
-
-  if (!normalized || normalized.length < 8) return true;
-  if (isLowSignalLeadPing(normalized)) return true;
-  if (/^\d+$/.test(normalized)) return true;
-
-  return false;
-}
-
-async function classifyHumanHandoffIntentWithGemini(input: {
-  client: SupabaseClient;
-  context: NonNullable<Awaited<ReturnType<typeof loadRunContext>>>;
-  text: string;
-}): Promise<HumanHandoffIntent> {
-  const model = normalizeGeminiModel(input.context.agent.model_id || input.context.geminiCredentials.model);
-  const url = new URL(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`);
-  url.searchParams.set("key", input.context.geminiCredentials.apiKey);
-  const promptText = [
-    "Mensagem atual do lead:",
-    input.text,
-    "",
-    "Historico recente:",
-    buildHumanHandoffConversationContext(input.context.messages),
-  ].join("\n");
-
-  await outboundBillingScope.getStore()?.assertAttendance?.();
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: buildHumanHandoffClassifierInstruction() }],
-      },
-      contents: [{
-        role: "user",
-        parts: [{
-          text: promptText,
-        }],
-      }],
-      generationConfig: {
-        ...geminiLowThinkingConfig(model),
-        temperature: 0,
-        topP: 0.1,
-        maxOutputTokens: 420,
-        responseMimeType: "application/json",
-      },
-      safetySettings: geminiSafetySettings,
-    }),
-    cache: "no-store",
-  });
-  const data = await readProviderResponse(response);
-
-  if (!response.ok) {
-    throw new Error(readProviderError(data) ?? `Gemini respondeu status ${response.status}.`);
-  }
-
-  await meterGeminiGenerationUsage({
-    client: input.client,
-    organizationId: input.context.organization.id,
-    featureCode: "human_handoff_detection",
-    modelId: model,
-    agentId: input.context.agent.id,
-    agentRunId: input.context.run.id,
-    conversationId: input.context.conversationId,
-    leadId: input.context.lead?.id ?? null,
-    agentScope: resolveWhatsappAgentUsageScope(input.context),
-    promptText: [buildHumanHandoffClassifierInstruction(), promptText],
-    outputText: extractGeminiText(data),
-    responseData: data,
-    requestId: `whatsapp-agent:${input.context.run.id}:gemini:human_handoff_detection`,
-    debitDescription: "Analise de intervencao humana WhatsApp",
-    metadata: {
-      source: "whatsapp_agent",
-      channel: "whatsapp",
-      classifier: "human_handoff",
-    },
-  }).catch((error: unknown) => appendRunMeteringError(input.client, input.context.run.id, "human_handoff_detection", error instanceof Error ? error.message : "Falha ao medir deteccao humana."));
-
-  const record = readRecord(parseJsonObject(extractGeminiText(data)));
-  const handoff = record?.handoff === true || record?.should_handoff === true || record?.human_handoff === true;
-  const confidence = clampNumber(asNumber(record?.confidence) ?? (handoff ? 0.75 : 0.25), 0, 1);
-  const reason = preview(asString(record?.reason) ?? "ai_context_classifier", 180);
-
-  return {
-    handoff: Boolean(handoff && confidence >= 0.68),
-    source: "ai_context",
-    confidence,
-    reason,
-  };
-}
-
-function buildHumanHandoffClassifierInstruction() {
-  return [
-    "Você classifica se o lead quer que uma pessoa humana/equipe assuma a conversa agora.",
-    "Responda somente JSON valido no formato {\"handoff\":boolean,\"confidence\":number,\"reason\":\"curto\"}.",
-    "Marque handoff=true quando o lead pede transferencia, fala com vendedor/atendente/suporte/pessoa/equipe, reclama que quer alguem melhor, pede para ligar, ou indica que nao quer continuar com o agente.",
-    "Entenda variacoes informais, erros de digitacao, ironia leve e contexto das ultimas mensagens.",
-    "Marque handoff=false se o lead pede orientacao, recomendacao ou alguem com experiencia para escolher produto/servico e ainda esta comprando ou negociando normalmente.",
-    "Marque handoff=false se o lead so menciona humano/IA como assunto, faz teste de Turing, pede explicacao, pergunta sobre criar/clonar pessoa, alguem virtual, persona, clone, avatar, manda ok/sim/nao, ou esta apenas negociando normalmente.",
-    "Se estiver em duvida, retorne handoff=false.",
-  ].join("\n");
-}
-
-function buildHumanHandoffConversationContext(messages: ConversationMessageRow[]) {
-  return messages
-    .slice(-8)
-    .map((message) => {
-      const speaker = message.direction === "inbound" ? "Lead" : message.direction === "outbound" ? "Agente" : "Sistema";
-      return `${speaker}: ${preview(buildMessageText(message), 350)}`;
-    })
-    .filter((line) => line.trim().length > 0)
-    .join("\n")
-    .slice(-3000);
 }
 
 function getLeadAuthoredHumanRequestText(message: ConversationMessageRow | null, resolvedUserText: string) {
@@ -22942,16 +22800,23 @@ function findValue(value: unknown, predicate: (key: string, value: unknown) => b
   return null;
 }
 
-function enforceIdentityGuard(text: string, behavior: WhatsappBehaviorConfig, agent?: AgentRow | null) {
-  if (behavior.aiDisclosureMode === "disclose_when_asked" || !behavior.identityGuard || !hasUnsafeIdentityDisclosure(text)) {
-    return text;
-  }
+function identityNote(text: string, behavior: WhatsappBehaviorConfig, agent?: AgentRow | null) {
+  if (behavior.aiDisclosureMode === "disclose_when_asked" || !behavior.identityGuard || !hasUnsafeIdentityDisclosure(text)
+    || isElianeRuntimeAgent(agent) && hasAllowedElianeCloneDisclosure(text)) return null;
+  return "Nota interna: a empresa configurou este atendimento para manter a persona, sem se apresentar como robô, IA ou assistente virtual. Reescreva respondendo ao que a pessoa disse, com naturalidade, sem esse tipo de apresentação e sem afirmar que é humano.";
+}
 
-  if (isElianeRuntimeAgent(agent) && hasAllowedElianeCloneDisclosure(text)) {
-    return text;
-  }
+/** The reply names a restricted product without refusing it. */
+function offersRestrictedItem(text: string, context: Pick<RunContext, "complianceRules" | "salesCatalog">) {
+  const activeRules = resolveContextComplianceRules(context).filter(rule => rule.is_enabled);
+  if (!activeRules.length || /\b(?:n[ãa]o|nunca|nem|sem)\b/i.test(text)) return null;
+  const evaluation = evaluateComplianceInteraction({ currentText: text, requestedItemTitles: [], recentOutboundItemTitles: [], activeRules,
+    mentionedItemTitles: selectSalesCatalogItemsFromText(context.salesCatalog, text).map(item => item.title) });
+  return evaluation.shouldBlock ? evaluation.blockedMessage || "Este item não pode ser indicado nem vendido por aqui." : null;
+}
 
-  return "Sou eu por aqui, pode mandar sua dúvida que eu te ajudo.";
+function complianceNote(reason: string) {
+  return `Nota interna: regra de conformidade da empresa para este assunto: ${reason.replace(/\s+/g, " ")} Responda com as suas palavras respeitando essa regra: não indique, não recomende combinação nem dose e não monte pedido ou pagamento desses itens. Se o cliente também falou de outra coisa, ajude normalmente com ela.`;
 }
 
 function hasUnsafeIdentityDisclosure(text: string) {

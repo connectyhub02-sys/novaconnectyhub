@@ -1,5 +1,19 @@
 # Estado operacional da ConnectyHub
 
+## 29/12/2026 — Atendimento sempre pela LLM (na branch, NÃO publicado)
+
+- Branch `claude/atendimento-llm-2912`, sobre `57610f9d`. Sem migração.
+- Causa na pizzaria: agenda desligada trocava a resposta por texto pronto; `chamar_responsavel` pausava 1 hora e as mensagens dessa hora eram descartadas como antigas.
+- WhatsApp: saíram as trocas de texto (agenda, identidade, conformidade), os avisos fixos (visualização única, comprovante, descadastro, chamada de pessoa, mídia em análise, dados que faltam, falha de pagamento). O sistema passa o fato em "Nota interna" e a LLM escreve. Resposta que afirma algo não executado volta para ela reescrever.
+- `chamar_responsavel`, comprovante e falha de pagamento avisam o responsável sem pausar. Só pausa quando uma pessoa escreve ou assume pelo painel.
+- Pedido aberto usa ferramentas desde o primeiro pagamento. Falar em orçamento, visita ou mesa não trava mais pedido nem pagamento (`runtimeAllowsCheckout`). `order_tools_v2: false` na instância volta ao caminho antigo por frases.
+- Agenda ligada com horário: o agente sabe que o serviço existe. Desligada: não oferece, salvo instrução escrita da empresa.
+- Loja: sem respostas por palavra; falha da LLM tenta de novo e depois mostra erro.
+- Sempre online: rotina de um minuto (`always-online.ts`) para números conectados com agente ativo e modo "sempre".
+- Conferido só em teste simulado (`tests/whatsapp-llm-attendance-flow.test.ts` e bateria geral).
+- Falta provar: conversa real no WhatsApp com a LLM, "online" visível em outro celular e agenda da pizzaria, que está desligada.
+- Ainda com texto fixo: Instagram/Messenger (pedido que não pôde ser conferido e afirmação de pagamento confirmado), abertura do balão da loja, resumos oficiais de pedido e mensagens de Pix/checkout enviadas pelas ferramentas.
+
 ## 28/12/2026 — Agenda com muitas mesas e profissionais (no ar)
 
 - No ar: `57610f9d` no slot a. Volta: slot b (`9903e8c9`). Migração 0376 aplicada; contagens iguais antes e depois. A versão anterior funciona com o banco novo.

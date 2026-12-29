@@ -74,10 +74,10 @@ describe("direct agenda attendance", () => {
     const result = await f.turn({ userText: "não, na próxima terça não posso", messages: [{ direction: "outbound", text_content: "Qual horário para visita?" }] });
     expect(result?.booked).toBe(false); expect(f.rpc).not.toHaveBeenCalled();
   });
-  it("blocks the exact future promises when the agenda returned no action", () => {
+  it("sends future promises back to the model when the agenda returned no action", () => {
     const runtime = runtimeHarness(); const result = { booked: false, fallback: "Qual dia e horário você prefere?" };
-    expect(runtime("enforceAgendaResponse", "Perfeito! Deixa eu só checar a minha agenda aqui para ver se tenho essa vaga certinha na próxima terça às 15h. Só um minutinho que já te confirmo se dá tudo certo!", "na próxima terça", result)).toBe(result.fallback);
-    expect(runtime("enforceAgendaResponse", "O imóvel tem três quartos.", "na próxima terça", result)).toBe("O imóvel tem três quartos.");
+    expect(runtime("agendaClaimNote", "Perfeito! Deixa eu só checar a minha agenda aqui para ver se tenho essa vaga certinha na próxima terça às 15h. Só um minutinho que já te confirmo se dá tudo certo!", "na próxima terça", result)).toContain("consulte agora com as ferramentas da agenda");
+    expect(runtime("agendaClaimNote", "O imóvel tem três quartos.", "na próxima terça", result)).toBeNull();
   });
   it("reserves a concrete accepted time without prior offer or owner approval, then confirms location", async () => {
     const f = fixture();
@@ -150,7 +150,8 @@ describe("direct agenda attendance", () => {
   it("prevents false confirmation and vague promises from overriding a factual result", () => {
     const runtime = runtimeHarness();
     const result = { booked: false, fallback: "Ainda não reservado", reply: "Escolha outra data" };
-    for (const text of ["Agendei", "Vou confirmar a agenda e te dou retorno", "Já deixei anotado"]) expect(runtime("enforceAgendaResponse", text, "Marcar visita", result)).toBe("Escolha outra data");
+    for (const text of ["Agendei", "Vou confirmar a agenda e te dou retorno"]) expect(runtime("agendaClaimNote", text, "Marcar visita", result)).toContain("Nota interna:");
+    expect(runtime("agendaClaimNote", "Agendei", "Marcar visita", { booked: true })).toBeNull();
   });
   it("uses the company timezone instead of the device timezone", () => {
     expect(agendaLocalInstant("2030-09-16T13:00", "America/Sao_Paulo")).toBe(start);

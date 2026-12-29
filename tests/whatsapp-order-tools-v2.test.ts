@@ -45,10 +45,11 @@ describe("order_tools_v2 scope", () => {
     expect(pizzaOrder(true).scope()?.order?.id).toBe("order");
   });
 
-  it("stays off when a pizza line has no stored composition", () => {
+  it("keeps attending when a pizza line has no stored composition, but refuses to rebuild that order", async () => {
     const t = pizzaOrder();
     (t.ctx.salesCatalogOrders[0].items[0] as Row).foodSelection = null;
-    expect(t.scope()).toBeNull();
+    expect(t.scope()).toMatchObject({ kind: "order" });
+    expect(await t.tool("propor_alteracao", { itens: [] })).toMatchObject({ ok: false, motivo: expect.stringContaining("itens personalizados") });
   });
 });
 

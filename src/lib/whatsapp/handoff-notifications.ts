@@ -318,7 +318,7 @@ function buildNotificationText(input: {
     `Lead: ${leadName}`,
     `Numero: ${leadPhone}`,
     `Mensagem: "${requestText}"`,
-    input.data.source === "agenda_unavailable" ? "Reserva não confirmada. Verifique a configuração e combine o atendimento diretamente com o lead. A conversa continua disponível." : pausedUntil ? `IA pausada ate: ${pausedUntil}` : "IA pausada para atendimento humano.",
+    input.data.source === "agenda_unavailable" ? "Reserva não confirmada. Verifique a configuração e combine o atendimento diretamente com o lead. A conversa continua disponível." : pausedUntil ? `IA pausada ate: ${pausedUntil}` : "O agente continua atendendo até você responder na conversa.",
     "",
     "Abra o WhatsApp conectado e continue a conversa com esse lead.",
     "Nao responda este alerta; ele serve apenas para te chamar.",

@@ -63,8 +63,8 @@ describe("flag v2: fixed shortcuts become the agent's decisions", () => {
     const afterSend = source.slice(source.indexOf("// The location card the agent chose goes right after its reply"), source.indexOf("if (behavior.qualityMetrics || behavior.cloneRealTestMode) {", source.indexOf("// The location card the agent chose")));
     expect(afterSend).toContain("sendCompanyLocationReply({");
     expect(afterSend).toContain("maybeSendSalesCatalogMenu({ client, context, token, phone, latestInbound, chosenByAgent: true })");
-    expect(source).toContain("userText: agentClosing ? `${userText}\\n${agentClosing.agentClosingNote}` : userText,");
-    expect(source).toContain("&& !humanHandoffOutcome && !agentClosing && !goodbye?.chosen) await scheduleProactiveFollowUp(");
+    expect(source).toContain("userText: [userText, agentClosing?.agentClosingNote, ...turnNotes].filter(Boolean).join(");
+    expect(source).toContain("&& !humanHandoffOutcome && !agentClosing && !goodbye?.chosen && !stopContact?.chosen) await scheduleProactiveFollowUp(");
   });
 });
 

@@ -382,7 +382,6 @@ describe("WhatsApp standard behavior and company location", () => {
     expect(buttonSender).toContain('footerText: input.footerText ?? "ConnectyHub"');
     expect(runtimeSource).toContain("footerText: resolveInteractiveButtonFooterText(input.context.organization)");
     expect(runtimeSource).not.toContain("appendWhatsappTextFooter");
-    expect(runtimeSource).toContain("buildHumanHandoffText()");
     expect(footerResolver).toContain('planCode === "starter" || planCode === "pro" || planCode === "scale"');
     expect(footerResolver).toContain("normalizeInteractiveFooterText(organization?.name)");
     expect(footerResolver).toContain('return "ConnectyHub"');

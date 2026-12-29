@@ -44,9 +44,10 @@ describe("the agent decides when a person takes over (chamar_responsavel)", () =
 
   it("lets the agent decide before any phrase list, keeps the list only as a safety net and acts after the reply", () => {
     const run = source.slice(source.indexOf("const handoffByTool ="), source.indexOf("const humanHandoffOutcome ="));
-    expect(run).toContain("!handoffByTool\n      ? await detectHumanHandoffIntent");
+    expect(source).not.toContain("detectHumanHandoffIntent");
+    expect(source).not.toContain("buildHumanHandoffText");
     expect(run).toContain("if (keywordHandoff && !(error instanceof StaleWhatsappRunError)");
-    // Pause and notification happen only after the agent's own reply went out.
+    // The notification happens only after the agent's own reply went out.
     const afterSend = source.slice(source.indexOf("for (const message of outbound) {\n      if (!message.persisted)"), source.indexOf("const humanHandoffOutcome =") + 400);
     expect(afterSend).toContain("applyLeadHumanHandoff({ client, context, latestInbound");
   });

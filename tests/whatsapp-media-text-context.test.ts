@@ -20,7 +20,7 @@ describe("WhatsApp media followed by text or audio", () => {
     const generator = sourceBetween("async function generateMediaProcessingAcknowledgement", "function buildMediaAcknowledgementSystemInstruction");
 
     expect(processBody.indexOf("await maybeSendMediaProcessingAcknowledgement")).toBeGreaterThanOrEqual(0);
-    expect(processBody.indexOf("await maybeSendMediaProcessingAcknowledgement")).toBeLessThan(processBody.indexOf("let userText = await resolveInboundUserText"));
+    expect(processBody.indexOf("await maybeSendMediaProcessingAcknowledgement")).toBeLessThan(processBody.indexOf("let userText = viewOnce"));
     expect(acknowledgement).toContain("selectMediaAcknowledgementTarget");
     expect(acknowledgement).toContain("hasSentMediaProcessingAcknowledgement");
     expect(acknowledgement).toContain("collectRecentMediaAcknowledgementTexts");
@@ -46,14 +46,10 @@ describe("WhatsApp media followed by text or audio", () => {
 
   it("asks the lead to resend view-once media instead of trying to analyze it", () => {
     const processBody = sourceBetween("export async function processWhatsappAgentRun", "async function loadRunContext");
-    const handler = sourceBetween("async function maybeHandleViewOnceInboundMessage", "async function resolveInboundUserText");
     const detector = sourceBetween("function isViewOnceInboundMessage", "function detectInboundMediaKind");
 
-    expect(processBody.indexOf("await maybeHandleViewOnceInboundMessage")).toBeGreaterThanOrEqual(0);
-    expect(processBody.indexOf("await maybeHandleViewOnceInboundMessage")).toBeLessThan(processBody.indexOf("await maybeSendMediaProcessingAcknowledgement"));
-    expect(processBody).toContain("view_once_message_requires_resend");
-    expect(handler).toContain("visualização única");
-    expect(handler).toContain("agent_view_once_resend");
+    expect(processBody).toContain("if (viewOnce) turnNotes.push(\"Nota interna: o cliente enviou uma mídia de visualização única");
+    expect(processBody).toContain("if (!viewOnce) await maybeSendMediaProcessingAcknowledgement");
     expect(detector).toContain("view_once");
     expect(detector).toContain("visualizacao unica");
     expect(detector).toContain("providerMessage?.viewOnce === true");

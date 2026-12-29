@@ -9,7 +9,7 @@ function context(text: string) {
     status: "pending_payment", paymentStatus: "pending", total: "130,00", items: [{ catalogItemId: "shirt", title: "Camiseta azul", quantity: 2 }],
     checkoutRevision: 22, checkoutPaymentLock: null };
   return {
-    organization: { id: "store", plan_code: "pro" }, instance: { id: "instance" }, agent: { id: "agent" }, conversationId: "conversation",
+    organization: { id: "store", plan_code: "pro" }, instance: { id: "instance", metadata: { order_tools_v2: false } }, agent: { id: "agent" }, conversationId: "conversation",
     conversationMetadata: {}, credentials: { baseUrl: "https://whatsapp.invalid" }, behavior: {}, run: { id: "run" },
     lead: { id: "lead", metadata: { checkout_runtime_state: { organization_id: "store", conversation_id: "conversation", instance_id: "instance", order_id: "current", stage: "payment_sent" } } as Record<string, unknown> },
     messages: [{ id: "inbound", conversation_id: "conversation", direction: "inbound", text_content: text, occurred_at: new Date().toISOString(), payload: {}, message_type: "text" }],

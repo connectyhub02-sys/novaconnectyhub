@@ -116,7 +116,7 @@ describe("Onda 4 — Direct/Messenger Parity, Qualificação, Arquivo do Lead e 
       expect(extras.hasAllowedElianeCloneDisclosure("Sou o clone da Eliane na ConnectyHub.")).toBe(true);
       expect(extras.hasAllowedElianeCloneDisclosure("Sou um chatbot automático.")).toBe(false);
       // Verify identity guard still works cleanly
-      expect(runtime<string>("enforceIdentityGuard", "Tudo certo!", { aiDisclosureMode: "clone_persona" })).toBe("Tudo certo!");
+      expect(runtime("identityNote", "Tudo certo!", { aiDisclosureMode: "clone_persona", identityGuard: true })).toBeNull();
     });
   });
 });

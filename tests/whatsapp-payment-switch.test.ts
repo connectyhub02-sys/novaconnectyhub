@@ -21,7 +21,7 @@ function scenario(options: { realCheckout?: boolean; deliveryStatus?: number } =
       status: "active", salesDestination: "connectyhub_checkout", inventory: { status: "in_stock", allowBackorder: false },
       offer: { salePrice: null }, skus: [], attributes: [], fulfillment: { mode: "digital" }, media: [], description: "", category: "" }],
     salesCatalogOrders: [order], salesCatalogSettings: null as unknown, salesCatalogShippingSettings: null,
-    organization: { id: "store", name: "Loja teste" }, agent: { id: "agent" }, instance: { id: "instance", metadata: {} },
+    organization: { id: "store", name: "Loja teste" }, agent: { id: "agent" }, instance: { id: "instance", metadata: { order_tools_v2: false } },
     conversationId: "conversation", conversationMetadata: {}, run: { id: "run" }, linkButtons: [],
     lead: { id: "lead", display_name: "Maria Oliveira", metadata: {} as Record<string, unknown> },
     behavior: { proactiveFollowUp: false }, credentials: { baseUrl: "https://whatsapp.invalid" },

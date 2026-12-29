@@ -16,7 +16,7 @@ const message = (direction: string, text_content: string, minute: number) => ({
 type Selection = { item: { id: string }; quantity: number };
 const context = (messages: ReturnType<typeof message>[]) => ({
   messages, salesCatalog: [pizza, bebida], salesCatalogOrders: [], salesCatalogShippingSettings: null,
-  organization: { id: "store" }, agent: { id: "agent" }, instance: { id: "instance", metadata: {} }, conversationId: "conversation", run: { id: "run" },
+  organization: { id: "store" }, agent: { id: "agent" }, instance: { id: "instance", metadata: { order_tools_v2: false } }, conversationId: "conversation", run: { id: "run" },
   lead: { id: "lead", display_name: null as string | null, metadata: {} as Record<string, unknown> },
 });
 
@@ -66,7 +66,7 @@ describe("WhatsApp commerce regression: real runtime decisions", () => {
       requests.push(JSON.parse(init.body));
       return { ok: true, status: 200, text: async () => JSON.stringify({ id: "delivery" }) };
     } });
-    const ctx = { ...context([message("outbound", "Gerei o checkout do cartão", 2), latest]), instance: { id: "instance", metadata: {} }, behavior: {}, credentials: { baseUrl: "https://whatsapp.invalid" },
+    const ctx = { ...context([message("outbound", "Gerei o checkout do cartão", 2), latest]), instance: { id: "instance", metadata: { order_tools_v2: false } }, behavior: {}, credentials: { baseUrl: "https://whatsapp.invalid" },
       salesCatalogOrders: [{ id: "order", companyId: "store", leadId: "lead", conversationId: "conversation", status: "pending_payment", paymentStatus: "pending", latestPaymentSessionId: "session", items: [{ catalogItemId: "pizza", title: "Pizza Margherita", quantity: 1 }], createdAt: "2026-09-04T12:00:00Z", total: "573,80", checkoutConfirmedAt: "2026-09-04T12:00:00Z" }],
     };
     await call("maybeSendExistingSalesCatalogCheckoutLink", { client: db.client, context: ctx, latestInbound: latest, userText: latest.text_content, token: "fake", phone: "5500000000000" });
@@ -91,7 +91,7 @@ describe("WhatsApp commerce regression: real runtime decisions", () => {
       return { ok: true, status: 200, text: async () => JSON.stringify({ id: "delivery" }) };
     } });
     const ctx = { ...context([message("inbound", question, 4), message("outbound", offer, 5), latest]),
-      instance: { id: "instance", metadata: {} }, behavior: {}, credentials: { baseUrl: "https://whatsapp.invalid" },
+      instance: { id: "instance", metadata: { order_tools_v2: false } }, behavior: {}, credentials: { baseUrl: "https://whatsapp.invalid" },
       salesCatalogOrders: [{ id: "order", companyId: "store", leadId: "lead", conversationId: "conversation", status: "pending_payment", paymentStatus: "pending", latestPaymentSessionId: "session", items: [{ catalogItemId: "pizza", title: "Pizza Margherita", quantity: 1 }], createdAt: "2026-09-04T12:00:00Z", updatedAt: "2026-09-04T12:00:00Z", total: "573,80", checkoutConfirmedAt: "2026-09-04T12:00:00Z" }],
     };
     const result = await call<{ text: string }>("maybeSendExistingSalesCatalogCheckoutLink", { client: db.client, context: ctx, latestInbound: latest, userText: confirmation, token: "fake", phone: "5500000000000" });
@@ -132,7 +132,7 @@ describe("WhatsApp commerce regression: real runtime decisions", () => {
       return { ok: true, status: 200, text: async () => JSON.stringify({ id: "fake-delivery" }) };
     } });
     const ctx = { ...context([message("outbound", "Gerei o checkout para finalizar pedido", 1), latest]),
-      instance: { id: "instance", metadata: {} }, behavior: {}, credentials: { baseUrl: "https://whatsapp.invalid" },
+      instance: { id: "instance", metadata: { order_tools_v2: false } }, behavior: {}, credentials: { baseUrl: "https://whatsapp.invalid" },
       salesCatalogOrders: [{ id: "order", companyId: "store", leadId: "lead", conversationId: "conversation", latestPaymentSessionId: "session", status: "pending_payment", paymentStatus: "pending", items: [{ catalogItemId: "pizza", title: "Pizza Margherita", quantity: 1 }], createdAt: message("outbound", "", 1).occurred_at, updatedAt: message("outbound", "", 1).occurred_at, total: "52,80", checkoutConfirmedAt: message("outbound", "", 1).occurred_at }],
     };
     await call("maybeSendExistingSalesCatalogCheckoutLink", { client: db.client, context: ctx, latestInbound: latest, userText: reply, token: "fake", phone: "5500000000000" });
@@ -183,7 +183,7 @@ describe("WhatsApp commerce regression: real runtime decisions", () => {
       message("inbound", "Sim", 2),
       message("outbound", "Perfeito, pedido confirmado. Qual forma de pagamento você prefere: Pix ou cartão de crédito?", 3),
       message("inbound", method === "pix" ? "Pix" : "Cartão", 4),
-    ]), behavior: { proactiveFollowUp: false }, linkButtons: [], instance: { id: "instance", metadata: {} }, salesCatalogSettings: null, credentials: { baseUrl: "https://whatsapp.invalid" } };
+    ]), behavior: { proactiveFollowUp: false }, linkButtons: [], instance: { id: "instance", metadata: { order_tools_v2: false } }, salesCatalogSettings: null, credentials: { baseUrl: "https://whatsapp.invalid" } };
     await call("maybePersistSalesCatalogLeadContactDetailsFromMessage", { client: db.client, context: ctx, userText: ctx.messages.at(-1)?.text_content });
     db.tables.conversation_messages = [{ ...ctx.messages.at(-1), conversation_id: "conversation", whatsapp_instance_id: "instance" }];
     const outbound = await call<unknown[]>("sendAgentResponse", { client: db.client, context: ctx, token: "fake", phone: "5500000000000", text: "Pedido confirmado. Me envie seu nome e CPF novamente. Quer mais um Suco de Laranja?" });

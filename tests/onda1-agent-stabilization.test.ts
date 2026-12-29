@@ -136,8 +136,8 @@ describe("Onda 1 — Agent stabilization & non-regression guardrails", () => {
       expect(legacyFalse.identityGuard).toBe(false);
 
       const reply = "Sou o assistente de IA da Clínica Sorriso, pode mandar sua dúvida que eu te ajudo!";
-      expect(runtime<string>("enforceIdentityGuard", reply, disclose)).toBe(reply);
-      expect(runtime<string>("enforceIdentityGuard", reply, cloneDefault)).not.toBe(reply);
+      expect(runtime("identityNote", reply, disclose)).toBeNull();
+      expect(runtime("identityNote", reply, cloneDefault)).toContain("Nota interna:");
     });
 
     it("preserves budget recognition while rejecting times, installments and payment-on-delivery", () => {
@@ -173,21 +173,21 @@ describe("Onda 1 — Agent stabilization & non-regression guardrails", () => {
     it("does not wipe operating hours or car spare-key mentions in agenda guard", () => {
       const hoursReply = "Nosso horário é das 18:00 às 23:00, então chega bem antes das 21:00 sim!";
       expect(
-        runtime<string>("enforceAgendaResponse", hoursReply, "Qual o horário de funcionamento?", {
+        runtime<string | null>("agendaClaimNote", hoursReply, "Qual o horário de funcionamento?", {
           disabled: true,
           booked: false,
           fallback: "Agenda indisponível.",
         }),
-      ).toBe(hoursReply);
+      ).toBeNull();
 
       const spareKeyReply = "O veículo acompanha manual e chave reserva original.";
       expect(
-        runtime<string>("enforceAgendaResponse", spareKeyReply, "O carro tem chave reserva?", {
+        runtime<string | null>("agendaClaimNote", spareKeyReply, "O carro tem chave reserva?", {
           disabled: true,
           booked: false,
           fallback: "Agenda indisponível.",
         }),
-      ).toBe(spareKeyReply);
+      ).toBeNull();
     });
   });
 

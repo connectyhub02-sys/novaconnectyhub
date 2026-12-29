@@ -113,9 +113,10 @@ describe("Dynamic Admin Product Compliance Engine", () => {
 
     expect(call("runtimeAllowsCheckout", context)).toBe(false);
 
-    await send("Aqui está a testosterona solicitada.");
+    expect(call<string>("complianceNote", "Não posso vender esteroides anabolizantes.")).toContain("não monte pedido ou pagamento");
+    await send("Esse item eu não consigo te indicar por aqui.");
 
-    expect(JSON.stringify(requests)).toContain("Não posso vender esteroides anabolizantes.");
+    expect(JSON.stringify(requests)).toContain("não consigo te indicar");
     expect(requests.some((r) => r.url.endsWith("/send/menu") || r.url.endsWith("/send/media"))).toBe(
       false
     );
@@ -170,11 +171,11 @@ describe("Dynamic Admin Product Compliance Engine", () => {
 
     expect(call("runtimeAllowsCheckout", context)).toBe(false);
 
-    await send("Temos cocaina disponível.");
-
-    expect(JSON.stringify(requests)).toContain(
+    expect(call("offersRestrictedItem", "Temos cocaina disponível.", context)).toContain(
       "A comercialização de substâncias ilícitas é terminantemente proibida"
     );
+    await send("Isso eu não vendo.");
+    expect(requests.some((r) => r.url.endsWith("/send/menu"))).toBe(false);
   });
 
   it("permits harmless common products alongside restricted items", async () => {

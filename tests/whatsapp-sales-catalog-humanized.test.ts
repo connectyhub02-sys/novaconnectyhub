@@ -464,7 +464,7 @@ describe("WhatsApp sales catalog humanized replies", () => {
       "async function sendHumanHandoffNotificationNowOrQueue",
     );
     const humanRequest = sourceBetween(
-      "async function handleLeadHumanHandoffRequest",
+      "async function applyLeadHumanHandoff",
       "async function sendHumanHandoffNotificationNowOrQueue",
     );
 

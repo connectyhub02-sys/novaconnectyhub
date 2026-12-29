@@ -166,7 +166,7 @@ describe("agenda by tools (flag v2): the agent interprets, the calendar decides"
     const session = await f.prepare();
     expect(session.enabled).toBe(false);
     expect(session.declarations).toEqual([]);
-    expect(session.context).toContain("A EMPRESA NÃO FAZ AGENDAMENTO");
+    expect(session.context).toContain("A EMPRESA NÃO TEM AGENDAMENTO");
   });
 });
 

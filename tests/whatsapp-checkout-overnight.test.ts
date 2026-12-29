@@ -19,7 +19,7 @@ function fixture(reply = "sim") {
     salesCatalogShippingSettings: { configured: true, shippingEnabled: true, localPickup: true, localDeliveryEnabled: false,
       localDeliveryZones: [], defaultHandlingDays: 0, rules: [{ uf: "SC", state: "Santa Catarina", active: true,
         price: "10,00", freeShippingThreshold: "80,00", minDays: 1, maxDays: 3, services: [], cepStart: null, cepEnd: null }] },
-    organization: { id: "store", name: "Loja teste" }, agent: { id: "agent" }, instance: { id: "instance", metadata: {} },
+    organization: { id: "store", name: "Loja teste" }, agent: { id: "agent" }, instance: { id: "instance", metadata: { order_tools_v2: false } },
     conversationId: "conversation", conversationMetadata: {}, run: { id: "run-1" },
     lead: { id: "lead", display_name: "Maria Oliveira", phone_number: "5511999999999", metadata: { person_name: "Maria Oliveira",
       email: "maria@example.test", customer_document: "12345678901", delivery_address: address, delivery_cep: "88010000" } as Record<string, unknown> },

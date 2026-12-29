@@ -25,7 +25,7 @@ function scenario(summary = "Resumindo seu pedido: 2 Pizza de queijo e 1 Limonad
       items: [{ catalogItemId: "pizza", title: "Pizza de queijo", quantity: 1 }] }],
     salesCatalogShippingSettings: { configured: true, shippingEnabled: true, localPickup: false, localDeliveryEnabled: false, localDeliveryZones: [], defaultHandlingDays: 0,
       rules: [{ uf: "SC", state: "Santa Catarina", active: true, price: "10,00", freeShippingThreshold: null, minDays: 1, maxDays: 2, services: [], cepStart: null, cepEnd: null }] },
-    organization: { id: "store", name: "Pizzaria de teste", plan_code: "pro" }, agent: { id: "luna-agent" }, instance: { id: "luna-instance", metadata: {} },
+    organization: { id: "store", name: "Pizzaria de teste", plan_code: "pro" }, agent: { id: "luna-agent" }, instance: { id: "luna-instance", metadata: { order_tools_v2: false } },
     conversationId: "luna-conversation", conversationMetadata: {}, run: { id: "run" },
     lead: { id: "lead", display_name: "Maria Oliveira", metadata: { address: savedAddress, cep: "88330786", person_name: "Maria Oliveira", email: "cliente@example.com", cpf_cnpj: "12345678901" } as Row },
     behavior: { proactiveFollowUp: false }, linkButtons: [], salesCatalogSettings: null, credentials: { baseUrl: "https://whatsapp.invalid" } };

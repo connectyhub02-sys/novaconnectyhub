@@ -17,7 +17,7 @@ function fixture() {
   }));
   const buildReply = vi.fn(async () => "A visita pode ser agendada pela pagina do imovel.");
   const recordAction = vi.fn(async () => undefined);
-  const prepare = vi.fn(async (): Promise<{ action: { id: string }; reply: string } | null> => null);
+  const prepare = vi.fn(async (): Promise<{ action: { id: string }; note: string } | null> => null);
   const issue = vi.fn(async () => undefined);
   const billingError = new Error("Saldo insuficiente para este atendimento.");
   const route = serverModuleHarness<typeof Route>("src/app/api/public/commerce-agent/message/route.ts", {
@@ -52,18 +52,19 @@ describe("storefront message persistence", () => {
   it("returns a deterministic action only after saving both messages and the action", async () => {
     const f = fixture();
     const action = { id: "action" };
-    f.prepare.mockResolvedValue({ action, reply: "Encontrei o produto." });
+    f.prepare.mockResolvedValue({ action, note: "Nota interna: a página vai mostrar o item." });
     f.issue.mockImplementation(async () => { expect(f.persist).toHaveBeenCalledTimes(2); });
     const response = await f.route.POST(f.request("Não encontro o produto."));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ action, message: { content: "Encontrei o produto." } });
-    expect(f.buildReply).not.toHaveBeenCalled();
+    expect(await response.json()).toMatchObject({ action });
+    // The page action goes to the model as a fact; the visitor reads the model's words.
+    expect(f.buildReply).toHaveBeenCalledWith(expect.objectContaining({ actionNote: "Nota interna: a página vai mostrar o item." }));
     expect(f.issue).toHaveBeenCalledWith(f.context, action);
   });
 
   it("does not expose an executable action if its mandatory log fails", async () => {
     const f = fixture();
-    f.prepare.mockResolvedValue({ action: { id: "action" }, reply: "Encontrei o produto." });
+    f.prepare.mockResolvedValue({ action: { id: "action" }, note: "Nota interna: a página vai mostrar o item." });
     f.issue.mockRejectedValue(new Error("private DB error"));
     const response = await f.route.POST(f.request());
     expect(response.status).toBe(503);

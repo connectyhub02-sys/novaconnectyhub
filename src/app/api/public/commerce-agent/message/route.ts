@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 
   try {
     assisted = await prepareWebAction(context, message).catch(() => null);
-    reply = assisted?.reply ?? await buildCommerceAgentReply({ context, message });
+    reply = await buildCommerceAgentReply({ context, message, actionNote: assisted?.note });
   } catch (error) {
     const errorMessage = error instanceof Error
       ? error.message

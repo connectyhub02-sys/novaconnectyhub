@@ -37,11 +37,11 @@ export async function prepareWebAction(context: Context, message: string) {
   if (!planned) return null;
   const action = readWebAction({ ...planned, id: randomUUID() });
   if (!action) return null;
-  return { action, reply: action.kind === "request_add_to_cart_confirmation"
-    ? `Posso adicionar ${action.quantity} unidade(s) de ${action.productTitle} ao carrinho? Confirme no botão abaixo.`
-    : action.productTitle ? `Encontrei ${action.productTitle}. Vou mostrar o item na página.`
-      : action.kind === "open_checkout" ? "Vou abrir a revisão do carrinho. Você poderá conferir os itens e continuar por lá."
-        : action.kind === "open_cart" ? "Vou abrir seu carrinho para você conferir." : "Vou mostrar essa seção da página." };
+  return { action, note: action.kind === "request_add_to_cart_confirmation"
+    ? `Nota interna: a página mostra agora, abaixo da sua mensagem, um botão para o cliente confirmar ${action.quantity} unidade(s) de ${action.productTitle} no carrinho. Peça que ele confirme no botão. Nada foi adicionado ainda.`
+    : action.productTitle ? `Nota interna: a página vai mostrar agora o item ${action.productTitle} ao cliente. Avise em uma frase curta.`
+      : action.kind === "open_checkout" ? "Nota interna: a página vai abrir agora a revisão do carrinho, onde o cliente confere os itens e continua. Avise em uma frase curta."
+        : action.kind === "open_cart" ? "Nota interna: a página vai abrir agora o carrinho do cliente. Avise em uma frase curta." : "Nota interna: a página vai mostrar agora a seção que o cliente pediu. Avise em uma frase curta." };
 }
 
 /** Persist before exposing the command. Existing SQL action types stay compatible. */

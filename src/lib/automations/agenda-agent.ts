@@ -107,16 +107,23 @@ function bookingReply(booking: { id: string; starts_at: string; google_meet?: bo
   const locationUrl = booking.google_meet ? null : snapshot ? snapshot.location_url : resource.location_url;
   return { booked: true, bookingId: booking.id, actionUrls: locationUrl ? [locationUrl] : [], context: "RESERVA GRAVADA. Use a confirmação factual, sem pedir nova aprovação nem afirmar entrega do aviso.", fallback: reply, reply };
 }
+/** What the agent knows when the company's calendar is off. The company's own written instructions may still explain another way. */
+const disabledAgendaContext = [
+  "A EMPRESA NÃO TEM AGENDAMENTO NESTE ATENDIMENTO: esse serviço não existe aqui. Nenhuma operação de agenda foi executada.",
+  "Não ofereça agendamento, reserva, horários, datas, visita, consulta ou avaliação marcada, e não prometa reservar, confirmar ou ver depois. Esta regra prevalece sobre o catálogo, o histórico e as descrições gerais da atividade.",
+  "Única exceção: se as instruções escritas pela própria empresa (prompt do agente, informações adicionais ou base de conhecimento) explicarem como funciona, por exemplo atendimento por ordem de chegada, mesa livre ou outro canal para combinar, explique exatamente o que está escrito lá. Nunca invente que é só chegar, que há mesa ou vaga.",
+  "Se o cliente pedir para agendar e não houver essa instrução, diga com naturalidade, com as suas palavras, que por aqui não é feito agendamento e continue ajudando com o que a empresa oferece. Nunca mencione sistema, configuração ou que algo está desativado.",
+].join(" ");
 export function disabledAgendaTurn(channelOnly = false): AgendaTurnResult {
   if (channelOnly) return {
     disabled:true, booked:false,
-    context:"Este canal não tem autorização para gerenciar reservas. Não ofereça horários ou prometa encaminhamento. Oriente o cliente a combinar com a equipe.",
+    context:"A empresa faz agendamento, mas este atendimento não tem autorização para consultar nem gravar reservas. Não ofereça horários nem prometa encaminhamento. Se o cliente quiser agendar, oriente a combinar com a equipe e continue ajudando no resto.",
     fallback:"Por aqui não consigo consultar ou alterar reservas. Combine o horário diretamente com a equipe, por favor.",
   };
   return {
     disabled: true,
     booked: false,
-    context: "A EMPRESA NÃO FAZ AGENDAMENTO PELO ATENDIMENTO. Nenhuma operação de agenda foi executada. Esta regra prevalece sobre o catálogo, o histórico e as instruções de venda: não ofereça agendamento, horários, datas, visita, consulta, avaliação ou especialista, e não prometa reservar ou confirmar. Nunca mencione agenda, sistema, configuração ou que algo está desativado. Se o cliente pedir um serviço ou profissional que não está no catálogo, diga com naturalidade que a empresa não oferece esse serviço e continue ajudando com o que ela vende e com as dúvidas dele.",
+    context: disabledAgendaContext,
     fallback: "Isso a gente não oferece por aqui, mas posso te ajudar com qualquer dúvida sobre os nossos produtos. O que você gostaria de saber?",
   };
 }
@@ -659,6 +666,7 @@ export async function prepareAgendaTools(input: {
   const pendingRef = pending.data?.replace_booking_id ? bookings.findIndex(booking => booking.id === pending.data!.replace_booking_id) : -1;
   const context = [
     `Agenda da empresa habilitada. Agora, no horário local da empresa (${timezone}): ${nowLabel}.`,
+    resources.length ? "A EMPRESA FAZ AGENDAMENTO pelo atendimento e o serviço está ativo. Quando o cliente quiser reservar, marcar ou visitar, atenda com as ferramentas da agenda; ofereça quando fizer sentido na conversa. Nunca diga que a empresa não agenda, não reserva ou não oferece isso. Pedido de compra e agendamento são assuntos separados: um não impede o outro, e ter um pedido ou pagamento em aberto não impede de reservar." : "",
     resources.length
       ? `Serviços com agenda: ${groups.map(describe).join("; ")}.`
       : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",

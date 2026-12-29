@@ -128,20 +128,24 @@ describe("explicit company activation", () => {
     const fetch = vi.fn(), rpc = vi.fn();
     const agent = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", {}, [], { fetch });
     const result = await agent.processAgendaTurn({ client: { ...f.client, rpc }, organizationId: "company", runId: "run", userText: "Quero agendar" } as never);
-    expect(result).toMatchObject({ disabled: true, booked: false, context: expect.stringContaining("A EMPRESA NÃO FAZ AGENDAMENTO") });
+    expect(result).toMatchObject({ disabled: true, booked: false, context: expect.stringContaining("A EMPRESA NÃO TEM AGENDAMENTO") });
     expect(fetch).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
     const runtime = runtimeHarness();
-    for (const text of ["Posso agendar para você", "Agendei sua visita", "Seu agendamento está confirmado", "Escolha um horário na página", "Vou reservar amanhã", "Sua visita foi marcada"]) {
-      expect(runtime("enforceAgendaResponse", text, "Sim", result)).toBe(result?.fallback);
+    for (const text of ["Agendei sua visita", "Seu agendamento está confirmado", "Sua visita foi marcada"]) {
+      expect(runtime("agendaClaimNote", text, "Sim", result)).toContain("Nota interna:");
     }
-    expect(runtime("enforceAgendaResponse", "O imóvel tem três quartos.", "Quantos quartos?", result)).toBe("O imóvel tem três quartos.");
+    // Saying how the place works is the company's own instruction, never an error.
+    for (const text of ["Aqui não precisa reservar mesa, é só chegar.", "Por aqui não fazemos agendamento.", "O imóvel tem três quartos."]) {
+      expect(runtime("agendaClaimNote", text, "Quero reservar uma mesa", result)).toBeNull();
+    }
   });
   it("guards the storefront assistant against offers while paused and confirmations it cannot execute", () => {
-    const store = serverModuleHarness<{ guardCommerceAgendaReply: (text: string, userText: string, enabled: boolean) => string }>("src/lib/commerce-agent/server.ts", {
+    const store = serverModuleHarness<{ commerceAgendaNote: (text: string, enabled: boolean) => string | null }>("src/lib/commerce-agent/server.ts", {
       "@/lib/automations/agenda-activation": activation,
-    }, ["guardCommerceAgendaReply"]);
-    expect(store.guardCommerceAgendaReply("Abra Agendar na página", "Quero visitar", false)).toBe(activation.agendaUnavailableCustomerReply);
-    expect(store.guardCommerceAgendaReply("Sua visita foi agendada", "Sim", true)).toContain("use a agenda na página");
-    expect(store.guardCommerceAgendaReply("O imóvel tem três quartos.", "Quantos quartos?", false)).toBe("O imóvel tem três quartos.");
+    }, ["commerceAgendaNote"]);
+    expect(store.commerceAgendaNote("Por aqui não fazemos reserva, é só chegar.", false)).toBeNull();
+    expect(store.commerceAgendaNote("Sua visita foi agendada", false)).toContain("instruções da empresa");
+    expect(store.commerceAgendaNote("Sua visita foi agendada", true)).toContain("agenda da página");
+    expect(store.commerceAgendaNote("O imóvel tem três quartos.", false)).toBeNull();
   });
 });

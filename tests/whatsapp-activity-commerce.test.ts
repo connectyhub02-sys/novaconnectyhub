@@ -18,7 +18,7 @@ function fixture(activity: string, text = "ate um milhão eu consigo pagar") {
     messages: [{ ...inbound, id: "question", direction: "outbound", text_content: "Qual faixa de valor fica confortável para seu investimento?", occurred_at: new Date(Date.now() - 60000).toISOString() }, inbound],
     salesCatalog: [product], salesCatalogOrders: [], salesCatalogShippingSettings: null,
     organization: { id: "store", name: "Empresa" }, agent: { id: "agent", metadata: { prompt_builder_config: { templateId: activity, mode: "manual" } } },
-    instance: { id: "instance", metadata: {} }, conversationId: "conversation", conversationMetadata: {}, run: { id: "run" },
+    instance: { id: "instance", metadata: { order_tools_v2: false } }, conversationId: "conversation", conversationMetadata: {}, run: { id: "run" },
     lead: { id: "lead", display_name: "Maria", phone_number: "5511999999999", metadata: {} },
     behavior: { responseMode: "text", proactiveFollowUp: false, humanInterventionMinutes: 30 }, linkButtons: [], salesCatalogSettings: null,
     credentials: { baseUrl: "https://whatsapp.invalid" },
@@ -83,9 +83,10 @@ describe("activity-specific commercial execution", () => {
     product.title = "Testosterona medicamento"; product.salesDestination = "connectyhub_checkout";
     context.messages[0].text_content = "Confirma o pedido de Testosterona medicamento?";
     expect(call("runtimeAllowsCheckout", context)).toBe(false);
-    await send("Combinação ideal para ganhar massa. Testosterona medicamento {{produto_casa}}");
-    expect(JSON.stringify(requests)).toContain("Não posso recomendar");
-    expect(JSON.stringify(requests)).not.toContain("Combinação ideal");
+    // The offer is refused before delivery; what the model rewrites goes out as plain words.
+    expect(call("offersRestrictedItem", "Combinação ideal para ganhar massa. Testosterona medicamento", context)).toBeTruthy();
+    expect(call("offersRestrictedItem", "Testosterona eu não posso indicar nem vender por aqui.", context)).toBeNull();
+    await send("Testosterona medicamento eu não posso vender por aqui.");
     expect(requests.some(r => r.url.endsWith("/send/menu") || r.url.endsWith("/send/media"))).toBe(false);
     expect(db.tables.sales_catalog_orders ?? []).toHaveLength(0);
   });

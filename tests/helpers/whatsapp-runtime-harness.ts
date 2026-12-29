@@ -48,7 +48,7 @@ const exposed = [
   "recoverRuntimePendingRevisionIntent",
   "guardUnexecutedOrderRevisionClaim",
   "buildRuntimeSalesCatalogShippingQuoteContext", "buildRuntimeShippingCartItem", "buildSalesCatalogShippingPolicyLines", "isRuntimeCheckoutDraftChange",
-  "enforceAgendaResponse",
+  "agendaClaimNote", "identityNote", "offersRestrictedItem", "complianceNote", "buildAwaitingHumanInstruction", "settleToolPayment", "applyLeadHumanHandoff",
   "extractCompleteGeminiAgentText", "buildAgentResponseGenerationConfig", "buildUnexecutedCheckoutReply",
   "loadOrganizationSalesCatalogOrders", "handleLeadFinancialEvidence",
   "extractRuntimeCustomerNameFromStructuredReply",
@@ -74,8 +74,8 @@ const exposed = [
   "resolveSalesCatalogCartBoundaryMs", "buildSalesCatalogShippingIntentText",
   "maybeAttachSalesCatalogShippingQuoteToOrder", "maybeAttachSalesCatalogDeliveryAddressToOrder",
   "maybeAttachSalesCatalogLocalDeliveryToOrder", "maybeAttachSalesCatalogPickupToOrder",
-  "buildSalesCatalogLines", "stripRuntimeNotes", "resolveOrderToolScope", "resolveCartToolScope", "orderToolFallbackText", "normalizeRuntimeCustomerDocument", "extractRuntimeAddress", "extractRuntimeCoordinates", "maybeSendSalesCatalogMenu", "hasRuntimeCompleteDeliveryAddress", "extractRuntimeCustomerName", "selectCartComplements", "buildCartComplementSuggestionLines", "missingCheckoutBillingLabels", "dropRepeatedCatalogMentionLines", "buildCustomerCheckoutDataLines", "executeOrderTool", "runOrderToolTurn", "sendOrderToolTurn", "claimsUnexecutedOrderAction", "formatSalesCatalogCustomerMention", "runtimeAllowsCheckout", "effectiveRuntimeDestination", "resolveCatalogAgendaFocus", "resolveStoreAgendaReference",
-  "isOptOutRequest", "isBotLoopRisk", "enforceIdentityGuard", "isBusinessLocationRequest", "normalizeAssistantText", "repairIncompleteAssistantEnding", "splitMessage", "resolveAudioOutboundChunks", "hasConfiguredAudioVoice", "sanitizeTextForTts",
+  "buildSalesCatalogLines", "stripRuntimeNotes", "resolveOrderToolScope", "resolveCartToolScope", "normalizeRuntimeCustomerDocument", "extractRuntimeAddress", "extractRuntimeCoordinates", "maybeSendSalesCatalogMenu", "hasRuntimeCompleteDeliveryAddress", "extractRuntimeCustomerName", "selectCartComplements", "buildCartComplementSuggestionLines", "missingCheckoutBillingLabels", "dropRepeatedCatalogMentionLines", "buildCustomerCheckoutDataLines", "executeOrderTool", "runOrderToolTurn", "sendOrderToolTurn", "claimsUnexecutedOrderAction", "formatSalesCatalogCustomerMention", "runtimeAllowsCheckout", "effectiveRuntimeDestination", "resolveCatalogAgendaFocus", "resolveStoreAgendaReference",
+  "isOptOutRequest", "isBotLoopRisk", "isBusinessLocationRequest", "normalizeAssistantText", "repairIncompleteAssistantEnding", "splitMessage", "resolveAudioOutboundChunks", "hasConfiguredAudioVoice", "sanitizeTextForTts",
 ];
 const source = readFileSync("src/lib/whatsapp/agent-runtime.ts", "utf8");
 const compiled = transpileModule(`${source}\nexports.audit = {${exposed.join(",")}, maybeHandleSalesCatalogOrderRevision: typeof maybeHandleSalesCatalogOrderRevision === "function" ? maybeHandleSalesCatalogOrderRevision : undefined};`, {

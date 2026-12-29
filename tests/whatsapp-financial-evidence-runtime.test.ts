@@ -106,18 +106,18 @@ describe("financial evidence in the real WhatsApp runtime", () => {
   it.each(["Já paguei", "Não paguei mas foi debitado", "Não paguei e descontou da minha conta", "Foi debitado, como resolvo?", "Já paguei e não sei por que aparece pendente",
     "Meu banco informou que foi debitado", "Luna disse que paguei, mas meu banco informou que foi debitado"])("opens review for a real claim without approving payment: %s", async text => {
     const s = scenario(1);
-    expect(await s.inbound(text)).toMatch(/registrei o caso|conferir/);
+    expect(await s.inbound(text)).toMatchObject({ note: expect.stringContaining("AINDA NÃO está confirmado") });
     expect(s.rpc).toHaveBeenCalledWith("record_checkout_payment_evidence", expect.objectContaining({
       p_organization_id: "store", p_lead_id: "lead", p_conversation_id: "conversation", p_message_id: "inbound", p_order_id: orderIds[0], p_kind: "claim",
     }));
     expect(s.db.tables.sales_catalog_payment_reviews).toHaveLength(1);
     expect(s.db.tables.sales_catalog_payment_reviews[0]).toMatchObject({ status: "open", order_id: orderIds[0], notification_status: "sent" });
-    expect(s.db.tables.conversations[0].metadata).toMatchObject({ preserved: "conversation", human_intervention: { active: true, reason: "financial_review", review_id: "new-review" } });
+    expect(s.db.tables.conversations[0].metadata).toMatchObject({ preserved: "conversation", human_intervention: { active: false, status: "awaiting_human", reason: "financial_review", review_id: "new-review" } });
     expect(s.db.tables.leads[0].metadata).toMatchObject({ preserved: "lead", financial_review: { id: "new-review", status: "open" } });
     expect(s.notify).toHaveBeenCalledOnce();
-    expect(s.transport).toHaveBeenCalledOnce();
-    expect(s.db.tables.conversation_messages).toHaveLength(1);
-    expect(s.db.tables.conversation_messages[0]).toMatchObject({ direction: "outbound", conversation_id: "conversation", lead_id: "lead" });
+    // The model writes the reply from the note; nothing ready-made is sent.
+    expect(s.transport).not.toHaveBeenCalled();
+    expect(s.db.tables.conversation_messages ?? []).toEqual([]);
     expect(s.db.tables.sales_catalog_orders).toEqual(s.orders);
     expect(s.rpc.mock.calls.some(([name]) => /apply_verified|create.*payment/.test(name))).toBe(false);
   });
@@ -132,9 +132,9 @@ describe("financial evidence in the real WhatsApp runtime", () => {
     expect(s.db.tables.sales_catalog_orders).toEqual(s.orders);
   });
 
-  it("preserves an existing legitimate review and its pause after a later negative statement", async () => {
+  it("preserves an existing legitimate review after a later negative statement", async () => {
     const s = scenario(1, "open");
-    expect(await s.inbound("mas nem paguei ainda")).toMatch(/está em conferência/);
+    expect(await s.inbound("mas nem paguei ainda")).toMatchObject({ note: expect.stringContaining("em conferência pela equipe"), review: { orderId: expect.anything() } });
     expect(s.rpc.mock.calls.filter(([name]) => name === "record_checkout_payment_evidence")).toEqual([]);
     expect(s.db.tables.sales_catalog_payment_reviews).toEqual([s.review]);
     expect(s.db.tables.conversations[0].metadata).toMatchObject({ human_intervention: { active: true, reason: "financial_review", review_id: "existing-review" } });

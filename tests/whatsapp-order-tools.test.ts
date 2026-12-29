@@ -44,10 +44,14 @@ describe("order tools scope", () => {
     t.ctx.instance.metadata = { order_tools: false };
     expect(t.scope()).toBeNull();
   });
-  it("leaves the first payment to the billing-data route until it was delivered (Gustavo, 24/09 09:30)", () => {
+  it("opens from the first payment on, even while billing data is missing (Gustavo, 24/09 09:30)", () => {
     const t = tools();
     t.metadata({ checkout_runtime_state: { conversation_id: "conversation", instance_id: "instance", order_id: "order", stage: "payment_data_pending" } });
+    expect(t.scope()?.order.id).toBe("order");
+    // The rollback switch keeps the former route.
+    t.ctx.instance.metadata = { order_tools: true, order_tools_v2: false };
     expect(t.scope()).toBeNull();
+    t.ctx.instance.metadata = {};
     t.metadata({ checkout_runtime_state: { conversation_id: "conversation", instance_id: "instance", order_id: "order", stage: "payment_sent" } });
     expect(t.scope()?.order.id).toBe("order");
   });

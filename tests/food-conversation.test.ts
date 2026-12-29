@@ -11,7 +11,7 @@ const product = { id: "burger", title: "Hambúrguer da casa", tag: "{{produto_bu
   inventory: { status: "in_stock", allowBackorder: false }, offer: { salePrice: null }, skus: [], attributes: [], fulfillment: { mode: "physical" }, shipping: { profile: "default", weightGrams: 300 }, media: [], description: "", category: "", platformProductCode: null };
 const message = (direction: string, text_content: string, minute: number) => ({ id: `msg-${minute}`, direction, text_content, occurred_at: new Date(Date.UTC(2026, 8, 14, 12, minute)).toISOString(), message_type: "text", payload: {} });
 const ctx = () => ({ messages: [message("inbound", "Quero dois Hambúrgueres da casa, o primeiro sem cebola e o segundo com bacon e sem queijo", 0)],
-  organization: { id: "store" }, conversationId: "conversation", instance: { id: "instance", metadata: {} }, agent: { id: "agent", metadata: {} }, run: { id: "run" },
+  organization: { id: "store" }, conversationId: "conversation", instance: { id: "instance", metadata: { order_tools_v2: false } }, agent: { id: "agent", metadata: {} }, run: { id: "run" },
   lead: { id: "lead", metadata: {} as Record<string, unknown>, display_name: "Cliente Teste" }, salesCatalog: [product], salesCatalogOrders: [], salesCatalogSettings: null,
   salesCatalogShippingSettings: { shippingEnabled: false, localPickup: true, localDeliveryEnabled: false, localDeliveryZones: [], rules: [] },
   behavior: { proactiveFollowUp: false }, linkButtons: [], credentials: { baseUrl: "https://whatsapp.invalid" } });

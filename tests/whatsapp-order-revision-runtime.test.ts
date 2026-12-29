@@ -529,6 +529,8 @@ describe("continuing a revision without losing its operation or payment choice",
   });
   it("blocks a model's false addition claim before generic checkout persistence", async () => {
     const s = scenario();
+    // The former sender, kept only behind the rollback switch.
+    s.ctx.instance.metadata = { order_tools_v2: false };
     await s.turn("adicione esse produto e gere Pix");
     s.customer("obrigado");
     s.db.tables.conversation_messages = [...s.ctx.messages];

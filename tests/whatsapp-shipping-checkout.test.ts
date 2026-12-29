@@ -31,7 +31,7 @@ const context = () => ({
     message("inbound", customerData, 1), message("outbound", "Resumo do seu pedido:\n1x Serum 10ml Flora Lab (R$ 251,90)\n1x Oleo 10ml Flora Lab (R$ 2", 2),
     message("inbound", "?", 3), message("outbound", abbreviatedPreview, 4), message("outbound", confirmation, 5), message("inbound", "sim pode aguardando", 6)],
   salesCatalog: catalog, salesCatalogOrders: [], salesCatalogShippingSettings: shippingSettings,
-  organization: { id: "store" }, agent: { id: "agent" }, instance: { id: "instance", metadata: {} }, conversationId: "conversation", run: { id: "run" },
+  organization: { id: "store" }, agent: { id: "agent" }, instance: { id: "instance", metadata: { order_tools_v2: false } }, conversationId: "conversation", run: { id: "run" },
   lead: { id: "lead", display_name: "Maria Oliveira", metadata: { person_name: "Maria Oliveira", email: "cliente@example.com", customer_document: "12345678909" } },
   behavior: { proactiveFollowUp: false }, linkButtons: [], salesCatalogSettings: null, credentials: { baseUrl: "https://whatsapp.invalid" },
 });
