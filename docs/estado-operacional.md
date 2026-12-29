@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 28/12/2026 — Agenda com muitas mesas e profissionais (no ar)
+
+- No ar: `57610f9d` no slot a. Volta: slot b (`9903e8c9`). Migração 0376 aplicada; contagens iguais antes e depois. A versão anterior funciona com o banco novo.
+- Cadastro em lote por tamanho, escolha automática da mesa ou de quem estiver livre, junção de até 6 mesas, sugestões antes e depois, intervalo após o atendimento, antecedência mínima (só para o cliente), contato novo no painel e bloqueio da casa inteira.
+- Cadastros antigos ficam com intervalo 0, sem antecedência e sem "quem estiver livre". Novos sugerem 1 hora de antecedência.
+- Corrigido: item do catálogo agora pode ser ligado a uma mesa.
+- Conferido em cópia: 80 pedidos simultâneos em 30 mesas, nenhuma mesa em duas reservas.
+- Falta provar: conversa real no WhatsApp. A loja não tem formulário direto de mesa, só botão do WhatsApp ou item do catálogo.
+
 ## 28/12/2026 — Envio de vídeo com etapas visíveis (no ar)
 
 - No ar: `9903e8c9` no slot b. Volta: slot a (`bb6ca24c`). Sem migração.
