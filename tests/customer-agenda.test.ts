@@ -64,6 +64,7 @@ describe("customer agenda", () => {
     await db.exec(readFileSync("supabase/migrations/0335_agenda_internal_channel.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/0339_agenda_periods_and_channels.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/0353_agenda_buttons_survive_confirmation.sql","utf8"));
+    await db.exec(readFileSync("supabase/migrations/0376_agenda_many_tables.sql","utf8"));
   }, 45000);
   it("saves a catalog appointment using the only enabled calendar, rejects ambiguous fallback", async () => {
     const f=await fixture(), item=randomUUID();
@@ -81,6 +82,73 @@ describe("customer agenda", () => {
     await db.query("insert into customer_agenda_resources(id,organization_id,name,service_name,kind,duration_minutes,capacity,weekly_hours) select $1,organization_id,$2,'Retorno',kind,duration_minutes,capacity,weekly_hours from customer_agenda_resources where id=$3",[id,name,original]);
     return id;
   }
+
+  describe("many tables behind one service",()=>{
+    async function house(sizes=[2,4,6], join=true, extra:Record<string,unknown>={}) {
+      const f=await fixture();
+      await db.query("delete from customer_agenda_resources where organization_id=$1",[f.org]);
+      const rows=sizes.map((capacity,i)=>({name:`Mesa 0${i+1}`,service_name:"Reserva de mesa",kind:"table",duration_minutes:90,capacity,weekly_hours:[{days:[1,2,3,4,5,6,7],start:"00:00",end:"23:59"}],...extra}));
+      await db.query("select create_agenda_resources($1,$2,null,$3)",[f.org,JSON.stringify(rows),join]);
+      const ids=(await db.query<{id:string}>("select id from customer_agenda_resources where organization_id=$1 order by name",[f.org])).rows.map(r=>r.id);
+      const book=(table:number,party:number,joined:number[]=[],minutes=0,replace:[string,number]|null=null)=>db.query<{r:Record<string,unknown>}>(
+        "select reserve_customer_appointment($1,$2,$3,$4,$5,$6,null,null,$7,$8,$9) r",
+        [f.org,ids[table],f.lead,new Date(+f.start+minutes*60000).toISOString(),party,randomUUID(),replace?.[0]??null,replace?.[1]??null,joined.map(i=>ids[i])]).then(r=>r.rows[0].r);
+      return {...f,ids,book,rows};
+    }
+    it("joins tables only when allowed, keeps both busy and frees both when cancelled",async()=>{
+      const closed=await house([2,4,6],false);
+      await expect(closed.book(1,9,[2])).rejects.toThrow("INVALID_APPOINTMENT");
+      const f=await house();
+      await expect(f.book(1,11,[2])).rejects.toThrow("INVALID_APPOINTMENT");
+      await expect(f.book(1,4,[1])).rejects.toThrow("INVALID_APPOINTMENT");
+      const joined=await f.book(1,9,[2]);
+      expect(joined).toMatchObject({resource_id:f.ids[1],joined_resources:[f.ids[2]],party_size:9});
+      await expect(f.book(2,5)).rejects.toThrow("SLOT_UNAVAILABLE");
+      await expect(f.book(2,5,[],60)).rejects.toThrow("SLOT_UNAVAILABLE");
+      await expect(db.query("select block_customer_agenda($1,$2,$3,$3::timestamptz+interval '1 hour','x',$4)",[f.org,f.ids[2],f.start.toISOString(),randomUUID()])).rejects.toThrow("SLOT_UNAVAILABLE");
+      await f.book(0,2);
+      await db.query("select update_customer_appointment($1,$2,1,'cancel','panel')",[f.org,joined.id]);
+      await f.book(2,5);
+    });
+    it("moves a reservation to another table, never to another service",async()=>{
+      const f=await house();
+      const first=await f.book(0,2), other=await f.book(1,4,[],90);
+      const moved=await f.book(2,2,[],90,[String(first.id),1]);
+      expect(moved).toMatchObject({id:first.id,resource_id:f.ids[2],version:2});
+      await expect(f.book(1,2,[],90,[String(first.id),2])).rejects.toThrow("SLOT_UNAVAILABLE");
+      await db.query("update customer_agenda_resources set service_name='Evento' where id=$1",[f.ids[0]]);
+      await expect(f.book(0,2,[],0,[String(other.id),1])).rejects.toThrow("STALE_BOOKING");
+    });
+    it("keeps the travel time between bookings in both orders",async()=>{
+      const f=await house([4],false,{buffer_minutes:30});
+      await f.book(0,2,[],120);
+      await expect(f.book(0,2,[],225)).rejects.toThrow("SLOT_UNAVAILABLE");
+      await expect(f.book(0,2,[],15)).rejects.toThrow("SLOT_UNAVAILABLE");
+      await f.book(0,2,[],240);
+      await f.book(0,2,[],0);
+    });
+    it("closes the whole house or nothing, and refuses duplicated tables",async()=>{
+      const f=await house();
+      const close=(minutes:number)=>db.query("select block_whole_agenda($1,$2,$2::timestamptz+interval '1 hour','Evento',$3) n",[f.org,new Date(+f.start+minutes*60000).toISOString(),randomUUID()]);
+      await f.book(1,4);
+      await expect(close(0)).rejects.toThrow("SLOT_UNAVAILABLE");
+      expect((await db.query("select 1 from customer_agenda_blocks where organization_id=$1",[f.org])).rows).toHaveLength(0);
+      expect((await close(120)).rows[0]).toEqual({n:3});
+      await expect(f.book(0,2,[],120)).rejects.toThrow("SLOT_UNAVAILABLE");
+      await expect(db.query("select create_agenda_resources($1,$2)",[f.org,JSON.stringify([f.rows[0]])])).rejects.toThrow("DUPLICATE_RESOURCE");
+    });
+    it("accepts any table for an item linked to one, and only the chosen person unless anyone can attend",async()=>{
+      const f=await house([4,4],false);
+      const item=randomUUID();
+      const reserve=(resource:string)=>db.query("select reserve_customer_appointment_item($1,$2,$3,$4,1,$5,$6)",[f.org,resource,f.lead,f.start.toISOString(),randomUUID(),item]);
+      await db.query("insert into intelligence_memory values($1,$2,'organization','sales_catalog_item',$3,'Mesa')",[item,f.org,{status:"active",sales_destination:"appointment",action_version:1,fulfillment:{agenda_resource_id:f.ids[0]}}]);
+      await reserve(f.ids[1]);
+      await db.query("update customer_agenda_resources set kind='service' where organization_id=$1",[f.org]);
+      await expect(reserve(f.ids[1])).rejects.toThrow("AGENDA_RESOURCE_SCOPE");
+      await db.query("update customer_agenda_resources set pooled=true, capacity=2 where organization_id=$1",[f.org]);
+      await reserve(f.ids[1]);
+    });
+  });
 
   it("shares occupancy and blocks between services, including a shared room",async()=>{
     const f=await fixture(), other=await sibling(f.resource), colleague=await sibling(f.resource,"Ana");
@@ -154,7 +222,7 @@ describe("customer agenda", () => {
     expect((await db.query<{result:{appointment_context:unknown}}>(query,params)).rows[0].result.appointment_context).toMatchObject({catalog_item_id:item});
   });
   it("keeps reservation execution limited to the internal service", async () => {
-    const {rows} = await db.query<{anon:boolean;authenticated:boolean;service:boolean}>(`select has_function_privilege('anon','reserve_customer_appointment(uuid,uuid,uuid,timestamptz,integer,text,uuid,uuid,uuid,integer)','execute') anon, has_function_privilege('authenticated','reserve_customer_appointment(uuid,uuid,uuid,timestamptz,integer,text,uuid,uuid,uuid,integer)','execute') authenticated, has_function_privilege('service_role','reserve_customer_appointment(uuid,uuid,uuid,timestamptz,integer,text,uuid,uuid,uuid,integer)','execute') service`);
+    const {rows} = await db.query<{anon:boolean;authenticated:boolean;service:boolean}>(`select has_function_privilege('anon','reserve_customer_appointment(uuid,uuid,uuid,timestamptz,integer,text,uuid,uuid,uuid,integer,uuid[])','execute') anon, has_function_privilege('authenticated','reserve_customer_appointment(uuid,uuid,uuid,timestamptz,integer,text,uuid,uuid,uuid,integer,uuid[])','execute') authenticated, has_function_privilege('service_role','reserve_customer_appointment(uuid,uuid,uuid,timestamptz,integer,text,uuid,uuid,uuid,integer,uuid[])','execute') service`);
     expect(rows[0]).toEqual({anon:false,authenticated:false,service:true});
   });
   async function fixture(kind = "service", capacity = 1) {

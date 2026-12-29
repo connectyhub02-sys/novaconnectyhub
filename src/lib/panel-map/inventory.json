@@ -167,7 +167,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "addbc8cef7"
+      "stamp": "9ba7379f6f"
     },
     "/admin/configuracoes": {
       "removed": false,
@@ -593,7 +593,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "08c7f64674"
+      "stamp": "12d28e2671"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -624,7 +624,7 @@
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "9a35eb9e8e"
+      "stamp": "3923cdf249"
     },
     "/admin/setores": {
       "removed": false,
@@ -796,7 +796,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "10afc212de"
+      "stamp": "035b9f9a20"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -1062,7 +1062,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "6fc36120fd"
+      "stamp": "55d9a7a4ea"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1091,7 +1091,7 @@
         "/api/dashboard/sales-catalog/maps/config",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "ccbd9eced7"
+      "stamp": "e19e5dffab"
     },
     "/dashboard/loja-editor": {
       "removed": false,
@@ -1309,7 +1309,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "7fd1959bc9"
+      "stamp": "f7c73fca11"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1332,7 +1332,7 @@
         "/api/dashboard/seo",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "59d9fc9359"
+      "stamp": "72339a36f1"
     },
     "/dashboard/trafego-organico": {
       "removed": false,

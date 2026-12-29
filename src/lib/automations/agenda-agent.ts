@@ -4,8 +4,10 @@ import { geminiLowThinkingConfig } from "@/lib/gemini/models";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GeminiCredentials } from "@/lib/gemini/credentials";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
-import { getAgenda, availableAppointments, agendaErrorMessage, type AgendaResource } from "./agenda";
+import { getAgenda, availableAppointments, agendaErrorMessage, closeAppointments, poolAppointments, reserveFromPool, sameServiceTables, type AgendaBooking, type AgendaResource } from "./agenda";
+import { agendaGroups, bookablePool, largestParty, nearestSlots, resourceNames, poolKey } from "./agenda-pool";
 import { resolveAgendaResourceId } from "./agenda-activation";
+import { calendarDate } from "./calendar-view";
 
 export type AgendaTurnResult = {
   disabled?: boolean;
@@ -542,6 +544,7 @@ export const agendaToolDeclarations = [
     description: "Consulta os horários livres reais da agenda. Use antes de oferecer horários ao cliente e sempre que ele perguntar por vagas ou disponibilidade. Não reserva nada.",
     parameters: { type: "object", properties: {
       servico: { type: "string", description: `Serviço (S1, S2...). ${referenceDescription}` },
+      profissional: { type: "string", description: "Pessoa que o cliente pediu (P1, P2...), só quando o contexto listar profissionais e ele tiver preferência. Sem isso, vale quem estiver livre." },
       item: { type: "string", description: `Item do catálogo que se agenda (I1, I2...), se o cliente escolheu um. ${referenceDescription}` },
       data: { type: "string", description: "Dia desejado no formato AAAA-MM-DD, no horário local da empresa. Sem data, consulta os próximos dias." },
       pessoas: { type: "integer", description: "Número de pessoas, só para reserva de mesa." },
@@ -553,6 +556,7 @@ export const agendaToolDeclarations = [
     description: "Grava um novo agendamento. Use quando o cliente escolheu ou pediu um dia e horário concretos. A agenda confere a vaga na hora; só depois de ok o agendamento existe.",
     parameters: { type: "object", properties: {
       servico: { type: "string", description: `Serviço (S1...). ${referenceDescription}` },
+      profissional: { type: "string", description: "Pessoa que o cliente pediu (P1, P2...). Omita quando qualquer pessoa livre servir." },
       item: { type: "string", description: `Item do catálogo agendado (I1...), se houver. ${referenceDescription}` },
       inicio: { type: "string", description: "Início no formato ISO 8601 com fuso, ex.: 2026-12-08T15:00:00-03:00." },
       pessoas: { type: "integer", description: "Número de pessoas, só para reserva de mesa." },
@@ -626,8 +630,21 @@ export async function prepareAgendaTools(input: {
   if (agenda.settings.whatsapp_enabled === false ||
       (agenda.settings.booking_agent_id && agenda.settings.booking_agent_id !== input.agentId))
     return {...disabled,channelOnly:true,context:disabledAgendaTurn(true).context};
-  const timezone = agenda.settings.timezone;
+  const timezone = agenda.settings.timezone, joinTables = agenda.settings.join_tables === true;
   const resources = agenda.resources.filter(resource => resource.enabled && resource.weekly_hours.length);
+  // One reference per service: which table or person takes it is the calendar's job, never the model's.
+  const groups = agendaGroups(resources);
+  const people = groups.filter(group => group.length > 1 && group[0].kind === "service").flat()
+    .map(resource => resource.name).filter((name, index, all) => all.indexOf(name) === index);
+  const describe = (group: AgendaResource[], index: number) => {
+    const [first] = group, minutes = [...new Set(group.map(r => r.duration_minutes))].sort((a, b) => a - b);
+    const time = minutes.length > 1 ? `${minutes[0]} a ${minutes.at(-1)} min` : `${minutes[0]} min`;
+    const name = `S${index + 1} = ${first.service_name || first.name}`;
+    if (first.kind === "table") return group.length === 1
+      ? `${name} (${time}, ${first.name}, até ${first.capacity} pessoas, mesa exclusiva: pergunte o número de pessoas)`
+      : `${name} (${time}, ${group.length} mesas, grupos de até ${largestParty(group, joinTables)} pessoas: pergunte o número de pessoas)`;
+    return group.length === 1 ? `${name} (${time}) com ${first.name}` : `${name} (${time}) com ${group.map(r => `P${people.indexOf(r.name) + 1} ${r.name}`).join(", ")}: quem estiver livre, ou a pessoa que o cliente preferir`;
+  };
   const items = input.storeItemId === undefined ? (input.appointmentItems ?? []).slice(0, 20)
     : (input.appointmentItems ?? []).filter(item => item.id === input.storeItemId);
   const storeReference = input.storeItemId !== undefined;
@@ -643,10 +660,10 @@ export async function prepareAgendaTools(input: {
   const context = [
     `Agenda da empresa habilitada. Agora, no horário local da empresa (${timezone}): ${nowLabel}.`,
     resources.length
-      ? `Serviços com agenda: ${resources.map((resource, index) => `S${index + 1} = ${resource.service_name || resource.name} (${resource.duration_minutes} min${resource.kind === "table" ? `, ${resource.name}, até ${resource.capacity} pessoas, mesa exclusiva: pergunte o número de pessoas` : ""})${resource.kind === "service" ? ` com ${resource.name}` : ""}`).join("; ")}.`
+      ? `Serviços com agenda: ${groups.map(describe).join("; ")}.`
       : "A agenda não tem serviços com horário de atendimento configurado: não ofereça horários; se o cliente quiser agendar, chame o responsável.",
     !input.voice && resources.some(r => r.kind === "service" && isVoiceService(r.service_name)) ? "Ao receber “Quero saber mais”, explique pelo WhatsApp, sem ligar. Ao receber “Marcar reunião”, pergunte se prefere ligação pelo WhatsApp, reunião online ou seguir por mensagem. Se pedir uma ligação, inclusive pelo botão Agendar ligação de uma campanha, pergunte o assunto e combine o horário usando o serviço de ligação adequado. Consulte a disponibilidade. Só use agendar_horario depois de ele escolher dia e hora. O clique e a reserva não autorizam discar. Explique que será preciso responder à pergunta pelo WhatsApp na hora marcada antes de qualquer ligação. Não prometa discagem automática. Se pedir outra hora, use a remarcação." : "",
-    resources.some(r => r.kind === "table") ? "Para reservas de mesa peça o tamanho do grupo, consulte uma mesa com capacidade suficiente e tente outra compatível se a primeira estiver ocupada. Não ofereça uma mesa pequena demais." : "",
+    resources.some(r => r.kind === "table") ? "Para reservas de mesa peça só o dia, a hora e o tamanho do grupo. A agenda escolhe a mesa livre que comporta o grupo: não pergunte qual mesa nem tente uma por uma. Se o grupo passar do limite, chame o responsável." : "",
     storeReference ? (items.length ? "O cliente veio da página do item I1. Para esta solicitação use I1 ao consultar e agendar. A mensagem da loja não é uma confirmação de horário." : "Referência da loja indisponível. Peça ao cliente que confirme o item antes de agendar.") : "",
     items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
     bookings.length
@@ -663,24 +680,33 @@ export async function prepareAgendaTools(input: {
     return match ? list[Number(match[1]) - 1] : undefined;
   };
   const fail = (motivo: string, extra: ToolResult = {}) => ({ ok: false, motivo, ...extra });
-  const resolveResource = (args: ToolArgs) => {
+  const resolveResource = (args: ToolArgs): { error: string } | { pool: AgendaResource[]; item?: (typeof items)[number] } => {
     if (storeReference && !items.length) return { error: "Confirme o item da loja antes de agendar." };
     const item = storeReference && args.item === undefined ? items[0] : byRef(items, "I", args.item);
     if (args.item !== undefined && !item) return { error: "Item não reconhecido: use uma referência I do contexto." };
-    const service = byRef(resources, "S", args.servico);
+    const service = byRef(groups, "S", args.servico);
     if (args.servico !== undefined && !service && !item) return { error: "Serviço não reconhecido: use uma referência S do contexto." };
-    const resourceId = item
-      ? resolveAgendaResourceId(item.resourceId, agenda.settings.default_resource_id, resources)
-      : service?.id ?? resolveAgendaResourceId(null, agenda.settings.default_resource_id, resources);
-    const resource = resources.find(candidate => candidate.id === resourceId);
-    if (!resource) return { error: resources.length ? "Falta saber qual serviço o cliente quer: pergunte antes de consultar ou agendar." : "A agenda não tem horários configurados. Nada foi feito; chame o responsável se o cliente quiser agendar." };
-    return { resource, item };
+    let pool = item ? bookablePool(item.resourceId, agenda.settings.default_resource_id, resources)
+      : service ?? bookablePool(null, agenda.settings.default_resource_id, resources);
+    const person = byRef(people, "P", args.profissional);
+    if (args.profissional !== undefined && args.profissional !== "" && !person) return { error: "Profissional não reconhecido: use uma referência P do contexto ou omita." };
+    if (person && pool.length > 1) {
+      pool = pool.filter(resource => resource.name === person);
+      if (!pool.length) return { error: `${person} não faz esse serviço. Ofereça outra pessoa.` };
+    }
+    if (!pool.length) return { error: resources.length ? "Falta saber qual serviço o cliente quer: pergunte antes de consultar ou agendar." : "A agenda não tem horários configurados. Nada foi feito; chame o responsável se o cliente quiser agendar." };
+    return { pool, item };
+  };
+  const tooBig = (pool: AgendaResource[], party: number) => {
+    const most = largestParty(pool, joinTables);
+    return pool[0].kind === "table" && party > most ? `Para mais de ${most} pessoas a reserva é combinada com a equipe. Nada foi gravado; chame o responsável.` : null;
   };
   const partyFor = (resource: AgendaResource, value: unknown) => resource.kind === "table" ? (Number.isInteger(value) && Number(value) > 0 ? Number(value) : null) : 1;
   const slotList = (slots: Array<{ starts_at: string }>) => slots.map(slot => ({ inicio: slot.starts_at, quando: label(slot.starts_at) }));
-  const alternativesNear = async (resource: AgendaResource, from: Date, party: number, exclude?: string) =>
-    slotList(selectSpreadSlots(await availableAppointments(client, org, resource.id, from, party, exclude), resource.duration_minutes, 3));
-  const confirmed = (booking: { id: string; starts_at: string; google_meet?: boolean; appointment_context?: Record<string, string | null> | null }, resource: AgendaResource) => {
+  const alternativesNear = async (pool: AgendaResource[], from: Date, party: number, exclude?: string) =>
+    slotList(await closeAppointments(client, org, pool, from, party, timezone, { excludeBookingId: exclude }));
+  const pooledNames = new Set(groups.filter(group => group.length > 1).flat().map(resource => resource.id));
+  const confirmed = (booking: { id: string; starts_at: string; joined_resources?: string[]; google_meet?: boolean; appointment_context?: Record<string, string | null> | null }, resource: AgendaResource) => {
     const snapshot = booking.appointment_context && Object.keys(booking.appointment_context).length ? booking.appointment_context : null;
     const address = snapshot ? snapshot.location_address : resource.location_address;
     const voice = !booking.google_meet && resource.kind === "service" && isVoiceService(resource.service_name);
@@ -688,32 +714,44 @@ export async function prepareAgendaTools(input: {
     outcome.changed = true;
     outcome.bookingId = booking.id;
     if (url && !outcome.actionUrls.includes(url)) outcome.actionUrls.push(url);
-    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, quando: label(booking.starts_at), local: voice ? "Ligação pelo WhatsApp. Antes de ligar é preciso confirmar por mensagem se pode falar naquele momento." : booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
+    const tables = resource.kind === "table" ? resourceNames([resource.id, ...(booking.joined_resources ?? [])], agenda.resources) : "";
+    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, ...(tables ? { mesa: tables } : pooledNames.has(resource.id) ? { profissional: resource.name } : {}), quando: label(booking.starts_at), local: voice ? "Ligação pelo WhatsApp. Antes de ligar é preciso confirmar por mensagem se pode falar naquele momento." : booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
   };
-  const writeError = async (message: string, resource: AgendaResource, start: Date, party: number, exclude?: string) => {
-    const reasons: Record<string, string> = { SLOT_UNAVAILABLE: "Esse horário não está livre.", OUTSIDE_HOURS: "Esse horário está fora do atendimento ou numa data bloqueada.", INVALID_APPOINTMENT: "Esse horário não pode ser reservado (já passou ou os dados não conferem)." };
+  const writeError = async (message: string, pool: AgendaResource[], start: Date, party: number, exclude?: string) => {
+    const reasons: Record<string, string> = { SLOT_UNAVAILABLE: "Esse horário não está livre.", OUTSIDE_HOURS: "Esse horário está fora do atendimento ou numa data bloqueada.", TOO_SOON: "Esse horário está muito próximo: a empresa pede mais antecedência.", INVALID_APPOINTMENT: "Esse horário não pode ser reservado (já passou ou os dados não conferem)." };
     const reason = Object.entries(reasons).find(([key]) => message.includes(key))?.[1];
-    if (reason) return fail(`${reason} Nada foi gravado.`, { alternativas: await alternativesNear(resource, start, party, exclude) });
+    if (reason) return fail(`${reason} Nada foi gravado.`, { alternativas: await alternativesNear(pool, start, party, exclude) });
     return fail(`${agendaErrorMessage(message)} Nada foi gravado.`);
   };
 
+  const dayOf = (at: string) => calendarDate(at, timezone);
+  /** Without a date, two openings of each of the next days say more than one whole morning. */
+  const acrossDays = <T extends { starts_at: string }>(slots: T[]) => {
+    const days = new Map<string, T[]>();
+    for (const slot of slots) days.set(dayOf(slot.starts_at), [...(days.get(dayOf(slot.starts_at)) ?? []), slot]);
+    return [...days.values()].slice(0, 3).flatMap(list => list.length > 1 ? [list[0], list[Math.floor(list.length / 2)]] : list);
+  };
   async function execute(name: string, args: ToolArgs): Promise<ToolResult> {
     if (name === "ver_horarios") {
       const reschedule = byRef(bookings, "R", args.reserva);
-      const own = args.servico === undefined && args.item === undefined ? resources.find(resource => resource.id === reschedule?.resource_id) : undefined;
-      const target = own ? { resource: own } : resolveResource(args);
-      if ("error" in target) return fail(target.error!);
-      const party = partyFor(target.resource, args.pessoas ?? (own ? reschedule?.party_size : undefined));
+      const own = args.servico === undefined && args.item === undefined ? agenda.resources.find(resource => resource.id === reschedule?.resource_id && resource.enabled) : undefined;
+      const target = own ? { pool: sameServiceTables(own, agenda.resources) } : resolveResource(args);
+      if ("error" in target) return fail(target.error);
+      const { pool } = target, minutes = Math.max(...pool.map(r => r.duration_minutes));
+      const party = partyFor(pool[0], args.pessoas ?? (own ? reschedule?.party_size : undefined));
       if (!party) return fail("Pergunte para quantas pessoas é a mesa.");
+      const limit = tooBig(pool, party);
+      if (limit) return fail(limit);
       const day = typeof args.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.data) ? args.data : undefined;
       const from = day ? new Date(Date.parse(`${day}T00:00:00Z`) - 14 * 3600000) : new Date();
-      const slots = await availableAppointments(client, org, target.resource.id, from, party, reschedule?.id, day);
-      const spread = selectSpreadSlots(slots, target.resource.duration_minutes, day ? 6 : 4);
+      const slots = await poolAppointments(client, org, pool.map(r => r.id), from,
+        { party, excludeBookingId: reschedule?.id, calendarDay: day, customer: true, limit: day ? 100 : 700, prefer: own?.id });
+      const spread = day ? selectSpreadSlots(slots, minutes, 6) : acrossDays(slots);
       const hour = day && typeof args.hora === "string" && /^\d{2}:\d{2}$/.test(args.hora) ? args.hora : undefined;
       const wanted = hour ? slots.find(slot => new Date(slot.starts_at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" }) === hour) : undefined;
-      const chosen = wanted ? [wanted, ...spread.filter(slot => slot.starts_at !== wanted.starts_at)] : spread;
+      const chosen = wanted ? [wanted, ...nearestSlots(slots, Date.parse(wanted.starts_at), dayOf, 6, Math.max(minutes, 60)).filter(slot => slot.starts_at !== wanted.starts_at)] : spread;
       return chosen.length
-        ? { ok: true, servico: target.resource.service_name, ...(hour && { horario_pedido: wanted ? "livre" : "indisponível, ofereça outro" }), horarios: slotList(chosen), observacao: "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
+        ? { ok: true, servico: pool[0].service_name, ...(hour && { horario_pedido: wanted ? "livre" : "indisponível, ofereça outro" }), horarios: slotList(chosen), observacao: "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
         : fail(day ? "Não há vaga nesse dia. Pergunte outra data." : "Não há vaga nos próximos dias. Pergunte outra data.");
     }
     if (name === "agendar_horario") {
@@ -721,29 +759,29 @@ export async function prepareAgendaTools(input: {
       if ("error" in target) return fail(target.error!);
       const start = typeof args.inicio === "string" && isoWithOffset.test(args.inicio.trim()) ? new Date(args.inicio.trim()) : null;
       if (!start || !Number.isFinite(start.getTime())) return fail("Informe o início em ISO 8601 com fuso, ex.: 2026-12-08T15:00:00-03:00. Nada foi gravado.");
-      const party = partyFor(target.resource, args.pessoas);
+      const { pool } = target, party = partyFor(pool[0], args.pessoas);
       if (!party) return fail("Pergunte para quantas pessoas é a mesa. Nada foi gravado.");
-      const same = bookings.find(booking => booking.resource_id === target.resource.id && Date.parse(booking.starts_at) === start.getTime());
+      const limit = tooBig(pool, party);
+      if (limit) return fail(limit);
+      const same = bookings.find(booking => booking.status === "booked" && pool.some(r => r.id === booking.resource_id) && Date.parse(booking.starts_at) === start.getTime());
       if (same && (same.party_size !== party || (target.item && same.appointment_context?.catalog_item_id !== target.item.id)))
         return fail("Já existe uma reserva diferente nesse horário. Confira com o cliente antes de alterar.");
-      if (same) return { ok: true, agendamento: confirmed(same, target.resource), observacao: "O cliente já tinha esta reserva." };
-      if(target.resource.google_connected && !(await availableAppointments(client,org,target.resource.id,start,party)).some(slot=>Date.parse(slot.starts_at)===start.getTime()))
-        return fail("O horário não está mais disponível. Consulte novas opções.");
+      if (same) return { ok: true, agendamento: confirmed(same, pool.find(r => r.id === same.resource_id)!), observacao: "O cliente já tinha esta reserva." };
       const informedName = typeof args.nome_cliente === "string" ? args.nome_cliente.trim().slice(0, 80) : "";
       if (!input.leadName && !informedName) return fail("Falta o nome do cliente. Pergunte como ele se chama; nada foi gravado.");
       await input.assertCurrent();
       if (!input.leadName && informedName) {
         await client.from("leads").update({ display_name: informedName }).eq("id", input.leadId).eq("organization_id", org);
       }
-      const saved = await client.rpc("reserve_customer_appointment_item", {
-        p_item: target.item?.id ?? null, p_org: org, p_resource: target.resource.id, p_lead: input.leadId,
-        p_start: start.toISOString(), p_party: party, p_key: `agent:${input.runId}:${target.resource.id}:${start.toISOString()}`,
-        p_conversation: input.conversationId, p_agent: input.agentId, p_replace: null, p_version: null,
+      const saved = await reserveFromPool(client, {
+        organizationId: org, resources: pool, leadId: input.leadId, start, party, item: target.item?.id ?? null, customer: true,
+        key: `agent:${input.runId}:${pool.length > 1 ? poolKey(pool[0]) : pool[0].id}:${start.toISOString()}`.slice(0, 180),
+        conversationId: input.conversationId, agentId: input.agentId,
       });
-      if (saved.error) return writeError(saved.error.message, target.resource, start, party);
-      bookings.push(saved.data);
+      if (saved.error || !saved.data) return writeError(saved.error ?? "", pool, start, party);
+      bookings.push(saved.data as AgendaBooking & (typeof bookings)[number]);
       await client.from("customer_agenda_offers").delete().eq("organization_id", org).eq("conversation_id", input.conversationId);
-      return { ok: true, ...(input.voice && { reserva: `R${bookings.length}` }), agendamento: confirmed(saved.data, target.resource), observacao: "Agendamento gravado. Confirme ao cliente com dia, hora e local." };
+      return { ok: true, ...(input.voice && { reserva: `R${bookings.length}` }), agendamento: confirmed(saved.data, pool.find(r => r.id === saved.data!.resource_id) ?? pool[0]), observacao: "Agendamento gravado. Confirme ao cliente com dia, hora e local." };
     }
     const booking = byRef(bookings, "R", args.reserva);
     if (!agendaToolNames.has(name)) return fail("Ferramenta de agenda desconhecida.");
@@ -755,19 +793,18 @@ export async function prepareAgendaTools(input: {
     if (name === "remarcar_agendamento") {
       const start = typeof args.novo_inicio === "string" && isoWithOffset.test(args.novo_inicio.trim()) ? new Date(args.novo_inicio.trim()) : null;
       if (!start || !Number.isFinite(start.getTime())) return fail("Informe o novo início em ISO 8601 com fuso. Nada foi alterado.");
-      if(resource.google_connected && !(await availableAppointments(client,org,resource.id,start,booking.party_size,booking.id)).some(slot=>Date.parse(slot.starts_at)===start.getTime()))
-        return fail("O novo horário ficou indisponível. A reserva anterior foi mantida.");
       const stored = await client.from("customer_agenda_bookings").select("appointment_context").eq("organization_id", org).eq("id", booking.id).maybeSingle();
       const itemId = (stored.data?.appointment_context as Record<string, string | null> | null)?.catalog_item_id ?? null;
-      const saved = await client.rpc("reserve_customer_appointment_item", {
-        p_item: itemId, p_org: org, p_resource: resource.id, p_lead: input.leadId, p_start: start.toISOString(), p_party: booking.party_size,
-        p_key: `agent:${input.runId}:${booking.id}:${start.toISOString()}`, p_conversation: input.conversationId, p_agent: input.agentId,
-        p_replace: booking.id, p_version: booking.version,
+      const pool = booking.google_sync_status ? [resource] : sameServiceTables(resource, agenda.resources);
+      const saved = await reserveFromPool(client, {
+        organizationId: org, resources: pool, leadId: input.leadId, start, party: booking.party_size, item: itemId, customer: true,
+        key: `agent:${input.runId}:${booking.id}:${start.toISOString()}`, conversationId: input.conversationId, agentId: input.agentId,
+        replace: { id: booking.id, version: booking.version, resourceId: booking.resource_id },
       });
-      if (saved.error) return writeError(saved.error.message, resource, start, booking.party_size, booking.id);
+      if (saved.error || !saved.data) return writeError(saved.error ?? "", pool, start, booking.party_size, booking.id);
       Object.assign(booking, saved.data);
       await client.from("customer_agenda_offers").delete().eq("organization_id", org).eq("conversation_id", input.conversationId);
-      return { ok: true, agendamento: confirmed(saved.data, resource), observacao: "Reserva remarcada. Informe ao cliente o novo dia, hora e local." };
+      return { ok: true, agendamento: confirmed(saved.data, agenda.resources.find(r => r.id === saved.data!.resource_id) ?? resource), observacao: "Reserva remarcada. Informe ao cliente o novo dia, hora e local." };
     }
     const action = name === "cancelar_agendamento" ? "cancel" : "confirm";
     const updated = await client.rpc("update_customer_appointment", { p_org: org, p_booking: booking.id, p_version: booking.version, p_action: action, p_actor: `lead:${input.leadId}` });

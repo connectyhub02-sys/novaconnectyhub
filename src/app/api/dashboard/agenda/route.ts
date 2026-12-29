@@ -10,13 +10,41 @@ import {
 } from "@/lib/client-os/dashboard-route-scope";
 import {
   getAgenda,
-  availableAppointments,
+  poolAppointments,
+  reserveFromPool,
+  sameServiceTables,
   validateResource,
   agendaErrorMessage,
+  type AgendaResource,
 } from "@/lib/automations/agenda";
+import { largestParty, poolKey } from "@/lib/automations/agenda-pool";
+import { normalizeBrazilianWhatsappPhone } from "@/lib/agents/responsible-human";
+import type { SupabaseClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+/** The chosen table or person, or everyone offering the same service when any will do. */
+async function chosenPool(client: SupabaseClient, org: string, resourceId: unknown, any: boolean) {
+  if (typeof resourceId !== "string" || !uuid.test(resourceId)) throw new Error("Escolha o atendimento.");
+  const rows = await client.from("customer_agenda_resources").select("*").eq("organization_id", org).eq("enabled", true);
+  const all = (rows.data ?? []) as AgendaResource[], own = all.find(r => r.id === resourceId);
+  if (rows.error || !own) throw new Error("Atendimento indisponível.");
+  return { own, pool: any ? all.filter(r => poolKey(r) === poolKey(own) && r.weekly_hours.length) : [own], all };
+}
+/** Someone who called or walked in: use the saved contact, or save a new one. */
+async function contactFor(client: SupabaseClient, org: string, contact: { name?: unknown; phone?: unknown }) {
+  const name = typeof contact.name === "string" ? contact.name.trim().slice(0, 120) : "";
+  const phone = normalizeBrazilianWhatsappPhone(typeof contact.phone === "string" ? contact.phone : "");
+  if (!name || !phone) throw new Error("Informe o nome e um telefone com DDD.");
+  const find = () => client.from("leads").select("id").eq("organization_id", org).eq("channel", "whatsapp").eq("phone_number", phone).maybeSingle();
+  const saved = await find();
+  if (saved.error) throw new Error("Não foi possível consultar o contato.");
+  if (saved.data) return String(saved.data.id);
+  const created = await client.from("leads").insert({ organization_id: org, channel: "whatsapp", phone_number: phone, display_name: name, source: "agenda_panel" }).select("id").single();
+  const id = created.data?.id ?? (await find()).data?.id;
+  if (!id) throw new Error("Não foi possível cadastrar o contato.");
+  return String(id);
+}
 export async function GET(request: NextRequest) {
   const workspace = await getOperationWorkspace();
   if (!workspace)
@@ -152,6 +180,12 @@ export async function POST(request: NextRequest) {
       }
       const saved = await client.from("customer_agenda_settings").update({ default_resource_id: body.resourceId, updated_at: new Date().toISOString() }).eq("organization_id", org);
       if (saved.error) throw new Error("Falha ao salvar o calendário padrão.");
+    } else if (body.action === "block" && body.resourceId === "all") {
+      await requireAgendaActivation(client, org);
+      if (!Number.isFinite(Date.parse(body.startsAt)) || !Number.isFinite(Date.parse(body.endsAt))) throw new Error("Confira o período do bloqueio.");
+      const saved = await client.rpc("block_whole_agenda", { p_org: org, p_start: body.startsAt, p_end: body.endsAt, p_title: body.title, p_key: body.requestKey });
+      if (saved.error) throw new Error(saved.error.message.includes("SLOT_UNAVAILABLE")
+        ? "Há reservas nesse período. Remarque ou cancele antes de fechar tudo. Nada foi bloqueado." : agendaErrorMessage(saved.error.message));
     } else if (body.action === "block") {
       await requireAgendaActivation(client, org);
       if (!uuid.test(body.resourceId ?? "") || !Number.isFinite(Date.parse(body.startsAt)) || !Number.isFinite(Date.parse(body.endsAt))) throw new Error("Confira o período do bloqueio.");
@@ -164,7 +198,11 @@ export async function POST(request: NextRequest) {
       if (saved.error || !saved.data) throw new Error("Somente avisos com falha conhecida podem ser tentados novamente. Confira a situação atual.");
     } else if (body.action === "unblock") {
       if (!uuid.test(body.blockId ?? "")) throw new Error("Bloqueio inválido.");
-      const saved = await client.from("customer_agenda_blocks").delete().eq("organization_id", org).eq("id", body.blockId);
+      const block = await client.from("customer_agenda_blocks").select("request_key").eq("organization_id", org).eq("id", body.blockId).maybeSingle();
+      const key = String(block.data?.request_key ?? "");
+      const remove = client.from("customer_agenda_blocks").delete().eq("organization_id", org);
+      // What closed together opens together.
+      const saved = await (key.startsWith("all:") ? remove.like("request_key", `${key.slice(0, key.lastIndexOf(":")).replace(/[\\%_]/g, "\\$&")}:%`) : remove.eq("id", body.blockId));
       if (saved.error) throw new Error("Falha ao liberar período.");
     } else if (body.action === "set_timezone") {
       if (typeof body.timezone !== "string")
@@ -180,6 +218,34 @@ export async function POST(request: NextRequest) {
         updated_at: new Date().toISOString(),
       });
       if (saved.error) throw new Error("Falha ao salvar o fuso.");
+    } else if (body.action === "create_resources") {
+      if (!Array.isArray(body.resources) || !body.resources.length || body.resources.length > 200) throw new Error("Cadastre de 1 a 200 mesas ou profissionais por vez.");
+      const rows = body.resources.map((row: Record<string, unknown>) => validateResource(row ?? {}));
+      const names = rows.map((row: { kind: string; service_name: string; name: string }) => `${poolKey(row as AgendaResource)}:${row.name.toLowerCase()}`);
+      if (new Set(names).size !== names.length) throw new Error("Há nomes repetidos nesta lista.");
+      if (body.initialChoice !== undefined && !["manual", "auto"].includes(body.initialChoice)) {
+        const team = await agendaTeam(client, org);
+        if (!team.options.some(a => a.id === body.initialChoice && a.connected && a.enabled))
+          throw new Error("O atendente precisa estar habilitado e conectado nesta empresa.");
+      }
+      const saved = await client.rpc("create_agenda_resources", { p_org: org, p_rows: rows, p_choice: body.initialChoice ?? null, p_join: typeof body.joinTables === "boolean" ? body.joinTables : null });
+      const problem = saved.error?.message ?? "";
+      if (problem) throw new Error(problem.includes("STALE_AGENDA_SETUP") ? "A agenda mudou. Feche e atualize antes de continuar."
+        : problem.includes("DUPLICATE_RESOURCE") ? "Já existe um cadastro com um desses nomes para este serviço."
+        : problem.includes("AGENDA_LIMIT") ? "O limite é de 300 mesas e profissionais por empresa." : "Falha ao salvar os cadastros.");
+    } else if (body.action === "update_resources") {
+      // Shared rules of one service. Each table or person keeps its own name and size.
+      if (!Array.isArray(body.resourceIds) || !body.resourceIds.length || body.resourceIds.length > 300 || body.resourceIds.some((id: unknown) => typeof id !== "string" || !uuid.test(id)))
+        throw new Error("Escolha os cadastros que mudam.");
+      const { service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled } = validateResource({ ...(body.resource ?? {}), name: "x", capacity: 1 });
+      const saved = await client.from("customer_agenda_resources")
+        .update({ service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled })
+        .eq("organization_id", org).in("id", body.resourceIds).select("id");
+      if (saved.error || saved.data?.length !== new Set(body.resourceIds).size) throw new Error("Falha ao salvar o serviço. Atualize a página e confira.");
+      if (typeof body.joinTables === "boolean") {
+        const joined = await client.from("customer_agenda_settings").update({ join_tables: body.joinTables, updated_at: new Date().toISOString() }).eq("organization_id", org);
+        if (joined.error) throw new Error("Os horários foram salvos, mas a opção de juntar mesas não.");
+      }
     } else if (
       body.action === "create_resource" ||
       body.action === "update_resource"
@@ -213,48 +279,42 @@ export async function POST(request: NextRequest) {
       if (result.error) throw new Error("Falha ao salvar o serviço ou mesa.");
     } else if (body.action === "availability") {
       await requireAgendaActivation(client, org);
-      if (
-        !uuid.test(body.resourceId ?? "") ||
-        !Number.isFinite(Date.parse(body.from))
-      )
-        throw new Error("Informe recurso e data válidos.");
-      let excludeId: string | undefined;
+      if (!Number.isFinite(Date.parse(body.from))) throw new Error("Informe a data da consulta.");
+      const { own, pool, all } = await chosenPool(client, org, body.resourceId, body.any === true);
+      let reschedule: { id: string; resource_id: string; google_binding: string | null } | null = null;
       if (body.bookingId) {
-        const booking = await client
-          .from("customer_agenda_bookings")
-          .select("id")
-          .eq("organization_id", org)
-          .eq("id", body.bookingId)
-          .eq("resource_id", body.resourceId)
-          .single();
-        if (booking.error) throw new Error("Agendamento inválido.");
-        excludeId = booking.data.id;
+        const booking = await client.from("customer_agenda_bookings").select("id,resource_id,google_binding").eq("organization_id", org).eq("id", body.bookingId).single();
+        if (booking.error || booking.data.resource_id !== own.id) throw new Error("Agendamento inválido.");
+        reschedule = booking.data;
       }
+      const options = reschedule && !reschedule.google_binding ? sameServiceTables(own, all) : pool;
+      const party = Number(body.partySize ?? 1);
+      if (own.kind === "table") {
+        const most = largestParty(options, (await readAgendaActivation(client, org)).joinTables);
+        if (party > most) throw new Error(`O maior grupo possível aqui é de ${most} pessoas.`);
+      }
+      const day = typeof body.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.day) ? body.day : undefined;
       return NextResponse.json({
-        slots: await availableAppointments(
-          client,
-          org,
-          body.resourceId,
-          new Date(body.from),
-          Number(body.partySize ?? 1),
-          excludeId,
-        ),
+        slots: await poolAppointments(client, org, options.map(r => r.id), new Date(body.from),
+          { party, excludeBookingId: reschedule?.id, prefer: reschedule?.resource_id, calendarDay: day }),
       });
     } else if (body.action === "book" || body.action === "reschedule") {
       await requireAgendaActivation(client, org);
       if (
         !uuid.test(body.resourceId ?? "") ||
-        !uuid.test(body.leadId ?? "") ||
+        (!uuid.test(body.leadId ?? "") && (body.action !== "book" || !body.contact)) ||
         typeof body.requestKey !== "string" ||
         !body.requestKey ||
         !Number.isFinite(Date.parse(body.startsAt))
       )
         throw new Error("Confira os dados da reserva.");
+      const { own, pool, all } = await chosenPool(client, org, body.resourceId, body.any === true);
+      const leadId = uuid.test(body.leadId ?? "") ? String(body.leadId) : await contactFor(client, org, body.contact);
       const conversation = await client
         .from("conversations")
         .select("id,whatsapp_instance_id")
         .eq("organization_id", org)
-        .eq("lead_id", body.leadId)
+        .eq("lead_id", leadId)
         .eq("channel", "whatsapp")
         .order("last_message_at", { ascending: false, nullsFirst: false })
         .limit(1)
@@ -279,32 +339,22 @@ export async function POST(request: NextRequest) {
       const { data: routing, error: routingError } = await client.from("customer_agenda_settings")
         .select("booking_agent_id,whatsapp_enabled").eq("organization_id",org).single();
       if (routingError) throw new Error("Não foi possível verificar o atendente.");
-      const target = await client.from("customer_agenda_resources").select("google_connected").eq("organization_id",org).eq("id",body.resourceId).single();
-      if(target.error) throw new Error("Atendimento indisponível.");
-      if(target.data.google_connected){
-        const slots=await availableAppointments(client,org,body.resourceId,new Date(body.startsAt),Number(body.partySize??1),body.action==="reschedule"?body.bookingId:undefined);
-        if(!slots.some(s=>Date.parse(s.starts_at)===Date.parse(body.startsAt))) throw new Error("Este horário não está mais disponível. Consulte novas opções.");
-      }
-      const result = await client.rpc("reserve_customer_appointment", {
-        p_org: org,
-        p_resource: body.resourceId,
-        p_lead: body.leadId,
-        p_start: body.startsAt,
-        p_party: Number(body.partySize ?? 1),
-        p_key: body.requestKey,
-        p_replace: body.action === "reschedule" ? body.bookingId : null,
-        p_version: body.version ?? null,
-        p_conversation: conversation.data?.id ?? null,
-        p_agent:
+      const replacing = body.action === "reschedule"
+        ? await client.from("customer_agenda_bookings").select("id,resource_id,google_binding").eq("organization_id", org).eq("id", body.bookingId).single() : null;
+      if (replacing && (replacing.error || !Number.isInteger(body.version))) throw new Error("Agendamento inválido.");
+      const result = await reserveFromPool(client, {
+        organizationId: org,
+        resources: replacing && replacing.data!.resource_id === own.id && !replacing.data!.google_binding ? sameServiceTables(own, all) : pool,
+        leadId, start: new Date(body.startsAt), party: Number(body.partySize ?? 1), key: body.requestKey,
+        replace: replacing ? { id: replacing.data!.id, version: body.version, resourceId: replacing.data!.resource_id } : null,
+        conversationId: conversation.data?.id ?? null,
+        agentId:
           routing.whatsapp_enabled === false ? null : conversation.data ? (attendance?.data?.agent_id ?? null) :
           routing.booking_agent_id ? routing.booking_agent_id :
           (uuid.test(body.agentId ?? "") ? body.agentId : null),
       });
       if (result.error)
-        return NextResponse.json(
-          { error: agendaErrorMessage(result.error.message) },
-          { status: 409 },
-        );
+        return NextResponse.json({ error: agendaErrorMessage(result.error) }, { status: 409 });
     } else if (
       ["confirm", "cancel", "complete", "no_show"].includes(body.action)
     ) {

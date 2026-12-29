@@ -4,10 +4,11 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { mapSalesCatalogItem } from "@/lib/client-os/sales-catalog";
 import { publicCommerceBlockResponse } from "@/lib/sales-catalog/public-commerce-access";
 import { isSalesCatalogDisplayableProduct } from "@/lib/sales-catalog/shared";
-import { availableAppointments, agendaErrorMessage } from "@/lib/automations/agenda";
+import { poolAppointments, reserveFromPool, agendaErrorMessage, type AgendaResource } from "@/lib/automations/agenda";
+import { largestParty, poolKey } from "@/lib/automations/agenda-pool";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { localContactTime } from "@/lib/automations/contact-window";
-import { readAgendaActivation, agendaDisabledMessage, resolveCompanyAgendaResourceId } from "@/lib/automations/agenda-activation";
+import { readAgendaActivation, agendaDisabledMessage, companyAgendaPool } from "@/lib/automations/agenda-activation";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -27,15 +28,12 @@ function guardRequest(request: NextRequest, write: boolean) {
   const guard = validatePublicWriteRequest({ headers: request.headers, requestUrl: request.url, routeKey: `catalog-agenda-${write ? "book" : "slots"}`, maxPayloadBytes: 4096, rateLimit: { limit: write ? 5 : 40, windowMs: 60000 } });
   return guard.ok ? null : NextResponse.json({ error: guard.message }, { status: guard.status });
 }
-async function reservationRules(client: ReturnType<typeof createServiceClient>, org: string, resourceId: string, raw: unknown, writing: boolean) {
-  const { data, error } = await client.from("customer_agenda_resources").select("kind,capacity")
-    .eq("organization_id", org).eq("id",resourceId).eq("enabled",true).maybeSingle();
-  if (error || !data) throw new Error("Este atendimento está indisponível.");
-  const table = data.kind === "table";
+function reservationRules(pool: AgendaResource[], join: boolean, raw: unknown, writing: boolean) {
+  const table = pool[0].kind === "table", capacity = largestParty(pool, join);
   const party = raw == null ? (writing && table ? 0 : 1) : Number(raw);
-  if (!Number.isInteger(party) || party < 1 || party > (table ? data.capacity : 1))
-    throw new Error(table ? "Informe a quantidade de pessoas até o limite da mesa." : "Quantidade inválida para este serviço.");
-  return { party, capacity: table ? Number(data.capacity) : null };
+  if (!Number.isInteger(party) || party < 1 || party > (table ? capacity : 1))
+    throw new Error(table ? `Informe de 1 a ${capacity} pessoas. Para um grupo maior, fale com o atendimento.` : "Quantidade inválida para este serviço.");
+  return { party, capacity: table ? capacity : null };
 }
 
 export async function GET(request: NextRequest, context: Context) {
@@ -46,9 +44,9 @@ export async function GET(request: NextRequest, context: Context) {
     const activation = await readAgendaActivation(client, item.companyId);
     if (activation.storeChannel === "whatsapp") return NextResponse.json({ enabled: false, slots: [], error: "Solicite o horário pelo WhatsApp da loja." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     if (!activation.enabled) return NextResponse.json({ enabled: false, slots: [], error: agendaDisabledMessage }, { status: 409, headers: { "Cache-Control": "no-store" } });
-    const resourceId = await resolveCompanyAgendaResourceId(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
-    if (!resourceId) return NextResponse.json({ slots: [], contactRequired: true });
-    const { party, capacity } = await reservationRules(client, item.companyId, resourceId, request.nextUrl.searchParams.get("party"), false);
+    const pool = await companyAgendaPool(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
+    if (!pool.length) return NextResponse.json({ slots: [], contactRequired: true });
+    const { party, capacity } = reservationRules(pool, activation.joinTables, request.nextUrl.searchParams.get("party"), false);
     const timezone = activation.timezone;
     const requested = request.nextUrl.searchParams.get("from");
     const day = request.nextUrl.searchParams.get("day") ?? (requested ? null : localContactTime(new Date(), timezone).day);
@@ -64,7 +62,9 @@ export async function GET(request: NextRequest, context: Context) {
       }
     }
     if (!Number.isFinite(from.getTime()) || from.getTime() > Date.now() + 90 * 86400000) throw new Error("Escolha uma data nos próximos 90 dias.");
-    const slots = await availableAppointments(client, item.companyId, resourceId, from, party, undefined, day ?? undefined);
+    // The customer picks the time; which table or person takes it stays inside the company.
+    const slots = (await poolAppointments(client, item.companyId, pool.map(r => r.id), from, { party, calendarDay: day ?? undefined, customer: true }))
+      .map(({ starts_at, ends_at }) => ({ starts_at, ends_at }));
     return NextResponse.json({ enabled: true, slots, timezone, day, capacity }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Agenda indisponível." }, { status: 422 }); }
 }
@@ -84,10 +84,10 @@ export async function POST(request: NextRequest, context: Context) {
     const activation = await readAgendaActivation(client, item.companyId);
     if (activation.storeChannel === "whatsapp") return NextResponse.json({ enabled: false, error: "Solicite o horário pelo WhatsApp da loja." }, { status: 409 });
     if (!activation.enabled) return NextResponse.json({ enabled: false, error: agendaDisabledMessage }, { status: 409 });
-    const resourceId = await resolveCompanyAgendaResourceId(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
-    if (!resourceId) throw new Error("Solicite o atendimento para combinar um horário.");
-    const { party } = await reservationRules(client, item.companyId, resourceId, body.partySize, true);
-    const key = `public:${createHash("sha256").update([item.companyId, item.id, resourceId, phone, startsAt.toISOString()].join("|")).digest("hex")}`;
+    const pool = await companyAgendaPool(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
+    if (!pool.length) throw new Error("Solicite o atendimento para combinar um horário.");
+    const { party } = reservationRules(pool, activation.joinTables, body.partySize, true);
+    const key = `public:${createHash("sha256").update([item.companyId, item.id, pool.length > 1 ? poolKey(pool[0]) : pool[0].id, phone, startsAt.toISOString()].join("|")).digest("hex")}`;
     const previous = await client.from("customer_agenda_bookings").select("starts_at,ends_at,status,party_size").eq("organization_id", item.companyId).eq("request_key", key).maybeSingle();
     if (previous.error) throw new Error("Não foi possível verificar o agendamento.");
     if (previous.data) {
@@ -95,8 +95,8 @@ export async function POST(request: NextRequest, context: Context) {
       if (previous.data.status !== "booked") throw new Error("Essa reserva não está ativa. Escolha outro horário ou fale com o atendimento.");
       return NextResponse.json({ booked: true, startsAt: previous.data.starts_at, endsAt: previous.data.ends_at });
     }
-    const slots = await availableAppointments(client, item.companyId, resourceId, startsAt, party);
-    if (!slots.some(slot => slot.starts_at === startsAt.toISOString())) throw new Error("Esse horário não está mais disponível. Escolha outro.");
+    const slots = await poolAppointments(client, item.companyId, pool.map(r => r.id), startsAt, { party, customer: true, limit: 1 });
+    if (slots[0]?.starts_at !== startsAt.toISOString()) throw new Error("Esse horário não está mais disponível. Escolha outro.");
     const findLead = () => client.from("leads").select("id").eq("organization_id", item.companyId).eq("channel", "whatsapp").eq("phone_number", phone).maybeSingle();
     const existing = await findLead();
     if (existing.error) throw new Error("Não foi possível cadastrar o contato.");
@@ -111,9 +111,9 @@ export async function POST(request: NextRequest, context: Context) {
     const routing = await client.from("customer_agenda_settings").select("booking_agent_id,whatsapp_enabled")
       .eq("organization_id",item.companyId).single();
     if (routing.error) throw new Error("Não foi possível verificar o responsável.");
-    const result = await client.rpc("reserve_customer_appointment", { p_org: item.companyId, p_resource: resourceId, p_lead: leadId, p_start: startsAt.toISOString(), p_party: party, p_key: key, p_agent: routing.data.whatsapp_enabled === false ? null : routing.data.booking_agent_id ?? null });
-    if (result.error?.message?.includes("AGENDA_UNAVAILABLE")) return NextResponse.json({ enabled: false, error: agendaDisabledMessage }, { status: 409 });
-    if (result.error) throw new Error(agendaErrorMessage(result.error.message));
+    const result = await reserveFromPool(client, { organizationId: item.companyId, resources: pool, leadId, start: startsAt, party, key, customer: true, agentId: routing.data.whatsapp_enabled === false ? null : routing.data.booking_agent_id ?? null });
+    if (result.error?.includes("AGENDA_UNAVAILABLE")) return NextResponse.json({ enabled: false, error: agendaDisabledMessage }, { status: 409 });
+    if (result.error || !result.data) throw new Error(agendaErrorMessage(result.error ?? ""));
     return NextResponse.json({ booked: true, startsAt: result.data.starts_at, endsAt: result.data.ends_at });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Não foi possível agendar." }, { status: 422 }); }
 }

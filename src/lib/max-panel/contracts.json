@@ -1446,10 +1446,21 @@
      "source"
     ],
     "unblock": [
-     "blockId"
+     "blockId",
+     "request_key"
     ],
     "set_timezone": [
      "timezone"
+    ],
+    "create_resources": [
+     "resources",
+     "initialChoice",
+     "joinTables"
+    ],
+    "update_resources": [
+     "resourceIds",
+     "resource",
+     "joinTables"
     ],
     "create_resource": [
      "initialChoice",
@@ -1461,22 +1472,26 @@
      "resourceId"
     ],
     "availability": [
-     "resourceId",
      "from",
+     "resourceId",
+     "any",
      "bookingId",
-     "id",
-     "partySize"
+     "resource_id",
+     "partySize",
+     "day"
     ],
     "book": [],
     "reschedule": [
      "resourceId",
      "leadId",
+     "contact",
      "requestKey",
      "startsAt",
+     "any",
      "id",
      "bookingId",
-     "partySize",
      "version",
+     "partySize",
      "agent_id",
      "agentId"
     ]

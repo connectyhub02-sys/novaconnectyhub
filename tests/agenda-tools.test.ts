@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 vi.mock("server-only", () => ({}));
 import * as voiceBrief from "../src/lib/voice-pilot/brief";
 import * as agenda from "../src/lib/automations/agenda";
+import * as agendaPool from "../src/lib/automations/agenda-pool";
+import * as calendarView from "../src/lib/automations/calendar-view";
 import * as agendaActivation from "../src/lib/automations/agenda-activation";
 import type * as Agent from "../src/lib/automations/agenda-agent";
 import { commerceDatabase } from "./helpers/commerce-database";
@@ -42,7 +44,7 @@ function fixture(options: { leadName?: string | null; bookings?: Array<Record<st
     const q = f.client.from(table);
     return Object.assign(q, { delete: () => { f.tables[table] = []; return q; } });
   } };
-  const agendaModule = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "@/lib/voice-pilot/brief":voiceBrief, "./agenda": agenda, "./agenda-activation": agendaActivation, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { Date });
+  const agendaModule = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "@/lib/voice-pilot/brief":voiceBrief, "./agenda": agenda, "./agenda-activation": agendaActivation, "./agenda-pool": agendaPool, "./calendar-view": calendarView, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { Date });
   const assertCurrent = vi.fn(async () => {});
   const prepare = (extra: Pick<Parameters<typeof agendaModule.prepareAgendaTools>[0],"appointmentItems"|"storeItemId"|"voice"> = {}) => agendaModule.prepareAgendaTools({ ...extra, client: client as never, organizationId: "org", conversationId: "chat", leadId: "lead", leadName: options.leadName === undefined ? "Ana" : options.leadName, agentId: "agent", runId: "run", assertCurrent });
   return { ...f, rpc, prepare, assertCurrent };

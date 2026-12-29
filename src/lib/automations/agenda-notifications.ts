@@ -40,6 +40,8 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
       }
     }
   }
+  const joined = b.joined_resources?.length
+    ? await client.from("customer_agenda_resources").select("name").eq("organization_id", org).in("id", b.joined_resources) : null;
   const [lead, resource, settings, agent] = await Promise.all([
     client
       .from("leads")
@@ -68,6 +70,8 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
       : Promise.resolve({ data: null, error: null }),
   ]);
   if (lead.error || resource.error || settings.error) throw new Error("context_missing");
+  if (joined?.error) throw new Error("context_missing");
+  if (joined?.data?.length) resource.data.name = [resource.data.name, ...joined.data.map(r => r.name)].sort((x, y) => x.localeCompare(y, "pt-BR", { numeric: true })).join(" + ");
   if (b.agent_id && !agent.data && client.rpc) {
     const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("metadata,persona_name,name").eq("id",b.agent_id).maybeSingle();
     if(internal.data) return { b,lead:lead.data,resource:resource.data,settings:settings.data,agent:internal.data,
@@ -122,8 +126,9 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       hour: "2-digit",
       minute: "2-digit",
     });
-    const summary = `${c.lead.display_name ?? "Cliente"} · ${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name} · ${when}`;
+    const summary = `${c.lead.display_name ?? "Cliente"} · ${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}${c.b.party_size > 1 ? ` · ${c.b.party_size} pessoas` : ""} · ${when}`;
     const service = c.b.appointment_context?.item_title || c.resource.service_name;
+    const party = c.b.party_size > 1 ? ` · ${c.b.party_size} pessoas` : "";
     const rows: Array<Record<string, unknown>> = [];
     const push = (
       audience: string,
@@ -151,7 +156,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       const day = new Date(c.b.starts_at).toLocaleDateString("pt-BR", { timeZone: c.settings.timezone, weekday: "long", day: "2-digit", month: "2-digit" });
       const [from, to] = [c.b.starts_at, c.b.ends_at].map(at => new Date(at).toLocaleTimeString("pt-BR", { timeZone: c.settings.timezone, hour: "2-digit", minute: "2-digit" }));
       push("lead", c.lead.phone_number ?? "", "invite", new Date(Date.now() + (awaitingRoom ? 180000 : 0)),
-        `${service}${c.resource.name && c.resource.name !== service ? ` · ${c.resource.name}` : ""}\n${eventType === "rescheduled"
+        `${service}${c.resource.name && c.resource.name !== service ? ` · ${c.resource.name}` : ""}${party}\n${eventType === "rescheduled"
           ? `📅 Remarcado para ${day}, das ${from} às ${to}. Desconsidere o horário anterior.`
           : `📅 ${day}, das ${from} às ${to}.`}`);
     };

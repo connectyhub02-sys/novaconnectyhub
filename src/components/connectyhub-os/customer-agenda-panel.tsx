@@ -5,11 +5,12 @@ import type { AgendaResource, AgendaBooking } from "@/lib/automations/agenda";
 import { BookingSync, type CalendarConnection } from "./agenda-google";
 import { AgendaSetup, DeactivateAgenda, type AgendaSettings } from "./agenda-setup";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
-import { agendaLocalInstant } from "@/lib/automations/calendar-view";
+import { agendaLocalInstant, calendarDate, shiftDate } from "@/lib/automations/calendar-view";
+import { poolChoices, resourceNames } from "@/lib/automations/agenda-pool";
 import { AgendaCalendar } from "./agenda-calendar";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
-import { Plus, Settings2, RefreshCw, X } from "lucide-react";
+import { Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
 type Agenda = {
   settings: AgendaSettings;
   google?: CalendarConnection[];
@@ -71,11 +72,12 @@ export function CustomerAgendaPanel({
     [resourceId, setResourceId] = useState(""),
     [party, setParty] = useState(1),
     [from, setFrom] = useState(""),
-    [slots, setSlots] = useState<Array<{ starts_at: string; ends_at: string }>>(
-      [],
+    [slots, setSlots] = useState<Array<{ starts_at: string; ends_at: string; resource_id?: string; joined_resources?: string[] }> | null>(
+      null,
     ),
     [requestKey, setRequestKey] = useState("");
   const [search, setSearch] = useState("");
+  const [newContact, setNewContact] = useState<{ name: string; phone: string } | null>(null), [day, setDay] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<AgendaBooking | null>(null);
   const [checkedAt, setCheckedAt] = useState(() => Date.now());
   const [rescheduling, setRescheduling] = useState<AgendaBooking | null>(null);
@@ -145,7 +147,7 @@ export function CustomerAgendaPanel({
       if (data.settings) {
         setAgenda(current => ({...data,team:current?.team,google:current?.google,notices:current?.notices}));
         if (payload.action === "set_enabled" && data.settings.enabled && !data.resources.length) setSettingsOpen(true);
-        if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots([]); }
+        if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots(null); }
         setSelectedBooking(null);
         setRevision((value) => value + 1);
       }
@@ -163,7 +165,9 @@ export function CustomerAgendaPanel({
     }
   }
   const configured = agenda?.resources.some(r=>r.enabled && r.weekly_hours.length);
-  const isTable = agenda?.resources.find(r=>r.id===resourceId)?.kind==="table";
+  const chosenId = resourceId.replace("any:", ""), anyone = resourceId.startsWith("any:");
+  const isTable = agenda?.resources.find(r=>r.id===chosenId)?.kind==="table";
+  const choices = poolChoices(agenda?.resources.filter(r=>r.enabled) ?? [], true).map(c => ({ value: (c.any ? "any:" : "") + c.id, label: c.label }));
   const timezone = agenda?.settings.timezone ?? "America/Sao_Paulo";
   const when = (date: string) =>
     new Date(date).toLocaleString("pt-BR", {
@@ -208,9 +212,9 @@ export function CustomerAgendaPanel({
           <button type="button" disabled={!agenda.team||saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white" onClick={()=>{setError("");setSettingsOpen(true);}}>Configurar agenda</button>
         </div>}
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" disabled={!configured || loading || saving} onClick={() => { setBookingOpen(true); setRescheduling(null); setSlots([]); setRequestKey(crypto.randomUUID()); }}><Plus className="size-4" />Criar compromisso</button>
+          <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" disabled={!configured || loading || saving} onClick={() => { setBookingOpen(true); setRescheduling(null); setSlots(null); setError(""); setNewContact(null); setParty(2); setDay(calendarDate(new Date(), timezone)); setResourceId(choices[0]?.value ?? ""); setRequestKey(crypto.randomUUID()); }}><Plus className="size-4" />Criar compromisso</button>
           <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!agenda.team||saving} onClick={() => {setError("");setSettingsOpen(true);}}><Settings2 className="size-4" />Atendimentos e horários</button>
-          <button type="button" className={button} disabled={!agenda.resources.length || saving} onClick={() => { setBlockOpen(true); setRequestKey(crypto.randomUUID()); }}>Bloquear período</button>
+          <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!agenda.resources.length || saving} onClick={() => { setBlockOpen(true); setError(""); setResourceId("all"); setRequestKey(crypto.randomUUID()); }}><Lock className="size-4" />Bloquear período</button>
           <DeactivateAgenda saving={saving || loading} action={action} error={error}/>
           <button type="button" aria-label="Atualizar agenda" className={`${button} ml-auto`} disabled={loading || saving} onClick={refresh}><RefreshCw className="size-4" /></button>
         </div>
@@ -220,137 +224,78 @@ export function CustomerAgendaPanel({
         {blockOpen && <DialogFrame aria-label="Bloquear período" onClose={() => setBlockOpen(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
           <div className="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-auto rounded-2xl bg-white text-slate-900 p-5">
             <h2 className="text-lg font-semibold">Bloquear período</h2><p className="text-sm text-slate-600">Compromisso interno ou indisponibilidade, no fuso da empresa. Não envia avisos a contatos.</p>
-            <label className="block text-sm">Atendimento<select className={field} value={resourceId} onChange={e => setResourceId(e.target.value)}><option value="">Selecione</option>{agenda.resources.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+            <label className="block text-sm">Atendimento<select className={field} value={resourceId} onChange={e => setResourceId(e.target.value)}><option value="all">Tudo (fechar a casa)</option>{agenda.resources.map(r => <option key={r.id} value={r.id}>{r.name} · {r.service_name}</option>)}</select></label>
             <label className="block text-sm">Motivo<input className={field} value={blockTitle} onChange={e => setBlockTitle(e.target.value)} /></label>
             <label className="block text-sm">Início<input type="datetime-local" className={field} value={from} onChange={e => setFrom(e.target.value)} /></label>
             <label className="block text-sm">Fim<input type="datetime-local" className={field} value={blockEnd} onChange={e => setBlockEnd(e.target.value)} /></label>
             {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-            <button className={button} disabled={saving || !resourceId || !from || !blockEnd || !blockTitle} onClick={async () => { if (await action({ action: "block", resourceId, title: blockTitle, localStart: from, localEnd: blockEnd, requestKey })) setBlockOpen(false); }}>Salvar bloqueio</button>
-            <button className={button} onClick={() => setBlockOpen(false)}>Cancelar</button>
+            <button className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={saving || !resourceId || !from || !blockEnd || !blockTitle} onClick={async () => { if (await action({ action: "block", resourceId, title: blockTitle, localStart: from, localEnd: blockEnd, requestKey })) setBlockOpen(false); }}>Salvar bloqueio</button>
+            <button className={`${button} ml-2`} onClick={() => setBlockOpen(false)}>Cancelar</button>
           </div>
         </DialogFrame>}
         {bookingOpen && <DialogFrame aria-label={rescheduling ? "Remarcar compromisso" : "Criar compromisso"} onClose={() => setBookingOpen(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
         <div className="max-h-[90dvh] w-full max-w-2xl space-y-3 overflow-auto rounded-2xl bg-white text-slate-900 p-5">
           <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">{rescheduling ? "Remarcar compromisso" : "Criar compromisso"}</h2><button className={button} aria-label="Fechar compromisso" onClick={() => setBookingOpen(false)}><X className="size-4" /></button></div>
           {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+          {rescheduling ? <p className="text-sm text-slate-600">{rescheduling.lead?.display_name ?? leads.find(l => l.id === leadId)?.display_name ?? "Contato cadastrado"} · {resourceNames([rescheduling.resource_id, ...(rescheduling.joined_resources ?? [])], agenda.resources)}. {isTable ? "Se a mesa estiver ocupada no novo horário, o sistema escolhe outra." : ""}</p> : <>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Quem vai">
+              {(["Contato já cadastrado", "Novo contato"] as const).map((label, i) => <button key={label} type="button" aria-pressed={!!newContact === !!i} onClick={() => setNewContact(i ? { name: "", phone: "" } : null)}
+                className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${!!newContact === !!i ? "bg-blue-700 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>{label}</button>)}
+            </div>
+            {newContact ? <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">Nome<input className={field} maxLength={120} value={newContact.name} onChange={e => setNewContact({ ...newContact, name: e.target.value })}/></label>
+              <label className="text-sm">WhatsApp com DDD<input className={field} type="tel" inputMode="tel" maxLength={24} placeholder="(67) 99999-9999" value={newContact.phone} onChange={e => setNewContact({ ...newContact, phone: e.target.value })}/></label>
+            </div> : <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">Buscar contato<input className={field} value={search} onChange={e => setSearch(e.target.value)}/></label>
+              <label className="text-sm">Contato<select className={field} value={leadId} onChange={e => setLeadId(e.target.value)}>
+                <option value="">Escolha o contato</option>{leads.map(lead => <option key={lead.id} value={lead.id}>{lead.display_name ?? "Contato sem nome"}</option>)}</select></label>
+            </div>}
+          </>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              Buscar contato
-              <input
-                className={field}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
-            <label className="text-sm">
-              Contato
-              <select
-                className={field}
-                disabled={Boolean(rescheduling)}
-                value={leadId}
-                onChange={(e) => setLeadId(e.target.value)}
-              >
-                <option value="">Escolha o contato</option>
-                {leads.map((lead) => (
-                  <option key={lead.id} value={lead.id}>
-                    {lead.display_name ?? "Contato sem nome"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Atendimento ou mesa
-              <select
-                className={field}
-                disabled={Boolean(rescheduling)}
-                value={resourceId}
-                onChange={(e) => {
-                  setResourceId(e.target.value);
-                  setParty(1);
-                  setSlots([]);
-                }}
-              >
-                <option value="">Escolha o atendimento ou mesa</option>
-                {agenda?.resources
-                  .filter((r) => r.enabled)
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name} · {r.service_name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Buscar a partir de (fuso da empresa)
-              <input
-                className={field}
-                type="datetime-local"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setSlots([]);
-                }}
-              />
-            </label>
-            {isTable && <label className="text-sm">
-              Pessoas na mesa
-              <input
-                className={field}
-                type="number"
-                min={1}
-                value={party}
-                onChange={(e) => {
-                  setParty(Number(e.target.value));
-                  setSlots([]);
-                }}
-              />
-            </label>}
+            {!rescheduling && <label className="text-sm sm:col-span-2">Atendimento ou mesa<select className={field} value={resourceId} onChange={e => { setResourceId(e.target.value); setSlots(null); }}>
+              <option value="">Escolha o atendimento ou mesa</option>{choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>}
+            <label className="text-sm">Dia<input className={field} type="date" min={calendarDate(new Date(), timezone)} value={day} onChange={e => { setDay(e.target.value); setSlots(null); }}/></label>
+            {isTable && <label className="text-sm">Quantas pessoas?<input className={field} type="number" inputMode="numeric" min={1} max={100} value={party || ""} onChange={e => { setParty(Number(e.target.value)); setSlots(null); }}/></label>}
           </div>
-          <button
-            type="button"
-            className={button}
-            disabled={saving || !resourceId || !from || !leadId}
-            onClick={() =>
-              action({
-                action: "availability",
-                bookingId: rescheduling?.id,
-                resourceId,
-                localFrom: from,
-                partySize: isTable ? party : 1,
-              })
-            }
-          >
-            Consultar horários
-          </button>
-          <div className="flex flex-wrap gap-2">
+          <button type="button" className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" disabled={saving || !resourceId || !day || (isTable && !party)}
+            onClick={() => action({ action: "availability", bookingId: rescheduling?.id, resourceId: chosenId, any: anyone, day, localFrom: `${shiftDate(day, -1)}T00:00`, partySize: isTable ? party : 1 })}>
+            {saving ? "Aguarde…" : "Ver horários livres"}</button>
+          {slots && <div>
+            <p className="mb-2 text-sm font-medium">{slots.length ? "Toque no horário para reservar" : "Nenhum horário livre nesse dia. Escolha outra data."}</p>
+            {slots.length > 0 && !rescheduling && !(newContact ? newContact.name.trim() && newContact.phone.trim() : leadId) && <p className="mb-2 text-sm text-amber-800">Informe o contato para liberar os horários.</p>}
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {slots.map((slot) => (
               <button
                 type="button"
                 key={slot.starts_at}
-                disabled={saving}
-                className={button}
+                title={anyone || isTable ? resourceNames([slot.resource_id ?? "", ...(slot.joined_resources ?? [])], agenda.resources) : undefined}
+                disabled={saving || (!rescheduling && !(newContact ? newContact.name.trim() && newContact.phone.trim() : leadId))}
+                className="min-h-9 rounded-lg border border-blue-300 bg-blue-50 px-2 text-sm font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50"
                 onClick={async () => {
                   const result = await action({
                     action: rescheduling ? "reschedule" : "book",
                     bookingId: rescheduling?.id,
                     version: rescheduling?.version,
-                    leadId,
-                    resourceId,
+                    ...(newContact && !rescheduling ? { contact: newContact } : { leadId }),
+                    resourceId: chosenId,
+                    any: anyone,
                     partySize: isTable ? party : 1,
                     startsAt: slot.starts_at,
                     requestKey,
                   });
                   if (result) {
                     setBookingOpen(false);
-                    setSlots([]);
+                    setSlots(null);
                     setRescheduling(null);
                   }
                 }}
               >
-                Reservar {when(slot.starts_at)}
+                {new Date(slot.starts_at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" })}
+                {(anyone || isTable) && slot.resource_id && <span className="block truncate text-[11px] font-normal">{slot.joined_resources?.length ? `${slot.joined_resources.length + 1} mesas juntas` : resourceNames([slot.resource_id], agenda.resources)}</span>}
               </button>
             ))}
-          </div>
+            </div>
+          </div>}
         </div>
         </DialogFrame>}
         {agenda && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
@@ -365,10 +310,8 @@ export function CustomerAgendaPanel({
                 <button type="button" className="mb-2 text-xs text-blue-700 underline" onClick={() => setSelectedBooking(null)}>Fechar detalhes</button>
                 <p className="font-medium">
                   {when(booking.starts_at)} ·{" "}
-                  {
-                    agenda.resources.find((r) => r.id === booking.resource_id)
-                      ?.name
-                  }
+                  {booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], agenda.resources)}
+                  {booking.party_size > 1 ? ` · ${booking.party_size} pessoas` : ""}
                 </p>
                 <BookingSync booking={booking} run={googleAction} saving={saving} canManage={!!agenda.google}/>
                 <p className="text-slate-500">
@@ -403,7 +346,9 @@ export function CustomerAgendaPanel({
                       setLeadId(booking.lead_id);
                       setResourceId(booking.resource_id);
                       setParty(booking.party_size);
-                      setSlots([]);
+                      setDay(calendarDate(booking.starts_at, timezone));
+                      setNewContact(null);
+                      setSlots(null);
                       setRequestKey(crypto.randomUUID());
                       setBookingOpen(true);
                       setSelectedBooking(null);

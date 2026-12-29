@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { AgendaBooking, AgendaResource } from "@/lib/automations/agenda";
+import { byName, resourceNames } from "@/lib/automations/agenda-pool";
 import { agendaTimezoneLabel, calendarDate, calendarDays, calendarRange, minutesInDay, navigateCalendar, type CalendarView } from "@/lib/automations/calendar-view";
 
 const control = "inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50";
@@ -35,11 +36,13 @@ export function AgendaCalendar({ companyId, timezone, resources, revision, onSel
   }, [query, key]);
 
   const loading = result?.key !== key && error?.key !== key;
-  const bookings = result?.key === key ? result.bookings.filter((booking) => !resource || booking.resource_id === resource) : [];
+  const bookings = result?.key === key ? result.bookings.filter((booking, index, all) => resource ? booking.resource_id === resource || booking.joined_resources?.includes(resource)
+    // A closed house is one event, not one per table.
+    : !booking.block_group || all.findIndex((other) => other.block_group === booking.block_group) === index) : [];
   const dateLabel = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("pt-BR", { ...options, timeZone: "UTC" });
   const timeLabel = (value: string) => new Date(value).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" });
   const eventsFor = (day: string) => bookings.filter((booking) => calendarDate(booking.starts_at, timezone) <= day && calendarDate(new Date(Date.parse(booking.ends_at) - 1), timezone) >= day);
-  const eventLabel = (booking: AgendaBooking) => `${timeLabel(booking.starts_at)} · ${booking.lead?.display_name ?? "Contato cadastrado"} · ${resources.find((item) => item.id === booking.resource_id)?.name ?? "Atendimento"} · ${statuses[booking.status] ?? booking.status}`;
+  const eventLabel = (booking: AgendaBooking) => `${timeLabel(booking.starts_at)} · ${booking.lead?.display_name ?? "Contato cadastrado"} · ${booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], resources) || "Atendimento"} · ${statuses[booking.status] ?? booking.status}`;
 
   return <section aria-label="Calendário de compromissos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
     <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 sm:p-4">
@@ -50,7 +53,7 @@ export function AgendaCalendar({ companyId, timezone, resources, revision, onSel
       </div>
       <h2 aria-live="polite" className="order-first w-full min-w-0 text-base font-semibold capitalize text-slate-800 sm:order-none sm:w-auto sm:flex-1">{view === "month" ? dateLabel(date, { month: "long", year: "numeric" }) : view === "day" ? dateLabel(date, { day: "numeric", month: "long", year: "numeric" }) : `${dateLabel(days[0], { day: "numeric", month: "short" })} – ${dateLabel(days[6], { day: "numeric", month: "short", year: "numeric" })}`}</h2>
       <select aria-label="Visualização do calendário" className={control} value={view} onChange={(event) => setView(event.target.value as CalendarView)}><option value="month">Mês</option><option value="week">Semana</option><option value="day">Dia</option></select>
-      <select aria-label="Filtrar atendimento" className={`${control} max-w-full`} value={resource} onChange={(event) => setResource(event.target.value)}><option value="">Todos os atendimentos</option>{resources.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+      <select aria-label="Filtrar atendimento" className={`${control} max-w-full`} value={resource} onChange={(event) => setResource(event.target.value)}><option value="">Todos os atendimentos</option>{[...resources].sort(byName).map((item) => <option key={item.id} value={item.id}>{item.name} · {item.service_name}</option>)}</select>
     </div>
     <div className="flex flex-wrap gap-3 px-4 py-2 text-xs text-slate-500"><span>{agendaTimezoneLabel(timezone)}</span>{Object.entries(statuses).map(([status, label]) => <span key={status} className="flex items-center gap-1"><span className={`size-2 rounded-full border ${colors[status]}`} />{label}</span>)}</div>
     {loading && <p role="status" className="px-4 py-2 text-sm text-slate-500">Carregando compromissos…</p>}

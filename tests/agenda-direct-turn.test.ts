@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import * as agenda from "../src/lib/automations/agenda";
+import * as agendaPool from "../src/lib/automations/agenda-pool";
+import * as calendarView from "../src/lib/automations/calendar-view";
 import * as agendaActivation from "../src/lib/automations/agenda-activation";
 import type * as Agent from "../src/lib/automations/agenda-agent";
 import { commerceDatabase } from "./helpers/commerce-database";
@@ -35,7 +37,7 @@ function fixture(options: { empty?: boolean; finish?: string; fail?: string } = 
     };
     return Object.assign(q, { delete: () => { f.tables[table] = []; return q; } });
   } };
-  const agendaAgent = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "./agenda": agenda, "./agenda-activation": agendaActivation, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { fetch, Date });
+  const agendaAgent = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "./agenda": agenda, "./agenda-activation": agendaActivation, "./agenda-pool": agendaPool, "./calendar-view": calendarView, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { fetch, Date });
   const input = { client, organizationId: "org", leadId: "lead", conversationId: "chat", runId: "run", agentId: "agent", leadName: "Magno", userText: "sim podemos marcar para amanha as 13 da tarde", messages: [], credentials: { model: "fake", apiKey: "not-real" }, assertCurrent: vi.fn(), catalogAppointment: true };
   return { ...f, rpc, fetch, input, decide: (value: Record<string, unknown>) => { decision = value; }, turn: (extra = {}) => agendaAgent.processAgendaTurn({ ...input, ...extra } as never) };
 }

@@ -1,5 +1,12 @@
 [
   {
+    "date": "2026-12-28",
+    "path": "/dashboard/agenda",
+    "title": "Agenda com muitas mesas e profissionais",
+    "detail": "O cadastro aceita várias mesas de uma vez por tamanho (ex.: 10 de 2, 15 de 4 e 5 de 6 lugares) e vários profissionais no mesmo serviço. O cliente informa dia, horário e quantas pessoas; o sistema escolhe a mesa livre, ou quem estiver livre para atender. Se o dono permitir, junta até 6 mesas para grupos maiores. Horário ocupado recebe sugestões antes e depois. Cada serviço tem intervalo ou deslocamento depois do atendimento e antecedência mínima para o cliente. No painel dá para reservar para um contato novo e bloquear a casa inteira de uma vez.",
+    "client": "Agenda: aceita várias mesas e profissionais de uma vez e escolhe sozinha quem está livre."
+  },
+  {
     "date": "2026-12-26",
     "path": "/dashboard/redes-sociais/desempenho",
     "title": "Desempenho de todas as redes sociais",

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AgendaResource } from "./agenda";
+import { bookablePool } from "./agenda-pool";
 
 export const agendaDisabledMessage = "O agendamento online está desativado nesta empresa. Solicite atendimento para combinar os próximos passos.";
 // What the customer hears: a company without scheduling simply does not offer it; configuration is never exposed.
@@ -6,11 +8,12 @@ export const agendaUnavailableCustomerReply = "Isso a gente não oferece por aqu
 
 export async function readAgendaActivation(client: SupabaseClient, companyId: string) {
   const { data, error } = await client.from("customer_agenda_settings")
-    .select("enabled,timezone,default_resource_id,store_booking_channel,store_table_button,whatsapp_enabled,booking_agent_id").eq("organization_id", companyId).maybeSingle();
+    .select("enabled,timezone,default_resource_id,store_booking_channel,store_table_button,join_tables,whatsapp_enabled,booking_agent_id").eq("organization_id", companyId).maybeSingle();
   if (error) throw new Error("Não foi possível verificar a agenda da empresa.");
   return {
     storeChannel: data?.store_booking_channel === "both" ? "both" as const : data?.store_booking_channel === "whatsapp" ? "whatsapp" as const : "direct" as const,
     tableButton: data?.store_table_button === true,
+    joinTables: data?.join_tables === true,
     whatsappEnabled: data?.whatsapp_enabled !== false,
     bookingAgentId: data?.booking_agent_id as string | null | undefined,
     defaultResourceId: data?.default_resource_id ?? null,
@@ -35,10 +38,14 @@ export function resolveAgendaResourceId(itemResourceId: string | null | undefine
 
 export async function resolveCompanyAgendaResourceId(client: SupabaseClient, companyId: string, itemResourceId: string | null | undefined, defaultResourceId: string | null) {
   if (itemResourceId || defaultResourceId) return itemResourceId || defaultResourceId;
-  const { data, error } = await client.from("customer_agenda_resources")
-    .select("id,enabled,weekly_hours").eq("organization_id", companyId).eq("enabled", true).neq("weekly_hours", "[]").limit(2);
+  return (await companyAgendaPool(client, companyId, null, null))[0]?.id ?? null;
+}
+
+/** Every table or person that can take a booking for this item. */
+export async function companyAgendaPool(client: SupabaseClient, companyId: string, itemResourceId: string | null | undefined, defaultResourceId: string | null) {
+  const { data, error } = await client.from("customer_agenda_resources").select("*").eq("organization_id", companyId).eq("enabled", true);
   if (error) throw new Error("Não foi possível verificar a agenda da empresa.");
-  return resolveAgendaResourceId(null, null, (data ?? []) as BookableResource[]);
+  return bookablePool(itemResourceId, defaultResourceId, (data ?? []) as AgendaResource[]);
 }
 
 export async function requireAgendaActivation(client: SupabaseClient, companyId: string) {

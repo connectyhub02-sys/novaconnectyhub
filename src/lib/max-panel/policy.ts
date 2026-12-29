@@ -24,7 +24,7 @@ const googleReads = ["ideas", "forecast", "ai_quote", "analysis_quote", "check",
 const rules: Record<string, Rule> = {
   "/api/dashboard/agenda": {
     read: ["availability"],
-    free: ["set_enabled", "set_store_booking", "set_agent", "set_default_resource", "set_timezone", "create_resource", "update_resource", "block"],
+    free: ["set_enabled", "set_store_booking", "set_agent", "set_default_resource", "set_timezone", "create_resource", "update_resource", "create_resources", "update_resources", "block"],
   },
   "/api/admin/max-agenda": { free: ["add", "reschedule", "cancel", "run", "pause", "resume"] },
   "/api/dashboard/agenda/google": { read: ["connections"], free: ["configure", "retry"] },

@@ -52,7 +52,7 @@ export function appointmentTools(
     const args = t.parameters;
     if (!args || committing)
       return { ok: false, motivo: "Operação indisponível." };
-    const ref = JSON.stringify([args.servico, args.item, args.pessoas ?? 1]);
+    const ref = JSON.stringify([args.servico, args.item, args.pessoas ?? 1, args.profissional]);
     if (t.tool_name === "ver_horarios") {
       const current = ++revision;
       available.clear();
@@ -69,7 +69,7 @@ export function appointmentTools(
       t.tool_name === "cancelar_agendamento" ||
       available.has(t.tool_name === "remarcar_agendamento" ? "livre|" + instant(args.novo_inicio) : ref + "|" + instant(args.inicio)) ||
       // A consulta pode ter sido feita sem dizer o serviço, quando só existe um.
-      (t.tool_name === "agendar_horario" && available.has(JSON.stringify([undefined, args.item, args.pessoas ?? 1]) + "|" + instant(args.inicio)));
+      (t.tool_name === "agendar_horario" && available.has(JSON.stringify([undefined, args.item, args.pessoas ?? 1, args.profissional]) + "|" + instant(args.inicio)));
     if (!canWrite || args.confirmado !== true || !seen)
       return {
         ok: false,

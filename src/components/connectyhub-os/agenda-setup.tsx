@@ -8,13 +8,15 @@ import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 import { AgendaHoursEditor, hoursError, periodLabel, week } from "./agenda-hours-editor";
+import { agendaGroups, poolChoices, sizesLabel, tableNames } from "@/lib/automations/agenda-pool";
+import { AnyoneFree, BatchPeople, BatchTables, JoinTables, readTableRows, ServiceCard, type TableRow } from "./agenda-batch";
 import { WhatsAppBrandIcon } from "@/components/marketing/brand-icons";
 import { GoogleCalendarIcon } from "@/components/brand/google-workspace";
 import { PanelTabs } from "./panel-tabs";
 
 export type AgendaSettings = {
   enabled: boolean; timezone: string; default_resource_id?: string | null;
-  store_booking_channel?: 'direct' | 'whatsapp' | 'both'; store_table_button?: boolean;
+  store_booking_channel?: 'direct' | 'whatsapp' | 'both'; store_table_button?: boolean; join_tables?: boolean;
   booking_agent_id?: string | null; whatsapp_enabled?: boolean;
 };
 type Props = {
@@ -23,20 +25,23 @@ type Props = {
   saving: boolean; error: string; onClose: () => void;
   action: (payload: Record<string,unknown>) => Promise<unknown>;
 };
-type Draft = Omit<AgendaResource,"id"|"duration_minutes"|"capacity"|"return_days"> & {
-  id?: string; duration_minutes: string; capacity: string; return_days: string;
+type Draft = Omit<AgendaResource,"id"|"duration_minutes"|"capacity"|"return_days"|"buffer_minutes"> & {
+  id?: string; duration_minutes: string; capacity: string; return_days: string; buffer_minutes: string;
 };
 type View = "list" | "general" | "google" | "store" | "edit";
+const notices:Array<[number,string]>=[[0,"Sem mínimo"],[30,"30 minutos"],[60,"1 hora"],[120,"2 horas"],[240,"4 horas"],[720,"12 horas"],[1440,"1 dia"],[2880,"2 dias"]];
 const field="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-500";
 const button="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 const primary="rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
 const heading="text-lg font-semibold tracking-tight text-slate-900";
 function draftFor(team:AgendaTeam, resource?:AgendaResource):Draft {
   const table=team.profile.owner==="Mesa";
-  if(resource) return {...resource,duration_minutes:String(resource.duration_minutes),capacity:String(resource.capacity),return_days:String(resource.return_days??"")};
+  if(resource) return {...resource,duration_minutes:String(resource.duration_minutes),capacity:String(resource.capacity),return_days:String(resource.return_days??""),buffer_minutes:String(resource.buffer_minutes??0),min_notice_minutes:resource.min_notice_minutes??0};
   return {
     name:"", service_name:team.profile.service, kind:table?"table":"service",
     duration_minutes:String(team.profile.duration), capacity:table?"4":"1", return_days:"",
+    // Visits need time on the road; the suggestion stays visible and editable.
+    buffer_minutes:!table && /desloc|trajeto/i.test(team.profile.instruction)?"30":"0", min_notice_minutes:60, pooled:true,
     enabled:true, blocked_dates:[], location_address:"",location_url:"",shared_space:"",
     weekly_hours:table?[{days:[2,3,4,5,6,7],start:"18:00",end:"23:00"}]:[{days:[1,2,3,4,5],start:"09:00",end:"18:00"}],
   };
@@ -131,39 +136,66 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
   const [date,setDate]=useState("");
   const [extras,setExtras]=useState(false);
   const [showHolidays,setShowHolidays]=useState(false);
-  const [savedId,setSavedId]=useState("");
+  const [savedIds,setSavedIds]=useState<string[]>([]);
+  // Tables and people are created many at a time; the rules of a service are edited once for all of them.
+  const [members,setMembers]=useState<AgendaResource[]>([]);
+  const [rows,setRows]=useState<TableRow[]>([{count:"10",seats:"4"}]);
+  const [names,setNames]=useState<string[]>([""]);
+  const [join,setJoin]=useState(settings.join_tables || !resources.some(r=>r.kind==="table"));
+  const [reuse,setReuse]=useState(true);
+  const batch=!draft.id && !members.length, groups=agendaGroups(resources);
   const guided=view==="edit";
   const duration=Number(draft.duration_minutes);
-  const finish=new Date(Date.UTC(2026,0,1,13,Math.max(0,Math.min(duration||0,720)))).toISOString().slice(11,16);
   const titles=["Atendimento","Duração","Dias e horários","Confirmação","Loja","Google e avisos"];
+  const steps=first||step>3?titles.length:4;
   const originalChoice=settings.whatsapp_enabled===false?"manual":settings.booking_agent_id??"auto";
   const [choice,setChoice]=useState(first && originalChoice==="auto" && team.suggestedId ? team.suggestedId : originalChoice);
   const agent=team.options.find(a=>a.id===choice);
   const body=useRef<HTMLDivElement>(null);
   const profile=team.profile, table=draft.kind==="table";
+  const example=(minutes:number)=>{const t=((table?1200:780)+(Number.isFinite(minutes)?minutes:0))%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");};
   const owner=table?"Mesa":profile.owner==="Mesa"?"Profissional":profile.owner;
-  const matches=resources.filter(r=>r.id!==draft.id && r.kind===draft.kind && r.name.trim().toLowerCase()===draft.name.trim().toLowerCase());
+  const same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
+  const people=(batch?names:[draft.name]).map(n=>n.trim()).filter(Boolean);
+  const matches=members.length || (batch && table)?[]:resources.filter(r=>r.id!==draft.id && r.kind===draft.kind && people.some(n=>same(r.name,n)));
+  const sameService=resources.filter(r=>r.kind===draft.kind && same(r.service_name,draft.service_name));
   const update=(patch:Partial<Draft>)=>{setDraft(d=>({...d,...patch}));setWarning("");};
   function go(v:View,n=0) {
     setView(v);setStep(n);setWarning("");setNotice("");
     if(body.current) body.current.scrollTop=0;
   }
-  function edit(r?:AgendaResource) {
-    setDraft(draftFor(team,r));setDate("");setExtras(false);setShowHolidays(false);go("edit");
+  function edit(r?:AgendaResource, mode:"one"|"rules"|"more"="one") {
+    const group=r?resources.filter(x=>x.kind===r.kind && same(x.service_name,r.service_name)):[];
+    setDraft({...draftFor(team,r),...(mode==="more"?{id:undefined,name:"",shared_space:""}:{}),
+      ...(mode==="rules"?{enabled:group.some(x=>x.enabled),pooled:group.some(x=>x.pooled)}:{})});
+    setMembers(mode==="rules"?group:[]);
+    setRows([{count:r?"":"10",seats:"4"}]);setNames([""]);setJoin(settings.join_tables || !resources.some(x=>x.kind==="table"));
+    setDate("");setExtras(false);setShowHolidays(false);go("edit");
   }
+  // The same furniture under another service must keep its name, or both would sell the same seat.
+  const furniture=sameService.length?[]:resources.filter((r,i)=>r.kind==="table" && resources.findIndex(x=>x.kind==="table" && same(x.name,r.name))===i);
+  const reusing=batch && table && furniture.length>0 && reuse;
+  const tables=reusing?{rows:[],total:furniture.length,seats:furniture.reduce((n,r)=>n+r.capacity,0)}:readTableRows(rows);
   async function next() {
     if(step===0) {
-      if(!draft.service_name.trim()||!draft.name.trim())return setWarning("Preencha o nome do serviço e identifique quem ou o que será reservado.");
+      if(!draft.service_name.trim())return setWarning("Preencha o nome do serviço.");
+      if(batch && table) {
+        if(!tables)return setWarning("Informe a quantidade e os lugares de cada tamanho. São até 200 mesas por vez.");
+        if(draft.name && !draft.name.trim())return setWarning("Escreva como chamar as mesas.");
+      } else if(!members.length && (!people.length || (batch && people.length!==names.length)))return setWarning("Preencha o nome de quem ou do que será reservado.");
+      if(batch && new Set(people.map(n=>n.toLowerCase())).size!==people.length)return setWarning("Há nomes repetidos.");
       if(draft.return_days && (!Number.isInteger(Number(draft.return_days))||Number(draft.return_days)<1||Number(draft.return_days)>730))
         return setWarning("Use de 1 a 730 dias para o retorno ou deixe em branco.");
       if(draft.location_url && !/^https?:\/\//i.test(draft.location_url))return setWarning("Informe o link com https:// ou deixe em branco.");
-      if(matches.some(r=>r.service_name.toLowerCase()===draft.service_name.trim().toLowerCase()))return setWarning("Esse serviço já existe para o mesmo nome. Edite o cadastro existente para incluir turnos.");
+      const repeated=matches.find(r=>same(r.service_name,draft.service_name));
+      if(repeated)return setWarning(repeated.name+" já faz esse serviço. Edite o cadastro existente.");
       return go("edit",1);
     }
     if(step===1) {
-      const capacity=Number(draft.capacity);
+      const capacity=Number(draft.capacity), buffer=Number(draft.buffer_minutes||0);
       if(!Number.isInteger(duration)||duration<5||duration>720)return setWarning("Informe de 5 a 720 minutos inteiros.");
       if(!Number.isInteger(capacity)||capacity<1||capacity>100)return setWarning("A capacidade deve ser de 1 a 100.");
+      if(!Number.isInteger(buffer)||buffer<0||buffer>480)return setWarning("O intervalo vai de 0 a 480 minutos.");
       return go("edit",2);
     }
     if(step===2) {
@@ -175,11 +207,17 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
       if(date)return setWarning("Adicione a data selecionada ou limpe o campo antes de continuar.");
       return go("edit",3);
     }
-    const saved=await action({action:draft.id?"update_resource":"create_resource",resourceId:draft.id,resource:{...draft,shared_space:table?null:draft.shared_space},
-      ...(first && choice!==originalChoice ? {initialChoice:choice} : {})});
+    const base={...draft,buffer_minutes:draft.buffer_minutes||"0",shared_space:table?null:draft.shared_space};
+    const plan=reusing ? furniture.map(r=>r.name) : batch && table && tables ? tableNames(draft.name||"Mesa",tables.total,resources.filter(r=>r.kind==="table").map(r=>r.name)) : people;
+    const seats=reusing ? furniture.map(r=>r.capacity) : tables?.rows.flatMap(r=>Array<number>(r.count).fill(r.seats))??[];
+    const saved=await action(members.length?{action:"update_resources",resourceIds:members.map(r=>r.id),resource:base,...(table?{joinTables:join}:{})}
+      :draft.id?{action:"update_resource",resourceId:draft.id,resource:base}
+      :{action:"create_resources",resources:plan.map((name,i)=>({...base,name,pooled:!table && draft.pooled && (plan.length>1||sameService.length>0),...(table?{capacity:seats[i]}:{})})),
+        ...(table?{joinTables:join}:{}),...(first && choice!==originalChoice ? {initialChoice:choice} : {})});
     if(saved){
-      const row=(saved as {resources?:AgendaResource[]}).resources?.find(r=>r.id===draft.id || (r.kind===draft.kind && r.name===draft.name.trim() && r.service_name===draft.service_name.trim()));
-      setSavedId(row?.id ?? draft.id ?? "");
+      const now=(saved as {resources?:AgendaResource[]}).resources??[];
+      setSavedIds(members.length?members.map(r=>r.id):draft.id?[draft.id]:now.filter(r=>r.kind===draft.kind && same(r.service_name,draft.service_name) && plan.some(n=>same(n,r.name))).map(r=>r.id));
+      if(!first){go("list");setNotice(draft.enabled?"Salvo. Os horários já valem para as próximas reservas.":"Salvo como pausado.");return;}
       go("edit",4);
       setNotice(draft.enabled?"Horários salvos. Agora escolha como receber reservas pela loja.":"Cadastro salvo como pausado.");
     }
@@ -201,11 +239,11 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
     <div className="flex h-full sm:h-auto w-full max-w-2xl flex-col overflow-hidden sm:max-h-[94dvh] sm:rounded-2xl bg-white text-sm text-slate-900 shadow-xl">
       <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-4 sm:px-7">
         <div><p className="text-xs font-semibold tracking-wide text-blue-700">{team.label??"Atendimento geral"}</p>
-          <h2 className="text-lg font-bold tracking-tight sm:text-xl">{guided?"Passo "+(step+1)+" de "+titles.length+" · "+titles[step]:"Configurar agenda"}</h2></div>
+          <h2 className="text-lg font-bold tracking-tight sm:text-xl">{guided?"Passo "+(step+1)+" de "+steps+" · "+titles[step]:"Configurar agenda"}</h2></div>
         <button type="button" aria-label="Fechar configurações" className={button} disabled={saving} onClick={onClose}><X className="size-4"/></button>
       </div>
       {guided ? <div className="flex shrink-0 gap-1 px-4 sm:px-7" aria-hidden="true">
-        {titles.map((label,i)=><span key={label} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-blue-600":"bg-slate-100")}/>)}
+        {titles.slice(0,steps).map((label,i)=><span key={label} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-blue-600":"bg-slate-100")}/>)}
       </div> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
         items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 flex-1 overflow-y-auto sm:flex-auto overscroll-contain px-4 py-5 sm:px-7">
@@ -213,16 +251,14 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
         {view==="list" && <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><h3 className={heading}>Serviços e horários</h3><button type="button" className={primary} onClick={()=>edit()}>Adicionar atendimento</button></div>
           {!resources.length && <p>A agenda está ativa. Cadastre o primeiro atendimento para liberar horários.</p>}
-          {resources.map(r=><div key={r.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
-            <div className="min-w-0 break-words"><b>{r.name} · {r.service_name}</b><p className="text-slate-600">{r.duration_minutes} min · {r.capacity} {r.kind==="table"?"lugares":"vaga(s)"} · {r.enabled?"Ativo":"Pausado"}{r.id===settings.default_resource_id?" · Padrão":""}</p>
-            {r.weekly_hours.map((h,i)=><p key={i} className="text-xs text-slate-600">{periodLabel(h)} · {h.days.map(d=>week[d-1]).join(", ")} · {h.start} às {h.end}{h.end<h.start?" do dia seguinte":""}</p>)}</div>
-            <button type="button" className={button} onClick={()=>edit(r)}>Editar passo a passo</button></div>)}
+          {groups.map(group=><ServiceCard key={group[0].kind+group[0].service_name} group={group} defaultId={settings.default_resource_id}
+            onRules={()=>group.length>1?edit(group[0],"rules"):edit(group[0])} onAdd={()=>edit(group[0],"more")} onMember={r=>edit(r)}/>)}
           <p className="text-xs text-slate-600">Para oferecer um serviço na loja, vincule o item do catálogo à agenda correspondente. Confira o calendário padrão em Ajustes gerais.</p>
         </div>}
         {(view==="google" || (guided && step===5)) && <>
           {!guided && googleResult && !notice && <p role="status" className="mb-3 font-medium">{googleResult}</p>}
           {guided && <p className="mb-3 text-sm font-semibold text-emerald-800">Atendimento salvo. A conexão com o Google é opcional.</p>}
-          <CalendarSettings resources={guided && savedId ? resources.filter(r=>r.id===savedId) : resources} connections={google} saving={saving} run={async p=>{
+          <CalendarSettings resources={guided && savedIds.length ? resources.filter(r=>savedIds.includes(r.id)) : resources} connections={google} saving={saving} run={async p=>{
             setNotice("");
             const ok=await googleAction(p);
             if(ok && p.action!=="connect")setNotice(p.action==="disconnect"?"Conta desconectada.":"Preferências salvas para as próximas reservas.");
@@ -236,7 +272,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
           <label className="block font-medium">Calendário para itens sem vínculo específico
             <select className={field} value={settings.default_resource_id??""} disabled={saving} onChange={async e=>{if(await action({action:"set_default_resource",resourceId:e.target.value||null}))setNotice("Calendário padrão atualizado.");}}>
               <option value="">Automático se houver um único atendimento ativo</option>
-              {resources.filter(r=>r.enabled||r.id===settings.default_resource_id).map(r=><option key={r.id} disabled={!r.enabled} value={r.id}>{r.name} · {r.service_name}{!r.enabled?" · pausado":""}</option>)}
+              {poolChoices(resources.filter(r=>r.enabled||r.id===settings.default_resource_id),false,settings.default_resource_id).map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </label>
           <p className="text-xs text-slate-600">A escolha do calendário é salva ao selecionar. Se houver vários atendimentos e nenhum padrão, vincule cada item do catálogo diretamente.</p>
@@ -250,22 +286,27 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
 
         {guided && step<4 && <div className="min-w-0 space-y-4">
           {step===0 && <>
-              <div><h3 className={heading}>{table?"Qual mesa o cliente pode reservar?":"O que o cliente pode agendar?"}</h3>
-                <p className="mt-1 text-slate-600">{table?"Cadastre uma mesa por vez. Cada reserva ocupa a mesa inteira.":"Indique o serviço e quem ficará ocupado durante o atendimento."}</p></div>
+              <div><h3 className={heading}>{members.length?"Regras de "+members[0].service_name:table?batch?"Quais mesas o cliente pode reservar?":"Dados da mesa":"O que o cliente pode agendar?"}</h3>
+                <p className="mt-1 text-slate-600">{members.length?`O que você mudar aqui vale para ${members.length} ${table?"mesas":"cadastros"} de uma vez.`:table?"Informe a quantidade por tamanho. O cliente diz quantas pessoas são e o sistema escolhe a mesa livre.":"Indique o serviço e quem ficará ocupado durante o atendimento."}</p></div>
               <label className="block font-medium">Nome do serviço<input className={field} maxLength={120} value={draft.service_name} onChange={e=>update({service_name:e.target.value})}/></label>
-              <label className="block font-medium">{table?"Identificação da mesa":owner}
-                <input className={field} list="agenda-owners" value={draft.name} maxLength={120} placeholder={table?"Ex. Mesa 01":"Nome ou identificação"} onChange={e=>update({name:e.target.value})}/>
-                <datalist id="agenda-owners">{Array.from(new Set(resources.filter(r=>r.kind===draft.kind).map(r=>r.name))).map(n=><option key={n} value={n}/>)}</datalist>
-              </label>
+              {batch && table && furniture.length>0 && <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3"><input type="checkbox" className="mt-1 size-4 accent-blue-700" checked={reuse} onChange={e=>setReuse(e.target.checked)}/>
+                <span><b>Usar as mesas que já existem</b><span className="block text-slate-600">{furniture.length} mesas · {sizesLabel(furniture)}. Uma reserva ocupa a mesma mesa nos dois serviços.</span></span></label>}
+              {batch ? table
+                ? !reusing && <BatchTables rows={rows} onRows={v=>{setRows(v);setWarning("");}} prefix={draft.name||(draft.name===""?"Mesa":draft.name)} onPrefix={name=>update({name:name||" "})} taken={resources.filter(r=>r.kind==="table").map(r=>r.name)} join={join} onJoin={setJoin}/>
+                : <BatchPeople names={names} onNames={v=>{setNames(v);setWarning("");}} label={owner} known={Array.from(new Set(resources.filter(r=>r.kind==="service" && !sameService.includes(r)).map(r=>r.name)))} pooled={!!draft.pooled} onPooled={pooled=>update({pooled})} joining={sameService.length>0}/>
+              : members.length ? <>
+                <p className="rounded-xl bg-slate-50 p-3 text-slate-700">{table?`${members.length} mesas · ${sizesLabel(members)}`:members.map(r=>r.name).join(", ")}</p>
+                {table?<JoinTables checked={!!join} onChange={setJoin}/>:<AnyoneFree checked={!!draft.pooled} onChange={pooled=>update({pooled})}/>}
+              </> : <label className="block font-medium">{table?"Nome da mesa":owner}<input className={field} value={draft.name} maxLength={120} onChange={e=>update({name:e.target.value})}/></label>}
 
             <p className="text-xs text-slate-600">{profile.instruction}</p>
             <button type="button" className="text-sm font-medium text-blue-700" onClick={()=>update({service_name:draft.service_name===profile.alternative?profile.service:profile.alternative})}>Usar sugestão · {draft.service_name===profile.alternative?profile.service:profile.alternative}</button>
             {matches.length>0 && <p className="rounded-lg bg-blue-50 p-3">Ocupação compartilhada com {matches.map(r=>r.service_name).join(", ")}.</p>}
             <div><button className={button} type="button" aria-expanded={extras} onClick={()=>setExtras(!extras)}>{extras?"Ocultar opções":"Tipo, local e retorno (opcional)"}</button></div>
             {extras && <div className="space-y-3">
-              <label className="block font-medium">Tipo de reserva<select className={field} value={draft.kind} onChange={e=>update({kind:e.target.value==="table"?"table":"service",capacity:e.target.value==="table"?"4":"1"})}>
-                <option value="service">Atendimento por profissional ou equipe</option><option value="table">Mesa exclusiva</option></select></label>
-              {!table && <label className="block font-medium">Sala, veículo ou imóvel compartilhado (opcional)<input className={field} value={draft.shared_space??""} maxLength={120} placeholder="Use o mesmo nome em todos os serviços" onChange={e=>update({shared_space:e.target.value})}/></label>}
+              {batch && <label className="block font-medium">Tipo de reserva<select className={field} value={draft.kind} onChange={e=>update({kind:e.target.value==="table"?"table":"service",capacity:e.target.value==="table"?"4":"1"})}>
+                <option value="service">Atendimento por profissional ou equipe</option><option value="table">Mesa exclusiva</option></select></label>}
+              {!table && !members.length && <label className="block font-medium">Sala, veículo ou imóvel compartilhado (opcional)<input className={field} value={draft.shared_space??""} maxLength={120} placeholder="Use o mesmo nome em todos os serviços" onChange={e=>update({shared_space:e.target.value})}/></label>}
 
               <label className="block font-medium">Endereço ou ponto de encontro (opcional)<input className={field} maxLength={500} value={draft.location_address??""} onChange={e=>update({location_address:e.target.value})}/></label>
               <label className="block font-medium">Link da localização (opcional)<input className={field} type="url" maxLength={1000} value={draft.location_url??""} placeholder="https://" onChange={e=>update({location_url:e.target.value})}/></label>
@@ -280,14 +321,17 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block font-medium">Duração em minutos<input className={field} type="number" inputMode="numeric" min={5} max={720} value={draft.duration_minutes} onChange={e=>update({duration_minutes:e.target.value})}/></label>
-              <label className="block font-medium">{table?"Pessoas por mesa":"Vagas simultâneas"}<input className={field} type="number" inputMode="numeric" min={1} max={100} value={draft.capacity} onChange={e=>update({capacity:e.target.value})}/></label>
+              {!members.length && !(batch && table) && <label className="block font-medium">{table?"Lugares da mesa":"Vagas simultâneas"}<input className={field} type="number" inputMode="numeric" min={1} max={100} value={draft.capacity} onChange={e=>update({capacity:e.target.value})}/></label>}
+              <label className="block font-medium">{table?"Tempo para arrumar a mesa depois (min)":"Deslocamento ou preparo depois (min)"}<input className={field} type="number" inputMode="numeric" min={0} max={480} value={draft.buffer_minutes} onChange={e=>update({buffer_minutes:e.target.value})}/></label>
+              <label className="block font-medium">Antecedência mínima do cliente<select className={field} value={draft.min_notice_minutes} onChange={e=>update({min_notice_minutes:Number(e.target.value)})}>
+                {(notices.some(([n])=>n===draft.min_notice_minutes)?notices:[...notices,[draft.min_notice_minutes??0,`${draft.min_notice_minutes} minutos`] as [number,string]]).map(([n,label])=><option key={n} value={n}>{label}</option>)}</select></label>
             </div>
             {duration>=5 && duration<=720 && <div className="rounded-xl bg-blue-50 p-4 text-blue-950">
-              <p className="text-xs font-semibold">Exemplo de reserva</p>
-              <p className="my-1 text-lg font-semibold">13:00 até {finish}{duration>=660?" do dia seguinte":""}</p>
-              <p>{table?"Cada grupo ocupa a mesa inteira.":Number(draft.capacity)===1?"O horário fica ocupado no site, no WhatsApp e no painel.":"Outras pessoas podem reservar ao mesmo tempo, até preencher as vagas."} {duration%15!==0?"Novos horários começam a cada 15 minutos.":""}</p>
+              <p className="text-xs font-semibold">Como fica</p>
+              <p className="my-1 text-base font-semibold">Reserva às {example(0)}: {table?"mesa ocupada":"horário ocupado"} até {example(duration)}{Number(draft.buffer_minutes)>0?`, livre de novo às ${example(duration+Number(draft.buffer_minutes))}`:""}</p>
+              <p>O tempo conta a partir do horário reservado, não da hora do pedido. {table?"As outras mesas continuam livres.":members.length || Number(draft.capacity)===1?"O horário fica ocupado no site, no WhatsApp e no painel.":"Outras pessoas podem reservar ao mesmo tempo, até preencher as vagas."}</p>
             </div>}
-            {!table && <p className="text-sm text-slate-600">Para reuniões individuais, deixe uma vaga. Use o mesmo nome do profissional nos serviços que compartilham os horários.</p>}
+            {!table && !members.length && <p className="text-sm text-slate-600">Para reuniões individuais, deixe uma vaga. Use o mesmo nome do profissional nos serviços que compartilham os horários.</p>}
           </>}
           {step===2 && <>
             <h3 className={heading}>Quando você atende?</h3>
@@ -302,7 +346,9 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
           {step===3 && <>
               <h3 className={heading}>Confira antes de salvar</h3>
               <div className="space-y-1 break-words rounded-xl border border-slate-200 p-3">
-                <b>{draft.service_name} · {draft.name}</b><p>{draft.duration_minutes} min · {draft.capacity} {table?"lugares":draft.capacity==="1"?"vaga":"vagas"}{!table && draft.shared_space?" · "+draft.shared_space:""}</p>
+                <b>{draft.service_name}</b>
+                <p>{members.length?`${members.length} ${table?"mesas":"cadastros"}`:batch && table?`${tables?.total} ${tables?.total===1?"mesa":"mesas"}, ${tables?.seats} lugares`:people.join(", ")+(table?` · ${draft.capacity} lugares`:"")}</p>
+                <p>{draft.duration_minutes} min{Number(draft.buffer_minutes)>0?` · ${draft.buffer_minutes} min de intervalo`:""}{!table && !members.length?` · ${draft.capacity} ${draft.capacity==="1"?"vaga":"vagas"}`:""}{!table && draft.shared_space?" · "+draft.shared_space:""}{draft.min_notice_minutes?` · antecedência de ${notices.find(([n])=>n===draft.min_notice_minutes)?.[1]??draft.min_notice_minutes+" minutos"}`:""}</p>
                 {draft.weekly_hours.map((h,i)=><p key={i}>{periodLabel(h)} · {h.days.length===7?"Todos os dias":h.days.map(n=>week[n-1]).join(", ")} · {h.start} às {h.end}{h.end<h.start?" do dia seguinte":""}</p>)}
                 {!!draft.blocked_dates.length && <p>Folgas: {draft.blocked_dates.map(d=>d.split("-").reverse().join("/")).join(", ")}</p>}
               </div>
@@ -312,7 +358,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
               <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4" checked={draft.enabled} onChange={e=>update({enabled:e.target.checked})}/>Aceitar novas reservas ao salvar</label>
               <p className="text-xs text-slate-600">Compromissos existentes não serão remarcados automaticamente.</p>
 
-            <p className="text-xs text-slate-600">Depois de salvar, escolha as opções da loja e do Google.</p>
+            {first && <p className="text-xs text-slate-600">Depois de salvar, escolha as opções da loja e do Google.</p>}
           </>}
         </div>}
       </div>
@@ -324,8 +370,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             <button type="button" className={primary} disabled={saving} onClick={next}>{saving?"Salvando…":step<3?"Continuar":draft.enabled?"Salvar horários":"Salvar pausado"}</button>
           </> : guided && step===4 ? <>
             <button type="button" className={button} disabled={saving} onClick={()=>{
-              const saved=resources.find(r=>r.id===savedId);
-              if(saved){setDraft(draftFor(team,saved));go("edit",3);}else go("list");
+              go("list");
             }}>Voltar</button>
             <button key="save-store" className={primary} type="submit" form="agenda-store-options" disabled={saving}>{saving?"Salvando…":"Salvar e continuar"}</button>
           </> : <>

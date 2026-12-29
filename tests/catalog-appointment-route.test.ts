@@ -4,12 +4,13 @@ import { serverModuleHarness } from "./helpers/server-module-harness";
 import { commerceDatabase } from "./helpers/commerce-database";
 import type * as Route from "../src/app/api/public/sales-catalog/products/[productId]/appointments/route";
 import * as contactTime from "../src/lib/automations/contact-window";
+import * as pool from "../src/lib/automations/agenda-pool";
 import * as activation from "../src/lib/automations/agenda-activation";
 const productId = "11111111-1111-4111-8111-111111111111";
 function fixture(destination = "appointment") {
   const startsAt = new Date(Date.now() + 86400000).toISOString(), endsAt = new Date(Date.now() + 90000000).toISOString();
   const db = commerceDatabase({ intelligence_memory: [{ id: productId, organization_id: "org", scope: "organization", memory_type: "sales_catalog_item" }],
-    customer_agenda_resources: [{id:"resource",organization_id:"org",enabled:true,kind:"service",capacity:1}],
+    customer_agenda_resources: [{id:"resource",organization_id:"org",enabled:true,kind:"service",capacity:1,name:"Ana",service_name:"Visita",weekly_hours:[{days:[1],start:"09:00",end:"18:00"}]}],
     leads: [{ id: "lead", organization_id: "org", channel: "whatsapp", phone_number: "5567999999999" }], customer_agenda_settings: [{organization_id:"org",enabled:true,timezone:"America/Manaus"}] });
   const reserve = vi.fn<(_name:string, _args:Record<string,unknown>)=>Promise<unknown>>(async () => ({data:{starts_at:startsAt,ends_at:endsAt},error:null}));
   const available = vi.fn<(_client:unknown, _org:string, _resource:string, _from:Date)=>Promise<unknown>>(async () => [{starts_at:startsAt,ends_at:endsAt}]);
@@ -20,7 +21,12 @@ function fixture(destination = "appointment") {
     "@/lib/client-os/sales-catalog": {mapSalesCatalogItem:()=>({id:productId,companyId:"org",status:"active",salesDestination:destination,fulfillment:{agendaResourceId:"resource"}})},
     "@/lib/sales-catalog/shared":{isSalesCatalogDisplayableProduct:()=>true},
     "@/lib/sales-catalog/public-commerce-access":{publicCommerceBlockResponse:async()=>null},
-    "@/lib/automations/agenda":{availableAppointments:available,agendaErrorMessage:(s:string)=>s},
+    "@/lib/automations/agenda-pool":pool,
+    "@/lib/automations/agenda":{agendaErrorMessage:(s:string)=>s,
+      poolAppointments:(c:unknown,org:string,ids:string[],from:Date,o:{party:number;calendarDay?:string})=>(available as (...a:unknown[])=>unknown)(c,org,ids[0],from,o.party,undefined,o.calendarDay),
+      reserveFromPool:async(_:unknown,i:{organizationId:string;resources:Array<{id:string}>;leadId:string;start:Date;party:number})=>{
+        const r=await reserve("reserve_customer_appointment",{p_org:i.organizationId,p_resource:i.resources[0].id,p_lead:i.leadId,p_start:i.start.toISOString(),p_party:i.party}) as {data:unknown;error:{message:string}|null};
+        return {data:r.data,error:r.error?.message??null};}},
     "@/lib/automations/contact-window":contactTime,
     "@/lib/automations/agenda-activation":activation,
     "@/lib/security/public-request-guard":{validatePublicWriteRequest:()=>({ok:true})},

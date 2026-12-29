@@ -68,10 +68,11 @@ describe("agenda by activity",()=>{
     const end=new Date(+start+3600000);
     const f=commerceDatabase({
       customer_agenda_settings:[{organization_id:"org",enabled:true,timezone:"UTC"}],
-      customer_agenda_resources:[{id:"a",organization_id:"org",owner_key:"service:ana",kind:"service",enabled:true,duration_minutes:60,capacity:2,blocked_dates:[],weekly_hours:[{days:[1,2,3,4,5,6,7],start:"10:00",end:"19:00"}]}],
+      customer_agenda_resources:[{id:"a",organization_id:"org",owner_key:"service:ana",kind:"service",enabled:true,duration_minutes:60,capacity:2,blocked_dates:[],weekly_hours:[{days:[1,2,3,4,5,6,7],start:"10:00",end:"19:00"}]},
+        {id:"b",organization_id:"org",owner_key:"service:ana",kind:"service",enabled:false}],
       customer_agenda_bookings:[{organization_id:"org",resource_id:"b",status:"booked",starts_at:start.toISOString(),ends_at:end.toISOString()}],
     });
-    const client={...f.client,rpc:async()=>({data:["a","b"]})};
+    const client=f.client;
     expect((await availableAppointments(client as never,"org","a",start))[0].starts_at).toBe(end.toISOString());
   });
 });
