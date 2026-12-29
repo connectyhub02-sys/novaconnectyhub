@@ -1,5 +1,20 @@
 # Estado operacional da ConnectyHub
 
+## Cadastro liberado pelo WhatsApp do cliente — 29/12/2026 (no ar)
+
+- No ar: `c8e58554` no slot a, com telas e mensagens aprovadas pelo titular. Volta: slot b (`c507ceb5`). Sem migração. Inclui `601edda5`: administrador fora da lista de clientes e sem aviso de teste encerrado. Inngest registrado.
+- O pré-cadastro pede só tipo de pessoa, nome, documento, WhatsApp e nome da empresa quando for empresa. O sistema não envia mais código: o cliente manda `CH-XXXXXX` para o número da Eliane. `src/lib/account/whatsapp-release.ts` confere código e remetente no webhook, sem LLM, e vale para o número que escreveu. Código dura 60 minutos.
+- Liberada, saem duas mensagens fixas aprovadas: "só um momentinho" e, cerca de 5 segundos depois, foto e botão do painel. Código errado, vencido ou número de outra conta vai para a LLM com "Nota interna".
+- O cadastro não cria empresa, nem para CNPJ. A empresa nasce em `/dashboard/empresa` e o teste começa nela. Contas de Consultas e de vídeo mantêm o espaço interno do serviço.
+- A troca de WhatsApp em Dados da conta usa o mesmo fluxo. Saíram as rotas `phone-verification/{send,verify,check,public-check}`.
+- Conferido: testes simulados, prévia local, saúde, páginas públicas, bloqueio sem sessão e instância conectada. Falta provar: cadastro real de ponta a ponta com mensagem, foto e botão no WhatsApp, e a tela do administrador com a sessão dele.
+
+## Reinício do servidor — 29/12/2026, cerca de 20:22 UTC
+
+- O servidor reiniciou sozinho após 71 dias e o site ficou alguns minutos fora. Causa não encontrada: o diário do sistema não gravava desde 19/10 (disco cheio na época). A carga estava em cerca de 30, com a montagem da plataforma e o Vision ao mesmo tempo.
+- O Redis do Inngest não subia: 991 bytes zerados no fim do arquivo AOF. Cópia em `/opt/connectyhub/backups/redis-inngest-20261229T2028`; reparado com `redis-check-aof --fix`. Fila sem erros depois.
+- Pendente: `vision-natal-2026-three` não sobe por causa de `/ipc/natal.sock` já existente (`EADDRINUSE`); é do Vision e não foi alterado.
+
 ## Exclusão de clientes e limpeza de cadastros — 29/12/2026
 
 - No ar: `c507ceb5` no slot b. Volta: slot a (`32d63862`), que funciona com o banco novo, mas traz de volta o defeito da exclusão.
