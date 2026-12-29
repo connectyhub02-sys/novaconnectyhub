@@ -1,6 +1,6 @@
 # Triagem de entrada e orientação guiada — planejamento (29/12/2026)
 
-Situação: etapas 1 a 6 construídas em 29/12/2026, sem publicar. Falta a aprovação do titular. Pedido do titular em 29/12/2026.
+Situação: publicado em 29/12/2026 (`32d63862`). Pendências em `estado-operacional.md`. Pedido do titular em 29/12/2026.
 
 ## Objetivo
 
