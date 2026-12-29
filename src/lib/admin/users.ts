@@ -103,7 +103,7 @@ export type AdminUsersSnapshot = {
 };
 
 export type AdminDeletePlatformUserResult = {
-  deletedOrganizationId: string | null;
+  deletedCompanies: number;
   deletedOrganizationName: string | null;
   deletedUserEmail: string | null;
   deletedUserId: string;
@@ -138,24 +138,11 @@ type OrgInfo = {
   created_at: string;
 };
 
-type DeleteOrgInfo = {
-  id: string;
-  name: string;
-  owner_id: string | null;
-  slug: string | null;
-  status: string | null;
-};
-
 type RawMembership = {
   user_id: string;
   role: string;
   created_at: string | null;
   organizations: OrgInfo | OrgInfo[] | null;
-};
-
-type DeleteMembershipRow = {
-  role: string;
-  organizations: DeleteOrgInfo | DeleteOrgInfo[] | null;
 };
 
 type WalletRow = {
@@ -444,7 +431,6 @@ export async function deleteAdminPlatformUser(input: {
   actorUserId: string;
   confirmation: string | null;
   deleteOrganization?: boolean;
-  organizationId?: string | null;
   reason?: string | null;
   userId: string;
   client?: ReturnType<typeof createServiceClient>;
@@ -479,33 +465,21 @@ export async function deleteAdminPlatformUser(input: {
     throw new Error("Usuários administradores da plataforma não podem ser excluídos por este painel.");
   }
 
-  const memberships = await loadDeleteMemberships(service, targetUserId);
-  const requestedOrganizationId = input.organizationId?.trim() || null;
-  const selectedMembership = requestedOrganizationId
-    ? memberships.find((membership) => membership.organization?.id === requestedOrganizationId) ?? null
-    : memberships[0] ?? null;
-  let deletedOrganizationId: string | null = null;
-  let deletedOrganizationName: string | null = null;
+  // One transaction: every company of this owner leaves, or none does. The database also refuses
+  // customers with payments, an active plan or a connected number.
+  const { data: removed, error: removeError } = await service.rpc("admin_delete_customer", {
+    p_actor: input.actorUserId,
+    p_companies: deleteOrganization,
+    p_user: targetUserId,
+  });
 
-  if (deleteOrganization) {
-    if (!selectedMembership?.organization) {
-      throw new Error("Este usuário não possui cliente/workspace vinculado para excluir.");
-    }
-
-    if (selectedMembership.organization.owner_id && selectedMembership.organization.owner_id !== targetUserId && selectedMembership.role !== "owner") {
-      throw new Error("Para excluir o cliente completo, selecione o usuário dono do workspace.");
-    }
-
-    const memberCount = await countOrganizationMembers(service, selectedMembership.organization.id);
-
-    if (memberCount > 1) {
-      throw new Error(`Este cliente possui ${memberCount} usuários vinculados. Remova os demais usuários antes de excluir o workspace completo.`);
-    }
-
-    const deleted = await deleteOrganizationRow(service, selectedMembership.organization.id);
-    deletedOrganizationId = deleted.id;
-    deletedOrganizationName = deleted.name;
+  if (removeError) {
+    if (removeError.code === "57014") throw new Error("A exclusão demorou demais e foi desfeita. Nada foi apagado.");
+    throw new Error(removeError.code === "P0001" ? removeError.message : `Não foi possível excluir o cliente/workspace: ${removeError.message}`);
   }
+
+  const deletedCompanies = Number((removed as { companies?: number } | null)?.companies ?? 0);
+  const deletedOrganizationName = (removed as { name?: string | null } | null)?.name ?? null;
 
   const { error: deleteUserError } = await service.auth.admin.deleteUser(targetUserId);
 
@@ -516,7 +490,7 @@ export async function deleteAdminPlatformUser(input: {
   await writeAdminUserDeleteAuditLog(service, {
     actorUserId: input.actorUserId,
     deleteOrganization,
-    deletedOrganizationId,
+    deletedCompanies,
     deletedOrganizationName,
     reason: input.reason,
     targetEmail,
@@ -524,12 +498,12 @@ export async function deleteAdminPlatformUser(input: {
   });
 
   return {
-    deletedOrganizationId,
+    deletedCompanies,
     deletedOrganizationName,
     deletedUserEmail: targetEmail,
     deletedUserId: targetUserId,
     message: deleteOrganization && deletedOrganizationName
-      ? `Usuário e cliente ${deletedOrganizationName} excluídos.`
+      ? `Usuário e cliente ${deletedOrganizationName} excluídos${deletedCompanies > 1 ? ` (${deletedCompanies} empresas)` : ""}.`
       : "Usuário excluído.",
   };
 }
@@ -548,68 +522,12 @@ async function loadDeleteProfile(service: ReturnType<typeof createServiceClient>
   return data ?? null;
 }
 
-async function loadDeleteMemberships(service: ReturnType<typeof createServiceClient>, userId: string) {
-  const { data, error } = await service
-    .from("organization_members")
-    .select("role, organizations(id, name, slug, owner_id, status)")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true });
-
-  if (error) {
-    throw new Error(`Não foi possível carregar os vínculos do usuário: ${error.message}`);
-  }
-
-  return ((data ?? []) as unknown as DeleteMembershipRow[])
-    .map((membership) => ({
-      organization: resolveDeleteOrg(membership.organizations),
-      role: membership.role,
-    }))
-    .filter((membership) => Boolean(membership.organization));
-}
-
-function resolveDeleteOrg(raw: DeleteOrgInfo | DeleteOrgInfo[] | null): DeleteOrgInfo | null {
-  if (!raw) return null;
-  return Array.isArray(raw) ? raw[0] ?? null : raw;
-}
-
-async function countOrganizationMembers(service: ReturnType<typeof createServiceClient>, organizationId: string) {
-  const { count, error } = await service
-    .from("organization_members")
-    .select("id", { count: "exact", head: true })
-    .eq("organization_id", organizationId);
-
-  if (error) {
-    throw new Error(`Não foi possível validar os usuários vinculados ao cliente: ${error.message}`);
-  }
-
-  return count ?? 0;
-}
-
-async function deleteOrganizationRow(service: ReturnType<typeof createServiceClient>, organizationId: string) {
-  const { data, error } = await service
-    .from("organizations")
-    .delete()
-    .eq("id", organizationId)
-    .select("id, name")
-    .maybeSingle<{ id: string; name: string }>();
-
-  if (error) {
-    throw new Error(`Não foi possível excluir o cliente/workspace: ${error.message}`);
-  }
-
-  if (!data) {
-    throw new Error("Cliente/workspace não encontrado para exclusão.");
-  }
-
-  return data;
-}
-
 async function writeAdminUserDeleteAuditLog(
   service: ReturnType<typeof createServiceClient>,
   input: {
     actorUserId: string;
     deleteOrganization: boolean;
-    deletedOrganizationId: string | null;
+    deletedCompanies: number;
     deletedOrganizationName: string | null;
     reason: string | null | undefined;
     targetEmail: string | null;
@@ -618,7 +536,7 @@ async function writeAdminUserDeleteAuditLog(
 ) {
   const metadata = {
     delete_organization: input.deleteOrganization,
-    deleted_organization_id: input.deletedOrganizationId,
+    deleted_companies: input.deletedCompanies,
     deleted_organization_name: input.deletedOrganizationName,
     reason: input.reason?.trim() || null,
     target_email: input.targetEmail,

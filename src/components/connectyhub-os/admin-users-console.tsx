@@ -330,6 +330,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
   }
 
   function openDeleteUser(user: PlatformUser) {
+    setNotice(null);
     setDeleteUser(user);
     setDeleteDraft({
       confirmation: "",
@@ -354,7 +355,6 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: deleteUser.id,
-          organizationId: deleteUser.organizationId,
           deleteOrganization: deleteDraft.scope === "client",
           confirmation: deleteDraft.confirmation,
           reason: deleteDraft.reason,
@@ -564,6 +564,7 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
       {deleteUser && deleteDraft && (
         <DeleteUserModal
           draft={deleteDraft}
+          error={notice?.tone === "error" ? notice.message : null}
           loading={deleteLoading}
           onChange={(nextDraft) => setDeleteDraft(nextDraft)}
           onClose={() => {
@@ -681,6 +682,7 @@ function storageFillClass(tone: "cyan" | "amber" | "rose") {
 
 function DeleteUserModal({
   draft,
+  error,
   loading,
   onChange,
   onClose,
@@ -688,6 +690,7 @@ function DeleteUserModal({
   user,
 }: {
   draft: DeleteDraft;
+  error: string | null;
   loading: boolean;
   onChange: (draft: DeleteDraft) => void;
   onClose: () => void;
@@ -696,6 +699,7 @@ function DeleteUserModal({
 }) {
   const displayName = getUserDisplayName(user) ?? user.email ?? "Usuário";
   const canDeleteClient = Boolean(user.organizationId);
+  const companyCount = user.companies?.length ?? 0;
   const confirmationValid = draft.confirmation.trim().toUpperCase() === "EXCLUIR";
 
   function update(patch: Partial<DeleteDraft>) {
@@ -779,15 +783,23 @@ function DeleteUserModal({
                 Excluir usuário e cliente
               </span>
               <span className="mt-2 block text-slate-400">
-                Remove o usuário e o workspace {user.orgName ? `"${user.orgName}"` : "vinculado"}, incluindo dados que dependem dessa organização.
+                {companyCount > 1
+                  ? `Remove o usuário e as ${companyCount} empresas dele (contando as arquivadas), com todos os dados.`
+                  : `Remove o usuário e a empresa ${user.orgName ? `"${user.orgName}"` : "vinculada"}, com todos os dados.`}
               </span>
             </label>
           </div>
 
           {draft.scope === "client" ? (
             <div className="rounded-xl border border-rose-400/25 bg-rose-400/10 p-3 text-[12px] leading-5 text-rose-100">
-              Esta opção é definitiva. O backend bloqueia a exclusão se o workspace tiver mais de um usuário vinculado ou se o usuário selecionado não for o dono.
+              Não dá para desfazer. O sistema recusa clientes com pagamento feito, plano ativo, WhatsApp conectado ou outros usuários na empresa.
             </div>
+          ) : null}
+
+          {error ? (
+            <p role="alert" className="rounded-xl border border-rose-400/40 bg-rose-400/10 p-3 text-[12px] font-semibold leading-5 text-rose-100">
+              {error}
+            </p>
           ) : null}
 
           <div className="grid gap-3 sm:grid-cols-2">

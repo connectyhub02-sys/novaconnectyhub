@@ -33,7 +33,6 @@ export async function DELETE(request: NextRequest) {
   const body = await readJson<{
     confirmation?: unknown;
     deleteOrganization?: unknown;
-    organizationId?: unknown;
     reason?: unknown;
     userId?: unknown;
   }>(request);
@@ -43,7 +42,6 @@ export async function DELETE(request: NextRequest) {
       actorUserId: auth.userId,
       confirmation: readString(body?.confirmation),
       deleteOrganization: body?.deleteOrganization === true,
-      organizationId: readString(body?.organizationId),
       reason: readString(body?.reason),
       userId: readString(body?.userId) ?? "",
     });
@@ -79,7 +77,8 @@ function statusForDeleteError(error: unknown) {
     || message.includes("não podem")
     || message.includes("Digite EXCLUIR")
     || message.includes("usuários vinculados")
-    || message.includes("dono do workspace")
+    || message.includes("não é dono")
+    || message.startsWith("Este cliente ")
   ) {
     return 422;
   }

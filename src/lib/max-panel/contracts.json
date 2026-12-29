@@ -965,7 +965,6 @@
    "fields": [
     "confirmation",
     "deleteOrganization",
-    "organizationId",
     "reason",
     "userId"
    ]

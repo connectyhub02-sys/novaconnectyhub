@@ -33,8 +33,7 @@ describe("Admin user deletion", () => {
     expect(deleter).toContain('confirmation !== "EXCLUIR"');
     expect(deleter).toContain("targetUserId === input.actorUserId");
     expect(deleter).toContain("profile?.is_platform_admin");
-    expect(deleter).toContain("countOrganizationMembers");
-    expect(deleter).toContain("deleteOrganizationRow");
+    expect(deleter).toContain('service.rpc("admin_delete_customer"');
     expect(deleter).toContain("service.auth.admin.deleteUser");
     expect(deleter).toContain("writeAdminUserDeleteAuditLog");
   });
