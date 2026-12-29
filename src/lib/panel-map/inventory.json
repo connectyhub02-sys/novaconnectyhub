@@ -111,7 +111,7 @@
         "/api/admin/users/assisted-access",
         "/api/admin/users/avatar-from-whatsapp"
       ],
-      "stamp": "6253d3991a"
+      "stamp": "a20b054263"
     },
     "/admin/clientes/respostas": {
       "removed": false,

@@ -569,11 +569,23 @@ function ConnectyShellRoot({
     }
 
     let cancelled = false;
+    let leaving = false;
 
     async function loadBillingAccess() {
       try {
         const response = await fetch("/api/dashboard/billing/status", { cache: "no-store" });
-        const data = (await response.json().catch(() => null)) as { consultationCredits?:number|null; hasProjects?: boolean; publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean } | null;
+        const data = (await response.json().catch(() => null)) as { consultationCredits?:number|null; hasProjects?: boolean; publishingService?:boolean; billingAccess?: BillingAccessClientStatus; workspaceRequired?: boolean; platformAdmin?: boolean } | null;
+
+        // A client screen left open after "Voltar ao admin": the session is the owner's again.
+        // Reloading sends it to the admin panel; the wait lets a return already under way finish.
+        if (response.ok && data?.platformAdmin) {
+          if (!cancelled && !leaving) {
+            leaving = true;
+            setBillingAccess(null);
+            window.setTimeout(() => window.location.reload(), 3_000);
+          }
+          return;
+        }
 
         if (!cancelled && response.ok && data?.billingAccess) {
           setBillingAccess(data.billingAccess);

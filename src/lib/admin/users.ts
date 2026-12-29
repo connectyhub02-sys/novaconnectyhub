@@ -89,7 +89,6 @@ export type AdminUsersSnapshot = {
   plans: AdminBillingPlanOption[];
   summary: {
     totalUsers: number;
-    platformAdmins: number;
     linkedOrganizations: number;
     activeOrganizations: number;
     trialOrganizations: number;
@@ -317,7 +316,8 @@ export async function getAdminPlatformUsers(
   warnings.push(...organizationState.warnings);
 
   const users = authResult.data.users
-    .filter((user) => Boolean(user.email))
+    // The platform owner runs the panel; only customers are listed and counted here.
+    .filter((user) => Boolean(user.email) && !profileMap.get(user.id)?.is_platform_admin)
     .map((user) => {
       const profile = profileMap.get(user.id);
       const membership = membershipMap.get(user.id);
@@ -696,7 +696,6 @@ function buildSummary(users: AdminPlatformUser[]): AdminUsersSnapshot["summary"]
 
   return {
     totalUsers: users.length,
-    platformAdmins: users.filter((user) => user.isPlatformAdmin).length,
     linkedOrganizations: linkedOrganizationIds.size,
     activeOrganizations: countOrganizationsByStatus(users, ["active"]),
     trialOrganizations: countOrganizationsByStatus(users, ["trial", "trial_pending"]),

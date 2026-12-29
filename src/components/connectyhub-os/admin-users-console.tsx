@@ -479,9 +479,8 @@ export function AdminUsersConsole({ initialSnapshot }: { initialSnapshot?: Admin
         </div>
       )}
 
-      <div aria-label="Indicadores dos clientes" className="mb-5 grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-8">
+      <div aria-label="Indicadores dos clientes" className="mb-5 grid grid-cols-2 gap-2 md:grid-cols-4 2xl:grid-cols-7">
         <UsersStatCard label="Usuarios" value={summary.totalUsers} tone="cyan" />
-        <UsersStatCard label="Admins" value={summary.platformAdmins} tone="amber" />
         <UsersStatCard label="Empresas" value={summary.linkedOrganizations} tone="green" />
         <UsersStatCard label="Ativas" value={summary.activeOrganizations} tone="green" />
         <UsersStatCard label="Trial" value={summary.trialOrganizations} tone="amber" />
@@ -623,7 +622,6 @@ function buildUsersSummary(users: PlatformUser[]) {
 
   return {
     totalUsers: users.length,
-    platformAdmins: users.filter((user) => user.isPlatformAdmin).length,
     linkedOrganizations: linkedOrganizationIds.size,
     activeOrganizations: countOrganizationsByStatus(users, ["active"]),
     trialOrganizations: countOrganizationsByStatus(users, ["trial", "trial_pending"]),

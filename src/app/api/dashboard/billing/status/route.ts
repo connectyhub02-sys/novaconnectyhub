@@ -16,6 +16,9 @@ export async function GET() {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
   }
 
+  // The platform owner is not a customer: no plan, no trial, no warning.
+  if (workspace.profile?.isPlatformAdmin) return NextResponse.json({ platformAdmin: true });
+
   const organization = workspace.organization ?? await ensureStarterOrganization();
 
   if (!organization) {
