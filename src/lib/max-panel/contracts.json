@@ -728,12 +728,9 @@
  "/api/admin/operation-units": {
   "GET": {},
   "POST": {
-   "actions": {
-    "create": [
-     "name",
-     "companyId"
-    ]
-   }
+   "fields": [
+    "companyId"
+   ]
   }
  },
  "/api/admin/ops/grant": {

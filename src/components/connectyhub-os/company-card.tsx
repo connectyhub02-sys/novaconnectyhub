@@ -35,7 +35,7 @@ export function CompanyCard({ company, agents, facts, current, opening, logoUplo
   company: ClientCompany; agents: ClientAgent[]; facts: CompanyFacts | null; current: boolean; opening: string | null; logoUploading: boolean;
   onLogo: (file: File) => void; onEdit: () => void; onSector: () => void; onOpen: (href: string) => void;
 }) {
-  const internal = company.planCode === "internal", activity = agentPromptTemplates.find(item => item.id === company.businessActivity);
+  const activity = agentPromptTemplates.find(item => item.id === company.businessActivity);
   const ActivityIcon = activity ? activityIcons[activity.id] : Building2;
   const [failed, setFailed] = useState<string | null>(null);
   const picture = [company.brandLogoUrl, facts?.photoUrl].find(url => url && url !== failed) ?? null, logo = picture && picture === company.brandLogoUrl;
@@ -52,13 +52,13 @@ export function CompanyCard({ company, agents, facts, current, opening, logoUplo
       </label>
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{company.name}</h2>
-        {internal ? null : <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-slate-600"><ActivityIcon className="size-3.5 shrink-0 text-blue-600" aria-hidden="true" /><span className="min-w-0">{activity?.label ?? "Ramo não definido"}</span></p>}
+        <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-slate-600"><ActivityIcon className="size-3.5 shrink-0 text-blue-600" aria-hidden="true" /><span className="min-w-0">{activity?.label ?? "Ramo não definido"}</span></p>
         {current ? <span className="mt-1.5 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800">Aberta no painel</span> : null}
       </div>
-      {internal ? null : <button type="button" onClick={onEdit} aria-label={`Editar ${company.name}`} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-blue-700 hover:bg-blue-50"><Pencil className="size-3.5" />Editar</button>}
+      <button type="button" onClick={onEdit} aria-label={`Editar ${company.name}`} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-blue-700 hover:bg-blue-50"><Pencil className="size-3.5" />Editar</button>
     </div>
 
-    {internal || !facts ? null : <div className="mt-4 grid gap-x-3 gap-y-3 border-t border-slate-100 pt-4 min-[430px]:grid-cols-2">
+    {!facts ? null : <div className="mt-4 grid gap-x-3 gap-y-3 border-t border-slate-100 pt-4 min-[430px]:grid-cols-2">
       <Fact icon={MapPin} tone="logistica" label="Local" value={facts.place} />
       <Fact icon={Clock} tone="tempo" label="Horário" value={facts.hours} />
       <Fact icon={Globe} tone="vendas" label="Vendas e entrega" value={facts.sells} />
@@ -67,18 +67,18 @@ export function CompanyCard({ company, agents, facts, current, opening, logoUplo
 
     <div className="mt-4 border-t border-slate-100 pt-3">
       <div className="flex items-center justify-between gap-3"><h3 className="text-[13px] font-semibold text-slate-700">Quem atende</h3>
-        {internal ? null : <button type="button" onClick={onSector} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-semibold text-blue-700 hover:bg-blue-50"><UserPlus className="size-3.5" />Novo setor</button>}</div>
-      {agents.length ? <ul className="mt-1.5 divide-y divide-slate-100">{agents.map(agent => { const href = internal ? "/admin/whatsapp/agentes" : `/dashboard/whatsapp?agente=${encodeURIComponent(agent.id)}`; return <li key={agent.id} className="flex items-center gap-3 py-2">
+        <button type="button" onClick={onSector} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-semibold text-blue-700 hover:bg-blue-50"><UserPlus className="size-3.5" />Novo setor</button></div>
+      {agents.length ? <ul className="mt-1.5 divide-y divide-slate-100">{agents.map(agent => { const href = `/dashboard/whatsapp?agente=${encodeURIComponent(agent.id)}`; return <li key={agent.id} className="flex items-center gap-3 py-2">
         <AgentPhoto src={agent.avatarUrl} name={agent.name} size="md" />
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{agent.name}</p><p className="truncate text-xs text-slate-500">{agent.sectorName}</p>
-          {agent.situation && !(internal && agent.situation === "disconnected") ? <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${situationStyle[agent.situation]}`}>{agentSituationLabels[agent.situation]}</span> : null}</div>
+          {agent.situation ? <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${situationStyle[agent.situation]}`}>{agentSituationLabels[agent.situation]}</span> : null}</div>
         <button type="button" disabled={Boolean(opening)} onClick={() => onOpen(href)} aria-label={`Abrir agente ${agent.name}`} className={uiSecondaryButton}>{opening === href ? <Loader2 className="size-4 animate-spin" /> : null}Abrir</button>
       </li>; })}</ul> : <p className="mt-2 rounded-xl bg-slate-50 px-3 py-3 text-[13px] text-slate-600">Nenhum atendente ainda.</p>}
     </div>
 
-    {internal ? null : <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4">{(() => {
+    <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4">{(() => {
       const href = `/dashboard/comecar${facts?.setup === "done" ? "?revisar=1" : ""}`;
       return <button type="button" disabled={Boolean(opening)} onClick={() => onOpen(href)} className={facts && facts.setup !== "done" ? uiPrimaryButton : uiSecondaryButton}>{opening === href ? <Loader2 className="size-4 animate-spin" /> : <ClipboardList className="size-4" />}{facts?.setup === "none" ? "Contar como atendo" : facts?.setup === "started" ? "Continuar configuração" : "Como atendo"}</button>;
-    })()}{current ? null : <button type="button" disabled={Boolean(opening)} onClick={() => onOpen("/dashboard")} className={uiSecondaryButton}>{opening === "/dashboard" ? <Loader2 className="size-4 animate-spin" /> : null}Abrir empresa<ArrowRight className="size-4" /></button>}</div>}
+    })()}{current ? null : <button type="button" disabled={Boolean(opening)} onClick={() => onOpen("/dashboard")} className={uiSecondaryButton}>{opening === "/dashboard" ? <Loader2 className="size-4 animate-spin" /> : null}Abrir empresa<ArrowRight className="size-4" /></button>}</div>
   </article>;
 }

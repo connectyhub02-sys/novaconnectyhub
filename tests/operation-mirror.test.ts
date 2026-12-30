@@ -27,7 +27,7 @@ describe("Operação própria",()=>{
     const office = operationNavigation(clientSections,adminSections);
     const admin = sidebarNavigation(office,"admin");
     // Purchases, contracted projects, affiliation and the ConnectyHub store belong to clients only.
-    const clientOnly = ["/dashboard/meus-produtos", "/dashboard/infraestrutura", "/dashboard/produtos", "/dashboard/produtos-connectyhub"];
+    const clientOnly = ["/dashboard/empresa", "/dashboard/meus-produtos", "/dashboard/infraestrutura", "/dashboard/produtos", "/dashboard/produtos-connectyhub"];
     const clientPaths = client.flatMap(g=>g.items.map(i=>i.href));
     const searchable = office.flatMap(g=>g.items.map(i=>i.href));
     expect(clientPaths).toEqual(expect.arrayContaining(clientOnly));
@@ -44,7 +44,7 @@ describe("Operação própria",()=>{
     expect(new Set(routes).size).toBe(routes.length);
     expect(routes.every(r=>r.startsWith("/admin"))).toBe(true);
     expect(routes.indexOf("/admin/operacao/voz")).toBeLessThan(routes.indexOf("/admin/voz"));
-    expect(routes).toEqual(expect.arrayContaining(["/admin/operacao/links","/admin/operacao/automacoes","/admin/operacao/consultas","/admin/operacao/voz","/admin/operacao/agenda","/admin/operacao/empresa","/admin/clientes","/admin/planos","/admin/api-consultas"]));
+    expect(routes).toEqual(expect.arrayContaining(["/admin/operacao/links","/admin/operacao/automacoes","/admin/operacao/consultas","/admin/operacao/voz","/admin/operacao/agenda","/admin/clientes","/admin/planos","/admin/api-consultas"]));
     expect(routes).not.toContain("/admin/automacoes");
     expect(routes.filter(path => path === "/admin/operacao/automacoes")).toHaveLength(1);
     expect(routes).not.toContain("/admin/meta");
@@ -62,6 +62,7 @@ describe("Operação própria",()=>{
       expect(existsSync(file),file).toBe(true);
       expect(readFileSync(file,"utf8")).toContain("profile.isPlatformAdmin");
     }
+    expect(operationRedirect("/dashboard/empresa")).toBe("/admin/whatsapp/agentes");
     expect(operationRedirect("/dashboard/../../elsewhere")).toBe("/admin");
     expect(operationRedirect("/dashboard/loja-editor")).toBe("/admin/operacao/loja-editor");
   });

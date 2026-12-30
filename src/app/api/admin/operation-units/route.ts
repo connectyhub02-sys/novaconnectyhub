@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
-import { createOperationUnit, listOperationUnits, OPERATION_UNIT_COOKIE, selectedOperationUnit } from "@/lib/admin/operation-units";
+import { listOperationUnits, OPERATION_UNIT_COOKIE, selectedOperationUnit } from "@/lib/admin/operation-units";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -23,13 +23,8 @@ export async function POST(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ error: "Origem recusada." }, { status: 403 });
   const access = await requirePlatformAdmin();
   if (access instanceof Response) return access;
-  const body = await request.json().catch(() => null) as { action?: string; companyId?: string; name?: string } | null;
+  const body = await request.json().catch(() => null) as { companyId?: string } | null;
   try {
-    if (body?.action === "create") {
-      const unit = await createOperationUnit(String(body.name ?? ""));
-      await choose(unit.id);
-      return NextResponse.json({ company: option(unit) }, { status: 201, headers });
-    }
     const id = String(body?.companyId ?? "");
     if (!(await listOperationUnits()).some(u => u.id === id)) return NextResponse.json({ error: "Empresa fora da ConnectyHub." }, { status: 404, headers });
     await choose(id);

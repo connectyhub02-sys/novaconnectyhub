@@ -21,7 +21,6 @@ function CompanyMark({ company, size = 28 }: { company: CompanyOption | null; si
 
 export function CompanySwitcher({ fallbackName, operation = false }: { fallbackName?: string | null; /** Admin: ConnectyHub's own companies. */ operation?: boolean }) {
   const endpoint = operation ? "/api/admin/operation-units" : "/api/dashboard/company-selection";
-  const [newName, setNewName] = useState("");
   const [companies, setCompanies] = useState<CompanyOption[] | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -51,14 +50,8 @@ export function CompanySwitcher({ fallbackName, operation = false }: { fallbackN
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
 
-  if (companies && companies.length === 0) return null;
-  const createUnit = async () => {
-    if (newName.trim().length < 2) { setError("Dê um nome à empresa."); return; }
-    setSwitching("new"); setError(null);
-    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create", name: newName }) }).catch(() => null);
-    if (!response?.ok) { setSwitching(null); setError("Não foi possível criar a empresa. Tente de novo."); return; }
-    window.location.reload();
-  };
+  // The platform is one company; the choice only appears while an older second one exists.
+  if (operation ? (companies?.length ?? 0) < 2 : companies?.length === 0) return null;
   const current = companies?.find((company) => company.id === currentId) ?? null;
   const label = current?.name ?? fallbackName ?? "Empresa";
 
@@ -108,12 +101,7 @@ export function CompanySwitcher({ fallbackName, operation = false }: { fallbackN
             ))}
           </div>
           {error ? <p role="alert" className="px-3 pb-2 text-xs text-red-600">{error}</p> : null}
-          {operation ? <form className="flex gap-1.5 border-t p-2" style={{ borderColor: "var(--ch-border)" }} onSubmit={(event) => { event.preventDefault(); void createUnit(); }}>
-            <input value={newName} onChange={(event) => setNewName(event.target.value)} maxLength={80} placeholder="Nova empresa da ConnectyHub" aria-label="Nome da nova empresa"
-              className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-[13px]" style={{ borderColor: "var(--ch-border)", background: "transparent", color: "var(--ch-text)" }} />
-            <button type="submit" disabled={Boolean(switching)} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[13px] font-semibold text-white disabled:opacity-60">
-              {switching === "new" ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Criar</button>
-          </form> : <div className="border-t p-1" style={{ borderColor: "var(--ch-border)" }}>
+          {operation ? null : <div className="border-t p-1" style={{ borderColor: "var(--ch-border)" }}>
             <Link href="/dashboard/empresa?nova=1" onClick={() => setOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-blue-600 hover:bg-blue-50">
               <Plus className="size-4" /> Nova empresa
             </Link>

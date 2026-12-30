@@ -423,14 +423,9 @@
     },
     "/admin/operacao/empresa": {
       "removed": false,
-      "title": "Empresa",
-      "apiReferences": [
-        "/api/dashboard/agents",
-        "/api/dashboard/companies",
-        "/api/dashboard/companies/logo",
-        "/api/dashboard/company-selection"
-      ],
-      "stamp": "1e960b0638"
+      "title": "",
+      "apiReferences": [],
+      "stamp": "d9cf95385a"
     },
     "/admin/operacao/infraestrutura": {
       "removed": false,
@@ -1018,7 +1013,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "3553496874"
+      "stamp": "2dc246f0ad"
     },
     "/dashboard/google": {
       "removed": false,

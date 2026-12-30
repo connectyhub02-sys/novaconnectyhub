@@ -1,7 +1,6 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { randomUUID } from "node:crypto";
 import { actingAdmin } from "@/lib/supabase/acting-admin";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -47,22 +46,4 @@ export const selectedOperationUnit = cache(async (): Promise<OperationUnit> => {
 
 export async function isOperationUnit(id: string) {
   return (await listOperationUnits()).some(u => u.id === id);
-}
-
-export async function createOperationUnit(name: string) {
-  const clean = name.replace(/\s+/g, " ").trim().slice(0, 80);
-  if (clean.length < 2) throw new Error("Informe o nome da empresa.");
-  const head = await getHeadOfficeRow();
-  const units = await listOperationUnits();
-  const same = units.find(u => u.name.toLowerCase() === clean.toLowerCase());
-  if (same) return same;
-  const client = createServiceClient();
-  const { data: owner } = await client.from("organizations").select("owner_id").eq("id", head.id).single();
-  const slug = "connectyhub-" + (clean.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "empresa") + "-" + randomUUID().slice(0, 6);
-  const { data, error } = await client.from("organizations").insert({
-    name: clean, slug, owner_id: owner?.owner_id ?? null, billing_organization_id: head.id, plan_code: "internal", status: "active",
-    metadata: { operation_unit: true },
-  }).select(fields).single();
-  if (error || !data) throw new Error("Não foi possível criar a empresa agora.");
-  return { ...data, head: false } as OperationUnit;
 }

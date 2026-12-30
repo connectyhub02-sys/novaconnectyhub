@@ -380,7 +380,8 @@ export function groupPanelNavigation<T extends { href: string; label: string }>(
 
 // These are client purchases and contracted projects. The platform has its own infrastructure.
 // Afiliados is the client side of products: the head office registers them in Produtos ConnectyHub.
-const clientOnly = new Set(["/dashboard/meus-produtos", "/dashboard/infraestrutura", "/dashboard/produtos", "/dashboard/produtos-connectyhub"]);
+// Empresa too: only clients keep several companies. Another ConnectyHub business gets its own client account.
+const clientOnly = new Set(["/dashboard/empresa", "/dashboard/meus-produtos", "/dashboard/infraestrutura", "/dashboard/produtos", "/dashboard/produtos-connectyhub"]);
 
 /** Build the office menu and command search from the same filtered client tree. */
 export function operationNavigation<T extends { href: string; label: string }>(

@@ -20,18 +20,18 @@ type Notice = {
 
 const field = "mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
 
-export function CompanyConsole({initialOffice}: {initialOffice?: {companies: ClientCompany[]; agents: ClientAgent[]}}) {
-  const [companies, setCompanies] = useState<ClientCompany[]>(initialOffice?.companies ?? []);
-  const [agents, setAgents] = useState<ClientAgent[]>(initialOffice?.agents ?? []);
-  const [loading, setLoading] = useState(!initialOffice);
+export function CompanyConsole() {
+  const [companies, setCompanies] = useState<ClientCompany[]>([]);
+  const [agents, setAgents] = useState<ClientAgent[]>([]);
+  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [showForm, setShowForm] = useState(false);
   // "Nova empresa" no seletor do menu abre direto o formulário.
   useEffect(() => {
-    if (initialOffice || new URLSearchParams(window.location.search).get("nova") !== "1") return;
+    if (new URLSearchParams(window.location.search).get("nova") !== "1") return;
     const timer = window.setTimeout(() => setShowForm(true), 0);
     return () => window.clearTimeout(timer);
-  }, [initialOffice]);
+  }, []);
   const [name, setName] = useState("");
   const [editCompanyId, setEditCompanyId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -55,7 +55,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   /** The panel works on one company at a time: choose this one first, then open the page. */
   async function openIn(companyId: string, href: string) {
     setOpening({ companyId, href }); setNotice(null);
-    if (!initialOffice && companyId !== currentId) {
+    if (companyId !== currentId) {
       const chosen = await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId }) }).catch(() => null);
       if (!chosen?.ok) { setOpening(null); setNotice({ tone: "error", message: "Não foi possível abrir essa empresa agora. Tente de novo." }); return; }
     }
@@ -64,7 +64,6 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   }
 
   useEffect(() => {
-    if (initialOffice) return;
     let cancelled = false;
 
     async function loadWorkspace() {
@@ -101,7 +100,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
     return () => {
       cancelled = true;
     };
-  }, [initialOffice]);
+  }, []);
 
   const agentsByCompanyId = useMemo(() => {
     const groups = new Map<string, ClientAgent[]>();
@@ -149,7 +148,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
         await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id }) }).catch(() => null);
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the company lists include the new company.
         window.location.href = `/dashboard/whatsapp?novo=1&empresa=${encodeURIComponent(company.id)}`;
-      } else if (!initialOffice) {
+      } else {
         // A new company goes straight to the questions that prepare its agent and panel.
         const chosen = await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id }) }).catch(() => null);
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload so the whole panel follows the new company.
@@ -322,12 +321,11 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       <PageHeader
         eyebrow="Conta"
         title={companies.length > 1 ? "Suas empresas" : "Empresa"}
-        description={initialOffice ? "Dados da ConnectyHub e atendentes da nossa operação." : "Quem é cada empresa, como ela atende e quem responde por ela."}
+        description="Quem é cada empresa, como ela atende e quem responde por ela."
       />
       {companies.length > 0 && !showForm ? <div className="flex flex-wrap gap-2">
-        {initialOffice ? <Link className={uiSecondaryButton} href="/admin/whatsapp/agentes">Gerenciar agentes</Link> : <>
           <button type="button" className={uiPrimaryButton} onClick={() => setShowForm(true)}><Plus className="size-4" />Nova empresa</button>
-          <Link href="/dashboard?orientacao=1" className={uiSecondaryButton}><Compass className="size-4" />Visita guiada</Link></>}
+          <Link href="/dashboard?orientacao=1" className={uiSecondaryButton}><Compass className="size-4" />Visita guiada</Link>
       </div> : null}
 
       {notice && <NoticeBar notice={notice} />}

@@ -17,7 +17,7 @@ export const operationRoutes: Readonly<Record<string, string>> = {
   "/dashboard/campanhas-comerciais": "/admin/operacao/campanhas-comerciais",
   ...Object.fromEntries(["desempenho", "publicacoes", "biblioteca", "calendario", "whatsapp", "contas"].map(area =>
     ["/dashboard/redes-sociais/" + area, "/admin/redes-sociais/" + area])),
-  ...Object.fromEntries(["empresa", "agenda", "links", "loja", "loja-editor", "automacoes",
+  ...Object.fromEntries(["agenda", "links", "loja", "loja-editor", "automacoes",
     "voz", "consultas", "infraestrutura", "meus-produtos", "minha-conta", "creditos", "planos"].map(area =>
     ["/dashboard/" + area, "/admin/operacao/" + area])),
 };
@@ -37,6 +37,8 @@ export function operationHref(path: string) {
 // Preserve filters and deep links from controls inside shared pages. Never forward an arbitrary path.
 export function operationRedirect(path: string) {
   if (path === "/dashboard") return "/admin";
+  // The platform has no Empresa page: who attends is in Agentes.
+  if (path === "/dashboard/empresa") return "/admin/whatsapp/agentes";
   if (operationRoutes[path]) return operationRoutes[path];
   const detail = path.match(/^\/dashboard\/(meus-produtos|minha-conta\/faturas)\/([a-f0-9-]{36})$/i);
   return detail ? "/admin/operacao/" + detail[1] + "/" + detail[2] : "/admin";
