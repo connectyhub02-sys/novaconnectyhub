@@ -4,9 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { localContactTime } from "./contact-window";
 import { agendaLocalInstant, calendarDate, shiftDate } from "./calendar-view";
 import { closedHoliday } from "./holidays";
+import type { ChargeRules } from "./agenda-charge-view";
 import { byName, chooseTables, nearestSlots, poolKey } from "./agenda-pool";
 
-export type AgendaResource = {
+export type AgendaResource = ChargeRules & {
   id: string;
   name: string;
   service_name: string;
@@ -168,7 +169,7 @@ export async function getAgenda(
   const [settings, resources, bookings, blocks] = await Promise.all([
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes,series_by_agent")
+      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes,series_by_agent,charges_allowed,charge_hold_minutes")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     client
@@ -201,7 +202,7 @@ export async function getAgenda(
     throw new Error("Não foi possível consultar a agenda.");
   return {
     settings: settings.data ?? {
-      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24, waitlist_minutes: 60, series_by_agent: true,
+      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24, waitlist_minutes: 60, series_by_agent: true, charges_allowed: false, charge_hold_minutes: 30,
       default_resource_id: null,
       enabled: false,
       timezone: "America/Sao_Paulo",
@@ -277,7 +278,7 @@ export async function poolAppointments(client: SupabaseClient, organizationId: s
       if (data.length < 1000) return rows;
     }
   };
-  const [busy, blocks, held, fixed] = await Promise.all([
+  const [busy, blocks, held, unpaid, fixed] = await Promise.all([
     read(first => client.from("customer_agenda_bookings").select("id,resource_id,joined_resources,starts_at,ends_at").eq("organization_id", organizationId)
       .eq("status", "booked").lt("starts_at", until).gt("ends_at", since).order("id").range(first, first + 999), "Não foi possível consultar a disponibilidade."),
     read(first => client.from("customer_agenda_blocks").select("id,resource_id,starts_at,ends_at").eq("organization_id", organizationId)
@@ -287,9 +288,14 @@ export async function poolAppointments(client: SupabaseClient, organizationId: s
         .eq("status", "offered").gt("offer_expires_at", new Date().toISOString()).lt("offered_start", until).gt("offered_end", since);
       return (options.leadId ? query.neq("lead_id", options.leadId) : query).order("id").range(first, first + 999);
     }, "Não foi possível consultar as vagas guardadas."),
+    read(first => {
+      const query = client.from("customer_agenda_charges").select("id,resource_id,joined_resources,starts_at,ends_at").eq("organization_id", organizationId)
+        .eq("status", "waiting").gt("expires_at", new Date(Date.now() - 300000).toISOString()).lt("starts_at", until).gt("ends_at", since);
+      return (options.leadId ? query.neq("lead_id", options.leadId) : query).order("id").range(first, first + 999);
+    }, "Não foi possível consultar os horários aguardando pagamento."),
     keptBySeries(client, organizationId, since, until, settings.data.timezone, all, options.leadId),
   ]);
-  const taken = [...busy, ...held, ...fixed].filter(b => !excludeBookingId || b.id !== excludeBookingId).map(b => ({ ids: [b.resource_id, ...(b.joined_resources ?? [])], start: Date.parse(b.starts_at),
+  const taken = [...busy, ...held, ...unpaid, ...fixed].filter(b => !excludeBookingId || b.id !== excludeBookingId).map(b => ({ ids: [b.resource_id, ...(b.joined_resources ?? [])], start: Date.parse(b.starts_at),
     end: Date.parse(b.ends_at) + (all.find(r => r.id === b.resource_id)?.buffer_minutes ?? 0) * 60000 }));
   const google = resources.some(r => r.google_connected) ? await import("./agenda-google") : null;
   const members = await Promise.all(resources.map(async resource => {
@@ -359,6 +365,18 @@ export async function reserveFromPool(client: SupabaseClient, input: Reservation
     const booking = previous.data as AgendaBooking;
     return booking.status === "booked" && booking.lead_id === input.leadId && Date.parse(booking.starts_at) === start.getTime() && booking.party_size === party
       ? { data: booking, error: null } : { data: null, error: "REQUEST_KEY_CONFLICT" };
+  }
+  // A customer never gets a paid service for free, whatever the way in. The team can.
+  if (input.customer) {
+    const { bookingCharge, chargeFor } = await import("./agenda-charges");
+    if (!input.replace && await chargeFor(client, input.organizationId, resources, input.leadId, party)) return { data: null, error: "PAYMENT_REQUIRED" };
+    // Moving a paid booking at the last minute would bring back a refund that had already been lost.
+    const paid = input.replace ? await bookingCharge(client, input.organizationId, input.replace.id) : null;
+    if (paid?.money === "held") {
+      const { refundDeadline } = await import("./agenda-charge-view");
+      const booking = await client.from("customer_agenda_bookings").select("starts_at").eq("organization_id", input.organizationId).eq("id", input.replace!.id).maybeSingle();
+      if (!booking.data || refundDeadline(paid, booking.data.starts_at) <= Date.now()) return { data: null, error: "RESCHEDULE_LATE" };
+    }
   }
   const direct = resources.length === 1 && !resources[0].google_connected;
   let error = "SLOT_UNAVAILABLE";
@@ -431,6 +449,8 @@ export function agendaErrorMessage(message: string) {
     SERIES_RESOURCE: "Este atendimento está ligado ao Google Agenda e não aceita horário fixo.",
     SERIES_LIMIT: "Este cliente já tem cinco horários fixos. Encerre um antes de criar outro.",
     STALE_SERIES: "Esse horário fixo já foi encerrado ou mudou. Atualize antes de continuar.",
+    RESCHEDULE_LATE: "O prazo para remarcar esta reserva paga já passou. Fale com a empresa.",
+    PAYMENT_REQUIRED: "Este atendimento é reservado com pagamento, pelo WhatsApp da empresa.",
     TOO_SOON: "Esse horário está muito próximo. A empresa pede mais antecedência.",
     STALE_BOOKING:
       "Esse agendamento foi atualizado. Recarregue antes de continuar.",

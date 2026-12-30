@@ -9,6 +9,8 @@ import { normalizeBrazilianWhatsappPhone } from "@/lib/agents/responsible-human"
 import { generateAgentEventNotice } from "@/lib/whatsapp/agent-event-notice";
 import { answerWaitlistOffer, waitlistWhen, type WaitlistAnswer } from "./agenda-waitlist";
 import { applyAgendaAction, type AgendaActionOutcome } from "./agenda-notifications";
+import { bookingCharge, chargeFor } from "./agenda-charges";
+import { chargeExplained, moneyAfterCancel } from "./agenda-charge-view";
 
 type JsonRecord = Record<string, unknown>;
 type Applied = Extract<AgendaActionOutcome, { ok: true }>;
@@ -131,15 +133,18 @@ async function handleWaitlistReply(client: SupabaseClient, input: { organization
   const { entry, result } = answer;
   const [settings, resource] = await Promise.all([
     client.from("customer_agenda_settings").select("timezone").eq("organization_id", input.organizationId).maybeSingle(),
-    client.from("customer_agenda_resources").select("name,service_name").eq("organization_id", input.organizationId).eq("id", entry.offered_resource ?? entry.resource_ids[0]).maybeSingle(),
+    client.from("customer_agenda_resources").select("*").eq("organization_id", input.organizationId).eq("id", entry.offered_resource ?? entry.resource_ids[0]).maybeSingle(),
   ]);
   const service = resource.data?.service_name || resource.data?.name || "atendimento";
   const when = entry.offered_start ? waitlistWhen(entry.offered_start, settings.data?.timezone || "America/Sao_Paulo") : "";
+  const terms = result === "pay" && resource.data ? await chargeFor(client, input.organizationId, [resource.data], entry.lead_id, entry.party_size).catch(() => null) : null;
+  const price = terms ? chargeExplained(terms.mode, terms.total) : "";
   const plans: Record<WaitlistAnswer["result"], [event: string, instruction: string, fallback: string]> = {
     booked: ["o cliente ficou com a vaga que abriu na lista de espera", "Diga que a vaga é dele, com o dia e o horário. Os detalhes chegam em outra mensagem do sistema.", `Pronto, a vaga é sua: ${service}, ${when}.`],
     gone: ["o cliente quis a vaga da lista de espera, mas ela já foi ocupada", "Explique com gentileza que essa vaga já foi preenchida e que ele continua na lista de espera.", "Essa vaga já foi preenchida. Você continua na lista e eu aviso se abrir outra."],
     waiting: ["o cliente não pode nesse horário e continua na lista de espera", "Diga que tudo bem e que ele continua na lista, sendo avisado se abrir outra vaga. Não prometa que vai abrir.", "Tudo bem! Você continua na lista e eu aviso se abrir outra vaga."],
     left: ["o cliente saiu da lista de espera", "Confirme que ele saiu da lista e que é só chamar quando quiser marcar.", "Certo, tirei você da lista de espera. Quando quiser marcar, é só me chamar."],
+    pay: ["o cliente quer a vaga da lista de espera, e essa reserva é paga", `Diga que a vaga está guardada e que, para confirmar, é preciso pagar: ${price}. Pergunte se pode enviar o Pix.`, `Ótimo! Para confirmar essa vaga é preciso pagar: ${price}. Posso te enviar o Pix?`],
     closed: ["o cliente respondeu a uma vaga antiga da lista de espera, que já está encerrada", "Explique que essa espera já foi encerrada e pergunte se ele quer marcar outro horário.", "Essa espera já foi encerrada. Quer que eu veja outro horário para você?"],
   };
   const [event, instruction, fallback] = plans[result];
@@ -182,14 +187,15 @@ async function notifyLead(client: SupabaseClient, credentials: UazapiCredentials
       .eq("organization_id", organizationId).eq("conversation_id", conversationId).eq("replace_booking_id", String(booking.id)).then(() => undefined, () => undefined);
   }
 
+  const money = outcome.action === "cancel" ? moneyAfterCancel(await bookingCharge(client, organizationId, String(booking.id)).catch(() => null)) : "";
   const generated = conversationId ? await generateAgentEventNotice(client, {
     organizationId, agentId: (booking.agent_id as string | null) ?? null, conversationId, leadId, firstName,
     event: plan.event,
-    facts: [`Agendamento: ${service}${c.resource.name && c.resource.name !== service ? ` com ${c.resource.name}` : ""}, ${when} (horário local).`],
-    instruction: plan.instruction,
+    facts: [`Agendamento: ${service}${c.resource.name && c.resource.name !== service ? ` com ${c.resource.name}` : ""}, ${when} (horário local).`, ...(money ? [`Pagamento: ${money}`] : [])],
+    instruction: money ? `${plan.instruction} Conte o que acontece com o pagamento.` : plan.instruction,
     requestId: `agenda-action:${booking.id}:${outcome.action}:${outcome.actor}`, source: "customer_agenda_action",
   }).catch(() => null) : null;
-  const body = generated ?? plan.fallback(when, service, firstName);
+  const body = generated ?? [plan.fallback(when, service, firstName), money].filter(Boolean).join(" ");
   const response = await sendText(client, credentials, instance, phone, body, `agenda_action_${String(booking.id).slice(0, 8)}_${outcome.action}`);
   if (!response) return { sent: false, firstName, text: null };
   if (conversationId) {

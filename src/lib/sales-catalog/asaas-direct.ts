@@ -144,6 +144,15 @@ export async function retireAsaasPayment(connection: AsaasDirectConnection, paym
   await request(connection, `/payments/${encodeURIComponent(paymentId)}`, "DELETE");
 }
 
+/** Gives the whole payment back. A payment already refunded is an answer, not an error. */
+export async function refundAsaasPayment(connection: AsaasDirectConnection, paymentId: string, expectedReference: string) {
+  const current = safePayment(await request(connection, `/payments/${encodeURIComponent(paymentId)}`));
+  if (current.externalReference !== expectedReference) throw new AsaasDirectError(true, false);
+  if (["REFUNDED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS"].includes(current.status ?? "")) return current;
+  if (!["RECEIVED", "CONFIRMED"].includes(current.status ?? "")) throw new AsaasDirectError(true, false);
+  return safePayment(await request(connection, `/payments/${encodeURIComponent(paymentId)}/refund`, "POST", { description: "Devolução da reserva" }));
+}
+
 export async function payExistingAsaasBillingCard(input: AsaasDirectConnection & { paymentId:string; expectedReference:string; amount:number; card:CheckoutCard; holder:CheckoutCardHolder; remoteIp:string }) {
   const existing = await getAsaasNativePayment(input,input.paymentId);
   if (existing.externalReference !== input.expectedReference || Math.round(Number(existing.value)*100)!==Math.round(input.amount*100) || existing.deleted) throw new AsaasDirectError(true,false);

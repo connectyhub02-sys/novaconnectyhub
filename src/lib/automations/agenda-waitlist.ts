@@ -9,6 +9,7 @@ import { loadUazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
 import { poolAppointments, reserveFromPool, type AgendaBooking, type AgendaResource, type AgendaSlot } from "./agenda";
 import { localContactTime } from "./contact-window";
 import { prepareLeadContact } from "./lead-contact-preferences";
+import { chargeFor } from "./agenda-charges";
 import { waitlistPeriod, type WaitlistEntry } from "./agenda-waitlist-view";
 
 const columns = "id,organization_id,lead_id,conversation_id,agent_id,resource_ids,catalog_item_id,party_size,first_day,last_day,from_time,to_time,replace_booking_id,status,booking_id,offer_token,offered_resource,offered_joined,offered_start,offered_end,offer_expires_at,seen_starts,missed,check_due,attempts,problem,created_at";
@@ -218,7 +219,7 @@ async function serveCompany(client: SupabaseClient, org: string, now: number) {
   return offered;
 }
 
-export type WaitlistAnswer = { action: "take" | "pass" | "leave"; result: "booked" | "gone" | "waiting" | "left" | "closed"; entry: WaitlistEntry; booking?: AgendaBooking };
+export type WaitlistAnswer = { action: "take" | "pass" | "leave"; result: "booked" | "pay" | "gone" | "waiting" | "left" | "closed"; entry: WaitlistEntry; booking?: AgendaBooking };
 
 /** Takes the held time. After the deadline it still works if nobody else got it. */
 export async function takeWaitlistOffer(client: SupabaseClient, entry: WaitlistEntry): Promise<{ data: AgendaBooking | null; error: string | null }> {
@@ -233,6 +234,7 @@ export async function takeWaitlistOffer(client: SupabaseClient, entry: WaitlistE
   const chosen = resources.find(r => r.id === entry.offered_resource);
   if (!chosen) return { data: null, error: "SLOT_UNAVAILABLE" };
   const old = previous?.data?.status === "booked" ? previous.data : null;
+  if (!old && await chargeFor(client, org, [chosen], entry.lead_id, entry.party_size)) return { data: null, error: "PAYMENT_REQUIRED" };
   return reserveFromPool(client, {
     organizationId: org, resources: chosen.kind === "table" ? resources.filter(r => entry.resource_ids.includes(r.id)) : [chosen],
     leadId: entry.lead_id, start: new Date(entry.offered_start), party: entry.party_size, key: `waitlist:${entry.id}:${new Date(entry.offered_start).toISOString()}`,
@@ -263,6 +265,8 @@ export async function answerWaitlistOffer(client: SupabaseClient, input: { organ
     await client.from("customer_agenda_waitlist").update({ status: "booked", booking_id: saved.data.id, check_due: null }).eq("id", entry.id);
     return { action: input.action, result: "booked", entry, booking: saved.data };
   }
+  // The time stays held; the agent explains the price and sends the Pix when the customer agrees.
+  if (saved.error === "PAYMENT_REQUIRED") return { action: input.action, result: "pay", entry };
   if (!/SLOT_UNAVAILABLE|OUTSIDE_HOURS|INVALID_APPOINTMENT|TOO_SOON|STALE_BOOKING|AGENDA_/.test(saved.error ?? "")) throw new Error("waitlist_booking_failed");
   if (entry.status === "offered") await releaseWaitlist(client, entry, "passed");
   return { action: input.action, result: entry.status === "expired" ? "closed" : "gone", entry };

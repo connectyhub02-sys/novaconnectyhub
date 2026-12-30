@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ClientSalesCatalogItem } from "./shared";
 import { buildSalesCatalogStoreProductUrl } from "./public-urls";
-import { readAgendaActivation } from "@/lib/automations/agenda-activation";
+import { paidByAll, readAgendaActivation } from "@/lib/automations/agenda-activation";
+import { bookablePool } from "@/lib/automations/agenda-pool";
+import type { AgendaResource } from "@/lib/automations/agenda";
 import { normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior";
 import { activityAppointmentLabel } from "@/lib/whatsapp/activity-profile";
 import { getAgentPromptTemplate } from "@/lib/whatsapp/agent-prompt-templates";
@@ -27,8 +29,10 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin):P
   if (!config.enabled) return null;
   const both = config.storeChannel === "both";
   const direct = config.storeChannel !== "whatsapp";
-  if (direct && !both && !config.tableButton) return { direct };
-  if (!config.whatsappEnabled) return { direct };
+  const priced = config.chargesAllowed ? (await client.from("customer_agenda_resources").select("*").eq("organization_id", org).eq("enabled", true)).data as AgendaResource[] | null : null;
+  const paid = priced?.some(r => paidByAll(config, [r])) ? (resourceId?: string | null) => paidByAll(config, bookablePool(resourceId, config.defaultResourceId, priced)) : undefined;
+  if (direct && !both && !config.tableButton && !paid) return { direct };
+  if (!config.whatsappEnabled) return { direct, ...(paid && { paid }) };
   const [instances, agents, conversation, tables, activity] = await Promise.all([
     client.from("whatsapp_instances").select("id,phone_number,metadata").eq("organization_id",org)
       .eq("status","connected").not("phone_number","is",null).order("connected_at",{ascending:false,nullsFirst:false}),
@@ -40,7 +44,7 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin):P
     direct && !both ? null : getCompanyActivity(client,org).catch(() => null),
   ]);
   const original = conversation?.data?.whatsapp_instance_id ?? conversation?.data?.metadata?.whatsapp_instance_id;
-  if (origin.conversationId && !original) return { direct };
+  if (origin.conversationId && !original) return { direct, ...(paid && { paid }) };
   if(instances.data?.some(i=>i.metadata?.admin_whatsapp===true)){
     const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("id,metadata");
     if(Array.isArray(internal.data)) agents.data?.push(...internal.data);
@@ -59,7 +63,7 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin):P
     return channel ? `https://wa.me/${channel.phone}?text=${encodeURIComponent(message)}` : null;
   }
   return {
-    direct, activity, ...(both ? {both} : {}),
+    direct, activity, ...(both ? {both} : {}), ...(paid && { paid }),
     tableHref: tables?.data?.some(t=>t.weekly_hours?.length)
       ? href("Olá! Quero reservar uma mesa. Quais são os horários disponíveis?") : null,
     itemHref: href,
@@ -68,6 +72,8 @@ export async function loadStoreBooking(client: SupabaseClient, origin: Origin):P
 
 export type StoreBooking = {
   direct:boolean;
+  /** Items everyone pays to reserve: only WhatsApp takes them. */
+  paid?:(resourceId?:string|null)=>boolean;
   both?:boolean;
   activity?:Awaited<ReturnType<typeof getCompanyActivity>> | null;
   itemHref?:(message:string,item?:Constraints)=>string|null;
@@ -76,10 +82,11 @@ export type StoreBooking = {
 export function storeAppointment(item: ClientSalesCatalogItem, storeSlug: string, booking: StoreBooking) {
   if (item.salesDestination !== "appointment") return undefined;
   const label = activityAppointmentLabel(getAgentPromptTemplate(item.activityProfile?.templateId ?? booking?.activity).id);
-  if (!booking || (booking.direct && !booking.both)) return { enabled: !!booking, label };
+  const paid = !!booking?.paid?.(item.fulfillment?.agendaResourceId);
+  if (!booking || (booking.direct && !booking.both && !paid)) return { enabled: !!booking, label };
   const url = buildSalesCatalogStoreProductUrl({storeSlug,productId:item.id});
   const title = item.title.replace(/\s+/g," ").trim();
   const whatsappHref = booking.itemHref?.(`Olá! Quero ${label.toLowerCase()}.\nItem: ${title}\nReferência da agenda: ${url}`, item) ?? null;
-  if (booking.direct) return {enabled:true, label, whatsappHref};
+  if (booking.direct && !paid) return {enabled:true, label, whatsappHref};
   return { enabled:false, label:label+" pelo WhatsApp", whatsappHref, whatsappOnly:true };
 }

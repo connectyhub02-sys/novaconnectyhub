@@ -6,6 +6,8 @@ import { leadContactMessage, sendLeadContactMessage } from "./lead-contact-messa
 import "server-only";
 import { seriesRhythm, shortDay, skipReasons, type AgendaSeries } from "./agenda-series-view";
 import { isMeetingLink } from "./meeting-link";
+import { bookingCharge } from "./agenda-charges";
+import { chargeNames, moneyAfterCancel, reais, refundDeadline } from "./agenda-charge-view";
 import { localContactTime } from "./contact-window";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -51,6 +53,8 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
   }
   const joined = b.joined_resources?.length
     ? await client.from("customer_agenda_resources").select("name").eq("organization_id", org).in("id", b.joined_resources) : null;
+  // Only informs the texts: a failure here never holds back a notice of the booking.
+  const charge = await bookingCharge(client, org, id).catch(() => null);
   const [lead, resource, settings, agent] = await Promise.all([
     client
       .from("leads")
@@ -83,7 +87,7 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
   if (joined?.data?.length) resource.data.name = [resource.data.name, ...joined.data.map(r => r.name)].sort((x, y) => x.localeCompare(y, "pt-BR", { numeric: true })).join(" + ");
   if (b.agent_id && !agent.data && client.rpc) {
     const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("metadata,persona_name,name").eq("id",b.agent_id).maybeSingle();
-    if(internal.data) return { b,series,lead:lead.data,resource:resource.data,settings:settings.data,agent:internal.data,
+    if(internal.data) return { b,series,charge,lead:lead.data,resource:resource.data,settings:settings.data,agent:internal.data,
       responsibles:readAgentResponsibleHumans(internal.data.metadata).filter(p=>p.notifyOperational) };
   }
   if (agent.error)
@@ -91,6 +95,7 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
   return {
     b,
     series,
+    charge,
     lead: lead.data,
     resource: resource.data,
     settings: settings.data,
@@ -150,6 +155,8 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
     });
     const summary = `${c.lead.display_name ?? "Cliente"} · ${c.b.appointment_context?.item_title || c.resource.service_name} · ${c.resource.name}${c.b.party_size > 1 ? ` · ${c.b.party_size} pessoas` : ""} · ${when}`;
     const service = c.b.appointment_context?.item_title || c.resource.service_name;
+    const paid = c.charge?.money === "held" ? `${chargeNames[c.charge.mode]} de ${reais(c.charge.amount)}` : null;
+    const refund = moneyAfterCancel(c.charge);
     const party = c.b.party_size > 1 ? ` · ${c.b.party_size} pessoas` : "";
     const rows: Array<Record<string, unknown>> = [];
     const push = (
@@ -180,7 +187,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       push("lead", c.lead.phone_number ?? "", "invite", new Date(Date.now() + (awaitingRoom ? 180000 : 0)),
         `${service}${c.resource.name && c.resource.name !== service ? ` · ${c.resource.name}` : ""}${party}\n${eventType === "rescheduled"
           ? `📅 Remarcado para ${day}, das ${from} às ${to}. Desconsidere o horário anterior.`
-          : `📅 ${day}, das ${from} às ${to}.${c.series ? `\n🔁 Horário fixo: ${seriesRhythm(c.series)}.` : ""}`}`);
+          : `📅 ${day}, das ${from} às ${to}.${c.series ? `\n🔁 Horário fixo: ${seriesRhythm(c.series)}.` : ""}`}${paid ? `\n✅ ${paid}: pago.` : ""}`);
     };
     // A quick confirmation can arrive before the first sweep. Preserve the lead's
     // original invitation and let the current confirmation notify the responsible.
@@ -199,7 +206,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       if (e.event_type === "cancel") {
         push("lead", c.lead.phone_number ?? "", "event:cancel", new Date(), e.actor === "series_end" && c.series
           ? `Seu horário fixo de ${service}, ${seriesRhythm(c.series)}, foi encerrado. Os próximos dias não estão mais reservados.`
-          : `Seu agendamento de ${c.b.appointment_context?.item_title || c.resource.service_name}, em ${when}, foi cancelado. Esse horário não está mais reservado.`);
+          : `Seu agendamento de ${c.b.appointment_context?.item_title || c.resource.service_name}, em ${when}, foi cancelado. Esse horário não está mais reservado.${refund ? ` ${refund}` : ""}`);
       }
       const ended = e.actor === "series_end" && c.series;
       const fixed = c.series && e.event_type === "booked" ? ` Horário fixo: ${seriesRhythm(c.series)}.` : "";
@@ -221,8 +228,8 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
           `event:${e.event_type}`,
           new Date(),
           e.event_type === "booked" || e.event_type === "rescheduled"
-            ? `${title}: ${summary}. O horário já está reservado.${fixed} Toque em Confirmar e eu aviso o cliente; Remarcar ou Cancelar se precisar mudar.`
-            : `${title}: ${summary}. Se precisar mudar, combine diretamente com o contato${c.lead.phone_number ? `: https://wa.me/${normalizeBrazilianWhatsappPhone(c.lead.phone_number)}` : "."}`,
+            ? `${title}: ${summary}. O horário já está reservado.${fixed}${paid ? ` ${paid}: pago.` : ""} Toque em Confirmar e eu aviso o cliente; Remarcar ou Cancelar se precisar mudar.`
+            : `${title}: ${summary}.${e.event_type === "cancel" && c.charge?.money === "refund_due" ? ` Falta devolver ${reais(c.charge.amount)} ao cliente: painel, Agenda, aba Pagamentos.` : e.event_type === "cancel" && refund ? ` ${refund}` : ""} Se precisar mudar, combine diretamente com o contato${c.lead.phone_number ? `: https://wa.me/${normalizeBrazilianWhatsappPhone(c.lead.phone_number)}` : "."}`,
         );
       }
     }
@@ -611,6 +618,13 @@ export async function applyAgendaAction(
     return fail("Esse botão não está disponível para este contato.");
   const notice = await client.from("customer_agenda_notices").select("audience").eq("id", action.data.notice_id).maybeSingle();
   const actor: "responsible" | "lead" = notice.data?.audience === "responsible" && owner ? "responsible" : "lead";
+  // One tap must not cost money by surprise: past the deadline the customer has to say it in words.
+  if (actor === "lead" && action.data.action === "cancel" && c.b.status === "booked" && c.charge?.money === "held" && Date.now() > refundDeadline(c.charge, c.b.starts_at)) {
+    const text = `Antes de cancelar: o prazo para devolução já passou, então ${reais(c.charge.amount)} ficam com a empresa. Seu horário continua reservado. Quer cancelar mesmo assim? Me responda por aqui.`;
+    if (c.b.conversation_id) await client.from("conversation_messages").insert({ organization_id: input.organizationId, conversation_id: c.b.conversation_id, lead_id: c.b.lead_id, provider: "uazapi", direction: "outbound", message_type: "text",
+      text_content: text, occurred_at: new Date().toISOString(), payload: { delivery_source: "customer_agenda_action", author_type: "system", author_label: "Sistema", booking_id: c.b.id } });
+    return fail(text);
+  }
   const result = await client.rpc("consume_customer_agenda_action", {
     p_org: input.organizationId,
     p_token: match[1],

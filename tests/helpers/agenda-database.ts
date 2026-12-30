@@ -66,5 +66,6 @@ export async function agendaDatabase() {
   await db.exec(readFileSync("supabase/migrations/0382_agenda_holidays_and_presence.sql","utf8"));
   await db.exec(readFileSync("supabase/migrations/0383_agenda_waitlist.sql","utf8"));
   await db.exec(readFileSync("supabase/migrations/0384_agenda_series.sql","utf8"));
+  await db.exec(readFileSync("supabase/migrations/0385_agenda_charges.sql","utf8"));
   return db;
 }

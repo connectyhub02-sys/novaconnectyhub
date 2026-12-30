@@ -9,19 +9,23 @@ import { agendaLocalInstant, calendarDate, shiftDate } from "@/lib/automations/c
 import { poolChoices, resourceNames } from "@/lib/automations/agenda-pool";
 import { AgendaSeriesList } from "./agenda-series";
 import { seriesRhythm, skippedText, type AgendaSeries, type SkippedDay } from "@/lib/automations/agenda-series-view";
+import { AgendaPayments, BookingCharge, type AgendaCharging } from "./agenda-charges";
+import type { AgendaCharge } from "@/lib/automations/agenda-charge-view";
 import { AgendaWaitlist } from "./agenda-waitlist";
 import { PanelTabs } from "./panel-tabs";
 import type { WaitlistEntry } from "@/lib/automations/agenda-waitlist-view";
 import { AgendaCalendar } from "./agenda-calendar";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
-import { CalendarDays, Hourglass, Repeat, Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
+import { CalendarDays, CircleDollarSign, Hourglass, Repeat, Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
 type Agenda = {
   settings: AgendaSettings;
   google?: CalendarConnection[];
   team?: AgendaTeam;
   waitlist?: WaitlistEntry[];
   series?: AgendaSeries[];
+  charges?: AgendaCharge[];
+  charging?: AgendaCharging;
   resources: AgendaResource[];
   bookings: AgendaBooking[];
   notices?: Array<{
@@ -53,7 +57,7 @@ export function CustomerAgendaPanel({
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [revision, setRevision] = useState(0);
-  const [view, setView] = useState<"calendar" | "series" | "waitlist">("calendar");
+  const [view, setView] = useState<"calendar" | "series" | "waitlist" | "payments">("calendar");
   const [weeks, setWeeks] = useState(0), [lastDay, setLastDay] = useState(""), [plan, setPlan] = useState<{ made: string[]; skipped: SkippedDay[]; startsAt: string } | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -154,7 +158,7 @@ export function CustomerAgendaPanel({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       if (data.settings) {
-        setAgenda(current => ({...data,team:current?.team,waitlist:current?.waitlist,series:current?.series,google:current?.google,notices:current?.notices}));
+        setAgenda(current => ({...data,team:current?.team,waitlist:current?.waitlist,series:current?.series,charges:current?.charges,charging:current?.charging,google:current?.google,notices:current?.notices}));
         if (payload.action === "set_enabled" && data.settings.enabled && !data.resources.length) setSettingsOpen(true);
         if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots(null); }
         setSelectedBooking(null);
@@ -249,7 +253,7 @@ export function CustomerAgendaPanel({
           <DeactivateAgenda saving={saving || loading} action={action} error={error}/>
           <button type="button" aria-label="Atualizar agenda" className={`${button} ml-auto`} disabled={loading || saving} onClick={refresh}><RefreshCw className="size-4" /></button>
         </div>
-        {settingsOpen && agenda.team && <AgendaSetup today={calendarDate(new Date(checkedAt).toISOString(), timezone)} googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
+        {settingsOpen && agenda.team && <AgendaSetup charging={agenda.charging} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
           saving={saving} error={error} action={action} onClose={()=>{setSettingsOpen(false);setGoogleResult("");setError("");}}/>}
         {!settingsOpen && error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         {blockOpen && <DialogFrame aria-label="Bloquear período" onClose={() => setBlockOpen(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
@@ -323,10 +327,11 @@ export function CustomerAgendaPanel({
           </div>}
         </div>
         </DialogFrame>}
-        <PanelTabs label="Agenda" value={view} onChange={setView} items={[{ id: "calendar", label: "Calendário", icon: CalendarDays }, { id: "series", label: `Horários fixos${agenda.series?.length ? ` (${agenda.series.length})` : ""}`, icon: Repeat, iconColor: "#6d28d9" }, { id: "waitlist", label: `Lista de espera${agenda.waitlist?.length ? ` (${agenda.waitlist.length})` : ""}`, icon: Hourglass, iconColor: "#b45309" }]}/>
+        <PanelTabs label="Agenda" value={view} onChange={setView} items={[{ id: "calendar", label: "Calendário", icon: CalendarDays }, { id: "series", label: `Horários fixos${agenda.series?.length ? ` (${agenda.series.length})` : ""}`, icon: Repeat, iconColor: "#6d28d9" }, { id: "waitlist", label: `Lista de espera${agenda.waitlist?.length ? ` (${agenda.waitlist.length})` : ""}`, icon: Hourglass, iconColor: "#b45309" }, { id: "payments", label: `Pagamentos${agenda.charges?.some(c => c.money === "refund_due") ? ` (${agenda.charges.filter(c => c.money === "refund_due").length} a devolver)` : ""}`, icon: CircleDollarSign, iconColor: "#047857", hidden: !agenda.charging?.allowed && !agenda.charges?.length }]}/>
         {view === "series" && <AgendaSeriesList series={agenda.series ?? []} bookings={agenda.bookings} resources={agenda.resources} timezone={timezone} saving={saving} action={action}/>}
         {view === "waitlist" && <AgendaWaitlist entries={agenda.waitlist ?? []} resources={agenda.resources} timezone={timezone} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} minutes={agenda.settings.waitlist_minutes ?? 0}
           choices={choices} leads={leads} search={search} onSearch={setSearch} saving={saving} error={error} action={action}/>}
+        {view === "payments" && <AgendaPayments charges={agenda.charges ?? []} bookings={agenda.bookings} resources={agenda.resources} timezone={timezone} saving={saving} action={action}/>}
         {view === "calendar" && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
         {selectedBooking && <DialogFrame aria-label="Detalhes do compromisso" onClose={() => setSelectedBooking(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
         <div className="grid max-h-[85dvh] w-full max-w-xl gap-2 overflow-auto rounded-2xl bg-white text-slate-900 p-4">
@@ -344,6 +349,7 @@ export function CustomerAgendaPanel({
                 </p>
                 {booking.series_id && <p className="my-1 inline-flex items-center gap-1.5 rounded-md bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800"><Repeat className="size-3.5 shrink-0"/>{agenda.series?.find(s => s.id === booking.series_id) ? `Horário fixo: ${seriesRhythm(agenda.series.find(s => s.id === booking.series_id)!)}` : "Horário fixo encerrado"}</p>}
                 {booking.series_id && booking.status === "booked" && <p className="text-xs text-slate-500">Remarcar ou cancelar aqui muda só este dia.</p>}
+                <BookingCharge booking={booking} charges={agenda.charges ?? []} saving={saving} action={action}/>
                 <BookingSync booking={booking} run={googleAction} saving={saving} canManage={!!agenda.google}/>
                 <p className="text-slate-500">
                   {booking.lead?.display_name ??
@@ -447,7 +453,7 @@ export function CustomerAgendaPanel({
                       })
                     }
                   >
-                    Cancelar
+                    {agenda.charges?.some(c => c.booking_id === booking.id && c.money === "held") ? "Cancelar e devolver" : "Cancelar"}
                   </button>
                 </div>
               )}

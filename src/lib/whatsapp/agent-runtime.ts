@@ -49,8 +49,15 @@ function stripNonBookingScheduleTerms(text: string) {
  * A reply about scheduling that the calendar does not back up goes back to the model with a note.
  * The text is never swapped for a ready-made one: the model always writes what the customer reads.
  */
-function agendaClaimNote(text: string, userText: string, result: { disabled?: boolean; booked: boolean }) {
+function agendaClaimNote(text: string, userText: string, result: { disabled?: boolean; booked: boolean; charge?: { active: boolean; state: { pixChargeId?: string }; waiting?: unknown } }) {
   if (result.booked) return null;
+  const { charge } = result;
+  if (charge?.active && !charge.state.pixChargeId && !charge.waiting && /\b(?:gerei|enviei|mandei|acabei de (?:gerar|enviar|mandar))\b.{0,60}\b(?:pix|c[oó]digo)\b|\bpix\b.{0,30}\b(?:gerado|enviado)\b/i.test(text)) {
+    return "Nota interna: sua resposta diz que o Pix foi gerado ou enviado, mas nenhum foi criado agora. Se o cliente já aceitou o valor e a regra e você tem nome e CPF, use reservar_com_pix; se falta algo, peça.";
+  }
+  if ((charge?.state.pixChargeId || charge?.waiting) && /\b(agendei|reservei|marquei|hor[aá]rio\s+(?:(?:est[aá]|ficou|foi)\s+)?(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) {
+    return "Nota interna: o Pix ainda não caiu, então o horário está só guardado até a hora informada. Reescreva sem dizer que está reservado, agendado ou confirmado, a não ser que fale de outra reserva ativa do contexto.";
+  }
   if (/\b(agendei|reservei|marquei|remarquei|(?:hor[aá]rio|agendamento|reserva|visita|atendimento)\s+(?:(?:est[aá]|ficou|foi)\s+)?(?:reservad[oa]|agendad[oa]|marcad[oa]|confirmad[oa]))\b/i.test(text)) {
     return `Nota interna: sua resposta afirma um agendamento ou uma reserva que a agenda não gravou agora. Se você está falando de uma reserva ativa que aparece no contexto, ou negando que exista reserva, pode manter. Caso contrário, não afirme: ${result.disabled
       ? "explique com naturalidade como o atendimento funciona, seguindo as instruções da empresa."
@@ -1365,8 +1372,9 @@ async function processWhatsappAgentRunWithScope(input: {
     const reviewReply = (text: string) => [
       identityNote(text, behavior, agent),
       ((blocked) => blocked ? complianceNote(blocked) : null)(offersRestrictedItem(text, context)),
-      agendaTurn ? agendaClaimNote(text, userText, { disabled: agendaTurn.disabled, booked: agendaTurn.booked || Boolean(agendaTools?.outcome.changed) }) : null,
-      orderToolScope || isGroupChat || !(runtimeAllowsCheckout(context) ? guardUnexecutedCheckoutClaim(text, context) : hasCheckoutActionClaim(text)) ? null
+      agendaTurn ? agendaClaimNote(text, userText, { disabled: agendaTurn.disabled, booked: agendaTurn.booked || Boolean(agendaTools?.outcome.changed), charge: agendaTools?.charge }) : null,
+      // The payment of a booking belongs to the calendar and is checked by the note above.
+      orderToolScope || isGroupChat || agendaTools?.charge?.active || !(runtimeAllowsCheckout(context) ? guardUnexecutedCheckoutClaim(text, context) : hasCheckoutActionClaim(text)) ? null
         : "Nota interna: sua resposta fala em gerar, enviar ou fechar um pedido ou pagamento, mas nada disso aconteceu nesta conversa agora. Reescreva sem afirmar nem prometer isso e siga ajudando com o que o cliente pediu.",
     ].filter(Boolean).join("\n") || null;
     const cachedAiResponse = readCachedRunResponse(context.run.metadata);
@@ -1534,6 +1542,12 @@ async function processWhatsappAgentRunWithScope(input: {
       if (!message.persisted) {
         await saveOutboundMessage(client, context, message);
       }
+    }
+
+    // The Pix of a paid booking goes right after the reply; if it fails here, the routine round sends it.
+    if (agendaTools?.charge?.state.pixChargeId) {
+      await import("@/lib/automations/agenda-charge-notices").then(({ deliverChargeMessages }) => deliverChargeMessages(client, agendaTools.charge!.state.pixChargeId))
+        .catch((error: unknown) => console.error("agenda_pix_message_failed", { runId: run.id, message: error instanceof Error ? error.message : "unknown" }));
     }
 
     // The location card the agent chose goes right after its reply, like the fixed shortcut used to.

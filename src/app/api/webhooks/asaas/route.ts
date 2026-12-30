@@ -15,6 +15,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { sanitizePaymentAuditPayload } from "@/lib/security/payment-audit";
 import { CheckoutError, processTransparentWebhook } from "@/lib/sales-catalog/transparent-checkout";
 import { normalizeCurrencyAmount } from "@/lib/sales-catalog/mercado-pago";
+import { processChargeWebhook } from "@/lib/automations/agenda-charges";
+import { deliverAfterCharge } from "@/lib/automations/agenda-charge-notices";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -79,6 +81,13 @@ export async function POST(request: NextRequest) {
   const providerEventId = readString(payload.id) ?? readString(payload.eventId) ?? dataId;
   const signatureHeader = request.headers.get("asaas-access-token");
   const requestId = request.headers.get("x-request-id");
+
+  // A paid booking of the agenda has its own record and never touches the store's orders.
+  const booking = await processChargeWebhook(client, payload, signatureHeader);
+  if (booking) {
+    if (booking.body.result) await deliverAfterCharge(client);
+    return NextResponse.json(booking.body, { status: booking.status });
+  }
 
   try {
     const transparent = await processTransparentWebhook(client, payload, signatureHeader);

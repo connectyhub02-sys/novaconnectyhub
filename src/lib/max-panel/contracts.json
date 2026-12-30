@@ -1442,6 +1442,25 @@
     "set_series": [
      "allowed"
     ],
+    "release_charges": [
+     "allowed"
+    ],
+    "set_charge_hold": [
+     "minutes"
+    ],
+    "set_charge_rules": [
+     "resourceIds",
+     "mode",
+     "amount",
+     "charges_allowed",
+     "audience",
+     "perPerson",
+     "refundHours"
+    ],
+    "refund_charge": [
+     "chargeId",
+     "outside"
+    ],
     "series_end": [
      "seriesId"
     ],

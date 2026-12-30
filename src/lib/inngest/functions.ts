@@ -867,6 +867,9 @@ export const connectyhubCustomerAgendaSweep = inngest.createFunction(
   { id: "connectyhub-customer-agenda", name: "ConnectyHub Agenda Notifications", retries: 1, concurrency: { limit: 1 }, triggers: [{ cron: "*/2 * * * *" }] },
   async ({ step }) => {
     await step.run("deliver-agenda-handoffs", async () => { const { dispatchAgendaHandoffs } = await import("@/lib/automations/agenda-handoff"); return dispatchAgendaHandoffs(createServiceClient()); });
+    // Unpaid times are freed before the waiting list looks for openings.
+    await step.run("check-agenda-charges", async () => { const { sweepCharges } = await import("@/lib/automations/agenda-charges"); const { deliverChargeMessages } = await import("@/lib/automations/agenda-charge-notices"); const client = createServiceClient();
+      try { return { ...await sweepCharges(client), ...await deliverChargeMessages(client) }; } catch (error) { console.error("agenda_charges_failed", error instanceof Error ? error.message : "unknown"); return null; } });
     // First the fixed times take their days, so a waiting customer is never offered one of them.
     await step.run("extend-agenda-series", async () => { const { sweepSeries } = await import("@/lib/automations/agenda-series"); return sweepSeries(createServiceClient()).catch((error: unknown) => { console.error("agenda_series_failed", error instanceof Error ? error.message : "unknown"); return null; }); });
     // The waiting list never holds back the notices of who is already booked.

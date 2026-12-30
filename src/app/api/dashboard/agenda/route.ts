@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
 import { createSeries, endSeries, listSeries, planSeries } from "@/lib/automations/agenda-series";
+import { chargesReady, listCharges, refundCharge } from "@/lib/automations/agenda-charges";
+import { deliverChargeMessages } from "@/lib/automations/agenda-charge-notices";
+import { minimumCharge } from "@/lib/automations/agenda-charge-view";
 import { joinWaitlist, listWaitlist, readWaitlistWindow, releaseWaitlist } from "@/lib/automations/agenda-waitlist";
 import { calendarDate, parseCalendarRange } from "@/lib/automations/calendar-view";
 import { readAgendaActivation, requireAgendaActivation } from "@/lib/automations/agenda-activation";
@@ -91,12 +94,14 @@ export async function GET(request: NextRequest) {
     const agenda = await getAgenda(client, org, undefined, period);
     const waitlist = request.nextUrl.searchParams.get("setup") === "true" ? await listWaitlist(client, org) : undefined;
     const series = waitlist ? await listSeries(client, org) : undefined;
+    const charges = waitlist ? await listCharges(client, org) : undefined;
+    const charging = waitlist ? { allowed: agenda.settings.charges_allowed === true, ready: await chargesReady(client, org), canRelease: workspace.profile.isPlatformAdmin === true } : undefined;
     const connections = request.nextUrl.searchParams.get("setup")==="true" && workspace.profile.isPlatformAdmin && workspace.organization?.planCode === "internal"
       ? await client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org)
       : null;
     return NextResponse.json({
       ...agenda,
-      waitlist, series,
+      waitlist, series, charges, charging,
       google: connections ? (connections.data ?? []) : undefined,
       team: request.nextUrl.searchParams.get("setup") === "true" ? await agendaTeam(client, org) : undefined,
       truncated: Boolean(period && agenda.bookings.length >= 1000),
@@ -194,6 +199,36 @@ export async function POST(request: NextRequest) {
       await requireAgendaActivation(client, org);
       const saved = await client.from("customer_agenda_settings").update({ series_by_agent: body.allowed, updated_at: new Date().toISOString() }).eq("organization_id", org);
       if (saved.error) throw new Error("Não foi possível salvar o horário fixo.");
+    } else if (body.action === "release_charges") {
+      if (!workspace.profile.isPlatformAdmin) return NextResponse.json({ error: "Somente a administração libera a reserva paga." }, { status: 403 });
+      if (typeof body.allowed !== "boolean") throw new Error("Escolha se a empresa pode cobrar pela reserva.");
+      await requireAgendaActivation(client, org);
+      const saved = await client.from("customer_agenda_settings").update({ charges_allowed: body.allowed, updated_at: new Date().toISOString() }).eq("organization_id", org);
+      if (saved.error) throw new Error("Não foi possível salvar a liberação.");
+    } else if (body.action === "set_charge_hold") {
+      if (![15, 30, 60, 120].includes(body.minutes)) throw new Error("Escolha quanto tempo o horário fica guardado.");
+      await requireAgendaActivation(client, org);
+      const saved = await client.from("customer_agenda_settings").update({ charge_hold_minutes: body.minutes, updated_at: new Date().toISOString() }).eq("organization_id", org);
+      if (saved.error) throw new Error("Não foi possível salvar o prazo do Pix.");
+    } else if (body.action === "set_charge_rules") {
+      if (!Array.isArray(body.resourceIds) || !body.resourceIds.length || body.resourceIds.length > 300 || body.resourceIds.some((id: unknown) => typeof id !== "string" || !uuid.test(id))) throw new Error("Escolha o atendimento.");
+      const free = body.mode === "free", amount = Math.round(Number(body.amount) * 100) / 100;
+      if (!["free", "deposit", "full", "fee"].includes(body.mode)) throw new Error("Escolha como o cliente reserva.");
+      if (!free) {
+        const allowed = await client.from("customer_agenda_settings").select("charges_allowed").eq("organization_id", org).maybeSingle();
+        if (!allowed.data?.charges_allowed) throw new Error("A reserva paga ainda não está liberada para esta empresa.");
+        if (!await chargesReady(client, org)) throw new Error("Conecte a conta Asaas da empresa antes de cobrar pela reserva.");
+        if (typeof body.amount !== "number" || !Number.isFinite(amount) || amount < minimumCharge || amount > 50000) throw new Error("Informe um valor de R$ 5,00 a R$ 50.000,00.");
+        if (!["all", "new_or_missed", "missed"].includes(body.audience) || typeof body.perPerson !== "boolean") throw new Error("Escolha quem paga pela reserva.");
+        if (!Number.isInteger(body.refundHours) || body.refundHours < 0 || body.refundHours > 720) throw new Error("Escolha até quando o dinheiro é devolvido.");
+      }
+      const saved = await client.from("customer_agenda_resources").update(free ? { charge_mode: "free", charge_amount: null, charge_per_person: false }
+        : { charge_mode: body.mode, charge_amount: amount, charge_per_person: body.perPerson, charge_audience: body.audience, charge_refund_hours: body.refundHours }).eq("organization_id", org).in("id", body.resourceIds).select("id");
+      if (saved.error || saved.data?.length !== new Set(body.resourceIds).size) throw new Error("Falha ao salvar a cobrança. Atualize a página e confira.");
+    } else if (body.action === "refund_charge") {
+      if (!uuid.test(body.chargeId ?? "")) throw new Error("Pagamento inválido.");
+      const result = await refundCharge(client, org, body.chargeId, workspace.user.id, body.outside === true);
+      if (result === "refunded") await deliverChargeMessages(client, body.chargeId).catch(() => null);
     } else if (body.action === "series_end") {
       if (!uuid.test(body.seriesId ?? "")) throw new Error("Horário fixo inválido.");
       if (await endSeries(client, org, body.seriesId, workspace.user.id) === null) throw new Error("Esse horário fixo já foi encerrado. Atualize a lista.");

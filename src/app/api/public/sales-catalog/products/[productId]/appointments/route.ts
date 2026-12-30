@@ -8,7 +8,7 @@ import { poolAppointments, reserveFromPool, agendaErrorMessage, type AgendaResou
 import { largestParty, poolKey } from "@/lib/automations/agenda-pool";
 import { validatePublicWriteRequest } from "@/lib/security/public-request-guard";
 import { localContactTime } from "@/lib/automations/contact-window";
-import { readAgendaActivation, agendaDisabledMessage, companyAgendaPool } from "@/lib/automations/agenda-activation";
+import { readAgendaActivation, agendaDisabledMessage, companyAgendaPool, paidBookingMessage, paidByAll } from "@/lib/automations/agenda-activation";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -46,6 +46,7 @@ export async function GET(request: NextRequest, context: Context) {
     if (!activation.enabled) return NextResponse.json({ enabled: false, slots: [], error: agendaDisabledMessage }, { status: 409, headers: { "Cache-Control": "no-store" } });
     const pool = await companyAgendaPool(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
     if (!pool.length) return NextResponse.json({ slots: [], contactRequired: true });
+    if (paidByAll(activation, pool)) return NextResponse.json({ enabled: false, slots: [], error: paidBookingMessage }, { status: 409, headers: { "Cache-Control": "no-store" } });
     const { party, capacity } = reservationRules(pool, activation.joinTables, request.nextUrl.searchParams.get("party"), false);
     const timezone = activation.timezone;
     const requested = request.nextUrl.searchParams.get("from");
@@ -86,6 +87,7 @@ export async function POST(request: NextRequest, context: Context) {
     if (!activation.enabled) return NextResponse.json({ enabled: false, error: agendaDisabledMessage }, { status: 409 });
     const pool = await companyAgendaPool(client, item.companyId, item.fulfillment.agendaResourceId, activation.defaultResourceId);
     if (!pool.length) throw new Error("Solicite o atendimento para combinar um horário.");
+    if (paidByAll(activation, pool)) return NextResponse.json({ enabled: false, error: paidBookingMessage }, { status: 409 });
     const { party } = reservationRules(pool, activation.joinTables, body.partySize, true);
     const key = `public:${createHash("sha256").update([item.companyId, item.id, pool.length > 1 ? poolKey(pool[0]) : pool[0].id, phone, startsAt.toISOString()].join("|")).digest("hex")}`;
     const previous = await client.from("customer_agenda_bookings").select("starts_at,ends_at,status,party_size").eq("organization_id", item.companyId).eq("request_key", key).maybeSingle();

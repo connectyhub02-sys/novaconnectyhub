@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { CalendarSettings, type CalendarConnection, type GoogleAction } from "./agenda-google";
 import { isMeetingLink } from "@/lib/automations/meeting-link";
 import { holidayName, nextHolidays } from "@/lib/automations/holidays";
-import { Hourglass, BellRing, Power, CalendarDays, Settings2, Store, X } from "lucide-react";
+import { Hourglass, BellRing, CircleDollarSign, Power, CalendarDays, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
@@ -15,15 +15,17 @@ import { AnyoneFree, BatchPeople, BatchTables, JoinTables, readTableRows, Servic
 import { WhatsAppBrandIcon } from "@/components/marketing/brand-icons";
 import { GoogleCalendarIcon } from "@/components/brand/google-workspace";
 import { PanelTabs } from "./panel-tabs";
+import { ChargeSettings, type AgendaCharging } from "./agenda-charges";
 
 export type AgendaSettings = {
   enabled: boolean; timezone: string; default_resource_id?: string | null;
   store_booking_channel?: 'direct' | 'whatsapp' | 'both'; store_table_button?: boolean; join_tables?: boolean;
-  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number; waitlist_minutes?: number; series_by_agent?: boolean;
+  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number; waitlist_minutes?: number; series_by_agent?: boolean; charge_hold_minutes?: number;
 };
 type Props = {
   /** Only our own operation receives the Google connections. */
   google?: CalendarConnection[]; today: string; googleAction: GoogleAction; googleResult?: string;
+  charging?: AgendaCharging;
   settings: AgendaSettings; resources: AgendaResource[]; team: AgendaTeam;
   saving: boolean; error: string; onClose: () => void;
   action: (payload: Record<string,unknown>) => Promise<unknown>;
@@ -31,7 +33,7 @@ type Props = {
 type Draft = Omit<AgendaResource,"id"|"duration_minutes"|"capacity"|"return_days"|"buffer_minutes"> & {
   id?: string; duration_minutes: string; capacity: string; return_days: string; buffer_minutes: string;
 };
-type View = "list" | "general" | "google" | "store" | "edit";
+type View = "list" | "charges" | "general" | "google" | "store" | "edit";
 const notices:Array<[number,string]>=[[0,"Sem mínimo"],[30,"30 minutos"],[60,"1 hora"],[120,"2 horas"],[240,"4 horas"],[720,"12 horas"],[1440,"1 dia"],[2880,"2 dias"]];
 const field="mt-1 block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 focus:border-blue-500";
 const button="rounded-lg border border-slate-200 bg-white px-3 py-2 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
@@ -164,7 +166,7 @@ export function DeactivateAgenda({ action, saving, error }: Pick<Props,"action"|
   </>;
 }
 
-export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult,today}:Props) {
+export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult,today,charging}:Props) {
   const first=!resources.length;
   const [view,setView]=useState<View>(first?"edit":googleResult?"google":"list");
   const [step,setStep]=useState(0);
@@ -284,7 +286,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
       {guided ? <div className="flex shrink-0 gap-1 px-4 sm:px-7" aria-hidden="true">
         {titles.slice(0,steps).map((label,i)=><span key={label} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-blue-600":"bg-slate-100")}/>)}
       </div> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
-        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},google?{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>}:{id:"google",label:"Avisos",icon:BellRing},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
+        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"charges",label:"Reserva paga",shortLabel:"Cobrança",icon:CircleDollarSign,iconColor:"#047857",hidden:!charging?.allowed && !charging?.canRelease},{id:"store",label:"Loja",icon:Store},google?{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>}:{id:"google",label:"Avisos",icon:BellRing},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 flex-1 overflow-y-auto sm:flex-auto overscroll-contain px-4 py-5 sm:px-7">
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
@@ -294,6 +296,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             onRules={()=>group.length>1?edit(group[0],"rules"):edit(group[0])} onAdd={()=>edit(group[0],"more")} onMember={r=>edit(r)}/>)}
           <p className="text-xs text-slate-600">Para oferecer um serviço na loja, vincule o item do catálogo à agenda correspondente. Confira o calendário padrão em Ajustes gerais.</p>
         </div>}
+        {view==="charges" && charging && <ChargeSettings charging={charging} resources={resources} hold={settings.charge_hold_minutes??30} saving={saving} action={action} onSaved={setNotice}/>}
         {(view==="google" || (guided && step===5)) && <>
           {!guided && googleResult && !notice && <p role="status" className="mb-3 font-medium">{googleResult}</p>}
           {guided && <p className="mb-3 text-sm font-semibold text-emerald-800">Atendimento salvo. {google?"A conexão com o Google é opcional.":"Confira os avisos que o cliente recebe."}</p>}

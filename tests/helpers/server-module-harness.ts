@@ -29,6 +29,7 @@ import * as geminiModels from "../../src/lib/gemini/models";
 import * as costOptimizations from "../../src/lib/billing/cost-optimizations";
 import * as meetingLink from "../../src/lib/automations/meeting-link";
 import * as agendaSeriesView from "../../src/lib/automations/agenda-series-view";
+import * as agendaChargeView from "../../src/lib/automations/agenda-charge-view";
 import * as holidays from "../../src/lib/automations/holidays";
 import * as contactWindow from "../../src/lib/automations/contact-window";
 import { readFileSync } from "node:fs";
@@ -66,6 +67,11 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       if (name in imports) return imports[name];
       if (name === "./meeting-link" || name === "@/lib/automations/meeting-link") return meetingLink;
       if (name === "./agenda-series-view") return agendaSeriesView;
+      if (name === "./agenda-charge-view") return agendaChargeView;
+      // Paid bookings have their own tests against the real SQL; everywhere else reserving is free.
+      if (name === "./agenda-charges" || name === "@/lib/automations/agenda-charges") return { chargeFor: async () => null, bookingCharge: async () => null, leadCharges: async () => [], chargesReady: async () => false, processChargeWebhook: async () => null };
+      if (name === "./agenda-charge-tools") return serverModuleHarness("src/lib/automations/agenda-charge-tools.ts", { ...imports, "@/lib/sales-catalog/checkout-customer": { resolveCheckoutCustomer: () => ({}) } }, [], globals);
+      if (name === "@/lib/automations/agenda-charge-notices") return { deliverAfterCharge: async () => undefined };
       if (name === "./holidays") return holidays;
       if (name === "./contact-window") return contactWindow;
       if (name === "@/lib/admin/operation-workspace") {
