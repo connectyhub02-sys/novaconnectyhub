@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Exclusão definitiva pelo administrador — 29/12/2026 (banco no ar; tela e limpeza de arquivos aguardando publicação)
+
+- Regra do titular: excluída pelo cliente, a empresa fica guardada e pode ser restaurada; excluída pelo administrador, sai de vez.
+- Migração 0380 aplicada: `admin_delete_customer` apaga todas as tabelas da empresa mesmo com plano ativo ou pagamento feito, e `admin_purge_archived_company` apaga uma empresa da lista de excluídas. Continuam recusados: administrador, WhatsApp conectado, outros usuários, empresa que paga por outra, cobrança em andamento, Pix automático e assinatura que cobra sozinha. Só o recibo dos pagamentos fica em `maintenance_audit_logs`.
+- Empresas internas da plataforma nunca saem junto. A "ConnectyHub Voice Previews" era da conta da Luna e passou para o administrador.
+- `src/lib/admin/company-files.ts` apaga os arquivos do R2 e do `lead-archive` pelo identificador da empresa, do lead ou da pessoa no caminho.
+- Executado a pedido do titular: Buffalo Mass (97 leads, 4.451 mensagens), as duas "empresa teste" e o login da Luna; as duas cópias vazias da Vision que estavam na lista. 768 arquivos removidos, nenhuma falha. As demais empresas não perderam leads.
+- Pendente: as quatro vozes clonadas da Buffalo continuam na conta da ElevenLabs. `TIKTOK_POSTING_ORGANIZATIONS` aponta para a empresa apagada; trocar quando a nova existir. As 17 cópias ocultas da empresa do administrador não foram tocadas. Falta provar o botão "Excluir de vez" com a sessão do administrador.
+
 ## Cadastro liberado pelo WhatsApp do cliente — 29/12/2026 (no ar)
 
 - No ar: `c8e58554` no slot a, com telas e mensagens aprovadas pelo titular. Volta: slot b (`c507ceb5`). Sem migração. Inclui `601edda5`: administrador fora da lista de clientes e sem aviso de teste encerrado. Inngest registrado.

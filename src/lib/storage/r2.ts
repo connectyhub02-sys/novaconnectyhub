@@ -241,6 +241,27 @@ export async function deleteR2Object(config: R2Config, objectKey: string) {
   };
 }
 
+/** One page of the bucket's keys, after the given one. A short page is the last. */
+export async function listR2Objects(config: R2Config, after = "") {
+  const endpointUrl = new URL(config.endpoint);
+  const amzDate = toAmzDate(new Date());
+  const dateStamp = amzDate.slice(0, 8);
+  const canonicalUri = `/${encodePathSegment(config.bucket)}`;
+  const query = `list-type=2&max-keys=1000${after ? `&start-after=${encodePathSegment(after)}` : ""}`;
+  const payloadHash = sha256Hex("");
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const canonicalRequest = ["GET", canonicalUri, query, `host:${endpointUrl.host}`, `x-amz-content-sha256:${payloadHash}`, `x-amz-date:${amzDate}`, "", signedHeaders, payloadHash].join("\n");
+  const scope = `${dateStamp}/auto/s3/aws4_request`;
+  const signature = hmacHex(getSignatureKey(config.secretAccessKey, dateStamp, "auto", "s3"), ["AWS4-HMAC-SHA256", amzDate, scope, sha256Hex(canonicalRequest)].join("\n"));
+  const response = await fetch(`${endpointUrl.origin}${canonicalUri}?${query}`, {
+    headers: { Authorization: `AWS4-HMAC-SHA256 Credential=${config.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`Falha ao listar arquivos do storage (status ${response.status}).`);
+  const unescape = (value: string) => value.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&");
+  return [...(await response.text()).matchAll(/<Key>([\s\S]*?)<\/Key>/g)].map((match) => unescape(match[1]));
+}
+
 export function buildPublicObjectUrl(publicUrl: string, objectKey: string) {
   return `${publicUrl.replace(/\/$/, "")}/${encodeObjectKey(objectKey)}`;
 }

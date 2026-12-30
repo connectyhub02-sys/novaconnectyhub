@@ -1,5 +1,7 @@
 import { revalidatePath } from "next/cache";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { removeErasedFilesAndRecord } from "@/lib/admin/company-files";
+import { createServiceClient } from "@/lib/supabase/service";
 import { deleteAdminPlatformUser, getAdminPlatformUsers } from "@/lib/admin/users";
 import { requirePlatformAdmin } from "@/lib/supabase/admin-auth";
 
@@ -38,7 +40,7 @@ export async function DELETE(request: NextRequest) {
   }>(request);
 
   try {
-    const result = await deleteAdminPlatformUser({
+    const { erased, ...result } = await deleteAdminPlatformUser({
       actorUserId: auth.userId,
       confirmation: readString(body?.confirmation),
       deleteOrganization: body?.deleteOrganization === true,
@@ -47,6 +49,7 @@ export async function DELETE(request: NextRequest) {
     });
 
     revalidatePath("/admin/clientes");
+    after(() => removeErasedFilesAndRecord(createServiceClient(), auth.userId, erased));
 
     return NextResponse.json(result);
   } catch (error) {

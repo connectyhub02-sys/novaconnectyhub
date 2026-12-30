@@ -1,5 +1,6 @@
 import { shownStatus } from "./client-accounts";
 import "server-only";
+import type { ErasedOwners } from "./company-files";
 import { readCustomPlan, type CustomPlanPresentation } from "@/lib/billing/custom-plan-presentation";
 import type { CustomerCompany } from "./customer-niches";
 import type { CustomContract } from "@/lib/billing/custom-contracts";
@@ -103,6 +104,7 @@ export type AdminUsersSnapshot = {
 
 export type AdminDeletePlatformUserResult = {
   deletedCompanies: number;
+  erased: ErasedOwners;
   deletedOrganizationName: string | null;
   deletedUserEmail: string | null;
   deletedUserId: string;
@@ -465,8 +467,8 @@ export async function deleteAdminPlatformUser(input: {
     throw new Error("Usuários administradores da plataforma não podem ser excluídos por este painel.");
   }
 
-  // One transaction: every company of this owner leaves, or none does. The database also refuses
-  // customers with payments, an active plan or a connected number.
+  // One transaction: every company of this owner leaves, or none does. It is definitive. The database
+  // refuses only what is still running: a connected number, a charge in progress or one that renews by itself.
   const { data: removed, error: removeError } = await service.rpc("admin_delete_customer", {
     p_actor: input.actorUserId,
     p_companies: deleteOrganization,
@@ -479,6 +481,7 @@ export async function deleteAdminPlatformUser(input: {
   }
 
   const deletedCompanies = Number((removed as { companies?: number } | null)?.companies ?? 0);
+  const erased = { companies: (removed as { ids?: string[] } | null)?.ids ?? [], leads: (removed as { leads?: string[] } | null)?.leads ?? [], user: targetUserId };
   const deletedOrganizationName = (removed as { name?: string | null } | null)?.name ?? null;
 
   const { error: deleteUserError } = await service.auth.admin.deleteUser(targetUserId);
@@ -499,6 +502,7 @@ export async function deleteAdminPlatformUser(input: {
 
   return {
     deletedCompanies,
+    erased,
     deletedOrganizationName,
     deletedUserEmail: targetEmail,
     deletedUserId: targetUserId,

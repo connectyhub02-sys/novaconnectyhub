@@ -42,6 +42,12 @@
    "fields": [
     "companyId"
    ]
+  },
+  "DELETE": {
+   "fields": [
+    "companyId",
+    "confirmation"
+   ]
   }
  },
  "/api/admin/automations/renewal-policy": {

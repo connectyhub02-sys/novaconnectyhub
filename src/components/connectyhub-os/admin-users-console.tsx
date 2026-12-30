@@ -790,7 +790,7 @@ function DeleteUserModal({
 
           {draft.scope === "client" ? (
             <div className="rounded-xl border border-rose-400/25 bg-rose-400/10 p-3 text-[12px] leading-5 text-rose-100">
-              Não dá para desfazer. O sistema recusa clientes com pagamento feito, plano ativo, WhatsApp conectado ou outros usuários na empresa.
+              Apaga tudo de vez, inclusive leads, conversas e arquivos, mesmo com plano ativo ou pagamentos feitos. Desconecte o WhatsApp antes. Só o recibo dos pagamentos fica registrado.
             </div>
           ) : null}
 
