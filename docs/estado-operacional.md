@@ -2,11 +2,13 @@
 
 ## Atendimento com mais de um agente — 30/12/2026 (no ar)
 
-- No ar: `57d932e1` no slot b. Volta: slot a (`321fcdf3`). Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.
+- No ar: `e769a657` no slot a. Volta: slot b (`57d932e1`). Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.
+- Instagram e Messenger: a conversa pertence ao agente com o canal ligado, mesmo antes da primeira resposta. A regra (`src/lib/meta/social-attendant.ts`) é a mesma da fila que responde. Saiu o botão "Sem agente"; contatos de formulário aparecem como "Formulário da Meta".
+- Observado em 30/12/2026, 14h30: servidor com carga entre 17 e 20 para 8 núcleos, com destaque para os contêineres `vision-demo`. A página de Atendimento do administrador levou 15 s uma vez e mostrou aviso de eventos por tempo esgotado no banco. Nada foi alterado no servidor.
 - Mesma tela no painel administrativo e no do cliente. Com dois ou mais agentes, aparecem botões com foto, nome, final do número e quantidade; cada conversa mostra quem atende, e o topo mostra agente e final do número. O filtro é por agente, não por conexão.
 - Corrigido: o limite de contatos carregados (80 no cliente) somava todos os agentes, e um agente movimentado escondia as conversas do outro. Agora cada número tem parte reservada. A página de leads mostra o agente da conversa, e não o mais recente da empresa.
 - "WhatsApp Externo" virou "Fora do painel" (resposta pelo celular ou WhatsApp Web).
-- Conferido em produção com a sessão do administrador: Eliane 18, Magno Macedo 13 e 10 sem agente (Instagram, Messenger e formulários); filtros e topo corretos.
+- Conferido em produção com a sessão do administrador: Eliane 25 (14 WhatsApp, 10 Instagram, 1 Messenger), Magno Macedo 14 e 3 de formulário; filtros, fotos e topo corretos.
 - **Falta provar:** a tela com a sessão de um cliente que tenha dois agentes; hoje nenhuma empresa cliente tem dois números conectados com agente. Conversas de números arquivados continuam fora da lista, como antes.
 
 ## Reserva paga na agenda — 30/12/2026 (no ar, desligada para todas as empresas)
