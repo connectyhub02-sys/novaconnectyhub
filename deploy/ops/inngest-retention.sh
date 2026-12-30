@@ -24,11 +24,13 @@ cutoff_ms="(extract(epoch from $cutoff) * 1000)::bigint"
 # Unfinished runs (sleeping, waiting), as raw ids and as the ULID text the trace tables use.
 open="from function_runs r where not exists (select 1 from function_finishes f where f.run_id = r.run_id)"
 ulid="(select string_agg(substr('0123456789ABCDEFGHJKMNPQRSTVWXYZ', substring(b'00' || ('x' || encode(r.run_id, 'hex'))::bit(128) from i * 5 + 1 for 5)::bit(5)::int + 1, 1), '' order by i) from generate_series(0, 25) i)"
-open_ids="array(select r.run_id $open)"
-open_events="array(select r.event_id $open and r.event_id is not null)"
-open_ulids="array(select $ulid $open)"
+# Read once: finding them is costly on large databases, and a run open now stays protected for the whole pass.
+open_ids="'$(echo "select coalesce(array_agg(r.run_id), '{}')::text $open;" | psqlc)'::bytea[]"
+open_events="'$(echo "select coalesce(array_agg(r.event_id) filter (where r.event_id is not null), '{}')::text $open;" | psqlc)'::bytea[]"
+open_ulids="'$(echo "select coalesce(array_agg($ulid), '{}')::text $open;" | psqlc)'::text[]"
+[[ "$open_ids" == "'{"* && "$open_events" == "'{"* && "$open_ulids" == "'{"* ]] || { echo "could not read open runs" >&2; exit 1; }
 
-# table|condition (batched by ctid so each statement is short and Inngest keeps writing)
+# table|condition (deleted in page ranges so each statement is short and Inngest keeps writing)
 jobs=(
   "spans|start_time < $cutoff and coalesce(run_id::text, '') <> all($open_ulids)"
   "traces|\"timestamp\" < $cutoff and coalesce(run_id::text, '') <> all($open_ulids)"
@@ -52,11 +54,12 @@ echo "select pg_size_pretty(pg_database_size(current_database()));" | psqlc | se
 for job in "${jobs[@]}"; do
   table="${job%%|*}"; cond="${job#*|}"
   total=0
-  while :; do
-    n=$(echo "with d as (delete from $table where ctid = any(array(select ctid from $table where $cond limit 20000)) returning 1) select count(*) from d;" | psqlc)
+  # Walk the table once by page range: no rescans, so it also suits very large tables.
+  pages=$(echo "select pg_relation_size('$table') / 8192;" | psqlc)
+  for (( from = 0; from <= pages; from += 4000 )); do
+    n=$(echo "with d as (delete from $table where ctid >= '($from,0)'::tid and ctid < '($((from + 4000)),0)'::tid and $cond returning 1) select count(*) from d;" | psqlc)
     total=$((total + n))
-    (( n < 20000 )) && break
-    sleep 0.2
+    (( n > 0 )) && sleep 0.2
   done
   echo "$table: deleted $total"
 done

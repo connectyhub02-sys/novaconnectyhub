@@ -125,8 +125,9 @@ def collect():
     history = [p for p in previous.get('history', []) if datetime.datetime.fromisoformat(p['at']).timestamp() >= now-3600] if previous.get('boot') == boot else []
     history = (history + [dict(at=observed, cpu=cpu, memory=snapshot['memory']['percent'], disk=snapshot['disk']['percent'])])[-120:]
     snapshot['history'] = history
-    try:
-        snapshot['logsCleanedAt'] = Path('/opt/connectyhub/logs/inngest-retention-connectyhub-inngest-postgres-1.ok').read_text().strip() or None
+    try:  # The oldest of the two cleanups, so either one stopping is noticed.
+        snapshot['logsCleanedAt'] = min(Path(f'/opt/connectyhub/logs/inngest-retention-{name}.ok').read_text().strip()
+                                        for name in ('connectyhub-inngest-postgres-1', 'vision-demo-inngest-postgres-1')) or None
     except OSError:
         snapshot['logsCleanedAt'] = None
     ROOT.mkdir(parents=True, exist_ok=True)

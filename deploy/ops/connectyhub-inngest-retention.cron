@@ -1,5 +1,7 @@
 # Prune Inngest run history (observability only) every hour. Keeps 6 hours; unfinished runs stay whole.
 # Script: /opt/connectyhub/ops/inngest-retention.sh (repo: deploy/ops/inngest-retention.sh)
+# Both databases, by the owner's decision of 2026-12-30.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 20 * * * * root nice -n 10 /opt/connectyhub/ops/inngest-retention.sh connectyhub-inngest-postgres-1 6h > /opt/connectyhub/logs/inngest-retention-connectyhub.log 2>&1
+40 * * * * root nice -n 10 /opt/connectyhub/ops/inngest-retention.sh vision-demo-inngest-postgres-1 6h > /opt/connectyhub/logs/inngest-retention-vision.log 2>&1

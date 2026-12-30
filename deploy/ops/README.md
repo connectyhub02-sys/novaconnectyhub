@@ -30,8 +30,10 @@ Uma base ausente ou inválida gera indisponibilidade sem tentar novamente o forn
 - `connectyhub-inngest-retention.cron`: instalado em `/etc/cron.d/connectyhub-inngest-retention` (06:30/06:45 UTC).
   Instalação: copiar o script para `/opt/connectyhub/ops/` (LF, chmod 750) e o cron para `/etc/cron.d/` (chmod 644).
 
-## Limpeza de hora em hora da ConnectyHub (30/12/2026)
+## Limpeza de hora em hora (30/12/2026)
 
-Substitui a agenda e o prazo acima. Por decisão do titular, `connectyhub-inngest-retention.cron` roda no minuto 20 de cada hora e guarda seis horas (`6h`). O script remove também eventos e resumos, sem cópia, e preserva tudo o que pertence a execuções sem encerramento. `--dry-run` só conta. Deve ficar restrito à ConnectyHub, salvo decisão expressa do titular: a Vision usa o arquivador `/opt/connectyhub/retention/retention.py`, que copia para o R2 antes de apagar.
+Substitui a agenda e o prazo acima. Por decisão do titular, `connectyhub-inngest-retention.cron` limpa a ConnectyHub no minuto 20 e a Vision no minuto 40 de cada hora, e guarda seis horas (`6h`). O script remove também eventos e resumos, sem cópia, e preserva tudo o que pertence a execuções sem encerramento. Percorre cada tabela uma vez, por faixa de páginas. `--dry-run` só conta. `--vacuum-full` devolve espaço ao disco e trava cada tabela enquanto a reescreve.
 
-Ao concluir, grava `/opt/connectyhub/logs/inngest-retention-<container>.ok`. O monitor publica essa hora em `capacity.json` (`logsCleanedAt`) e a tela de Infraestrutura avisa quando passa de três horas.
+O arquivador `/opt/connectyhub/retention/retention.py`, que copiava os registros para o R2, teve o timer `connectyhub-retention.timer` desligado. As cópias já enviadas permanecem no R2 e a chave `/var/lib/connectyhub-retention/archive.key` continua necessária para lê-las.
+
+Ao concluir, o script grava `/opt/connectyhub/logs/inngest-retention-<container>.ok`. O monitor publica a mais antiga das duas horas em `capacity.json` (`logsCleanedAt`) e a tela de Infraestrutura avisa quando passa de três horas.
