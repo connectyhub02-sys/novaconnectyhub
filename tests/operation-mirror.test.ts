@@ -40,6 +40,8 @@ describe("Operação própria",()=>{
       label:clientSectionLabel(group.label), items:group.items.filter(item=>!clientOnly.includes(item.href)).map(item=>({...item,label:item.href==="/dashboard/loja"?"Site e páginas":item.label,href:operationHref(item.href)})),
     })));
     expect(admin[client.length].label).toBe("Administração da plataforma");
+    expect(admin[client.length].items.map(i=>i.href)).toEqual(["/admin/clientes","/admin/clientes/whatsapp","/admin/clientes/integracoes"]);
+    for (const path of ["/admin/inteligencia","/admin/conteudo"]) { expect(admin.flatMap(s=>s.items.map(i=>i.href))).not.toContain(path); expect(searchable).toContain(path); }
     const routes=admin.flatMap(s=>s.items.map(i=>i.href));
     expect(new Set(routes).size).toBe(routes.length);
     expect(routes.every(r=>r.startsWith("/admin"))).toBe(true);

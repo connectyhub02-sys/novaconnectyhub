@@ -394,7 +394,7 @@ export function operationNavigation<T extends { href: string; label: string }>(
   })).filter(group => group.items.length);
   const used = new Set(Object.values(operationRoutes));
   // The first management group tells the client tools and the platform administration apart.
-  const own = ["Início", "Operação"], groups = groupPanelNavigation(admin, "admin");
+  const own = ["Início", "Operação", "Clientes"], groups = groupPanelNavigation(admin, "admin");
   const management = [{ label: "Administração da plataforma", items: groups.filter(g => own.includes(g.label)).flatMap(g => g.items) },
     ...groups.filter(g => !own.includes(g.label))].map(section => ({
     label: section.label,
@@ -442,7 +442,7 @@ export const clientSiteTabs: PanelContextLink[] = [
   { href: "/dashboard/google", label: "Central Google" },
 ];
 /** Admin pages kept reachable (search, Início cards, direct links) but out of the sidebar. */
-export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/presenca-ias", ...clientAccountTabs.map(t => operationHref(t.href))];
+export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-produtos", "/admin/ceo", "/admin/inteligencia", "/admin/conteudo", "/admin/aprovacoes", "/admin/setores", "/admin/meta", "/admin/meta/social", "/admin/google", "/admin/seo", "/admin/presenca-ias", ...clientAccountTabs.map(t => operationHref(t.href))];
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
