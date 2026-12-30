@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 30/12/2026: histórico do Inngest da ConnectyHub limpo de hora em hora
+
+- Autorizado pelo titular. Apagados 3,6 milhões de registros com mais de 6 horas em `connectyhub-inngest-postgres-1` (9.427 MB para 7.420 MB). As execuções abertas foram preservadas e o Redis não foi tocado.
+- `/etc/cron.d/connectyhub-inngest-retention` passou de uma vez por dia com 3 dias para o minuto 20 de cada hora com 6 horas. Script anterior em `/opt/connectyhub/ops/inngest-retention.before-20261230.sh`.
+- Devolução do espaço ao disco (`VACUUM FULL`) agendada para 31/12 às 02h35 de Brasília, timer `connectyhub-inngest-compact-20261231`, registro em `/opt/connectyhub/logs/inngest-compact-20261231.log`. O timer não sobrevive a uma reinicialização do servidor. Pendente conferir o resultado.
+- O monitor do servidor já informa a última limpeza. O aviso na tela de Infraestrutura está no código e **ainda não foi publicado**.
+- **Vision não alterada.** `vision-demo-inngest-postgres-1` tem 94 GB. A limpeza dela existe (`connectyhub-retention.timer`, 01h15): guarda 3 dias de `spans`, `traces` e `history` e envia cópia criptografada ao R2, sem prazo para apagar (cerca de 57 GB enviados desde outubro pelos dois projetos, conforme o registro local). Eventos e resumos nunca são apagados. Mudar isso depende de decisão do titular.
+
 ## Atendimento com mais de um agente — 30/12/2026 (no ar)
 
 - No ar: `e769a657` no slot a. Volta: slot b (`57d932e1`). Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.

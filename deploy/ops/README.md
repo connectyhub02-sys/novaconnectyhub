@@ -29,3 +29,9 @@ Uma base ausente ou inválida gera indisponibilidade sem tentar novamente o forn
   só na primeira vez (devolve espaço ao disco; trava cada tabela por alguns minutos).
 - `connectyhub-inngest-retention.cron`: instalado em `/etc/cron.d/connectyhub-inngest-retention` (06:30/06:45 UTC).
   Instalação: copiar o script para `/opt/connectyhub/ops/` (LF, chmod 750) e o cron para `/etc/cron.d/` (chmod 644).
+
+## Limpeza de hora em hora da ConnectyHub (30/12/2026)
+
+Substitui a agenda e o prazo acima. Por decisão do titular, `connectyhub-inngest-retention.cron` roda no minuto 20 de cada hora e guarda seis horas (`6h`). O script remove também eventos e resumos, sem cópia, e preserva tudo o que pertence a execuções sem encerramento. `--dry-run` só conta. Deve ficar restrito à ConnectyHub, salvo decisão expressa do titular: a Vision usa o arquivador `/opt/connectyhub/retention/retention.py`, que copia para o R2 antes de apagar.
+
+Ao concluir, grava `/opt/connectyhub/logs/inngest-retention-<container>.ok`. O monitor publica essa hora em `capacity.json` (`logsCleanedAt`) e a tela de Infraestrutura avisa quando passa de três horas.

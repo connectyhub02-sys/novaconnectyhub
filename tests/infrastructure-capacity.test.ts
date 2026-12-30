@@ -50,3 +50,10 @@ it("bounds file contents and strips unrecognized fields from the response", () =
   expect(() => parseCapacity({ ...sample(), host: "user:password@host" })).toThrow();
   expect(parseCapacity({ ...sample(), cpu: { ...sample().cpu, percent: null } }).cpu.percent).toBeNull();
 });
+it("warns when the hourly cleanup of the automation history stops", () => {
+  const warned = (logsCleanedAt?: string | null) => capacityAlerts(parseCapacity({ ...sample(), logsCleanedAt })).some(a => a.title.includes("Limpeza dos registros"));
+  expect(warned(new Date(Date.now() - 2 * 3_600_000).toISOString())).toBe(false);
+  expect(warned(new Date(Date.now() - 4 * 3_600_000).toISOString())).toBe(true);
+  expect(warned(null)).toBe(true);
+  expect(warned()).toBe(false);
+});

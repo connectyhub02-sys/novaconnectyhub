@@ -10,6 +10,8 @@ export type CapacitySnapshot = {
   memory: { total: number; available: number; used: number; percent: number };
   disk: { total: number; used: number; available: number; percent: number };
   services: CapacityService[]; servicesAvailable: boolean; history: CapacityPoint[];
+  /** Last completed cleanup of the automation history; absent on monitors that do not report it. */
+  logsCleanedAt?: string | null;
 };
 export function capacityStale(snapshot: CapacitySnapshot | null, now = Date.now()) {
   const at = Date.parse(snapshot?.observedAt ?? "");
@@ -63,6 +65,7 @@ export function capacityAlerts(snapshot: CapacitySnapshot, unavailable = false) 
   if (limited.length) alerts.push({ level: limited.some(s => (s.throttlePercent ?? 0) >= 50) ? "critical" : "attention", title: `${limited.length} serviço(s) limitado(s) pela cota de CPU`, detail: "Um serviço pode atingir sua própria cota mesmo com folga na VPS. Confira os limites na lista abaixo." });
   const unhealthy = snapshot.services.filter(s => s.health === "unhealthy" || s.state !== "running");
   if (unhealthy.length) alerts.push({ level: "critical", title: `${unhealthy.length} serviço(s) com falha de saúde ou reiniciando`, detail: "Verifique os serviços destacados. O monitor não reinicia nem altera aplicações." });
+  if (snapshot.logsCleanedAt !== undefined && !(Date.parse(snapshot.observedAt) - Date.parse(snapshot.logsCleanedAt ?? "") <= 3 * 3_600_000)) alerts.push({ level: "attention", title: "Limpeza dos registros das automações parada", detail: "Ela roda de hora em hora e não termina há mais de três horas. Sem ela, o disco volta a encher." });
   if (!snapshot.servicesAvailable) alerts.push({ level: "unknown", title: "Leitura dos serviços indisponível", detail: "Os indicadores gerais da VPS continuam separados da leitura dos serviços." });
   return alerts;
 }
@@ -84,6 +87,7 @@ export function parseCapacity(input: unknown): CapacitySnapshot {
     memory: { total: memoryTotal, available: num(memory.available, memoryTotal), used: num(memory.used, memoryTotal), percent: num(memory.percent, 100) },
     disk: { total: diskTotal, available: num(disk.available, diskTotal), used: num(disk.used, diskTotal), percent: num(disk.percent, 100) },
     servicesAvailable: data.servicesAvailable,
+    ...(data.logsCleanedAt === undefined ? {} : { logsCleanedAt: data.logsCleanedAt === null ? null : timestamp(data.logsCleanedAt) }),
     services: data.services.map(v => { const s = object(v); return { name: label(s.name), group: label(s.group), state: label(s.state), health: label(s.health), cpuCores: nullable(s.cpuCores, 1024), cpuLimit: nullable(s.cpuLimit, 1024), memoryUsed: nullable(s.memoryUsed), memoryLimit: nullable(s.memoryLimit), throttlePercent: nullable(s.throttlePercent, 100) }; }),
     history: data.history.map(v => { const p = object(v); return { at: timestamp(p.at), cpu: nullable(p.cpu, 100), memory: num(p.memory, 100), disk: num(p.disk, 100) }; }),
   };
