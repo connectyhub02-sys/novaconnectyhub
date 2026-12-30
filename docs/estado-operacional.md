@@ -8,7 +8,7 @@
 - Página Empresa: cartões lado a lado com logotipo (ou foto do WhatsApp), resumo e quem atende. "Abrir" escolhe a empresa antes de abrir e leva a `/dashboard/whatsapp?agente=<id>`. Dados do resumo em `GET /api/dashboard/companies?cards=1`.
 - Situação do agente vem da conexão e da chave ligado/desligado (`agent-situation.ts`), também no Início. `needs_review` em `agent_registry` só indica texto editado e não aparece mais ao cliente.
 - O agente da Pizzaria Macedo&Dias está salvo como "Carlos" (era "Max" até 05/11/2026). Não foi alterado; aguarda o titular dizer se o nome está certo.
-- Falta provar: as telas com a sessão de um cliente e uma configuração real até a visita guiada.
+- Conferido em produção pelo acesso administrativo, com os dados reais da Pizzaria e da Veste Brasil: cartões, situação, "Abrir" na empresa certa, símbolos em Como atendo e os 9 balões da visita. Falta provar: uma empresa nova do começo ao fim em produção.
 
 ## Minha conta, Plano e faturas, Saldo e consumo — 29/12/2026 (no ar)
 
