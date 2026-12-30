@@ -2,6 +2,7 @@ import { agendaTeam } from "@/lib/automations/agenda-team";
 import { NextResponse, type NextRequest } from "next/server";
 import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
+import { createSeries, endSeries, listSeries, planSeries } from "@/lib/automations/agenda-series";
 import { joinWaitlist, listWaitlist, readWaitlistWindow, releaseWaitlist } from "@/lib/automations/agenda-waitlist";
 import { calendarDate, parseCalendarRange } from "@/lib/automations/calendar-view";
 import { readAgendaActivation, requireAgendaActivation } from "@/lib/automations/agenda-activation";
@@ -89,12 +90,13 @@ export async function GET(request: NextRequest) {
     if (requests.error) throw new Error("Não foi possível consultar encaminhamentos.");
     const agenda = await getAgenda(client, org, undefined, period);
     const waitlist = request.nextUrl.searchParams.get("setup") === "true" ? await listWaitlist(client, org) : undefined;
+    const series = waitlist ? await listSeries(client, org) : undefined;
     const connections = request.nextUrl.searchParams.get("setup")==="true" && workspace.profile.isPlatformAdmin && workspace.organization?.planCode === "internal"
       ? await client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org)
       : null;
     return NextResponse.json({
       ...agenda,
-      waitlist,
+      waitlist, series,
       google: connections ? (connections.data ?? []) : undefined,
       team: request.nextUrl.searchParams.get("setup") === "true" ? await agendaTeam(client, org) : undefined,
       truncated: Boolean(period && agenda.bookings.length >= 1000),
@@ -187,6 +189,14 @@ export async function POST(request: NextRequest) {
       if (saved.error) throw new Error("Não foi possível salvar a lista de espera.");
       // Turned on again: who was waiting is compared with the calendar once more.
       if (body.minutes) await client.from("customer_agenda_waitlist").update({ check_due: new Date().toISOString() }).eq("organization_id", org).eq("status", "waiting");
+    } else if (body.action === "set_series") {
+      if (typeof body.allowed !== "boolean") throw new Error("Escolha quem pode marcar horário fixo.");
+      await requireAgendaActivation(client, org);
+      const saved = await client.from("customer_agenda_settings").update({ series_by_agent: body.allowed, updated_at: new Date().toISOString() }).eq("organization_id", org);
+      if (saved.error) throw new Error("Não foi possível salvar o horário fixo.");
+    } else if (body.action === "series_end") {
+      if (!uuid.test(body.seriesId ?? "")) throw new Error("Horário fixo inválido.");
+      if (await endSeries(client, org, body.seriesId, workspace.user.id) === null) throw new Error("Esse horário fixo já foi encerrado. Atualize a lista.");
     } else if (body.action === "waitlist_add") {
       await requireAgendaActivation(client, org);
       const { own, pool } = await chosenPool(client, org, body.resourceId, body.any === true);
@@ -370,6 +380,22 @@ export async function POST(request: NextRequest) {
       const { data: routing, error: routingError } = await client.from("customer_agenda_settings")
         .select("booking_agent_id,whatsapp_enabled").eq("organization_id",org).single();
       if (routingError) throw new Error("Não foi possível verificar o atendente.");
+      const agentId = routing.whatsapp_enabled === false ? null : conversation.data ? (attendance?.data?.agent_id ?? null) :
+        routing.booking_agent_id ? routing.booking_agent_id : (uuid.test(body.agentId ?? "") ? body.agentId : null);
+      if (body.action === "book" && body.everyWeeks) {
+        if (![1, 2, 3, 4].includes(body.everyWeeks)) throw new Error("Escolha de quantas em quantas semanas repetir.");
+        const settings = await readAgendaActivation(client, org), start = new Date(body.startsAt), first = calendarDate(start, settings.timezone);
+        const lastDay = body.lastDay ? String(body.lastDay) : null;
+        if (lastDay && (!/^\d{4}-\d{2}-\d{2}$/.test(lastDay) || !Number.isFinite(Date.parse(lastDay)) || lastDay < first)) throw new Error("O último dia precisa vir depois do primeiro.");
+        const wanted = { org, leadId, pool, party: Number(body.partySize ?? 1), start, weeks: body.everyWeeks as number, lastDay, timezone: settings.timezone, key: `panel:${body.requestKey}`.slice(0, 180), conversationId: conversation.data?.id ?? null, agentId, joinTables: settings.joinTables };
+        const plan = await planSeries(client, wanted);
+        if (!plan.data?.made.length) return NextResponse.json({ error: agendaErrorMessage(plan.error ?? "SLOT_UNAVAILABLE") }, { status: 409 });
+        // Some day does not fit: the person decides before anything is written.
+        if (plan.data.skipped.length && body.acceptSkipped !== true) return NextResponse.json({ plan: { made: plan.data.made, skipped: plan.data.skipped }, leadId });
+        const created = await createSeries(client, wanted, plan.data);
+        if (created.error) return NextResponse.json({ error: agendaErrorMessage(created.error) }, { status: 409 });
+        return NextResponse.json(await getAgenda(client, org));
+      }
       const replacing = body.action === "reschedule"
         ? await client.from("customer_agenda_bookings").select("id,resource_id,google_binding").eq("organization_id", org).eq("id", body.bookingId).single() : null;
       if (replacing && (replacing.error || !Number.isInteger(body.version))) throw new Error("Agendamento inválido.");
@@ -379,10 +405,7 @@ export async function POST(request: NextRequest) {
         leadId, start: new Date(body.startsAt), party: Number(body.partySize ?? 1), key: body.requestKey,
         replace: replacing ? { id: replacing.data!.id, version: body.version, resourceId: replacing.data!.resource_id } : null,
         conversationId: conversation.data?.id ?? null,
-        agentId:
-          routing.whatsapp_enabled === false ? null : conversation.data ? (attendance?.data?.agent_id ?? null) :
-          routing.booking_agent_id ? routing.booking_agent_id :
-          (uuid.test(body.agentId ?? "") ? body.agentId : null),
+        agentId,
       });
       if (result.error)
         return NextResponse.json({ error: agendaErrorMessage(result.error) }, { status: 409 });

@@ -46,6 +46,14 @@ export function useWhatsappPlaces({ shell, companyId, active, known }: { shell: 
   return { instances, targets, ready: Boolean(overview), reading: reading.length > 0, notice, refresh: () => { setNotice(''); for (const i of instances) void read(i.id); } };
 }
 
+/** WhatsApp picture links expire: the next one is tried, and the first letter is always there. */
+function NumberPhoto({ name, photos = [] }: { name: string; photos?: string[] }) {
+  const [failed, setFailed] = useState<string[]>([]), url = photos.find(p => !failed.includes(p));
+  return <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 text-sm font-semibold text-emerald-800">{url ? <img src={url} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" onError={() => setFailed(list => [...list, url])}/> : name.trim().charAt(0).toUpperCase()}</span>;
+}
+/** 5547988577996 → (47) 98857-7996 */
+const phoneText = (phone: string) => { const d = phone.replace(/\D/g, ''), m = d.match(/^55(\d{2})(\d{4,5})(\d{4})$/); return m ? `(${m[1]}) ${m[2]}-${m[3]}` : phone; };
+
 type Tab = 'status' | 'group' | 'newsletter';
 const tabNames: Record<Tab, string> = { status: 'Status', group: 'Grupos', newsletter: 'Canais' };
 /** Status, groups and channels of all the numbers, in three tabs. */
@@ -64,7 +72,7 @@ export function WhatsappPlacePicker({ places, value, onChange, tabs = ['status',
   return <div className="space-y-2.5">
     <div className="flex flex-wrap items-center gap-1.5"><div role="tablist" aria-label="Onde publicar no WhatsApp" className="flex flex-wrap gap-1.5">{tabs.map(t => <button key={t} type="button" role="tab" aria-selected={t === tab} className={tabClass(t === tab)} style={tabStyle(t === tab)} onClick={() => { setTab(t); setSearch(''); }}>{tabNames[t]}{count[t] > 0 && <span className={`rounded-full px-1.5 text-[11px] ${t === tab ? 'bg-white/25' : 'bg-blue-100 text-blue-800'}`}>{count[t]}</span>}</button>)}</div>
       <button type="button" className={`${small} ml-auto`} disabled={places.reading} onClick={places.refresh} aria-label="Atualizar grupos e canais"><RefreshCw size={13} className={places.reading ? 'animate-spin' : ''}/>{places.reading ? 'Buscando…' : 'Atualizar'}</button></div>
-    {tab === 'status' ? <ul className="grid gap-1.5 sm:grid-cols-2">{instances.map(i => { const on = status.includes(i.id); return <li key={i.id}><label className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-sm ${pickBlock(on)}`}><input type="checkbox" className={pickInput} checked={on} onChange={() => onChange({ ...value, statusIds: on ? status.filter(x => x !== i.id) : [...status, i.id] })}/><span className="min-w-0"><span className="block truncate font-medium">{i.label}</span>{i.phoneNumber && <span className="block text-xs text-slate-500">{i.phoneNumber}</span>}</span><PickMark on={on}/></label></li>; })}</ul>
+    {tab === 'status' ? <ul className="grid gap-1.5 sm:grid-cols-2">{instances.map(i => { const on = status.includes(i.id); return <li key={i.id}><label className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-2 text-sm ${pickBlock(on)}`}><input type="checkbox" className={pickInput} checked={on} onChange={() => onChange({ ...value, statusIds: on ? status.filter(x => x !== i.id) : [...status, i.id] })}/><NumberPhoto name={i.label} photos={i.photos}/><span className="min-w-0"><span className="block truncate font-medium">{i.label}</span>{i.phoneNumber && <span className="block text-xs text-slate-500">{phoneText(i.phoneNumber)}</span>}</span><PickMark on={on}/></label></li>; })}</ul>
       : !all.length ? <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{places.reading ? 'Buscando nos números conectados…' : tab === 'group' ? 'Nenhum grupo encontrado nestes números.' : 'Nenhum canal administrado por estes números.'}</p> : <>
         <div className="flex flex-wrap items-center gap-1.5">
           {instances.length > 1 && <select aria-label="Número" className={`${field} sm:w-52`} value={number} onChange={e => setNumber(e.target.value)}><option value="">Todos os números</option>{instances.map(i => <option key={i.id} value={i.id}>{i.label}</option>)}</select>}

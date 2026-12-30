@@ -4,6 +4,7 @@ import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import { prepareLeadContact } from "./lead-contact-preferences";
 import { leadContactMessage, sendLeadContactMessage } from "./lead-contact-message";
 import "server-only";
+import { seriesRhythm, shortDay, skipReasons, type AgendaSeries } from "./agenda-series-view";
 import { isMeetingLink } from "./meeting-link";
 import { localContactTime } from "./contact-window";
 import { randomUUID } from "node:crypto";
@@ -42,6 +43,12 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
       }
     }
   }
+  let series: AgendaSeries | null = null;
+  if (b.series_id) {
+    const row = await client.from("customer_agenda_series").select("*").eq("organization_id", org).eq("id", b.series_id).maybeSingle();
+    if (row.error) throw new Error("context_missing");
+    series = row.data as AgendaSeries | null;
+  }
   const joined = b.joined_resources?.length
     ? await client.from("customer_agenda_resources").select("name").eq("organization_id", org).in("id", b.joined_resources) : null;
   const [lead, resource, settings, agent] = await Promise.all([
@@ -76,13 +83,14 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
   if (joined?.data?.length) resource.data.name = [resource.data.name, ...joined.data.map(r => r.name)].sort((x, y) => x.localeCompare(y, "pt-BR", { numeric: true })).join(" + ");
   if (b.agent_id && !agent.data && client.rpc) {
     const internal=await client.rpc("agenda_internal_channel_agents",{p_org:org}).select("metadata,persona_name,name").eq("id",b.agent_id).maybeSingle();
-    if(internal.data) return { b,lead:lead.data,resource:resource.data,settings:settings.data,agent:internal.data,
+    if(internal.data) return { b,series,lead:lead.data,resource:resource.data,settings:settings.data,agent:internal.data,
       responsibles:readAgentResponsibleHumans(internal.data.metadata).filter(p=>p.notifyOperational) };
   }
   if (agent.error)
     throw new Error("context_missing");
   return {
     b,
+    series,
     lead: lead.data,
     resource: resource.data,
     settings: settings.data,
@@ -110,7 +118,7 @@ const changePrompt = "Precisa mudar o horário?";
 export async function prepareAgendaNotifications(client: SupabaseClient) {
   const events = await client
     .from("customer_agenda_events")
-    .select("id,organization_id,booking_id,version,event_type")
+    .select("id,organization_id,booking_id,version,event_type,actor")
     .is("notices_prepared_at", null)
     .order("created_at")
     .limit(100);
@@ -172,7 +180,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       push("lead", c.lead.phone_number ?? "", "invite", new Date(Date.now() + (awaitingRoom ? 180000 : 0)),
         `${service}${c.resource.name && c.resource.name !== service ? ` · ${c.resource.name}` : ""}${party}\n${eventType === "rescheduled"
           ? `📅 Remarcado para ${day}, das ${from} às ${to}. Desconsidere o horário anterior.`
-          : `📅 ${day}, das ${from} às ${to}.`}`);
+          : `📅 ${day}, das ${from} às ${to}.${c.series ? `\n🔁 Horário fixo: ${seriesRhythm(c.series)}.` : ""}`}`);
     };
     // A quick confirmation can arrive before the first sweep. Preserve the lead's
     // original invitation and let the current confirmation notify the responsible.
@@ -182,16 +190,21 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       (e) => e.booking_id === id && e.version === c.b.version,
     )) {
       if(e.event_type==="meet_ready") continue;
+      // The other days of a fixed time: one message was enough.
+      if (e.actor === "series") continue;
       if ((e.event_type === "booked" || e.event_type === "rescheduled") && Date.parse(c.b.starts_at) > Date.now()) {
         // The scheduled reminder replaces the separate native one-hour alert.
         tellLead(e.event_type);
       }
       if (e.event_type === "cancel") {
-        push("lead", c.lead.phone_number ?? "", "event:cancel", new Date(),
-          `Seu agendamento de ${c.b.appointment_context?.item_title || c.resource.service_name}, em ${when}, foi cancelado. Esse horário não está mais reservado.`);
+        push("lead", c.lead.phone_number ?? "", "event:cancel", new Date(), e.actor === "series_end" && c.series
+          ? `Seu horário fixo de ${service}, ${seriesRhythm(c.series)}, foi encerrado. Os próximos dias não estão mais reservados.`
+          : `Seu agendamento de ${c.b.appointment_context?.item_title || c.resource.service_name}, em ${when}, foi cancelado. Esse horário não está mais reservado.`);
       }
+      const ended = e.actor === "series_end" && c.series;
+      const fixed = c.series && e.event_type === "booked" ? ` Horário fixo: ${seriesRhythm(c.series)}.` : "";
       for (const person of c.responsibles) {
-        const title =
+        const title = ended ? `Horário fixo encerrado (${seriesRhythm(c.series!)})` :
           (
             {
               booked: "Novo agendamento",
@@ -208,7 +221,7 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
           `event:${e.event_type}`,
           new Date(),
           e.event_type === "booked" || e.event_type === "rescheduled"
-            ? `${title}: ${summary}. O horário já está reservado. Toque em Confirmar e eu aviso o cliente; Remarcar ou Cancelar se precisar mudar.`
+            ? `${title}: ${summary}. O horário já está reservado.${fixed} Toque em Confirmar e eu aviso o cliente; Remarcar ou Cancelar se precisar mudar.`
             : `${title}: ${summary}. Se precisar mudar, combine diretamente com o contato${c.lead.phone_number ? `: https://wa.me/${normalizeBrazilianWhatsappPhone(c.lead.phone_number)}` : "."}`,
         );
       }
@@ -221,7 +234,11 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       if (ask) {
         const long = new Date(c.b.starts_at).toLocaleDateString("pt-BR", { timeZone: c.settings.timezone, weekday: "long", day: "2-digit", month: "2-digit" });
         const hour = new Date(c.b.starts_at).toLocaleTimeString("pt-BR", { timeZone: c.settings.timezone, hour: "2-digit", minute: "2-digit" });
-        push("lead", c.lead.phone_number ?? "", "presence", ask, `${service}${party}\n📅 ${long}, às ${hour}.\nPosso confirmar sua presença?`);
+        // The day the customer would come by habit and find nobody.
+        const today = new Date(c.b.starts_at).toLocaleDateString("en-CA", { timeZone: c.settings.timezone });
+        const off = c.series?.skipped?.find(item => { const days = (Date.parse(item.day) - Date.parse(today)) / 86400000; return days > 0 && days <= 7 * c.series!.every_weeks; });
+        const dayOff = off ? `\nAtenção: em ${shortDay(off.day)} não teremos o seu horário (${skipReasons[off.reason]}).` : "";
+        push("lead", c.lead.phone_number ?? "", "presence", ask, `${service}${party}\n📅 ${long}, às ${hour}.${dayOff}\nPosso confirmar sua presença?`);
       }
       if (start > Date.now() && scheduled <= reminderAt.getTime()) {
         push("lead", c.lead.phone_number ?? "", "reminder", reminderAt,

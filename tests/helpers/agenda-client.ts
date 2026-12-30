@@ -19,7 +19,7 @@ export function agendaClient(db: PGlite) {
     }).join(",");
   };
   const from = (table: string) => {
-    let verb = "select", wanted = "*", payload: Row[] = [], order: string[] = [], tail = "", returning = false, one = false;
+    let verb = "select", wanted = "*", payload: Row[] = [], order: string[] = [], tail = "", conflict = "", returning = false, one = false;
     const where: string[] = [], values: unknown[] = [];
     const put = (value: unknown) => { values.push(value !== null && typeof value === "object" && !Array.isArray(value) ? JSON.stringify(value) : value); return `$${values.length}`; };
     const op = (sign: string) => (name: string, value: unknown) => { where.push(`${column(name)} ${sign} ${put(value)}`); return q; };
@@ -33,7 +33,7 @@ export function agendaClient(db: PGlite) {
       } else if (verb === "delete") sql = `with x as (delete from ${table} t${filter} returning t.*) select to_jsonb(x) r from x`;
       else {
         const keys = Object.keys(payload[0]);
-        sql = `with x as (insert into ${table}(${keys.join(",")}) values ${payload.map(row => `(${keys.map(key => put(row[key])).join(",")})`).join(",")} returning *) select to_jsonb(x) r from x`;
+        sql = `with x as (insert into ${table}(${keys.join(",")}) values ${payload.map(row => `(${keys.map(key => put(row[key])).join(",")})`).join(",")}${conflict} returning *) select to_jsonb(x) r from x`;
       }
       const result = await run(sql, values);
       if (result.error) return result;
@@ -43,6 +43,7 @@ export function agendaClient(db: PGlite) {
     const q = {
       select(list = "*") { if (verb === "select") wanted = list; else returning = true; return q; },
       insert(rows: Row | Row[]) { verb = "insert"; payload = [rows].flat(); return q; },
+      upsert(rows: Row | Row[], options: { onConflict: string }) { verb = "insert"; payload = [rows].flat(); conflict = ` on conflict(${options.onConflict}) do nothing`; return q; },
       update(row: Row) { verb = "update"; payload = [row]; return q; },
       delete() { verb = "delete"; return q; },
       eq: op("="), neq: op("<>"), gt: op(">"), gte: op(">="), lt: op("<"), lte: op("<="),

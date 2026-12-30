@@ -10,6 +10,8 @@ import { resolveAgendaResourceId } from "./agenda-activation";
 import { calendarDate } from "./calendar-view";
 import { closedHoliday } from "./holidays";
 import { isMeetingLink } from "./meeting-link";
+import { createSeries, endSeries, listSeries, planSeries } from "./agenda-series";
+import { seriesRhythm, shortDay, skippedText } from "./agenda-series-view";
 import { joinWaitlist, listWaitlist, readWaitlistWindow, releaseWaitlist, waitlistOpenings, waitlistPeriod } from "./agenda-waitlist";
 
 export type AgendaTurnResult = {
@@ -620,6 +622,31 @@ export const agendaWaitlistDeclarations = [
     }, required: ["espera", "resposta"] },
   },
 ];
+/** Offered only when the company lets the agent book fixed times. */
+export const agendaSeriesDeclarations = [
+  {
+    name: "criar_horario_fixo",
+    description: "Reserva o mesmo dia da semana e hora para o cliente de forma repetida, por exemplo toda terça às 14h. Use só quando o cliente pedir para vir sempre no mesmo horário. Se algum dia não puder, nada é gravado na primeira vez: a ferramenta devolve os dias que ficam de fora para o cliente aceitar.",
+    parameters: { type: "object", properties: {
+      servico: { type: "string", description: `Serviço (S1...). ${referenceDescription}` },
+      profissional: { type: "string", description: "Pessoa que o cliente pediu (P1, P2...). Omita quando qualquer pessoa livre servir; ele fica sempre com a mesma pessoa." },
+      item: { type: "string", description: `Item do catálogo (I1...), se houver. ${referenceDescription}` },
+      primeiro_inicio: { type: "string", description: "Primeiro atendimento, ISO 8601 com fuso, ex.: 2026-12-08T15:00:00-03:00. O dia da semana e a hora se repetem a partir dele." },
+      a_cada_semanas: { type: "integer", description: "De 1 a 4. 1 = toda semana, 2 = quinzenal, 4 = a cada quatro semanas." },
+      data_final: { type: "string", description: "Último dia, AAAA-MM-DD, só se o cliente quiser parar numa data." },
+      pessoas: { type: "integer", description: "Número de pessoas, só para reserva de mesa." },
+      trocar: { type: "string", description: "Horário fixo atual (F1...) que será trocado por este novo dia ou hora." },
+      aceitou_dias_de_fora: { type: "boolean", description: "Verdadeiro só depois que o cliente soube quais dias ficam de fora e aceitou." },
+      nome_cliente: { type: "string", description: "Nome que o cliente informou, se ainda não estiver no cadastro." },
+    }, required: ["primeiro_inicio", "a_cada_semanas"] },
+  },
+  {
+    name: "encerrar_horario_fixo",
+    description: "Encerra o horário fixo e libera todos os próximos dias. Use só quando o cliente quiser parar de vez. Para faltar um dia, use cancelar_agendamento ou remarcar_agendamento naquela reserva.",
+    parameters: { type: "object", properties: { fixo: { type: "string", description: "Horário fixo (F1...) que aparece no contexto." } }, required: ["fixo"] },
+  },
+];
+export const agendaSeriesInstructionLine = "- Se o cliente quiser vir sempre no mesmo dia e hora, use criar_horario_fixo; não faça várias reservas soltas. Quando ele já tem horário fixo e pede para cancelar ou mudar, descubra se é só aquele dia (cancelar_agendamento ou remarcar_agendamento) ou todos (encerrar_horario_fixo, ou criar_horario_fixo com trocar). Se não estiver claro, pergunte.";
 export const agendaToolNames = new Set(agendaToolDeclarations.map(tool => tool.name));
 
 export const agendaToolInstructionLines = [
@@ -697,6 +724,8 @@ export async function prepareAgendaTools(input: {
   // A phone call keeps the plain calendar: the waiting list answers by message.
   const waitlistOn = !input.voice && (agenda.settings.waitlist_minutes ?? 0) > 0;
   const waiting = waitlistOn ? await listWaitlist(client, org, input.leadId).catch(() => []) : [];
+  const fixed = input.voice ? [] : await listSeries(client, org, input.leadId).catch(() => []);
+  const seriesOn = !input.voice && agenda.settings.series_by_agent !== false;
   const label = (startsAt: string) => new Date(startsAt).toLocaleString("pt-BR", { timeZone: timezone, weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   const serviceName = (resourceId: string) => { const resource = agenda.resources.find(item => item.id === resourceId); return resource?.service_name || resource?.name || "atendimento"; };
   const nowLabel = new Date().toLocaleString("pt-BR", { timeZone: timezone, weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -712,8 +741,9 @@ export async function prepareAgendaTools(input: {
     storeReference ? (items.length ? "O cliente veio da página do item I1. Para esta solicitação use I1 ao consultar e agendar. A mensagem da loja não é uma confirmação de horário." : "Referência da loja indisponível. Peça ao cliente que confirme o item antes de agendar.") : "",
     items.length ? `Itens do catálogo que se agendam: ${items.map((item, index) => `I${index + 1} = ${item.title}`).join("; ")}.` : "",
     bookings.length
-      ? `Reservas ativas deste cliente: ${bookings.map((booking, index) => `R${index + 1} = ${serviceName(booking.resource_id)} em ${label(booking.starts_at)}${booking.confirmed_at ? " (presença confirmada)" : ""}`).join("; ")}.`
+      ? `Reservas ativas deste cliente: ${bookings.map((booking, index) => `R${index + 1} = ${serviceName(booking.resource_id)} em ${label(booking.starts_at)}${booking.confirmed_at ? " (presença confirmada)" : ""}${fixed.some(series => series.id === booking.series_id) ? ` (faz parte de F${fixed.findIndex(series => series.id === booking.series_id) + 1})` : ""}`).join("; ")}.`
       : "Este cliente não tem reserva ativa.",
+    ...fixed.map((series, index) => `HORÁRIO FIXO deste cliente: F${index + 1} = ${serviceName(series.resource_id)}, ${seriesRhythm(series)}${agenda.resources.find(resource => resource.id === series.resource_id && resource.kind === "service") ? ` com ${agenda.resources.find(resource => resource.id === series.resource_id)!.name}` : ""}.${skippedText(series.skipped ?? []) ? ` Dias sem atendimento: ${skippedText(series.skipped)}.` : ""} Os próximos dias já estão reservados e os seguintes entram sozinhos.`),
     ...waiting.map((entry, index) => {
       const group = groups.findIndex(list => list.some(resource => entry.resource_ids.includes(resource.id)));
       const head = `E${index + 1} = ${group >= 0 ? groups[group][0].service_name || groups[group][0].name : "atendimento"}, ${waitlistPeriod(entry)}`;
@@ -727,6 +757,7 @@ export async function prepareAgendaTools(input: {
     formatAgendaLeadMemory(await loadAgendaLeadHistory(client, org, input.leadId), agenda.resources, timezone).trim(),
     ...(input.voice ? agendaVoiceInstructionLines : agendaToolInstructionLines),
     waitlistOn && resources.length ? agendaWaitlistInstructionLine : "",
+    seriesOn && resources.length ? agendaSeriesInstructionLine : !input.voice && fixed.length ? "- O horário fixo é combinado com a equipe: para mudar ou encerrar todos os dias, chame o responsável. Um dia só você pode remarcar ou cancelar." : "",
   ].filter(Boolean).join("\n");
 
   const byRef = <T>(list: T[], prefix: string, value: unknown) => {
@@ -841,6 +872,54 @@ export async function prepareAgendaTools(input: {
       await client.from("customer_agenda_offers").delete().eq("organization_id", org).eq("conversation_id", input.conversationId);
       return { ok: true, ...(input.voice && { reserva: `R${bookings.length}` }), agendamento: confirmed(saved.data, pool.find(r => r.id === saved.data!.resource_id) ?? pool[0]), observacao: "Agendamento gravado. Confirme ao cliente com dia, hora e local." };
     }
+    if (seriesOn && name === "encerrar_horario_fixo") {
+      const series = byRef(fixed, "F", args.fixo) ?? (fixed.length === 1 && !args.fixo ? fixed[0] : undefined);
+      if (!series) return fail(fixed.length ? "Horário fixo não reconhecido: use uma referência F do contexto." : "Este cliente não tem horário fixo.");
+      await input.assertCurrent();
+      const freed = await endSeries(client, org, series.id, "lead").catch(() => null);
+      if (freed === null) return fail("Não foi possível encerrar agora. Nada foi mudado.");
+      for (const booking of bookings) if (booking.series_id === series.id) booking.status = "cancelled";
+      outcome.changed = true;
+      return { ok: true, observacao: `Horário fixo encerrado (${seriesRhythm(series)}) e ${freed} ${freed === 1 ? "dia liberado" : "dias liberados"}.` };
+    }
+    if (seriesOn && name === "criar_horario_fixo") {
+      const old = byRef(fixed, "F", args.trocar);
+      if (args.trocar !== undefined && args.trocar !== "" && !old) return fail("Horário fixo não reconhecido: use uma referência F do contexto ou omita.");
+      const own = old && args.servico === undefined && args.item === undefined && args.profissional === undefined ? agenda.resources.find(resource => resource.id === old.resource_id && resource.enabled) : undefined;
+      const target = own ? { pool: sameServiceTables(own, agenda.resources), item: undefined } : resolveResource(args);
+      if ("error" in target) return fail(target.error!);
+      const start = typeof args.primeiro_inicio === "string" && isoWithOffset.test(args.primeiro_inicio.trim()) ? new Date(args.primeiro_inicio.trim()) : null;
+      if (!start || !Number.isFinite(start.getTime())) return fail("Informe o primeiro início em ISO 8601 com fuso. Nada foi gravado.");
+      const weeks = Number(args.a_cada_semanas);
+      if (![1, 2, 3, 4].includes(weeks)) return fail("O horário fixo se repete a cada 1, 2, 3 ou 4 semanas. Nada foi gravado.");
+      const lastDay = typeof args.data_final === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.data_final) ? args.data_final : null;
+      if (lastDay && lastDay < dayOf(start.toISOString())) return fail("A data final vem antes do primeiro dia. Nada foi gravado.");
+      const { pool } = target, party = partyFor(pool[0], args.pessoas ?? (own ? old!.party_size : undefined));
+      if (!party) return fail("Pergunte para quantas pessoas é a mesa. Nada foi gravado.");
+      const limit = tooBig(pool, party);
+      if (limit) return fail(limit);
+      const informedName = typeof args.nome_cliente === "string" ? args.nome_cliente.trim().slice(0, 80) : "";
+      if (!input.leadName && !informedName) return fail("Falta o nome do cliente. Pergunte como ele se chama; nada foi gravado.");
+      const wanted = { org, leadId: input.leadId, pool, party, start, weeks, lastDay, timezone, item: target.item?.id ?? null, conversationId: input.conversationId, agentId: input.agentId, replaceId: old?.id ?? null, joinTables, customer: true,
+        key: `agent-series:${input.runId}:${pool[0].id}:${start.toISOString()}`.slice(0, 180) };
+      const plan = await planSeries(client, wanted);
+      const asked = dayOf(start.toISOString());
+      if (!plan.data || !plan.data.made.length) {
+        if (!plan.error || /SLOT_UNAVAILABLE|OUTSIDE_HOURS|TOO_SOON|INVALID_APPOINTMENT/.test(plan.error)) return writeError(plan.error ?? "SLOT_UNAVAILABLE", pool, start, party);
+        return fail(`${agendaErrorMessage(plan.error)} Nada foi gravado.`);
+      }
+      if (plan.data.made[0] !== asked && args.aceitou_dias_de_fora !== true || plan.data.skipped.length && args.aceitou_dias_de_fora !== true)
+        return fail("Ainda nada foi gravado. Alguns dias ficam de fora: conte ao cliente quais são e pergunte se pode marcar assim. Se ele aceitar, use a ferramenta de novo com aceitou_dias_de_fora verdadeiro. Se preferir, veja outra hora.",
+          { dias_reservados: plan.data.made.map(shortDay).join(", "), dias_de_fora: skippedText(plan.data.skipped) });
+      await input.assertCurrent();
+      if (!input.leadName && informedName) await client.from("leads").update({ display_name: informedName }).eq("id", input.leadId).eq("organization_id", org);
+      const saved = await createSeries(client, wanted, plan.data);
+      if (!saved.data) return /SLOT_UNAVAILABLE|OUTSIDE_HOURS/.test(saved.error ?? "") ? writeError(saved.error!, pool, start, party) : fail(`${agendaErrorMessage(saved.error ?? "")} Nada foi gravado.`);
+      outcome.changed = true;
+      const who = pool.find(resource => resource.id === saved.data!.resource_id);
+      return { ok: true, horario_fixo: { servico: who?.service_name, ...(who?.kind === "service" ? { profissional: who.name } : {}), repeticao: seriesRhythm({ first_day: asked, start_time: clock(start.toISOString()), every_weeks: weeks, last_day: lastDay }), primeiro_dia: shortDay(saved.data.made[0]), ...(skippedText(saved.data.skipped) ? { dias_de_fora: skippedText(saved.data.skipped) } : {}) },
+        observacao: `Horário fixo gravado${old ? " no lugar do anterior" : ""}. Diga o dia da semana, a hora e o primeiro dia${saved.data.skipped.length ? ", e lembre os dias de fora" : ""}. Antes de cada dia o sistema pergunta se ele vem. Se não puder em algum, é só avisar por aqui.` };
+    }
     if (waitlistOn && name === "entrar_lista_espera") {
       const swap = byRef(bookings, "R", args.reserva);
       if (args.reserva !== undefined && args.reserva !== "" && (!swap || swap.status !== "booked")) return fail("Reserva não reconhecida: use uma referência R do contexto ou omita.");
@@ -906,5 +985,5 @@ export async function prepareAgendaTools(input: {
     return { ok: true, reserva: { servico: serviceName(booking.resource_id), quando: label(booking.starts_at) }, observacao: action === "cancel" ? "Reserva cancelada. Informe ao cliente." : "Presença confirmada. Agradeça ao cliente." };
   }
 
-  return { enabled: true, context, outcome, declarations: waitlistOn ? [...agendaToolDeclarations, ...agendaWaitlistDeclarations] : agendaToolDeclarations, execute };
+  return { enabled: true, context, outcome, declarations: [...agendaToolDeclarations, ...(waitlistOn ? agendaWaitlistDeclarations : []), ...(seriesOn ? agendaSeriesDeclarations : [])], execute };
 }

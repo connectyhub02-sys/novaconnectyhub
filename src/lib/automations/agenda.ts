@@ -2,6 +2,7 @@ import "server-only";
 import { type AgendaShift, shiftDates, lastStart } from "./agenda-shift";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { localContactTime } from "./contact-window";
+import { agendaLocalInstant, calendarDate, shiftDate } from "./calendar-view";
 import { closedHoliday } from "./holidays";
 import { byName, chooseTables, nearestSlots, poolKey } from "./agenda-pool";
 
@@ -47,6 +48,8 @@ export type AgendaBooking = {
   party_size: number;
   /** Other tables of the same booking. */
   joined_resources?: string[];
+  /** Set when it belongs to a fixed time. */
+  series_id?: string | null;
   /** Blocks created together for the whole company. */
   block_group?: string;
   status: string;
@@ -165,7 +168,7 @@ export async function getAgenda(
   const [settings, resources, bookings, blocks] = await Promise.all([
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes")
+      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes,series_by_agent")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     client
@@ -177,7 +180,7 @@ export async function getAgenda(
       let query = client
         .from("customer_agenda_bookings")
         .select(
-          "id,resource_id,joined_resources,lead_id,starts_at,ends_at,party_size,status,confirmed_at,version,google_meet,google_sync_status,google_problem,google_meet_url,lead:leads(display_name)",
+          "id,resource_id,joined_resources,lead_id,starts_at,ends_at,party_size,status,confirmed_at,version,google_meet,google_sync_status,google_problem,google_meet_url,series_id,lead:leads(display_name)",
         )
         .eq("organization_id", organizationId);
       if (leadId) query = query.eq("lead_id", leadId);
@@ -198,7 +201,7 @@ export async function getAgenda(
     throw new Error("Não foi possível consultar a agenda.");
   return {
     settings: settings.data ?? {
-      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24, waitlist_minutes: 60,
+      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24, waitlist_minutes: 60, series_by_agent: true,
       default_resource_id: null,
       enabled: false,
       timezone: "America/Sao_Paulo",
@@ -226,6 +229,24 @@ type SlotOptions = {
 const blockGroup = (key: unknown) => typeof key === "string" && key.startsWith("all:") ? key.slice(0, key.lastIndexOf(":")) : undefined;
 const ownerKey = (r: AgendaResource) => r.owner_key ?? `${r.kind}:${(r.name ?? r.id).trim().replace(/\s+/g, " ").toLowerCase()}`;
 const spaceKey = (r: AgendaResource) => r.space_key ?? (r.shared_space?.trim().replace(/\s+/g, " ").toLowerCase() || null);
+
+/** Days of a fixed time too far ahead to be bookings already. */
+async function keptBySeries(client: SupabaseClient, org: string, since: string, until: string, timezone: string, resources: AgendaResource[], leadId?: string) {
+  const last = calendarDate(until, timezone);
+  let query = client.from("customer_agenda_series").select("id,resource_id,joined_resources,first_day,start_time,every_weeks,last_day,made_until").eq("organization_id", org).eq("status", "active").lt("made_until", last);
+  if (leadId) query = query.neq("lead_id", leadId);
+  const rows = await query.limit(1000);
+  if (rows.error) throw new Error("Não foi possível consultar os horários fixos.");
+  return ((rows.data ?? []) as Array<{ id: string; resource_id: string; joined_resources: string[]; first_day: string; start_time: string; every_weeks: number; last_day: string | null; made_until: string }>).flatMap(row => {
+    const minutes = resources.find(r => r.id === row.resource_id)?.duration_minutes ?? 0, kept: Array<{ id: string; resource_id: string; joined_resources: string[]; starts_at: string; ends_at: string }> = [];
+    for (let day = row.first_day; day <= last && (!row.last_day || day <= row.last_day); day = shiftDate(day, 7 * row.every_weeks)) {
+      if (day <= row.made_until || day < calendarDate(since, timezone)) continue;
+      const starts_at = agendaLocalInstant(`${day}T${row.start_time.slice(0, 5)}`, timezone);
+      kept.push({ id: row.id, resource_id: row.resource_id, joined_resources: row.joined_resources, starts_at, ends_at: new Date(Date.parse(starts_at) + minutes * 60000).toISOString() });
+    }
+    return kept;
+  });
+}
 
 /** Real openings of one or many tables/people, each already carrying who takes it. The booking function re-checks everything under a lock. */
 export async function poolAppointments(client: SupabaseClient, organizationId: string, resourceIds: string[], from: Date, options: SlotOptions = {}): Promise<AgendaSlot[]> {
@@ -256,7 +277,7 @@ export async function poolAppointments(client: SupabaseClient, organizationId: s
       if (data.length < 1000) return rows;
     }
   };
-  const [busy, blocks, held] = await Promise.all([
+  const [busy, blocks, held, fixed] = await Promise.all([
     read(first => client.from("customer_agenda_bookings").select("id,resource_id,joined_resources,starts_at,ends_at").eq("organization_id", organizationId)
       .eq("status", "booked").lt("starts_at", until).gt("ends_at", since).order("id").range(first, first + 999), "Não foi possível consultar a disponibilidade."),
     read(first => client.from("customer_agenda_blocks").select("id,resource_id,starts_at,ends_at").eq("organization_id", organizationId)
@@ -266,8 +287,9 @@ export async function poolAppointments(client: SupabaseClient, organizationId: s
         .eq("status", "offered").gt("offer_expires_at", new Date().toISOString()).lt("offered_start", until).gt("offered_end", since);
       return (options.leadId ? query.neq("lead_id", options.leadId) : query).order("id").range(first, first + 999);
     }, "Não foi possível consultar as vagas guardadas."),
+    keptBySeries(client, organizationId, since, until, settings.data.timezone, all, options.leadId),
   ]);
-  const taken = [...busy, ...held].filter(b => !excludeBookingId || b.id !== excludeBookingId).map(b => ({ ids: [b.resource_id, ...(b.joined_resources ?? [])], start: Date.parse(b.starts_at),
+  const taken = [...busy, ...held, ...fixed].filter(b => !excludeBookingId || b.id !== excludeBookingId).map(b => ({ ids: [b.resource_id, ...(b.joined_resources ?? [])], start: Date.parse(b.starts_at),
     end: Date.parse(b.ends_at) + (all.find(r => r.id === b.resource_id)?.buffer_minutes ?? 0) * 60000 }));
   const google = resources.some(r => r.google_connected) ? await import("./agenda-google") : null;
   const members = await Promise.all(resources.map(async resource => {
@@ -406,6 +428,9 @@ export function agendaErrorMessage(message: string) {
       "Esse horário acabou de ser ocupado. Escolha outra opção.",
     OUTSIDE_HOURS:
       "O horário está fora do funcionamento ou em uma data bloqueada.",
+    SERIES_RESOURCE: "Este atendimento está ligado ao Google Agenda e não aceita horário fixo.",
+    SERIES_LIMIT: "Este cliente já tem cinco horários fixos. Encerre um antes de criar outro.",
+    STALE_SERIES: "Esse horário fixo já foi encerrado ou mudou. Atualize antes de continuar.",
     TOO_SOON: "Esse horário está muito próximo. A empresa pede mais antecedência.",
     STALE_BOOKING:
       "Esse agendamento foi atualizado. Recarregue antes de continuar.",

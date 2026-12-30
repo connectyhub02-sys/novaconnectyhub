@@ -594,7 +594,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "12d28e2671"
+      "stamp": "5c7f779f85"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -797,7 +797,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "e3c8695511"
+      "stamp": "9d1c55f04f"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -1317,7 +1317,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "f7c73fca11"
+      "stamp": "e9738e1ae5"
     },
     "/dashboard/redes-sociais": {
       "removed": false,

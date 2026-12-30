@@ -7,18 +7,21 @@ import { AgendaSetup, DeactivateAgenda, type AgendaSettings } from "./agenda-set
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaLocalInstant, calendarDate, shiftDate } from "@/lib/automations/calendar-view";
 import { poolChoices, resourceNames } from "@/lib/automations/agenda-pool";
+import { AgendaSeriesList } from "./agenda-series";
+import { seriesRhythm, skippedText, type AgendaSeries, type SkippedDay } from "@/lib/automations/agenda-series-view";
 import { AgendaWaitlist } from "./agenda-waitlist";
 import { PanelTabs } from "./panel-tabs";
 import type { WaitlistEntry } from "@/lib/automations/agenda-waitlist-view";
 import { AgendaCalendar } from "./agenda-calendar";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
-import { CalendarDays, Hourglass, Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
+import { CalendarDays, Hourglass, Repeat, Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
 type Agenda = {
   settings: AgendaSettings;
   google?: CalendarConnection[];
   team?: AgendaTeam;
   waitlist?: WaitlistEntry[];
+  series?: AgendaSeries[];
   resources: AgendaResource[];
   bookings: AgendaBooking[];
   notices?: Array<{
@@ -50,7 +53,8 @@ export function CustomerAgendaPanel({
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [revision, setRevision] = useState(0);
-  const [view, setView] = useState<"calendar" | "waitlist">("calendar");
+  const [view, setView] = useState<"calendar" | "series" | "waitlist">("calendar");
+  const [weeks, setWeeks] = useState(0), [lastDay, setLastDay] = useState(""), [plan, setPlan] = useState<{ made: string[]; skipped: SkippedDay[]; startsAt: string } | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [googleResult,setGoogleResult]=useState("");
@@ -150,7 +154,7 @@ export function CustomerAgendaPanel({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       if (data.settings) {
-        setAgenda(current => ({...data,team:current?.team,waitlist:current?.waitlist,google:current?.google,notices:current?.notices}));
+        setAgenda(current => ({...data,team:current?.team,waitlist:current?.waitlist,series:current?.series,google:current?.google,notices:current?.notices}));
         if (payload.action === "set_enabled" && data.settings.enabled && !data.resources.length) setSettingsOpen(true);
         if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots(null); }
         setSelectedBooking(null);
@@ -168,6 +172,28 @@ export function CustomerAgendaPanel({
     } finally {
       setSaving(false);
     }
+  }
+  async function book(startsAt: string, acceptSkipped = false) {
+    const repeat = !rescheduling && weeks > 0;
+    const result = await action({
+      action: rescheduling ? "reschedule" : "book",
+      bookingId: rescheduling?.id,
+      version: rescheduling?.version,
+      ...(newContact && !rescheduling ? { contact: newContact } : { leadId }),
+      resourceId: chosenId,
+      any: anyone,
+      partySize: isTable ? party : 1,
+      startsAt,
+      requestKey,
+      ...(repeat ? { everyWeeks: weeks, lastDay: lastDay || undefined, acceptSkipped } : {}),
+    });
+    if (result?.plan) return setPlan({ ...result.plan, startsAt });
+    if (!result) return;
+    setBookingOpen(false);
+    setSlots(null);
+    setPlan(null);
+    setRescheduling(null);
+    if (repeat) setView("series");
   }
   const configured = agenda?.resources.some(r=>r.enabled && r.weekly_hours.length);
   const chosenId = resourceId.replace("any:", ""), anyone = resourceId.startsWith("any:");
@@ -217,7 +243,7 @@ export function CustomerAgendaPanel({
           <button type="button" disabled={!agenda.team||saving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white" onClick={()=>{setError("");setSettingsOpen(true);}}>Configurar agenda</button>
         </div>}
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" disabled={!configured || loading || saving} onClick={() => { setBookingOpen(true); setRescheduling(null); setSlots(null); setError(""); setNewContact(null); setParty(2); setDay(calendarDate(new Date(), timezone)); setResourceId(choices[0]?.value ?? ""); setRequestKey(crypto.randomUUID()); }}><Plus className="size-4" />Criar compromisso</button>
+          <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50" disabled={!configured || loading || saving} onClick={() => { setBookingOpen(true); setRescheduling(null); setSlots(null); setWeeks(0); setLastDay(""); setPlan(null); setError(""); setNewContact(null); setParty(2); setDay(calendarDate(new Date(), timezone)); setResourceId(choices[0]?.value ?? ""); setRequestKey(crypto.randomUUID()); }}><Plus className="size-4" />Criar compromisso</button>
           <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!agenda.team||saving} onClick={() => {setError("");setSettingsOpen(true);}}><Settings2 className="size-4" />Atendimentos e horários</button>
           <button type="button" className={`${button} inline-flex items-center gap-2`} disabled={!agenda.resources.length || saving} onClick={() => { setBlockOpen(true); setError(""); setResourceId("all"); setRequestKey(crypto.randomUUID()); }}><Lock className="size-4" />Bloquear período</button>
           <DeactivateAgenda saving={saving || loading} action={action} error={error}/>
@@ -257,15 +283,26 @@ export function CustomerAgendaPanel({
             </div>}
           </>}
           <div className="grid gap-3 sm:grid-cols-2">
-            {!rescheduling && <label className="text-sm sm:col-span-2">Atendimento ou mesa<select className={field} value={resourceId} onChange={e => { setResourceId(e.target.value); setSlots(null); }}>
+            {!rescheduling && <label className="text-sm sm:col-span-2">Atendimento ou mesa<select className={field} value={resourceId} onChange={e => { setResourceId(e.target.value); setSlots(null); setPlan(null); }}>
               <option value="">Escolha o atendimento ou mesa</option>{choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>}
-            <label className="text-sm">Dia<input className={field} type="date" min={calendarDate(new Date(), timezone)} value={day} onChange={e => { setDay(e.target.value); setSlots(null); }}/></label>
-            {isTable && <label className="text-sm">Quantas pessoas?<input className={field} type="number" inputMode="numeric" min={1} max={100} value={party || ""} onChange={e => { setParty(Number(e.target.value)); setSlots(null); }}/></label>}
+            <label className="text-sm">Dia<input className={field} type="date" min={calendarDate(new Date(), timezone)} value={day} onChange={e => { setDay(e.target.value); setSlots(null); setPlan(null); }}/></label>
+            {isTable && <label className="text-sm">Quantas pessoas?<input className={field} type="number" inputMode="numeric" min={1} max={100} value={party || ""} onChange={e => { setParty(Number(e.target.value)); setSlots(null); setPlan(null); }}/></label>}
           </div>
+          {!rescheduling && <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm">Repetir<select className={field} value={weeks} onChange={e => { setWeeks(Number(e.target.value)); setPlan(null); }}>
+              <option value={0}>Só esse dia</option><option value={1}>Toda semana, no mesmo horário</option><option value={2}>A cada 2 semanas</option><option value={3}>A cada 3 semanas</option><option value={4}>A cada 4 semanas</option></select></label>
+            {weeks > 0 && <label className="text-sm">Até o dia (opcional)<input className={field} type="date" min={day} value={lastDay} onChange={e => { setLastDay(e.target.value); setPlan(null); }}/></label>}
+          </div>}
           <button type="button" className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" disabled={saving || !resourceId || !day || (isTable && !party)}
             onClick={() => action({ action: "availability", bookingId: rescheduling?.id, resourceId: chosenId, any: anyone, day, localFrom: `${shiftDate(day, -1)}T00:00`, partySize: isTable ? party : 1 })}>
             {saving ? "Aguarde…" : "Ver horários livres"}</button>
-          {slots && <div>
+          {plan && <div role="alert" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+            <p className="font-semibold">Alguns dias ficam de fora</p>
+            <p>{skippedText(plan.skipped)}. Os outros {plan.made.length} dias das próximas semanas estão livres.</p>
+            <div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50" disabled={saving} onClick={() => book(plan.startsAt, true)}>Marcar assim mesmo</button>
+              <button type="button" className={button} disabled={saving} onClick={() => setPlan(null)}>Escolher outra hora</button></div>
+          </div>}
+          {slots && !plan && <div>
             <p className="mb-2 text-sm font-medium">{slots.length ? "Toque no horário para reservar" : "Nenhum horário livre nesse dia. Escolha outra data."}</p>
             {slots.length > 0 && !rescheduling && !(newContact ? newContact.name.trim() && newContact.phone.trim() : leadId) && <p className="mb-2 text-sm text-amber-800">Informe o contato para liberar os horários.</p>}
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -276,24 +313,7 @@ export function CustomerAgendaPanel({
                 title={anyone || isTable ? resourceNames([slot.resource_id ?? "", ...(slot.joined_resources ?? [])], agenda.resources) : undefined}
                 disabled={saving || (!rescheduling && !(newContact ? newContact.name.trim() && newContact.phone.trim() : leadId))}
                 className="min-h-9 rounded-lg border border-blue-300 bg-blue-50 px-2 text-sm font-semibold text-blue-900 hover:bg-blue-100 disabled:opacity-50"
-                onClick={async () => {
-                  const result = await action({
-                    action: rescheduling ? "reschedule" : "book",
-                    bookingId: rescheduling?.id,
-                    version: rescheduling?.version,
-                    ...(newContact && !rescheduling ? { contact: newContact } : { leadId }),
-                    resourceId: chosenId,
-                    any: anyone,
-                    partySize: isTable ? party : 1,
-                    startsAt: slot.starts_at,
-                    requestKey,
-                  });
-                  if (result) {
-                    setBookingOpen(false);
-                    setSlots(null);
-                    setRescheduling(null);
-                  }
-                }}
+                onClick={() => book(slot.starts_at)}
               >
                 {new Date(slot.starts_at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" })}
                 {(anyone || isTable) && slot.resource_id && <span className="block truncate text-[11px] font-normal">{slot.joined_resources?.length ? `${slot.joined_resources.length + 1} mesas juntas` : resourceNames([slot.resource_id], agenda.resources)}</span>}
@@ -303,7 +323,8 @@ export function CustomerAgendaPanel({
           </div>}
         </div>
         </DialogFrame>}
-        <PanelTabs label="Agenda" value={view} onChange={setView} items={[{ id: "calendar", label: "Calendário", icon: CalendarDays }, { id: "waitlist", label: `Lista de espera${agenda.waitlist?.length ? ` (${agenda.waitlist.length})` : ""}`, icon: Hourglass, iconColor: "#b45309" }]}/>
+        <PanelTabs label="Agenda" value={view} onChange={setView} items={[{ id: "calendar", label: "Calendário", icon: CalendarDays }, { id: "series", label: `Horários fixos${agenda.series?.length ? ` (${agenda.series.length})` : ""}`, icon: Repeat, iconColor: "#6d28d9" }, { id: "waitlist", label: `Lista de espera${agenda.waitlist?.length ? ` (${agenda.waitlist.length})` : ""}`, icon: Hourglass, iconColor: "#b45309" }]}/>
+        {view === "series" && <AgendaSeriesList series={agenda.series ?? []} bookings={agenda.bookings} resources={agenda.resources} timezone={timezone} saving={saving} action={action}/>}
         {view === "waitlist" && <AgendaWaitlist entries={agenda.waitlist ?? []} resources={agenda.resources} timezone={timezone} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} minutes={agenda.settings.waitlist_minutes ?? 0}
           choices={choices} leads={leads} search={search} onSearch={setSearch} saving={saving} error={error} action={action}/>}
         {view === "calendar" && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
@@ -321,6 +342,8 @@ export function CustomerAgendaPanel({
                   {booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], agenda.resources)}
                   {booking.party_size > 1 ? ` · ${booking.party_size} pessoas` : ""}
                 </p>
+                {booking.series_id && <p className="my-1 inline-flex items-center gap-1.5 rounded-md bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800"><Repeat className="size-3.5 shrink-0"/>{agenda.series?.find(s => s.id === booking.series_id) ? `Horário fixo: ${seriesRhythm(agenda.series.find(s => s.id === booking.series_id)!)}` : "Horário fixo encerrado"}</p>}
+                {booking.series_id && booking.status === "booked" && <p className="text-xs text-slate-500">Remarcar ou cancelar aqui muda só este dia.</p>}
                 <BookingSync booking={booking} run={googleAction} saving={saving} canManage={!!agenda.google}/>
                 <p className="text-slate-500">
                   {booking.lead?.display_name ??

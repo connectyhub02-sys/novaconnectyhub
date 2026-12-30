@@ -2,7 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { networkDay, shiftDay } from './performance-collect';
-import { readWhatsappChannel } from './whatsapp-delivery';
+import { numberAgents, numberName, readWhatsappChannel } from './whatsapp-delivery';
 import { siteVisitorDevice, siteVisitorName } from '@/lib/tracking/site-visitor-names';
 import { pickedOptions } from './whatsapp-extra';
 import { summarizeRoutines, summarizeWhatsappPosts, type RoutineStory, type WhatsappPerformance, type WhatsappPostResults, type WhatsappPostRow } from './whatsapp-posts-model';
@@ -105,8 +105,9 @@ export async function runDueWhatsappPosts(client: SupabaseClient, now = Date.now
 const columns = 'whatsapp_instance_id,key,target_jid,kind,origin,post_id,routine_id,title,place,published_at,audience,extra,options,reads,views,reactions,replies,clicks,clickers,answers,choices,returned,identified';
 async function numbersOf(client: SupabaseClient, ids: string[]): Promise<Record<string, string>> {
   if (!ids.length) return {};
-  const found = await client.from('whatsapp_instances').select('id,display_name,phone_number').in('id', [...new Set(ids)]);
-  return Object.fromEntries((found.data ?? []).map(i => [i.id, text(i.display_name) || text(i.phone_number) || 'WhatsApp']));
+  const found = await client.from('whatsapp_instances').select('id,display_name,phone_number,metadata').in('id', [...new Set(ids)]);
+  const agents = await numberAgents(client, found.data ?? []);
+  return Object.fromEntries((found.data ?? []).map(i => [i.id, numberName(i, agents.get(String(i.metadata?.agent_id ?? '')))]));
 }
 export async function whatsappPostPerformance(client: SupabaseClient, org: string, days: number, all: boolean, now = Date.now()): Promise<WhatsappPerformance> {
   const today = networkDay(now), instant = (day: string) => new Date(`${day}T00:00:00-03:00`).toISOString(), from = all ? '2000-01-01T00:00:00.000Z' : instant(shiftDay(today, -days)), before = all ? null : instant(shiftDay(today, -days * 2)), rows: WhatsappPostRow[] = [];

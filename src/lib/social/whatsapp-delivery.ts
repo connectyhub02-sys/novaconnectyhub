@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decryptCredentialValue } from '@/lib/security/credentials-crypto';
 import { loadUazapiCredentials } from '@/lib/whatsapp/uazapi-credentials';
+import { readWhatsappInstanceProfileImageUrl } from '@/lib/whatsapp/instance-profile-image';
 import { fetchWhatsappOutbound } from '@/lib/whatsapp/outbound-delivery';
 import type { SocialShell } from './policy';
 import { statusText, whatsappSteps, type WhatsappExtra, type WhatsappFile } from './whatsapp-extra';
@@ -12,6 +13,8 @@ export type WhatsappPublishingInstance = {
   phoneNumber: string | null;
   status: string;
   scope: 'organization' | 'platform';
+  /** The WhatsApp picture first, then the agent's own. WhatsApp links expire, so the screen tries the next one. */
+  photos?: string[];
 };
 
 export type WhatsappPublishingTarget = {
@@ -69,6 +72,22 @@ function instanceLabel(row: InstanceRow): string {
   return 'WhatsApp conectado';
 }
 
+/** The code given to a connection ("empresa-atendimento-acc83d76") says nothing to the owner. */
+const technicalName = /-[0-9a-f]{8}$/i;
+type NumberAgent = { name: string | null; persona_name: string | null; avatar_url: string | null };
+/** Who answers on this number, as the owner knows them. The phone is shown apart. */
+export function numberName(row: Pick<InstanceRow, 'display_name' | 'phone_number' | 'metadata'>, agent?: NumberAgent | null): string {
+  const display = (row.display_name ?? '').trim(), saved = typeof row.metadata?.agent_name === 'string' ? row.metadata.agent_name.trim() : '';
+  return agent?.persona_name?.trim() || agent?.name?.trim() || saved || (technicalName.test(display) ? '' : display) || 'WhatsApp conectado';
+}
+export async function numberAgents(client: SupabaseClient, rows: readonly Pick<InstanceRow, 'metadata'>[]): Promise<Map<string, NumberAgent>> {
+  const ids = [...new Set(rows.map(row => row.metadata?.agent_id).filter((id): id is string => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)))];
+  if (!ids.length) return new Map();
+  // Without the name the number still appears, so this never blocks publishing.
+  const found = await client.from('agent_registry').select('id,name,persona_name,avatar_url').in('id', ids);
+  return new Map(((found.data ?? []) as Array<NumberAgent & { id: string }>).map(agent => [agent.id, agent]));
+}
+
 /** A channel the number only follows cannot receive a post from it. */
 const canPost = (t: TargetRow) => t.target_type !== 'newsletter' || t.is_admin !== false;
 
@@ -113,6 +132,7 @@ export async function listWhatsappPublishingOverview(
   }
 
   const results = await Promise.all(queries);
+  const agents = await numberAgents(client, results.flatMap(res => (res.data ?? []) as InstanceRow[]));
   const byId = new Map<string, WhatsappPublishingInstance>();
   for (let i = 0; i < results.length; i++) {
     const res = results[i];
@@ -120,9 +140,11 @@ export async function listWhatsappPublishingOverview(
     for (const row of res.data as InstanceRow[]) {
       if (!row.instance_token_encrypted || byId.has(row.id)) continue;
       const isPlatform = Boolean(row.metadata?.admin_whatsapp);
+      const agent = agents.get(String(row.metadata?.agent_id ?? ''));
       byId.set(row.id, {
         id: row.id,
-        label: instanceLabel(row),
+        label: numberName(row, agent),
+        photos: [readWhatsappInstanceProfileImageUrl(row.metadata), agent?.avatar_url].filter((url): url is string => Boolean(url)),
         phoneNumber: row.phone_number ?? null,
         status: row.status,
         scope: isPlatform ? 'platform' : 'organization',
@@ -131,6 +153,9 @@ export async function listWhatsappPublishingOverview(
   }
 
   const instances = Array.from(byId.values());
+  // The same agent on two numbers: only the phone tells them apart in the lists.
+  const repeated = new Set(instances.map(i => i.label).filter((label, i, all) => all.indexOf(label) !== i));
+  for (const i of instances) if (repeated.has(i.label) && i.phoneNumber) i.label = `${i.label} (${i.phoneNumber})`;
   if (!instances.length) return { instances: [], targets: [] };
 
   const targetRes = await client

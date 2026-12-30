@@ -1439,6 +1439,12 @@
     "set_waitlist": [
      "minutes"
     ],
+    "set_series": [
+     "allowed"
+    ],
+    "series_end": [
+     "seriesId"
+    ],
     "waitlist_add": [
      "resourceId",
      "any",
@@ -1502,7 +1508,17 @@
      "partySize",
      "day"
     ],
-    "book": [],
+    "book": [
+     "everyWeeks",
+     "startsAt",
+     "lastDay",
+     "partySize",
+     "requestKey",
+     "id",
+     "made",
+     "skipped",
+     "acceptSkipped"
+    ],
     "reschedule": [
      "resourceId",
      "leadId",
@@ -1513,9 +1529,7 @@
      "id",
      "bookingId",
      "version",
-     "partySize",
-     "agent_id",
-     "agentId"
+     "partySize"
     ]
    }
   }

@@ -19,7 +19,7 @@ import { PanelTabs } from "./panel-tabs";
 export type AgendaSettings = {
   enabled: boolean; timezone: string; default_resource_id?: string | null;
   store_booking_channel?: 'direct' | 'whatsapp' | 'both'; store_table_button?: boolean; join_tables?: boolean;
-  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number; waitlist_minutes?: number;
+  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number; waitlist_minutes?: number; series_by_agent?: boolean;
 };
 type Props = {
   /** Only our own operation receives the Google connections. */
@@ -316,6 +316,10 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             </select>
           </label>
           <p className="text-xs text-slate-600">A escolha do calendário é salva ao selecionar. Se houver vários atendimentos e nenhum padrão, vincule cada item do catálogo diretamente.</p>
+          <label className="block font-medium">Horário fixo (toda semana, no mesmo dia e hora)
+            <select className={field} value={settings.series_by_agent===false?"team":"agent"} disabled={saving} onChange={async e=>{if(await action({action:"set_series",allowed:e.target.value==="agent"}))setNotice("Horário fixo atualizado.");}}>
+              <option value="agent">O agente marca quando o cliente pedir</option><option value="team">Só a equipe marca, pelo painel</option></select>
+          </label>
           <label className="block font-medium">Fuso horário da empresa<select className={field} value={zone} onChange={e=>setZone(e.target.value)}>
             {Array.from(new Set([...Object.keys(agendaTimezones),settings.timezone])).map(z=><option value={z} key={z}>{agendaTimezoneLabel(z)}</option>)}</select></label>
           <button type="button" className={button} disabled={saving||zone===settings.timezone} onClick={async()=>{if(await action({action:"set_timezone",timezone:zone}))setNotice("Fuso horário atualizado.");}}>Salvar fuso</button>

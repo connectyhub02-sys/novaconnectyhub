@@ -44,7 +44,7 @@ function fixture(options: { leadName?: string | null; bookings?: Array<Record<st
     const q = f.client.from(table);
     return Object.assign(q, { delete: () => { f.tables[table] = []; return q; } });
   } };
-  const agendaModule = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "@/lib/voice-pilot/brief":voiceBrief, "./agenda": agenda, "./agenda-activation": agendaActivation, "./agenda-pool": agendaPool, "./calendar-view": calendarView, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { Date });
+  const agendaModule = serverModuleHarness<typeof Agent>("src/lib/automations/agenda-agent.ts", { "@/lib/voice-pilot/brief":voiceBrief, "./agenda-series": { listSeries: async () => [] }, "./agenda": agenda, "./agenda-activation": agendaActivation, "./agenda-pool": agendaPool, "./calendar-view": calendarView, "@/lib/billing/gemini-metering": { meterGeminiGenerationUsage: vi.fn() } }, [], { Date });
   const assertCurrent = vi.fn(async () => {});
   const prepare = (extra: Pick<Parameters<typeof agendaModule.prepareAgendaTools>[0],"appointmentItems"|"storeItemId"|"voice"> = {}) => agendaModule.prepareAgendaTools({ ...extra, client: client as never, organizationId: "org", conversationId: "chat", leadId: "lead", leadName: options.leadName === undefined ? "Ana" : options.leadName, agentId: "agent", runId: "run", assertCurrent });
   return { ...f, rpc, prepare, assertCurrent };
@@ -70,7 +70,7 @@ describe("agenda by tools (flag v2): the agent interprets, the calendar decides"
     const f = fixture({ bookings: [existing()] });
     const session = await f.prepare();
     expect(session.enabled).toBe(true);
-    expect(session.declarations.map(tool => tool.name)).toEqual(["ver_horarios", "agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca"]);
+    expect(session.declarations.map(tool => tool.name)).toEqual(["ver_horarios", "agendar_horario", "remarcar_agendamento", "cancelar_agendamento", "confirmar_presenca", "criar_horario_fixo", "encerrar_horario_fixo"]);
     expect(session.context).toContain("S1 = Limpeza de pele (60 min)");
     expect(session.context).toContain("R1 = Limpeza de pele em terça-feira, 17/09");
     expect(session.context).toContain("Só diga que agendou, remarcou, cancelou ou confirmou depois que a ferramenta devolver ok");
