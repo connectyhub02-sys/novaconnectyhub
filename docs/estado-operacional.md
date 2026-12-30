@@ -1,8 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## Atendimento com mais de um agente — 30/12/2026 (no ar)
+
+- No ar: `57d932e1` no slot b. Volta: slot a (`321fcdf3`). Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.
+- Mesma tela no painel administrativo e no do cliente. Com dois ou mais agentes, aparecem botões com foto, nome, final do número e quantidade; cada conversa mostra quem atende, e o topo mostra agente e final do número. O filtro é por agente, não por conexão.
+- Corrigido: o limite de contatos carregados (80 no cliente) somava todos os agentes, e um agente movimentado escondia as conversas do outro. Agora cada número tem parte reservada. A página de leads mostra o agente da conversa, e não o mais recente da empresa.
+- "WhatsApp Externo" virou "Fora do painel" (resposta pelo celular ou WhatsApp Web).
+- Conferido em produção com a sessão do administrador: Eliane 18, Magno Macedo 13 e 10 sem agente (Instagram, Messenger e formulários); filtros e topo corretos.
+- **Falta provar:** a tela com a sessão de um cliente que tenha dois agentes; hoje nenhuma empresa cliente tem dois números conectados com agente. Conversas de números arquivados continuam fora da lista, como antes.
+
 ## Reserva paga na agenda — 30/12/2026 (no ar, desligada para todas as empresas)
 
-- No ar: `321fcdf3` no slot a. Volta: slot b (`50c52028`), que estava no ar antes. Migração `0385_agenda_charges` aplicada; 4 configurações, 5 reservas e 21 eventos iguais antes e depois, nenhuma empresa liberada e nenhuma cobrança. Inngest registrado, etapa `check-agenda-charges` rodando a cada 2 minutos sem erro. Saúde, página inicial, login, bloqueio sem sessão e leitura da agenda com a sessão do administrador conferidos.
+- Publicada em `321fcdf3`. Migração `0385_agenda_charges` aplicada; 4 configurações, 5 reservas e 21 eventos iguais antes e depois, nenhuma empresa liberada e nenhuma cobrança. Inngest registrado, etapa `check-agenda-charges` rodando a cada 2 minutos sem erro. Saúde, página inicial, login, bloqueio sem sessão e leitura da agenda com a sessão do administrador conferidos.
 - Quatro opções por serviço: Reserva grátis (padrão), Sinal (descontado no dia), Reserva vendida (valor cheio) e Taxa de reserva (não descontada). Só a administração libera cada empresa (`charges_allowed`); depois a empresa precisa ter o Asaas dela conectado e ligar em cada serviço. Mínimo de R$ 5,00.
 - O agente diz valor e regra, e só gera o Pix com o aceite, nome e CPF ou CNPJ (`reservar_com_pix`, `pagamento_da_reserva`). Horário guardado por 30 minutos (ajustável); sem pagamento, o Pix é cancelado e o horário volta. Pagou, reserva e confirma sozinho.
 - Cancelou no prazo (24 h por padrão) ou a empresa cancelou: devolução integral, por toque da equipe em Pagamentos. Depois do prazo ou falta: fica com a empresa, e o cliente não remarca sozinho.
