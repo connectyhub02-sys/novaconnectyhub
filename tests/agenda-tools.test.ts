@@ -90,6 +90,22 @@ describe("agenda by tools (flag v2): the agent interprets, the calendar decides"
     expect(session.outcome.changed).toBe(false);
   });
 
+  it("tells every free hour of the day, so an open hour outside the suggestions is never denied", async () => {
+    const f = fixture();
+    const session = await f.prepare();
+    const result = await session.execute("ver_horarios", { data: "2030-09-16" });
+    expect(String(result.todos_os_livres_do_dia)).toMatch(/09:00.*15:00.*17:00/);
+    expect(await session.execute("ver_horarios", { data: "2030-09-16", hora: "15:00" })).toMatchObject({ ok: true, horario_pedido: "livre" });
+    expect(JSON.stringify(session.declarations[0].parameters)).toContain('"hora"');
+  });
+
+  it("says it is a holiday instead of calling the day full", async () => {
+    const f = fixture();
+    f.tables.customer_agenda_resources[0].closed_on_holidays = true;
+    const session = await f.prepare();
+    expect(await session.execute("ver_horarios", { data: "2030-11-15" })).toMatchObject({ ok: false, motivo: expect.stringContaining("Proclamação da República") });
+  });
+
   it("books the slot the customer chose and returns the calendar's own confirmation", async () => {
     const f = fixture();
     const session = await f.prepare();

@@ -8,6 +8,8 @@ import { getAgenda, availableAppointments, agendaErrorMessage, closeAppointments
 import { agendaGroups, bookablePool, largestParty, nearestSlots, resourceNames, poolKey } from "./agenda-pool";
 import { resolveAgendaResourceId } from "./agenda-activation";
 import { calendarDate } from "./calendar-view";
+import { closedHoliday } from "./holidays";
+import { isMeetingLink } from "./meeting-link";
 
 export type AgendaTurnResult = {
   disabled?: boolean;
@@ -554,6 +556,7 @@ export const agendaToolDeclarations = [
       profissional: { type: "string", description: "Pessoa que o cliente pediu (P1, P2...), só quando o contexto listar profissionais e ele tiver preferência. Sem isso, vale quem estiver livre." },
       item: { type: "string", description: `Item do catálogo que se agenda (I1, I2...), se o cliente escolheu um. ${referenceDescription}` },
       data: { type: "string", description: "Dia desejado no formato AAAA-MM-DD, no horário local da empresa. Sem data, consulta os próximos dias." },
+      hora: { type: "string", description: "Hora que o cliente pediu nesse dia, no formato HH:MM. Informe junto com a data para saber se aquele horário está livre." },
       pessoas: { type: "integer", description: "Número de pessoas, só para reserva de mesa." },
       reserva: { type: "string", description: "Reserva que será remarcada (R1...), para não contar o próprio horário como ocupado." },
     } },
@@ -598,6 +601,7 @@ export const agendaToolInstructionLines = [
   "- Quando o cliente escolher ou pedir um dia e horário concretos, use agendar_horario sem pedir confirmação extra. Se a ferramenta pedir o nome, pergunte o nome e agende quando ele responder.",
   "- Só diga que agendou, remarcou, cancelou ou confirmou depois que a ferramenta devolver ok, usando o dia, a hora e o local que ela devolveu. Se ela recusar, explique o motivo com naturalidade e ofereça as alternativas devolvidas.",
   "- Cancelar um pedido de compra não é cancelar agendamento. Se não estiver claro qual reserva o cliente quer mudar, pergunte.",
+  "- Antes do horário, o sistema pergunta ao cliente se ele vem. Se ele responder que sim, use confirmar_presenca. Se não puder vir, ofereça remarcar com ver_horarios antes de cancelar.",
   "- Não mostre as referências (S1, I1, R1) ao cliente. O responsável é avisado pelo sistema a cada agendamento; não diga que vai avisar ninguém.",
 ];
 
@@ -718,12 +722,15 @@ export async function prepareAgendaTools(input: {
     const snapshot = booking.appointment_context && Object.keys(booking.appointment_context).length ? booking.appointment_context : null;
     const address = snapshot ? snapshot.location_address : resource.location_address;
     const voice = !booking.google_meet && resource.kind === "service" && isVoiceService(resource.service_name);
-    const url = booking.google_meet || voice ? null : snapshot ? snapshot.location_url : resource.location_url;
+    const place = snapshot ? snapshot.location_url : resource.location_url;
+    // The booking message sent by the system already carries the room.
+    const online = !booking.google_meet && !voice && isMeetingLink(place);
+    const url = booking.google_meet || voice || online ? null : place;
     outcome.changed = true;
     outcome.bookingId = booking.id;
     if (url && !outcome.actionUrls.includes(url)) outcome.actionUrls.push(url);
     const tables = resource.kind === "table" ? resourceNames([resource.id, ...(booking.joined_resources ?? [])], agenda.resources) : "";
-    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, ...(tables ? { mesa: tables } : pooledNames.has(resource.id) ? { profissional: resource.name } : {}), quando: label(booking.starts_at), local: voice ? "Ligação pelo WhatsApp. Antes de ligar é preciso confirmar por mensagem se pode falar naquele momento." : booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : address || (url ? "link de localização enviado junto" : "não cadastrado: combine com o responsável") };
+    return { servico: snapshot?.item_title || snapshot?.service_name || resource.service_name, ...(tables ? { mesa: tables } : pooledNames.has(resource.id) ? { profissional: resource.name } : {}), quando: label(booking.starts_at), local: voice ? "Ligação pelo WhatsApp. Antes de ligar é preciso confirmar por mensagem se pode falar naquele momento." : booking.google_meet ? "Google Meet. O link depende da criação da sala. Não invente URL nem afirme que já foi enviado." : online ? "Reunião online. O link da sala chega em seguida, em outra mensagem. Não escreva o link nem invente outro." : address || (url ? "link enviado junto" : "não cadastrado: combine com o responsável") };
   };
   const writeError = async (message: string, pool: AgendaResource[], start: Date, party: number, exclude?: string) => {
     const reasons: Record<string, string> = { SLOT_UNAVAILABLE: "Esse horário não está livre.", OUTSIDE_HOURS: "Esse horário está fora do atendimento ou numa data bloqueada.", TOO_SOON: "Esse horário está muito próximo: a empresa pede mais antecedência.", INVALID_APPOINTMENT: "Esse horário não pode ser reservado (já passou ou os dados não conferem)." };
@@ -733,6 +740,7 @@ export async function prepareAgendaTools(input: {
   };
 
   const dayOf = (at: string) => calendarDate(at, timezone);
+  const clock = (at: string) => new Date(at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" });
   /** Without a date, two openings of each of the next days say more than one whole morning. */
   const acrossDays = <T extends { starts_at: string }>(slots: T[]) => {
     const days = new Map<string, T[]>();
@@ -756,11 +764,11 @@ export async function prepareAgendaTools(input: {
         { party, excludeBookingId: reschedule?.id, calendarDay: day, customer: true, limit: day ? 100 : 700, prefer: own?.id });
       const spread = day ? selectSpreadSlots(slots, minutes, 6) : acrossDays(slots);
       const hour = day && typeof args.hora === "string" && /^\d{2}:\d{2}$/.test(args.hora) ? args.hora : undefined;
-      const wanted = hour ? slots.find(slot => new Date(slot.starts_at).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" }) === hour) : undefined;
+      const wanted = hour ? slots.find(slot => clock(slot.starts_at) === hour) : undefined;
       const chosen = wanted ? [wanted, ...nearestSlots(slots, Date.parse(wanted.starts_at), dayOf, 6, Math.max(minutes, 60)).filter(slot => slot.starts_at !== wanted.starts_at)] : spread;
       return chosen.length
-        ? { ok: true, servico: pool[0].service_name, ...(hour && { horario_pedido: wanted ? "livre" : "indisponível, ofereça outro" }), horarios: slotList(chosen), observacao: "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
-        : fail(day ? "Não há vaga nesse dia. Pergunte outra data." : "Não há vaga nos próximos dias. Pergunte outra data.");
+        ? { ok: true, servico: pool[0].service_name, ...(hour && { horario_pedido: wanted ? "livre" : "indisponível, ofereça outro" }), horarios: slotList(chosen), ...(day && slots.length > chosen.length && { todos_os_livres_do_dia: [...new Set(slots.map(slot => clock(slot.starts_at)))].join(", ") }), observacao: day && slots.length > chosen.length ? "Ainda não há reserva. Em horarios estão só algumas sugestões; o dia inteiro está em todos_os_livres_do_dia. Só diga que uma hora não está livre se ela não aparecer ali." : "Ainda não há reserva. Ofereça estes horários e agende quando o cliente escolher." }
+        : fail(day && pool.every(r => closedHoliday(r, day)) ? `Nesse dia é feriado (${closedHoliday(pool[0], day)}) e não há atendimento. Pergunte outra data.` : day ? "Não há vaga nesse dia. Pergunte outra data." : "Não há vaga nos próximos dias. Pergunte outra data.");
     }
     if (name === "agendar_horario") {
       const target = resolveResource(args);

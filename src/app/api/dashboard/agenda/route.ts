@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     const requests = await client.from("customer_agenda_requests").select("id,status,reason,due_at").eq("organization_id", org).order("created_at", { ascending: false }).limit(20);
     if (requests.error) throw new Error("Não foi possível consultar encaminhamentos.");
     const agenda = await getAgenda(client, org, undefined, period);
-    const connections = request.nextUrl.searchParams.get("setup")==="true" && (workspace.profile.isPlatformAdmin || ["owner","admin"].includes(workspace.organization?.role ?? ""))
+    const connections = request.nextUrl.searchParams.get("setup")==="true" && workspace.profile.isPlatformAdmin && workspace.organization?.planCode === "internal"
       ? await client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org)
       : null;
     return NextResponse.json({
@@ -172,6 +172,11 @@ export async function POST(request: NextRequest) {
         whatsapp_enabled: choice !== "manual", updated_at: new Date().toISOString(),
       }).eq("organization_id", org).select("organization_id").single();
       if (saved.error) throw new Error("Não foi possível salvar o atendente da agenda.");
+    } else if (body.action === "set_presence") {
+      if (![0, 3, 24, 48].includes(body.hours)) throw new Error("Escolha quando perguntar se o cliente vem.");
+      await requireAgendaActivation(client, org);
+      const saved = await client.from("customer_agenda_settings").update({ presence_hours: body.hours, updated_at: new Date().toISOString() }).eq("organization_id", org);
+      if (saved.error) throw new Error("Não foi possível salvar a confirmação de presença.");
     } else if (body.action === "set_default_resource") {
       if (body.resourceId !== null) {
         if (!uuid.test(body.resourceId ?? "")) throw new Error("Atendimento inválido.");
@@ -237,9 +242,9 @@ export async function POST(request: NextRequest) {
       // Shared rules of one service. Each table or person keeps its own name and size.
       if (!Array.isArray(body.resourceIds) || !body.resourceIds.length || body.resourceIds.length > 300 || body.resourceIds.some((id: unknown) => typeof id !== "string" || !uuid.test(id)))
         throw new Error("Escolha os cadastros que mudam.");
-      const { service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled } = validateResource({ ...(body.resource ?? {}), name: "x", capacity: 1 });
+      const { service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled, closed_on_holidays, open_holidays } = validateResource({ ...(body.resource ?? {}), name: "x", capacity: 1 });
       const saved = await client.from("customer_agenda_resources")
-        .update({ service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled })
+        .update({ service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled, closed_on_holidays, open_holidays })
         .eq("organization_id", org).in("id", body.resourceIds).select("id");
       if (saved.error || saved.data?.length !== new Set(body.resourceIds).size) throw new Error("Falha ao salvar o serviço. Atualize a página e confira.");
       if (typeof body.joinTables === "boolean") {

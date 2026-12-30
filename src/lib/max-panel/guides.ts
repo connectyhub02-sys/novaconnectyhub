@@ -7,11 +7,13 @@ export const guides: Guide[] = [
     text: `Leia antes: GET /api/dashboard/agenda (params from e to em AAAA-MM-DD, search para achar o contato). Traz settings, resources (atendimentos), bookings (id, version, lead_id), leads e atendentes. Datas com fuso, ex. 2026-12-28T14:00:00-03:00.
 set_enabled {enabled}. set_agent {choice: id do agente | "auto" | "manual"}. set_store_booking {channel: direct|whatsapp|both, tableButton}. set_default_resource {resourceId ou null}. set_timezone {timezone}.
 create_resource {resource} e update_resource {resourceId, resource}: resource = {name, service_name, kind: service|table, duration_minutes, capacity, return_days ou null, weekly_hours: [{days:[1..7, 1 é segunda], start:"09:00", end:"18:00"}], blocked_dates:["AAAA-MM-DD"], enabled}. Na edição mande o atendimento inteiro, lido antes, com a mudança: o que faltar some.
+closed_on_holidays fecha nos feriados nacionais; open_holidays:["AAAA-MM-DD"] lista os que abrem. set_presence {hours: 0|3|24|48} diz quantas horas antes perguntar ao cliente se ele vem (0 não pergunta).
+Reunião online: o link fixo da sala vai em location_url.
 O atendimento também aceita buffer_minutes (deslocamento ou preparo depois), min_notice_minutes (antecedência mínima do cliente) e pooled (quem estiver livre atende).
 Várias mesas ou pessoas de uma vez: create_resources {resources:[um por mesa ou pessoa, ex. "Mesa 01" capacity 4], joinTables}. Regras de um serviço inteiro: update_resources {resourceIds, resource (regras completas, lidas antes), joinTables}; nomes e lugares não mudam. joinTables junta mesas para grupo maior.
 availability {resourceId, from, day:"AAAA-MM-DD", any:true, partySize} mostra horários livres; any:true deixa o sistema escolher a mesa ou a pessoa do mesmo serviço. Não pergunte o número da mesa. block {resourceId ou "all" para fechar tudo, startsAt, endsAt, title, requestKey:"$uuid"}; unblock {blockId} (o que fechou junto abre junto).
 book {resourceId, any:true, leadId, startsAt, partySize, requestKey:"$uuid"}; para quem não está cadastrado mande contact {name, phone} no lugar de leadId. reschedule {resourceId da reserva, leadId, startsAt, partySize, requestKey, bookingId, version}. confirm, cancel, complete, no_show {bookingId, version}. A pessoa pode receber aviso no WhatsApp: diga isso ao pedir o sim.
-Google Agenda: POST /api/dashboard/agenda/google com companyId:"$company". connections lista; configure {resourceId, meet, inviteEmail}; disconnect {resourceId}. Conectar uma conta só na tela.`,
+Google Agenda (só na sede): POST /api/dashboard/agenda/google com companyId:"$company". connections lista; configure {resourceId, meet, inviteEmail}; disconnect {resourceId}. Conectar uma conta só na tela.`,
   },
   {
     name: "Ligações", words: "recado orientacao numero cliente avisar ligacao ligacoes telefone voz sdr receptor chamada gravacao receber ligar minutos",

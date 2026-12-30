@@ -13,7 +13,7 @@ export async function calendarOwner(){
   if(!w?.organization || !["owner","admin"].includes(w.organization.role)) return null;
   const client=createServiceClient(),org=w.organization.id;
   await assertBillableAccess({organizationId:org,client});
-  return {client,org,user:w.user.id,admin:w.profile.isPlatformAdmin};
+  return {client,org,user:w.user.id,admin:w.profile.isPlatformAdmin,internal:w.organization.planCode==="internal"};
 }
 
 export async function startCalendar(owner:NonNullable<Awaited<ReturnType<typeof calendarOwner>>>,resourceId:string){
@@ -38,6 +38,7 @@ export async function finishCalendar(state:string,code?:string){
     const owner=await calendarOwner();
     if(!owner) throw new Error("session");
     const {client,org,user}=owner;
+    if(!owner.admin || !owner.internal) throw new Error("scope");
     if(owner.admin) back.pathname="/admin/operacao/agenda";
     const result=await client.from("customer_agenda_google_states").delete().eq("state",state.slice(7))
       .eq("organization_id",org).eq("user_id",user).gt("expires_at",new Date().toISOString()).select("resource_id").single();

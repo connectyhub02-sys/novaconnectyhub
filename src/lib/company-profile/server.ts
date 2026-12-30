@@ -7,6 +7,7 @@ import { validateResource, type AgendaResource } from "@/lib/automations/agenda"
 import { listOrganizationLocations, replaceOrganizationLocations } from "@/lib/company-locations/server";
 import { formatOrganizationLocationAddress } from "@/lib/company-locations/shared";
 import type { AgentActivityId } from "@/lib/whatsapp/activity-presets";
+import { isMeetingLink } from "@/lib/automations/meeting-link";
 import { planAgenda, type PlannedResource } from "./agenda-plan";
 import { companyFacts, nothingLive, type LiveSetup } from "./facts";
 import { activeAnswers, activityQuestions, answerIs, validAnswer, type Answers, type AnswerValue } from "./questions";
@@ -55,7 +56,7 @@ export async function saveCompanyAnswers(client: SupabaseClient, input: { organi
 export async function readLiveSetup(client: SupabaseClient, organizationId: string, agentId?: string | null): Promise<LiveSetup> {
   const [settings, resources, google, shipping] = await Promise.all([
     client.from("customer_agenda_settings").select("enabled,booking_agent_id,whatsapp_enabled").eq("organization_id", organizationId).maybeSingle(),
-    client.from("customer_agenda_resources").select("kind,service_name,name,weekly_hours").eq("organization_id", organizationId).eq("enabled", true),
+    client.from("customer_agenda_resources").select("kind,service_name,name,weekly_hours,location_url").eq("organization_id", organizationId).eq("enabled", true),
     client.from("customer_agenda_google_connections").select("resource_id,meet").eq("organization_id", organizationId).eq("meet", true).limit(1),
     client.from("intelligence_memory").select("id, organization_id, title, content, metadata, created_at, updated_at").eq("scope", "organization")
       .eq("organization_id", organizationId).eq("memory_type", "sales_catalog_shipping_settings").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
@@ -68,7 +69,7 @@ export async function readLiveSetup(client: SupabaseClient, organizationId: stri
   return {
     tables: open.some(row => row.kind === "table"),
     services: [...new Set(open.filter(row => row.kind !== "table").map(row => String(row.service_name || row.name)))],
-    meet: Boolean(google.data?.length),
+    meet: Boolean(google.data?.length) || open.some(row => isMeetingLink(row.location_url as string | null)),
     delivery: delivery ? { local: delivery.localDeliveryEnabled, national: delivery.shippingEnabled, pickup: delivery.localPickup } : null,
   };
 }

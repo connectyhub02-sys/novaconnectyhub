@@ -46,11 +46,12 @@ export function companyConnections(organizationId: string, all: ConnectionRows):
       const row = of("services").find(s => s.service === id);
       return row?.account_path ? { id, name, state: "conectada", account: text(record(row.config).accountName) ?? text(row.account_path), checkedAt: text(row.last_run_at) } : row ? { id, name, state: "aguardando", note: "Falta escolher a conta." } : never(id, name);
     }),
-    ...Object.entries(links).map(([id, name]): Item => {
+    ...Object.entries(links).filter(([id]) => id !== "meet" || of("links").some(l => l.product === id)).map(([id, name]): Item => {
       const row = of("links").find(l => l.product === id);
       return row ? { id: `google_${id}`, name, state: "conectada", account: text(row.account), checkedAt: text(row.linked_at) } : never(`google_${id}`, name);
     }),
-    ...(agenda.length ? agenda.map((a): Item => ({ id: "google_agenda", name: "Google Agenda", state: "conectada", account: text(a.account), checkedAt: text(a.connected_at) })) : [never("google_agenda", "Google Agenda")]),
+    // Only our own operation links a Google calendar: for everyone else it is not something missing.
+    ...agenda.map((a): Item => ({ id: "google_agenda", name: "Google Agenda", state: "conectada", account: text(a.account), checkedAt: text(a.connected_at) })),
     from("bing", "Bing Webmaster", bing, { account: text(bing?.site_url), checkedAt: text(bing?.updated_at) }),
     ...Object.entries(socials).map(([id, name]) => {
       const row = of("social").find(s => s.provider === id), accounts = Array.isArray(row?.accounts) ? row.accounts.map(record) : [];

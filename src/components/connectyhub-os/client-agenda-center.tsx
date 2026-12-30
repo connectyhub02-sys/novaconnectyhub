@@ -30,7 +30,7 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
 
   return <div className="space-y-4 p-4 sm:p-6">
     <PageHeader eyebrow="Atendimento" title="Agenda"
-      titleAction={company && <>
+      titleAction={admin && company && <>
         <a href={googlePath("meet", admin)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 px-3 text-sm font-semibold text-blue-800 shadow-sm hover:bg-blue-100">
           <GoogleMeetIcon size={21}/>Pós-reunião<ChevronRight size={16} aria-hidden="true"/>
         </a>
@@ -38,7 +38,7 @@ export function ClientAgendaCenter({ companies, agents, initialSettings, whatsap
           <GoogleCalendarIcon size={20}/>Conectar ou gerenciar Google Agenda
         </a>
       </>}
-      description={companies.length ? "Em Pós-reunião, confira quem participou pelo Google Meet e registre o resumo e o próximo passo no CRM." : "Cadastre sua empresa antes de configurar a agenda."}
+      description={companies.length ? !admin ? "Horários, reservas e avisos. O agente marca, remarca e confirma pela conversa." : "Em Pós-reunião, confira quem participou pelo Google Meet e registre o resumo e o próximo passo no CRM." : "Cadastre sua empresa antes de configurar a agenda."}
       actions={company ? companies.length > 1 ? <select aria-label="Empresa da agenda" value={companyId} onChange={(event) => setCompanyId(event.target.value)} className="h-10 max-w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
         {companies.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select> : <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700">{company.name}</span> : undefined}

@@ -2,6 +2,7 @@ import "server-only";
 import { type AgendaShift, shiftDates, lastStart } from "./agenda-shift";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { localContactTime } from "./contact-window";
+import { closedHoliday } from "./holidays";
 import { byName, chooseTables, nearestSlots, poolKey } from "./agenda-pool";
 
 export type AgendaResource = {
@@ -25,6 +26,9 @@ export type AgendaResource = {
   min_notice_minutes?: number;
   /** Anyone with the same service can take the booking. */
   pooled?: boolean;
+  /** National holidays are days off, except the ones listed as open. */
+  closed_on_holidays?: boolean;
+  open_holidays?: string[];
   location_address?: string | null;
   location_url?: string | null;
 };
@@ -124,6 +128,9 @@ export function validateResource(value: Record<string, unknown>) {
     )
   )
     throw new Error("Confira as datas bloqueadas.");
+  const openHolidays = Array.isArray(value.open_holidays) ? [...new Set(value.open_holidays)] : [];
+  if (openHolidays.length > 60 || openHolidays.some(day => typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day))))
+    throw new Error("Confira os feriados em que você atende.");
   const locationUrl = text("location_url");
   if (locationUrl && !/^https?:\/\//i.test(locationUrl)) throw new Error("Informe um link de localização HTTP ou HTTPS.");
   if (text("location_address").length > 500 || locationUrl.length > 1000) throw new Error("Localização muito longa.");
@@ -131,6 +138,9 @@ export function validateResource(value: Record<string, unknown>) {
     buffer_minutes: buffer,
     min_notice_minutes: notice,
     pooled: value.pooled === true,
+    // Tables usually open on holidays; a service by appointment usually does not.
+    closed_on_holidays: typeof value.closed_on_holidays === "boolean" ? value.closed_on_holidays : value.kind !== "table",
+    open_holidays: openHolidays as string[],
     shared_space: text("shared_space") || null,
     location_address: text("location_address") || null,
     location_url: locationUrl || null,
@@ -155,7 +165,7 @@ export async function getAgenda(
   const [settings, resources, bookings, blocks] = await Promise.all([
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables")
+      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     client
@@ -188,7 +198,7 @@ export async function getAgenda(
     throw new Error("Não foi possível consultar a agenda.");
   return {
     settings: settings.data ?? {
-      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false,
+      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24,
       default_resource_id: null,
       enabled: false,
       timezone: "America/Sao_Paulo",
@@ -360,10 +370,10 @@ export function sameServiceTables(resource: AgendaResource, resources: AgendaRes
   return resource.kind === "table" && !resource.google_connected
     ? resources.filter(r => r.enabled && !r.google_connected && poolKey(r) === poolKey(resource)) : [resource];
 }
-export function withinHours(resource: Pick<AgendaResource,"blocked_dates"|"weekly_hours">,
+export function withinHours(resource: Pick<AgendaResource,"blocked_dates"|"weekly_hours"|"closed_on_holidays"|"open_holidays">,
   local: { day: string; minute: number }, finish: { day: string; minute: number }) {
-  const blocked = resource.blocked_dates;
-  if (blocked.includes(local.day) || (finish.minute !== 0 && blocked.includes(finish.day))) return false;
+  const closed = (day: string) => resource.blocked_dates.includes(day) || closedHoliday(resource, day) !== null;
+  if (closed(local.day) || (finish.minute !== 0 && closed(finish.day))) return false;
   const noon = Date.parse(local.day + "T12:00:00Z");
   const weekday = new Date(noon).getUTCDay() || 7;
   const end = finish.minute + (finish.day === local.day ? 0 : 1440);
@@ -374,7 +384,7 @@ export function withinHours(resource: Pick<AgendaResource,"blocked_dates"|"weekl
     if (inRange(local.day) && h.days.includes(weekday) && local.minute >= start && end <= stop + (stop < start ? 1440 : 0)) return true;
     const previous = new Date(noon - 86400000).toISOString().slice(0,10);
     return stop < start && inRange(previous) && h.days.includes(weekday === 1 ? 7 : weekday - 1)
-      && end <= stop && !blocked.includes(previous);
+      && end <= stop && !closed(previous);
   });
 }
 

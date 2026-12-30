@@ -173,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "cc88887dfb"
+      "stamp": "1d74bfbd19"
     },
     "/admin/configuracoes": {
       "removed": false,
@@ -740,7 +740,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "f843525183"
+      "stamp": "16280fa94d"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -797,17 +797,13 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "393d0e21eb"
+      "stamp": "7f8e2c9342"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
-      "title": "Pós-reunião",
-      "apiReferences": [
-        "/api/dashboard/integrations/meta/whatsapp/lists",
-        "/api/dashboard/voice-pilot",
-        "/api/dashboard/voice-pilot/recording"
-      ],
-      "stamp": "16b98c5459"
+      "title": "",
+      "apiReferences": [],
+      "stamp": "405f1d5559"
     },
     "/dashboard/agentes": {
       "removed": false,
@@ -943,7 +939,7 @@
         "/api/dashboard/company-profile",
         "/api/dashboard/whatsapp"
       ],
-      "stamp": "412a60fce0"
+      "stamp": "864e259a4e"
     },
     "/dashboard/conhecer": {
       "removed": false,
@@ -1013,7 +1009,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "2dc246f0ad"
+      "stamp": "fa3a50c2cf"
     },
     "/dashboard/google": {
       "removed": false,
@@ -1075,7 +1071,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "8c210fa46b"
+      "stamp": "6b3f3bd21e"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1442,7 +1438,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "1cc568681d"
+      "stamp": "808b3ecaa2"
     }
   },
   "routes": {

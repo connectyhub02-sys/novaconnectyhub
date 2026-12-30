@@ -51,7 +51,7 @@ const bank = {
     options: [["scheduled", "Só com hora marcada"], ["walkin", "Não, é só chegar"], ["both", "Das duas formas"]] },
   at_client: { id: "at_client", ask: "E para ir até o cliente, precisa marcar?", kind: "one", use: "atendimento", when: a => is(a, "place", "client", "both"),
     options: [["scheduled", "Sim, com hora marcada"], ["agree", "Combino na conversa"]] },
-  video: { id: "video", ask: "Atende por chamada de vídeo?", help: "O link do Google Meet é criado sozinho depois que você conectar o Google.", kind: "one", options: yesNo, use: "atendimento" },
+  video: { id: "video", ask: "Atende por chamada de vídeo?", help: "Depois você cadastra na Agenda o link da sua sala, e ele vai junto em cada horário marcado.", kind: "one", options: yesNo, use: "atendimento" },
   accepts_calls: { id: "accepts_calls", ask: "Quer que o agente atenda ligações?", help: "Quando o cliente ligar no WhatsApp, quem atende é o agente, falando por voz. Ele tira dúvidas como faz nas mensagens. Ligações consomem créditos, e você ativa a voz depois.", kind: "one", options: yesNo, use: "atendimento" },
   book_calls: { id: "book_calls", ask: "O cliente pode marcar um horário para uma ligação?", kind: "one", options: yesNo, use: "atendimento", when: a => is(a, "accepts_calls", "sim") },
   appointments: { id: "appointments", ask: "Seus clientes marcam horário com você?", help: "Por exemplo: prova, visita ou reunião. Se sim, a agenda é ligada e o agente marca sozinho.", kind: "one", use: "atendimento",

@@ -1433,6 +1433,9 @@
     "set_agent": [
      "choice"
     ],
+    "set_presence": [
+     "hours"
+    ],
     "set_default_resource": [
      "resourceId"
     ],

@@ -19,7 +19,7 @@ vi.mock("@/lib/client-os/guided-oauth",()=>({
   getAppBaseUrl:()=>"https://example.org",
 }));
 
-const session=(role="owner",id="user")=>({organization:{role,id:"org"},user:{id},profile:{isPlatformAdmin:false}});
+const session=(role="owner",id="user",office=true)=>({organization:{role,id:"org",planCode:office?"internal":"pro"},user:{id},profile:{isPlatformAdmin:office}});
 const request=(resourceId="service",companyId="org",action="connect")=>POST(new NextRequest("https://example.org/api/dashboard/agenda/google",{
   method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,resourceId,companyId}),
 }));
@@ -61,6 +61,13 @@ it("Contas conectadas limita a consulta da Agenda à empresa e ao perfil adminis
   expect((await read()).status).toBe(403);
   expect(fetch).not.toHaveBeenCalled();
   expect(db.tables.customer_agenda_google_states).toHaveLength(0);
+});
+
+it("não conecta o Google de clientes, só deixa desfazer uma ligação antiga",async()=>{
+  mocks.workspace.mockResolvedValue(session("owner","user",false));
+  for(const action of ["connect","connections","configure","retry"]) expect((await request("service","org",action)).status).toBe(403);
+  expect(db.tables.customer_agenda_google_states).toHaveLength(0);
+  expect((await request("service","org","disconnect")).status).not.toBe(403);
 });
 
 async function start(){

@@ -218,7 +218,7 @@ export function CustomerAgendaPanel({
           <DeactivateAgenda saving={saving || loading} action={action} error={error}/>
           <button type="button" aria-label="Atualizar agenda" className={`${button} ml-auto`} disabled={loading || saving} onClick={refresh}><RefreshCw className="size-4" /></button>
         </div>
-        {settingsOpen && agenda.team && <AgendaSetup googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
+        {settingsOpen && agenda.team && <AgendaSetup today={calendarDate(new Date(checkedAt).toISOString(), timezone)} googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
           saving={saving} error={error} action={action} onClose={()=>{setSettingsOpen(false);setGoogleResult("");setError("");}}/>}
         {!settingsOpen && error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         {blockOpen && <DialogFrame aria-label="Bloquear período" onClose={() => setBlockOpen(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
@@ -438,7 +438,7 @@ export function CustomerAgendaPanel({
                 className="rounded border border-slate-100 p-2 text-xs"
               >
                 <span className="font-medium">
-                  {notice.kind==="reminder"?"Lembrete · ":notice.kind==="meet"?"Google Meet · ":notice.kind==="invite"?"Agendamento · ":notice.kind==="event:rescheduled"?"Remarcação · ":""}{notice.audience === "lead" ? "Cliente" : "Responsável"} ·{" "}
+                  {notice.kind==="reminder"?"Lembrete · ":notice.kind==="presence"?"Confirmação de presença · ":notice.kind==="meet"?"Google Meet · ":notice.kind==="invite"?"Agendamento · ":notice.kind==="event:rescheduled"?"Remarcação · ":""}{notice.audience === "lead" ? "Cliente" : "Responsável"} ·{" "}
                   {
                     (
                       {

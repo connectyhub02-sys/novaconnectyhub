@@ -341,7 +341,7 @@ export function GoogleWorkspaceCards(props: Props) {
   const { data, error, retry } = useConnections<Links>(props.companyId, false);
   return (
     <>
-      <CalendarCard {...props}>
+      {props.admin && <CalendarCard {...props}>
         {error ? (
           <button type="button" className={secondary} onClick={retry}>
             Tentar novamente
@@ -356,7 +356,7 @@ export function GoogleWorkspaceCards(props: Props) {
         ) : (
           <p role="status">Consultando conexão…</p>
         )}
-      </CalendarCard>
+      </CalendarCard>}
       {(["drive", "contacts"] as const).map((product) => {
         const { icon: Icon, label } = tools[product];
         const account = data?.connections.find(

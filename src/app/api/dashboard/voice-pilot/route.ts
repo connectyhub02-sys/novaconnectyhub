@@ -259,6 +259,7 @@ async function execute(
     if (leads.error) throw Error("storage");
     return { leads: leads.data };
   }
+  if (p.product === "meet" && p.action === "connect" && !rest.profile.isPlatformAdmin) throw Error("role");
   if (p.product && p.action === "connect")
     return connectGoogle(scope, p.product);
   if (p.product && p.action === "disconnect") {

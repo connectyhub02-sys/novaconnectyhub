@@ -105,7 +105,7 @@ describe("what the agent understands", () => {
 
   it("covers the lawyer and the broker", () => {
     const lawyer = text("advogado", { place: "own", arrival: "scheduled", video: "sim" }, live({ services: ["Reunião por vídeo"], meet: true }));
-    expect(lawyer).toContain("não diga para o cliente ir sem marcar"); expect(lawyer).toContain("Google Meet");
+    expect(lawyer).toContain("não diga para o cliente ir sem marcar"); expect(lawyer).toContain("o link da sala chega pelo sistema");
     expect(text("advogado", { place: "own", arrival: "scheduled", video: "nao" })).toContain("Não atende por chamada de vídeo");
     expect(text("corretor_imoveis", { visit: "scheduled" }, live({ services: ["Visita ao imóvel"] }))).toContain("só com horário marcado");
   });

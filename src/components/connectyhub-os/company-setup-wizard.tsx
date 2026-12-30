@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, Link2, Loader2, Pencil, Power, QrCode, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, Link2, Loader2, Pencil, Power, QrCode } from "lucide-react";
 import { brazilianStates } from "@/lib/sales-catalog/shared";
 import { delivers, journeyCards, journeySteps, resumeCard, type JourneyStep } from "@/lib/company-profile/journey";
 import { activeAnswers, allDay, answerIs, describeAnswer, isAllDay, validAnswer, visibleQuestions, type Answers, type AnswerValue, type Question } from "@/lib/company-profile/questions";
@@ -134,9 +134,8 @@ export function CompanySetupWizard({ review }: { review: boolean }) {
     })} />
     : card.key === "whatsapp" ? <WhatsappCard data={company} onConnected={async () => setData(await load())} onNext={() => run(() => goAfter(card.key, answers))} busy={busy} />
     : card.key === "networks" ? <NextCard icon={Link2} text="Instagram e Messenger usam o mesmo agente. A conexão abre em Contas conectadas, em outra aba." href="/dashboard/integracoes" label="Conectar Instagram e Facebook" busy={busy} onNext={() => run(() => goAfter(card.key, answers))} />
-    : card.key === "google" ? <GoogleCard data={company} busy={busy} onNext={() => run(() => goAfter(card.key, answers))} />
     : <FinalCard data={company} answers={activeAnswers(company.activity!, answers)} agenda={agenda} onReload={async () => setData(await load())} />;
-  const heading = card.question?.ask ?? ({ activity: "Qual é o ramo da empresa?", address: "A empresa tem endereço?", agent: "Quem vai atender?", whatsapp: "Conecte o WhatsApp", networks: "Quer atender também nas redes?", google: "Reuniões por vídeo", final: "Tudo pronto!" } as Record<string, string>)[card.key];
+  const heading = card.question?.ask ?? ({ activity: "Qual é o ramo da empresa?", address: "A empresa tem endereço?", agent: "Quem vai atender?", whatsapp: "Conecte o WhatsApp", networks: "Quer atender também nas redes?", final: "Tudo pronto!" } as Record<string, string>)[card.key];
   const help = card.question?.help ?? ({ activity: "Usamos suas respostas para preparar o agente e o painel e para conhecer melhor nossos clientes.", address: "O agente usa para dizer onde a empresa fica e calcular a entrega.", agent: "Dê um nome ao agente e diga quem recebe os pedidos de atendimento humano." } as Record<string, string>)[card.key];
 
   return <div className="mx-auto w-full max-w-2xl pb-10">
@@ -302,11 +301,6 @@ function NextCard({ icon: Icon, text, href, label, busy, onNext }: { icon: typeo
     <div className="flex flex-wrap items-center gap-x-3"><a href={href} target="_blank" rel="noreferrer" className={`${uiSecondaryButton} mt-5`}>{label}</a><Continue busy={busy} onClick={onNext} /></div></>;
 }
 
-function GoogleCard({ data, busy, onNext }: { data: Data; busy: boolean; onNext: () => void }) {
-  if (data.live.meet) return <><p className="flex items-center gap-3 rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800"><Check className="size-5 shrink-0" />Google Meet conectado.</p><Continue busy={busy} onClick={onNext} /></>;
-  return <NextCard icon={Video} text="Conecte sua conta Google para o link do Meet ser criado em cada reunião marcada. Sem a conexão, o horário é marcado e sua equipe envia o link." href="/dashboard/integracoes#google-agenda" label="Conectar o Google" busy={busy} onNext={onNext} />;
-}
-
 function pendings(data: Data, a: Answers, agenda: Agenda | null) {
   const agent = data.agents[0], list: Array<{ text: string; href: string }> = [];
   if (!agent) list.push({ text: "Criar o agente", href: "/dashboard/whatsapp" });
@@ -314,7 +308,7 @@ function pendings(data: Data, a: Answers, agenda: Agenda | null) {
   if (agenda?.state === "pending" || agenda?.state === "kept") list.push({ text: agenda.message, href: "/dashboard/agenda" });
   if (delivers(a) && !data.deliveryReady) list.push({ text: "Definir o frete e as áreas de entrega", href: "/dashboard/links?aba=entrega" });
   if (delivers(a) || answerIs(a, "dine_in", "sim") || answerIs(a, "offers", "product", "both") || answerIs(a, "sells_where", "store")) list.push({ text: "Conferir os produtos e preços do catálogo", href: "/dashboard/links" });
-  if (answerIs(a, "video", "sim") && !data.live.meet) list.push({ text: "Conectar o Google para criar links do Meet", href: "/dashboard/integracoes#google-agenda" });
+  if (answerIs(a, "video", "sim") && !data.live.meet) list.push({ text: "Colocar o link da sua sala de vídeo na Agenda", href: "/dashboard/agenda" });
   if (answerIs(a, "accepts_calls", "sim")) list.push({ text: "Ativar o atendimento por voz nas ligações", href: "/dashboard/voz" });
   if (Array.isArray(a.payments) && (a.payments as string[]).some(id => id === "pix" || id === "card" || id === "boleto")) list.push({ text: "Conferir a conta que recebe os pagamentos", href: "/dashboard/integracoes" });
   return list;

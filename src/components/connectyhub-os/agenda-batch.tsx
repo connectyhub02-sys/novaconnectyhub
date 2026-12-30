@@ -72,7 +72,7 @@ export function AnyoneFree({ checked, onChange }: { checked: boolean; onChange: 
 export function ServiceCard({ group, defaultId, onRules, onAdd, onMember }: {
   group: AgendaResource[]; defaultId?: string | null; onRules: () => void; onAdd: () => void; onMember: (r: AgendaResource) => void;
 }) {
-  const [first] = group, table = first.kind === "table", rules = (r: AgendaResource) => JSON.stringify([r.duration_minutes, r.weekly_hours, r.blocked_dates]);
+  const [first] = group, table = first.kind === "table", rules = (r: AgendaResource) => JSON.stringify([r.duration_minutes, r.weekly_hours, r.blocked_dates, r.closed_on_holidays, r.open_holidays]);
   const mixed = group.some(r => rules(r) !== rules(first)), paused = group.filter(r => !r.enabled).length;
   const button = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 font-semibold";
   return <section className="space-y-3 rounded-xl border border-slate-200 p-3 sm:p-4">

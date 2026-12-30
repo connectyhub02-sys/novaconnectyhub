@@ -61,7 +61,7 @@ export function companyFacts(activity: AgentActivityId, saved: Answers, live: Li
   if (is("demo", "nao")) add("Não marca demonstração: explique o produto na conversa.");
 
   // Remote
-  if (is("video", "sim")) add(`Atende por chamada de vídeo.${!bookable ? ` ${noBooking}` : live.meet ? " Depois da reserva, o link do Google Meet chega pelo sistema: não invente link." : " Depois da reserva, o link é enviado pela equipe: não invente link nem diga que já foi enviado."}`);
+  if (is("video", "sim")) add(`Atende por chamada de vídeo.${!bookable ? ` ${noBooking}` : live.meet ? " Depois da reserva, o link da sala chega pelo sistema: não invente link." : " Depois da reserva, o link é enviado pela equipe: não invente link nem diga que já foi enviado."}`);
   if (is("video", "nao")) add("Não atende por chamada de vídeo: não ofereça.");
   if (is("accepts_calls", "sim")) add(`Aceita ligação pelo WhatsApp. Só diga que vai ligar agora se a ferramenta de ligação estiver disponível.${is("book_calls", "nao") ? " Não marque horário para ligação." : is("book_calls", "sim") ? (bookable ? " O cliente pode marcar um horário para a ligação." : ` ${noBooking}`) : ""}`);
   if (is("accepts_calls", "nao")) add("Não atende por ligação: conduza por mensagem e não ofereça ligar.");

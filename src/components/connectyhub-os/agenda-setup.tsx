@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react";
 import { CalendarSettings, type CalendarConnection, type GoogleAction } from "./agenda-google";
-import { Power, CalendarDays, Settings2, Store, X } from "lucide-react";
+import { isMeetingLink } from "@/lib/automations/meeting-link";
+import { holidayName, nextHolidays } from "@/lib/automations/holidays";
+import { BellRing, Power, CalendarDays, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
@@ -17,10 +19,11 @@ import { PanelTabs } from "./panel-tabs";
 export type AgendaSettings = {
   enabled: boolean; timezone: string; default_resource_id?: string | null;
   store_booking_channel?: 'direct' | 'whatsapp' | 'both'; store_table_button?: boolean; join_tables?: boolean;
-  booking_agent_id?: string | null; whatsapp_enabled?: boolean;
+  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number;
 };
 type Props = {
-  google?: CalendarConnection[]; googleAction: GoogleAction; googleResult?: string;
+  /** Only our own operation receives the Google connections. */
+  google?: CalendarConnection[]; today: string; googleAction: GoogleAction; googleResult?: string;
   settings: AgendaSettings; resources: AgendaResource[]; team: AgendaTeam;
   saving: boolean; error: string; onClose: () => void;
   action: (payload: Record<string,unknown>) => Promise<unknown>;
@@ -42,9 +45,39 @@ function draftFor(team:AgendaTeam, resource?:AgendaResource):Draft {
     duration_minutes:String(team.profile.duration), capacity:table?"4":"1", return_days:"",
     // Visits need time on the road; the suggestion stays visible and editable.
     buffer_minutes:!table && /desloc|trajeto/i.test(team.profile.instruction)?"30":"0", min_notice_minutes:60, pooled:true,
-    enabled:true, blocked_dates:[], location_address:"",location_url:"",shared_space:"",
+    enabled:true, blocked_dates:[], closed_on_holidays:!table, open_holidays:[], location_address:"",location_url:"",shared_space:"",
     weekly_hours:table?[{days:[2,3,4,5,6,7],start:"18:00",end:"23:00"}]:[{days:[1,2,3,4,5],start:"09:00",end:"18:00"}],
   };
+}
+
+/** Closed on every national holiday, with a tap to open the ones the company works. */
+function Holidays({today,closed,open,onChange}:{today:string;closed:boolean;open:string[];onChange:(patch:Partial<Draft>)=>void}) {
+  return <div className="space-y-2 rounded-xl border border-slate-200 p-3">
+    <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4 accent-blue-700" checked={closed} onChange={e=>onChange({closed_on_holidays:e.target.checked})}/>Fechar nos feriados nacionais</label>
+    {closed && <>
+      <p className="text-xs text-slate-600">Vai trabalhar em algum? Toque nele para abrir.</p>
+      <div className="flex flex-wrap gap-1.5">{nextHolidays(today).map(({day,name})=>{
+        const works=open.includes(day);
+        return <button type="button" key={day} aria-pressed={works} onClick={()=>onChange({open_holidays:works?open.filter(d=>d!==day):[...open,day].sort()})}
+          className={"rounded-lg border px-2.5 py-1.5 text-xs font-medium "+(works?"border-emerald-600 bg-emerald-50 text-emerald-800":"border-slate-200 bg-slate-50 text-slate-600")}>
+          {day.slice(8)}/{day.slice(5,7)} · {name} · {works?"aberto":"fechado"}</button>;
+      })}</div>
+    </>}
+  </div>;
+}
+
+const presenceOptions:Array<[number,string]>=[[24,"1 dia antes"],[48,"2 dias antes"],[3,"3 horas antes"],[0,"Não perguntar"]];
+function NoticeSettings({settings,saving,action,ready,reminder,onSaved}:Pick<Props,"settings"|"saving"|"action">&{ready:boolean;reminder:boolean;onSaved:()=>void}) {
+  return <section className="mt-4 space-y-4 border-t border-slate-200 pt-4 first:mt-0 first:border-0 first:pt-0">
+    <div className="flex gap-3"><WhatsAppBrandIcon size={25} className="shrink-0"/><div className="min-w-0 flex-1">
+      <label className="block font-semibold">Perguntar ao cliente se ele vem
+        <select className={field} value={settings.presence_hours??24} disabled={saving} onChange={async e=>{if(await action({action:"set_presence",hours:Number(e.target.value)}))onSaved();}}>
+          {presenceOptions.map(([n,label])=><option key={n} value={n}>{label}</option>)}</select></label>
+      <p className="mt-1 text-slate-600">O cliente toca em Confirmar, Remarcar ou Cancelar, ou responde escrevendo. Se ele cancelar, o horário volta a ficar livre. A pergunta só sai entre 8h e 20h.</p></div></div>
+    {reminder && <div className="flex gap-3"><BellRing className="size-6 shrink-0 text-amber-600" aria-hidden="true"/><div><h3 className="font-semibold">Lembrete 30 minutos antes</h3>
+      <p className="mt-1 text-slate-600">Vai para o cliente e para os responsáveis com avisos ativos. O responsável vê se a presença foi confirmada.</p></div></div>}
+    {reminder && !ready && <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Confira a conexão do WhatsApp e quem recebe avisos em Ajustes gerais.</p>}
+  </section>;
 }
 
 function StoreBookingSettings({settings, resources, team, saving, action, onSaved, guided=false}:
@@ -125,7 +158,7 @@ export function DeactivateAgenda({ action, saving, error }: Pick<Props,"action"|
   </>;
 }
 
-export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult}:Props) {
+export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult,today}:Props) {
   const first=!resources.length;
   const [view,setView]=useState<View>(first?"edit":googleResult?"google":"list");
   const [step,setStep]=useState(0);
@@ -146,7 +179,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
   const batch=!draft.id && !members.length, groups=agendaGroups(resources);
   const guided=view==="edit";
   const duration=Number(draft.duration_minutes);
-  const titles=["Atendimento","Duração","Dias e horários","Confirmação","Loja","Google e avisos"];
+  const titles=["Atendimento","Duração","Dias e horários","Confirmação","Loja",google?"Google e avisos":"Avisos"];
   const steps=first||step>3?titles.length:4;
   const originalChoice=settings.whatsapp_enabled===false?"manual":settings.booking_agent_id??"auto";
   const [choice,setChoice]=useState(first && originalChoice==="auto" && team.suggestedId ? team.suggestedId : originalChoice);
@@ -245,7 +278,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
       {guided ? <div className="flex shrink-0 gap-1 px-4 sm:px-7" aria-hidden="true">
         {titles.slice(0,steps).map((label,i)=><span key={label} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-blue-600":"bg-slate-100")}/>)}
       </div> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
-        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
+        items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"store",label:"Loja",icon:Store},google?{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>}:{id:"google",label:"Avisos",icon:BellRing},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 flex-1 overflow-y-auto sm:flex-auto overscroll-contain px-4 py-5 sm:px-7">
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
@@ -257,13 +290,14 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
         </div>}
         {(view==="google" || (guided && step===5)) && <>
           {!guided && googleResult && !notice && <p role="status" className="mb-3 font-medium">{googleResult}</p>}
-          {guided && <p className="mb-3 text-sm font-semibold text-emerald-800">Atendimento salvo. A conexão com o Google é opcional.</p>}
-          <CalendarSettings resources={guided && savedIds.length ? resources.filter(r=>savedIds.includes(r.id)) : resources} connections={google} saving={saving} run={async p=>{
+          {guided && <p className="mb-3 text-sm font-semibold text-emerald-800">Atendimento salvo. {google?"A conexão com o Google é opcional.":"Confira os avisos que o cliente recebe."}</p>}
+          {!!google && <CalendarSettings resources={guided && savedIds.length ? resources.filter(r=>savedIds.includes(r.id)) : resources} connections={google} saving={saving} run={async p=>{
             setNotice("");
             const ok=await googleAction(p);
             if(ok && p.action!=="connect")setNotice(p.action==="disconnect"?"Conta desconectada.":"Preferências salvas para as próximas reservas.");
             return ok;
-          }} whatsapp={settings.whatsapp_enabled!==false} recipient={team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))}/>
+          }} whatsapp={settings.whatsapp_enabled!==false} recipient={team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))}/>}
+          <NoticeSettings settings={settings} saving={saving} action={action} ready={settings.whatsapp_enabled!==false && team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))} reminder={!google} onSaved={()=>setNotice("Confirmação de presença atualizada.")}/>
         </>}
         {(view==="store" || (guided && step===4)) && <StoreBookingSettings guided={guided} settings={settings} resources={resources} team={team} saving={saving} action={action} onSaved={()=>guided?go("edit",5):setNotice("Preferências da loja salvas.")}/>}
         {view==="general" && <div className="space-y-5">
@@ -309,7 +343,8 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
               {!table && !members.length && <label className="block font-medium">Sala, veículo ou imóvel compartilhado (opcional)<input className={field} value={draft.shared_space??""} maxLength={120} placeholder="Use o mesmo nome em todos os serviços" onChange={e=>update({shared_space:e.target.value})}/></label>}
 
               <label className="block font-medium">Endereço ou ponto de encontro (opcional)<input className={field} maxLength={500} value={draft.location_address??""} onChange={e=>update({location_address:e.target.value})}/></label>
-              <label className="block font-medium">Link da localização (opcional)<input className={field} type="url" maxLength={1000} value={draft.location_url??""} placeholder="https://" onChange={e=>update({location_url:e.target.value})}/></label>
+              <label className="block font-medium">Link do mapa ou da sala de vídeo (opcional)<input className={field} type="url" maxLength={1000} value={draft.location_url??""} placeholder="https://" onChange={e=>update({location_url:e.target.value})}/>
+                {!table && <span className="mt-1 block text-xs font-normal text-slate-600">{isMeetingLink(draft.location_url)?"Reunião online: o cliente recebe o botão Entrar na reunião ao marcar e no lembrete.":"Atende online? Cole aqui o link fixo da sua sala do Meet, Zoom ou Teams."}</span>}</label>
               <label className="block font-medium">Convidar para retornar em quantos dias? (opcional)<input type="number" className={field} min={1} max={730} value={draft.return_days} onChange={e=>update({return_days:e.target.value})}/></label>
 
             </div>}
@@ -337,7 +372,8 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             <h3 className={heading}>Quando você atende?</h3>
             <p className="text-slate-600">{agendaTimezoneLabel(settings.timezone)} · Escolha um período para limitar as datas ou repita toda semana. Os turnos se somam.</p>
               <AgendaHoursEditor value={draft.weekly_hours} duration={Number(draft.duration_minutes)} onChange={weekly_hours=>update({weekly_hours})}/>
-              {!showHolidays && !draft.blocked_dates.length ? <div><button className="text-sm font-medium text-blue-700" type="button" onClick={()=>setShowHolidays(true)}>Adicionar folga ou feriado</button></div> :
+              <Holidays today={today} closed={!!draft.closed_on_holidays} open={draft.open_holidays??[]} onChange={update}/>
+              {!showHolidays && !draft.blocked_dates.length ? <div><button className="text-sm font-medium text-blue-700" type="button" onClick={()=>setShowHolidays(true)}>Adicionar outra folga ou feriado da cidade</button></div> :
               <div className="flex items-end gap-2"><label className="min-w-0 flex-1 font-medium">Data sem atendimento<input type="date" className={field} value={date} onChange={e=>setDate(e.target.value)}/></label>
                 <button type="button" className={button} disabled={!date||draft.blocked_dates.length>=366} onClick={()=>{update({blocked_dates:Array.from(new Set([...draft.blocked_dates,date])).sort()});setDate("");}}>Adicionar</button></div>}
               <div className="flex flex-wrap gap-2">{draft.blocked_dates.map(day=><button type="button" key={day} className={button} onClick={()=>update({blocked_dates:draft.blocked_dates.filter(d=>d!==day)})}>{day.split("-").reverse().join("/")} ×</button>)}</div>
@@ -350,6 +386,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
                 <p>{members.length?`${members.length} ${table?"mesas":"cadastros"}`:batch && table?`${tables?.total} ${tables?.total===1?"mesa":"mesas"}, ${tables?.seats} lugares`:people.join(", ")+(table?` · ${draft.capacity} lugares`:"")}</p>
                 <p>{draft.duration_minutes} min{Number(draft.buffer_minutes)>0?` · ${draft.buffer_minutes} min de intervalo`:""}{!table && !members.length?` · ${draft.capacity} ${draft.capacity==="1"?"vaga":"vagas"}`:""}{!table && draft.shared_space?" · "+draft.shared_space:""}{draft.min_notice_minutes?` · antecedência de ${notices.find(([n])=>n===draft.min_notice_minutes)?.[1]??draft.min_notice_minutes+" minutos"}`:""}</p>
                 {draft.weekly_hours.map((h,i)=><p key={i}>{periodLabel(h)} · {h.days.length===7?"Todos os dias":h.days.map(n=>week[n-1]).join(", ")} · {h.start} às {h.end}{h.end<h.start?" do dia seguinte":""}</p>)}
+                <p>Feriados nacionais: {draft.closed_on_holidays?"fechado"+(draft.open_holidays?.some(d=>d>=today)?", menos "+draft.open_holidays.filter(d=>d>=today).map(d=>holidayName(d)).join(", "):""):"aberto"}</p>
                 {!!draft.blocked_dates.length && <p>Folgas: {draft.blocked_dates.map(d=>d.split("-").reverse().join("/")).join(", ")}</p>}
               </div>
               {first && originalChoice==="auto" && agentSelect}
@@ -358,7 +395,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
               <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4" checked={draft.enabled} onChange={e=>update({enabled:e.target.checked})}/>Aceitar novas reservas ao salvar</label>
               <p className="text-xs text-slate-600">Compromissos existentes não serão remarcados automaticamente.</p>
 
-            {first && <p className="text-xs text-slate-600">Depois de salvar, escolha as opções da loja e do Google.</p>}
+            {first && <p className="text-xs text-slate-600">Depois de salvar, escolha as opções da loja e dos avisos.</p>}
           </>}
         </div>}
       </div>

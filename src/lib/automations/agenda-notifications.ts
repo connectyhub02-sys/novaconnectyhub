@@ -4,6 +4,8 @@ import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import { prepareLeadContact } from "./lead-contact-preferences";
 import { leadContactMessage, sendLeadContactMessage } from "./lead-contact-message";
 import "server-only";
+import { isMeetingLink } from "./meeting-link";
+import { localContactTime } from "./contact-window";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -51,13 +53,13 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
       .single(),
     client
       .from("customer_agenda_resources")
-      .select("name,service_name")
+      .select("name,service_name,location_url")
       .eq("organization_id", org)
       .eq("id", b.resource_id)
       .single(),
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,whatsapp_enabled")
+      .select("enabled,timezone,whatsapp_enabled,presence_hours")
       .eq("organization_id", org)
       .single(),
     b.agent_id
@@ -89,6 +91,18 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
       (person) => person.notifyOperational,
     ),
   };
+}
+
+/** When to ask whether the customer is coming: the chosen hours before, never at night. Null when it is too late to be useful. */
+export function presenceAskAt(startsAt: string, scheduledAt: string, hours: number, timezone: string, now = Date.now()): Date | null {
+  if (!hours) return null;
+  const start = Date.parse(startsAt);
+  let ask = start - hours * 3600000;
+  const { minute } = localContactTime(new Date(ask), timezone);
+  if (minute < 8 * 60) ask += (8 * 60 - minute) * 60000;
+  else if (minute > 20 * 60) ask -= (minute - 20 * 60) * 60000;
+  // A booking made shortly before needs no question, and it must arrive with time to give the slot to someone else.
+  return ask > now && start - ask >= 2 * 3600000 && ask - Date.parse(scheduledAt) >= 2 * 3600000 ? new Date(ask) : null;
 }
 
 const changePrompt = "Precisa mudar o horário?";
@@ -203,6 +217,12 @@ export async function prepareAgendaNotifications(client: SupabaseClient) {
       const start=Date.parse(c.b.starts_at);
       const reminderAt=new Date(start - 30 * 60000);
       const scheduled=Date.parse(c.b.scheduled_at ?? c.b.created_at ?? c.b.updated_at);
+      const ask = c.b.confirmed_at ? null : presenceAskAt(c.b.starts_at, new Date(scheduled).toISOString(), c.settings.presence_hours ?? 0, c.settings.timezone);
+      if (ask) {
+        const long = new Date(c.b.starts_at).toLocaleDateString("pt-BR", { timeZone: c.settings.timezone, weekday: "long", day: "2-digit", month: "2-digit" });
+        const hour = new Date(c.b.starts_at).toLocaleTimeString("pt-BR", { timeZone: c.settings.timezone, hour: "2-digit", minute: "2-digit" });
+        push("lead", c.lead.phone_number ?? "", "presence", ask, `${service}${party}\n📅 ${long}, às ${hour}.\nPosso confirmar sua presença?`);
+      }
       if (start > Date.now() && scheduled <= reminderAt.getTime()) {
         push("lead", c.lead.phone_number ?? "", "reminder", reminderAt,
           `Seu agendamento de ${service} está marcado para ${when}.`);
@@ -324,6 +344,7 @@ export async function dispatchAgendaNotifications(
         (n.kind === "reminder" &&
           (c.b.status !== "booked" ||
             Date.parse(c.b.starts_at) <= Date.now())) ||
+        (n.kind === "presence" && (c.b.status !== "booked" || c.b.confirmed_at || !c.settings.presence_hours || Date.parse(c.b.starts_at) <= Date.now())) ||
         (n.kind === "outcome" && c.b.status !== "booked") ||
         (n.kind === "invite" && (c.b.status !== "booked" || Date.parse(c.b.starts_at) <= Date.now()))
       ) {
@@ -362,7 +383,7 @@ export async function dispatchAgendaNotifications(
               ["Não compareceu", "no_show"],
               ["Ainda não sei", "unknown"],
             ]
-          : (n.kind === "reminder" && n.audience==="lead" && !c.b.confirmed_at) ||
+          : n.kind === "presence" || (n.kind === "reminder" && n.audience==="lead" && !c.b.confirmed_at) ||
               (n.audience === "responsible" && (n.kind === "event:booked" || n.kind === "event:rescheduled"))
             ? [
                 ["Confirmar", "confirm"],
@@ -416,16 +437,21 @@ export async function dispatchAgendaNotifications(
         const minutes=Math.ceil((Date.parse(c.b.starts_at)-Date.now())/60000);
         if(minutes>0) text=`${minutes===1?"Falta 1 minuto":"Faltam "+minutes+" minutos"}. ${text}`;
       }
-      if((n.kind==="meet"||n.kind==="reminder"||n.kind==="invite") && c.b.google_meet_url && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(c.b.google_meet_url))
-        text+=`\nEntrar na reunião: ${c.b.google_meet_url}`;
+      // The room created for this booking, or the fixed one the company wrote in the service.
+      const fixedRoom = c.b.appointment_context && Object.keys(c.b.appointment_context).length ? c.b.appointment_context.location_url : c.resource.location_url;
+      const meetingRoom = c.b.google_meet_url && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/i.test(c.b.google_meet_url) ? c.b.google_meet_url as string
+        : !c.b.google_meet && isMeetingLink(fixedRoom) ? fixedRoom : null;
+      if((n.kind==="meet"||n.kind==="reminder"||n.kind==="invite") && meetingRoom)
+        text+=`\nEntrar na reunião: ${meetingRoom}`;
       else if(n.kind==="invite" && c.b.google_meet) text+="\nO link da reunião chega em seguida por aqui.";
       else if(n.kind==="reminder" && c.b.google_meet && n.audience==="responsible")
         text+="\nO link do Meet ainda não está disponível. Verifique a agenda.";
+      if(n.kind==="reminder" && n.audience==="responsible") text+=c.b.confirmed_at?"\nPresença confirmada.":"\nO cliente ainda não confirmou presença.";
       // Someone who has just booked is not on a contact list: the exit action stays on the reminders.
-      const booking = n.kind === "invite" || n.kind === "meet";
+      const booking = n.kind === "invite" || n.kind === "meet" || n.kind === "presence";
       // WhatsApp Web hides a message that mixes link and reply buttons: the room goes in the booking
       // message and Remarcar/Cancelar in a short one right after it.
-      const room = n.kind === "invite" ? text.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+$/i)?.[0] : undefined;
+      const room = n.kind === "invite" ? meetingRoom ?? undefined : undefined;
       const delivery = room ? { text: n.message_text, choices: [`Entrar na reunião|${room}`] }
         : unsubscribeUrl && !booking ? leadContactMessage(text, unsubscribeUrl, choices) : { text, choices };
       const start = await client.rpc("begin_customer_agenda_notice", { p_notice: n.id, p_claim: claimToken });

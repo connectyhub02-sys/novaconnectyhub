@@ -27,6 +27,9 @@ import * as localDelivery from "../../src/lib/sales-catalog/local-delivery";
 import * as cepPlace from "../../src/lib/sales-catalog/cep-place";
 import * as geminiModels from "../../src/lib/gemini/models";
 import * as costOptimizations from "../../src/lib/billing/cost-optimizations";
+import * as meetingLink from "../../src/lib/automations/meeting-link";
+import * as holidays from "../../src/lib/automations/holidays";
+import * as contactWindow from "../../src/lib/automations/contact-window";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { JsxEmit, ModuleKind, transpileModule } from "typescript";
@@ -60,6 +63,9 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
       // Ad-click capture of the official webhook: a no-op unless a test simulates it.
       if (name === "./whatsapp-conversions" && !(name in imports)) return { recordWhatsAppAdClick: async () => undefined };
       if (name in imports) return imports[name];
+      if (name === "./meeting-link" || name === "@/lib/automations/meeting-link") return meetingLink;
+      if (name === "./holidays") return holidays;
+      if (name === "./contact-window") return contactWindow;
       if (name === "@/lib/admin/operation-workspace") {
         return serverModuleHarness("src/lib/admin/operation-workspace.ts", {
           ...imports, react: { cache: (fn: unknown) => fn },

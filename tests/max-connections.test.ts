@@ -10,7 +10,9 @@ describe("connected accounts for Max", () => {
   it("shows the whole catalogue, also what was never set up", () => {
     const all = companyConnections("a", empty());
     expect(all.every(i => i.state === "nunca configurada")).toBe(true);
-    for (const id of ["whatsapp", "meta", "bing", "asaas", "google_drive", "google_agenda", "youtube", "adsense"]) expect(all.map(i => i.id)).toContain(id);
+    for (const id of ["whatsapp", "meta", "bing", "asaas", "google_drive", "youtube", "adsense"]) expect(all.map(i => i.id)).toContain(id);
+    // Only our own operation links a Google calendar, so it is not offered as missing.
+    expect(all.map(i => i.id)).not.toContain("google_agenda");
   });
   it("keeps companies apart and tells apart authorized from chosen", () => {
     const rows = empty();

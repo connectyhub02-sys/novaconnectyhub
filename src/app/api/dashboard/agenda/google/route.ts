@@ -14,6 +14,9 @@ export async function POST(request:NextRequest){
     const {client,org}=owner;
     const body=await request.json();
     if(body.companyId!==org) return reject("Empresa fora do painel atual.",403);
+    // Customers use the ConnectyHub calendar. The Google link stays only in our own operation.
+    const own=owner.admin && owner.internal;
+    if(!own && body.action!=="disconnect") return reject("A agenda da ConnectyHub funciona sem o Google. Para reuniões online, coloque o link da sua sala no atendimento.",403);
     if(body.action==="connections"){
       const [settings,resources,connections]=await Promise.all([
         readAgendaActivation(client,org),

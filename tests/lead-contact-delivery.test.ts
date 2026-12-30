@@ -226,3 +226,41 @@ it("honors the final shared preference on custom meetings",async()=>{
   expect(await f.run()).toEqual({sent:0});expect(f.fetch).not.toHaveBeenCalled();
   expect(f.db.tables.custom_software_meeting_notices[0].state).toBe("cancelled");
 });
+
+it("asks a day before whether the customer is coming, with the three choices and no exit button",async()=>{
+  const f=agenda(), start=new Date(Date.now()+5*86400000);start.setUTCHours(17,0,0,0);
+  f.db.tables.customer_agenda_settings=[{organization_id:"org",enabled:true,timezone:"America/Sao_Paulo",presence_hours:24}];
+  f.db.tables.customer_agenda_resources=[{id:"resource",organization_id:"org",name:"Ana",service_name:"Corte"}];
+  Object.assign(f.db.tables.customer_agenda_bookings[0],{confirmed_at:null,scheduled_at:new Date().toISOString(),starts_at:start.toISOString(),ends_at:new Date(+start+3600000).toISOString()});
+  f.db.tables.customer_agenda_events=[{id:"event",organization_id:"org",booking_id:"booking",version:1,event_type:"booked",notices_prepared_at:null}];
+  f.db.tables.customer_agenda_notices=[];
+  await f.prepareNotices();
+  const ask=f.db.tables.customer_agenda_notices.filter(n=>n.kind==="presence");
+  expect(ask).toHaveLength(1);
+  expect(ask[0]).toMatchObject({audience:"lead",due_at:new Date(+start-86400000).toISOString()});
+  expect(ask[0].message_text).toMatch(/^Corte\n📅 .+, às 14:00\.\nPosso confirmar sua presença\?$/);
+  f.db.tables.customer_agenda_notices=[{...ask[0],id:"ask",status:"pending",attempts:0,due_at:new Date(Date.now()-1000).toISOString()}];
+  expect(await f.run()).toEqual({sent:1});
+  const body=JSON.parse(String(f.fetch.mock.calls[0][1].body));
+  expect(body.choices.map((c:string)=>c.split("|")[0])).toEqual(["Confirmar","Remarcar","Cancelar"]);
+  expect(JSON.stringify(body)).not.toContain("preferencias");
+});
+it("does not ask who already confirmed, nor when the company switched it off",async()=>{
+  for(const [booking,hours] of [[{confirmed_at:"confirmed"},24],[{confirmed_at:null},0]] as const){
+    const f=agenda();
+    f.db.tables.customer_agenda_settings=[{organization_id:"org",enabled:true,timezone:"America/Sao_Paulo",presence_hours:hours}];
+    Object.assign(f.db.tables.customer_agenda_bookings[0],booking);
+    f.db.tables.customer_agenda_notices[0].kind="presence";
+    expect(await f.run()).toEqual({sent:0});
+    expect(f.db.tables.customer_agenda_notices[0].status).toBe("skipped");
+  }
+});
+it("sends the company's fixed video room as the button of the booking message",async()=>{
+  const f=online("booked",{google_meet:false,google_sync_status:null,confirmed_at:null,appointment_context:{service_name:"Reunião",location_url:"https://us02web.zoom.us/j/123"}});
+  await f.prepareNotices();
+  f.db.tables.customer_agenda_notices=f.lead("invite").map(n=>({...n,id:"invite",status:"pending",attempts:0,due_at:new Date(Date.now()-1000).toISOString()}));
+  expect(await f.run()).toEqual({sent:1});
+  const [body,change]=f.fetch.mock.calls.map(call=>JSON.parse(String(call[1].body)));
+  expect(body.choices).toEqual(["Entrar na reunião|https://us02web.zoom.us/j/123"]);
+  expect(change.choices.map((c:string)=>c.split("|")[0])).toContain("Remarcar");
+});

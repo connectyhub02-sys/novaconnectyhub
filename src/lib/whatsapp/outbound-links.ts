@@ -1,3 +1,4 @@
+import { isMeetingLink } from "@/lib/automations/meeting-link";
 type Body = Record<string, unknown>;
 export type OutboundLink = { target: string; label: string; url: string };
 const urlPattern = /https?:\/\/[^\s<>"'\]\}]+/gi;
@@ -49,7 +50,7 @@ export function collectOutboundLinks(body: Body, allowedOrigin?: string): Array<
       for (const found of value.matchAll(urlPattern)) {
         const url = trimUrl(found[0]);
         if (roomInText && field === "text" && meetingRoom.test(url)) continue;
-        add(url, meetingRoom.test(url) ? "Entrar na reunião" : undefined);
+        add(url, isMeetingLink(url) ? "Entrar na reunião" : undefined);
       }
     } else if (Array.isArray(value)) value.forEach(item => walk(item, field));
     else if (value && typeof value === "object") Object.entries(value).forEach(([key,item]) => walk(item,key));

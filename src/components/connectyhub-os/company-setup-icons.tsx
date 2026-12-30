@@ -15,7 +15,7 @@ type Mark = readonly [LucideIcon, IconTone];
 
 /** By question id, plus the screens that are not questions. */
 export const questionMarks: Record<string, Mark> = {
-  activity: [BriefcaseBusiness, "identidade"], address: [MapPin, "logistica"], agent: [Bot, "aprendizado"], whatsapp: [QrCode, "atendimento"], networks: [AtSign, "estilo"], google: [Video, "midia"], final: [PartyPopper, "vendas"],
+  activity: [BriefcaseBusiness, "identidade"], address: [MapPin, "logistica"], agent: [Bot, "aprendizado"], whatsapp: [QrCode, "atendimento"], networks: [AtSign, "estilo"], final: [PartyPopper, "vendas"],
   team: [Users, "atendimento"], place: [MapPin, "logistica"], arrival: [CalendarClock, "tempo"], at_client: [Car, "logistica"], video: [Video, "midia"], accepts_calls: [PhoneCall, "voz"], book_calls: [CalendarClock, "voz"], appointments: [CalendarDays, "tempo"],
   choose_person: [UserCheck, "atendimento"], hours: [Clock, "tempo"], duration: [Timer, "tempo"], buffer: [Hourglass, "tempo"], payments: [Wallet, "vendas"],
   dine_in: [Utensils, "vendas"], tables: [Armchair, "vendas"], tables_count: [Armchair, "vendas"], tables_seats: [Users, "vendas"], tables_join: [Puzzle, "vendas"], tables_minutes: [Timer, "tempo"], tables_walkin: [Footprints, "atendimento"],
