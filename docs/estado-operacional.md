@@ -6668,3 +6668,13 @@ LinkedIn (Página connectyhub), YouTube (@connectyhub01), Facebook (id 615577700
 Produção em `f424d346e5ece537be3646c04b782cfc5b76d57e`, slot b; retorno em `843f0c30` no slot a. Sem migração. Rodapé e dados estruturados (`sameAs`) apontam para as sete redes. Saúde ok, Inngest registrado, contagens iguais antes e depois.
 
 Perfil "connectyhub" no Google (somente ele; os outros três perfis da conta não foram tocados): descrição do clone, categoria adicional Empresa de Software, abertura 2022, LinkedIn, Facebook e X aprovados pelo Google. Serviços, foto do casal e capa nova enviados, em análise. Sem avaliações. Categoria principal e grafia do nome mantidas para não arriscar nova verificação.
+
+### Lista de espera da agenda: 30/12/2026
+
+Produção em `906e4650e7e2d1276f882c5a931addd8ea59c7b7`, slot a; retorno em `006b4783` no slot b (compatível com o banco novo). Migração `0383_agenda_waitlist` aplicada; configurações, atendimentos, reservas, bloqueios e eventos com as mesmas contagens antes e depois.
+
+- O agente oferece a lista quando não há vaga (`entrar_lista_espera`, `responder_lista_espera`). Quando um horário abre (cancelamento, remarcação, bloqueio removido ou mudança de expediente), o primeiro da fila que serve recebe a pergunta no WhatsApp, das 8h às 20h, e a vaga fica reservada para ele no banco. Recusa ou silêncio passa ao próximo; três silêncios encerram a espera.
+- Padrão de 1 hora para responder, ligado para todas as agendas; cada empresa escolhe 30 min, 1 h, 2 h ou desligar em Atendimentos e horários › Avisos. Aba "Lista de espera" na agenda.
+- Conferido no ar: saúde, páginas, rotina de 2 minutos executando a fila sem erros e aba no painel da matriz. Mensagem de exemplo aprovada pelo titular no WhatsApp real.
+- Pendente: caminho completo com cliente real (entrar na fila, alguém cancelar, aceitar pelo botão); painel visto em sessão de cliente. Não incluídos: lista na página pública da loja e nas ligações. Horário fixo recorrente e sinal não iniciados.
+- Observado fora do escopo: em simulação, o Gemini devolveu uma vez o próprio raciocínio como texto comum; nenhuma ocorrência encontrada por busca de frases em 16.636 mensagens enviadas em 90 dias. O atendimento só descarta o que o provedor marca como raciocínio.
