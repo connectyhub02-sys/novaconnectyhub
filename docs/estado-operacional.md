@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Horário fixo na agenda e números de WhatsApp com foto e agente — 30/12/2026 (no ar)
+
+- No ar: `50c52028` no slot b. Volta: slot a (`906e4650`), que funciona com o banco novo. Migração `0384_agenda_series` aplicada; reservas e eventos com as mesmas contagens antes e depois (5 e 21). Inngest registrado, etapa `extend-agenda-series` rodando a cada 2 minutos sem erro. Saúde, página inicial, entrada e bloqueio sem sessão conferidos.
+- Horário fixo: a cada 1 a 4 semanas, com ou sem data final. Cerca de 60 dias entram no calendário (90 nas de 3 e 4 semanas) e os seguintes ficam guardados. Feriado ou horário ocupado fica de fora, com aviso antes de marcar. Cancelar um dia não encerra a série.
+- O agente cria e encerra por texto (`criar_horario_fixo`, `encerrar_horario_fixo`); não vale na ligação por voz. A empresa pode deixar só a equipe marcar (`series_by_agent`, ligado por padrão). Atendimento ligado ao Google Agenda não aceita horário fixo.
+- Mensagens: uma ao criar, com a linha "Horário fixo", e uma ao encerrar. Aprovadas pelo titular pela imagem, sem prévia real no WhatsApp.
+- Status, grupos, canais e resultados mostram o nome do agente no lugar do código da conexão; o Status mostra também a foto do WhatsApp. Conferido em produção com a sessão do administrador: os dois números da sede vêm com nome e a foto carrega.
+- **Falta provar:** horário fixo criado por cliente real no WhatsApp e o painel com a sessão de um cliente. A conversa foi testada só com o Gemini de produção e agenda simulada.
+- Próxima parte, sem início: sinal para reservar, com o titular, porque envolve cobrança.
+
 ## Agenda própria: feriados, presença e Google só na sede — 30/12/2026 (no ar)
 
 - No ar: `006b4783` no slot b. Volta: slot a (`e85f5f33`), que funciona com o banco novo. Migração 0382 aplicada. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos.
@@ -9,7 +19,6 @@
 - Presença: `presence_hours` em `customer_agenda_settings` (padrão 24; 0, 3, 24 ou 48), aviso `presence` entre 8h e 20h com Confirmar, Remarcar e Cancelar; ação `set_presence`. Layout aprovado pelo titular com prévia real entregue. Vale para reservas feitas ou remarcadas a partir da publicação.
 - Corrigido: o agente negava horário livre porque `ver_horarios` devolvia só 6 opções do dia. Agora recebe todos os horários livres e pode perguntar por uma hora.
 - Conversa testada com o Gemini de produção e agenda simulada em memória: feriado, marcar, confirmar, remarcar e cancelar. **Falta provar:** uma reserva feita por conversa real no WhatsApp, o envio automático da pergunta de presença numa reserva real, e o painel do cliente com a sessão de um cliente.
-- Próxima parte, sem início: lista de espera e horário fixo recorrente; sinal para reservar por último, porque envolve cobrança.
 
 ## Painel administrativo sem Empresa — 30/12/2026 (no ar)
 
