@@ -13,6 +13,10 @@ export type Question = {
   kind: "one" | "many" | "number" | "text" | "hours";
   options?: ReadonlyArray<readonly [value: string, label: string]>;
   min?: number; max?: number; unit?: string; placeholder?: string;
+  /** Options that make no sense after the previous answers. */
+  without?: (a: Answers) => readonly string[];
+  /** Known from elsewhere, never shown as a question. */
+  hidden?: boolean;
   /** Only asked when the previous answers make it relevant. */
   when?: (a: Answers, activity: AgentActivityId) => boolean;
   /** What the answer is for. "interno" never reaches the agent. */
@@ -24,6 +28,8 @@ const is = (a: Answers, id: string, ...values: string[]) => typeof a[id] === "st
 const has = (a: Answers, id: string, value: string) => Array.isArray(a[id]) && (a[id] as unknown[]).includes(value);
 export const answerIs = is, answerHas = has;
 const solo = (activity: AgentActivityId) => activityPresets[activity].kind === "professional";
+/** The address is read from the company's locations, not answered twice. */
+const noAddress = (a: Answers) => is(a, "fixed_place", "nao");
 const here = (a: Answers) => is(a, "place", "own", "both");
 
 /** Every situation that needs a calendar. */
@@ -33,20 +39,23 @@ export function needsAgenda(a: Answers) {
 export function needsServiceAgenda(a: Answers) {
   return (here(a) && is(a, "arrival", "scheduled", "both")) || is(a, "visit", "time", "scheduled", "both") || is(a, "video", "sim")
     || (is(a, "accepts_calls", "sim") && is(a, "book_calls", "sim")) || is(a, "test_drive", "sim") || is(a, "demo", "sim")
-    || is(a, "at_client", "scheduled") || is(a, "trial", "scheduled");
+    || is(a, "appointments", "sim") || is(a, "at_client", "scheduled") || is(a, "trial", "scheduled");
 }
 
 const bank = {
+  fixed_place: { id: "fixed_place", ask: "Tem endereço fixo?", kind: "one", options: yesNo, use: "atendimento", hidden: true },
   team: { id: "team", ask: "Quantas pessoas atendem os clientes?", kind: "number", min: 1, max: 40, unit: "pessoas", use: "atendimento", when: (_a, x) => !solo(x) },
   place: { id: "place", ask: "Onde você atende?", kind: "one", use: "atendimento",
-    options: [["own", "No meu endereço"], ["client", "No endereço do cliente"], ["both", "Nos dois"], ["none", "Só a distância"]] },
+    options: [["own", "No meu endereço"], ["client", "No endereço do cliente"], ["both", "Nos dois"], ["none", "Só a distância"]], without: a => noAddress(a) ? ["own", "both"] : [] },
   arrival: { id: "arrival", ask: "Para ser atendido no seu endereço, o cliente precisa marcar horário?", kind: "one", use: "atendimento", when: here,
     options: [["scheduled", "Só com hora marcada"], ["walkin", "Não, é só chegar"], ["both", "Das duas formas"]] },
   at_client: { id: "at_client", ask: "E para ir até o cliente, precisa marcar?", kind: "one", use: "atendimento", when: a => is(a, "place", "client", "both"),
     options: [["scheduled", "Sim, com hora marcada"], ["agree", "Combino na conversa"]] },
   video: { id: "video", ask: "Atende por chamada de vídeo?", help: "O link do Google Meet é criado sozinho depois que você conectar o Google.", kind: "one", options: yesNo, use: "atendimento" },
-  accepts_calls: { id: "accepts_calls", ask: "Quer receber ligações pelo WhatsApp?", help: "O agente pode atender com voz. Ligações consomem créditos.", kind: "one", options: yesNo, use: "atendimento" },
+  accepts_calls: { id: "accepts_calls", ask: "Quer que o agente atenda ligações?", help: "Quando o cliente ligar no WhatsApp, quem atende é o agente, falando por voz. Ele tira dúvidas como faz nas mensagens. Ligações consomem créditos, e você ativa a voz depois.", kind: "one", options: yesNo, use: "atendimento" },
   book_calls: { id: "book_calls", ask: "O cliente pode marcar um horário para uma ligação?", kind: "one", options: yesNo, use: "atendimento", when: a => is(a, "accepts_calls", "sim") },
+  appointments: { id: "appointments", ask: "Seus clientes marcam horário com você?", help: "Por exemplo: prova, visita ou reunião. Se sim, a agenda é ligada e o agente marca sozinho.", kind: "one", use: "atendimento",
+    options: [["sim", "Sim, com hora marcada"], ["nao", "Não uso agenda"]], when: (a, x) => x !== "generic_sales" || is(a, "offers", "product") },
   choose_person: { id: "choose_person", ask: "O cliente escolhe quem vai atender?", kind: "one", use: "atendimento",
     options: [["sim", "Sim, ele escolhe"], ["nao", "Não, quem estiver livre"]], when: (a, x) => !solo(x) && Number(a.team) > 1 && needsServiceAgenda(a) },
   hours: { id: "hours", ask: "Em quais dias e horários você atende?", kind: "hours", use: "atendimento" },
@@ -55,7 +64,7 @@ const bank = {
   payments: { id: "payments", ask: "Como você recebe?", kind: "many", use: "atendimento",
     options: [["pix", "Pix"], ["card", "Cartão"], ["boleto", "Boleto"], ["on_site", "No local ou na entrega"]] },
 
-  dine_in: { id: "dine_in", ask: "Atende no local?", kind: "one", options: yesNo, use: "atendimento" },
+  dine_in: { id: "dine_in", ask: "Atende no local?", kind: "one", options: yesNo, use: "atendimento", when: a => !noAddress(a) },
   tables: { id: "tables", ask: "Faz reserva de mesa?", kind: "one", options: yesNo, use: "atendimento", when: a => is(a, "dine_in", "sim") },
   tables_count: { id: "tables_count", ask: "Quantas mesas ficam para reserva?", kind: "number", min: 1, max: 200, unit: "mesas", use: "atendimento", when: a => is(a, "tables", "sim") },
   tables_seats: { id: "tables_seats", ask: "Quantos lugares tem cada mesa?", help: "Mesas de tamanhos diferentes podem ser ajustadas depois, na Agenda.", kind: "number", min: 1, max: 100, unit: "lugares", use: "atendimento", when: a => is(a, "tables", "sim") },
@@ -63,7 +72,8 @@ const bank = {
   tables_minutes: { id: "tables_minutes", ask: "Por quanto tempo a mesa fica reservada?", kind: "number", min: 30, max: 720, unit: "minutos", use: "atendimento", when: a => is(a, "tables", "sim") },
   tables_walkin: { id: "tables_walkin", ask: "Quem chega sem reserva também é atendido?", kind: "one", options: yesNo, use: "atendimento", when: a => is(a, "tables", "sim") },
   delivery: { id: "delivery", ask: "Faz entrega?", kind: "one", options: yesNo, use: "atendimento" },
-  pickup: { id: "pickup", ask: "O cliente pode retirar no local?", kind: "one", options: yesNo, use: "atendimento" },
+  delivery_region: { id: "region", ask: "Para quais bairros ou cidades você entrega?", help: "Só para o agente saber. As taxas ficam para depois, no Catálogo.", kind: "text", max: 400, placeholder: "Ex.: Centro, Batel e Água Verde", use: "atendimento", when: a => is(a, "delivery", "sim") },
+  pickup: { id: "pickup", ask: "O cliente pode retirar no local?", kind: "one", options: yesNo, use: "atendimento", when: a => !noAddress(a) },
   preorder: { id: "preorder", ask: "Aceita encomenda para outro dia?", kind: "one", options: yesNo, use: "atendimento" },
 
   areas: { id: "areas", ask: "Em quais áreas você atua?", kind: "text", max: 400, placeholder: "Ex.: família, trabalhista e contratos", use: "atendimento" },
@@ -100,8 +110,9 @@ const bank = {
   towing: { id: "towing", ask: "Tem guincho ou busca o veículo?", kind: "one", options: yesNo, use: "atendimento" },
 
   sells_where: { id: "sells_where", ask: "Para onde você vende?", kind: "one", use: "atendimento",
-    options: [["brazil", "Todo o Brasil"], ["region", "Só na minha região"], ["both", "Região e todo o Brasil"], ["store", "Só na loja física"]] },
-  storefront: { id: "storefront", ask: "Tem loja física aberta ao público?", kind: "one", options: yesNo, use: "atendimento", when: a => !is(a, "sells_where", "store") },
+    options: [["brazil", "Todo o Brasil"], ["region", "Só na minha região"], ["both", "Região e todo o Brasil"], ["store", "Só na loja física"]], without: a => noAddress(a) ? ["store"] : [] },
+  sales_region: { id: "region", ask: "Qual é a sua região?", help: "Só para o agente saber. Os valores de entrega ficam para depois, no Catálogo.", kind: "text", max: 400, placeholder: "Ex.: Curitiba e São José dos Pinhais", use: "atendimento", when: a => is(a, "sells_where", "region", "both") },
+  storefront: { id: "storefront", ask: "Tem loja física aberta ao público?", kind: "one", options: yesNo, use: "atendimento", when: a => !noAddress(a) && !is(a, "sells_where", "store") },
   returns: { id: "returns", ask: "Em quantos dias o cliente pode trocar?", kind: "number", min: 0, max: 365, unit: "dias", help: "Compras pela internet têm no mínimo 7 dias para desistência.", use: "atendimento" },
   wholesale: { id: "wholesale", ask: "Vende no atacado?", kind: "one", options: yesNo, use: "atendimento" },
   part_check: { id: "part_check", ask: "Como você confirma a peça certa?", kind: "many", use: "atendimento", options: [["model", "Modelo e ano"], ["plate", "Placa"], ["code", "Código da peça"], ["photo", "Foto"]] },
@@ -126,11 +137,11 @@ type Key = keyof typeof bank;
 const meeting: Key[] = ["team", "place", "arrival", "at_client", "video", "accepts_calls", "book_calls"];
 const slot: Key[] = ["hours", "duration", "buffer", "choose_person"];
 const close: Key[] = ["payments", "source", "goal"];
-const selling: Key[] = ["sells_where", "storefront", "pickup", "returns", "wholesale"];
+const selling: Key[] = ["sells_where", "sales_region", "storefront", "pickup", "returns", "wholesale"];
 
 export type FamilyId = "comida" | "escritorio" | "saude" | "beleza" | "ensino" | "imoveis" | "veiculos" | "tecnico" | "oficina" | "loja" | "projetos" | "software" | "seguros" | "outro";
 const families: Record<FamilyId, Key[]> = {
-  comida: ["dine_in", "tables", "tables_count", "tables_seats", "tables_join", "tables_minutes", "tables_walkin", "delivery", "pickup", "preorder", "accepts_calls", "hours", ...close],
+  comida: ["dine_in", "tables", "tables_count", "tables_seats", "tables_join", "tables_minutes", "tables_walkin", "delivery", "delivery_region", "pickup", "preorder", "accepts_calls", "hours", ...close],
   escritorio: ["areas", ...meeting, "first_paid", "documents", ...slot, ...close],
   saude: [...meeting, "insurance", "insurance_names", "follow_up", "urgent", ...slot, ...close],
   beleza: ["team", "place", "arrival", "at_client", "evaluation", "deposit", "accepts_calls", "book_calls", ...slot, ...close],
@@ -139,11 +150,11 @@ const families: Record<FamilyId, Key[]> = {
   veiculos: ["stock", "trade_in", "test_drive", ...meeting, ...slot, ...close],
   tecnico: ["team", "region", "tech_visit", "visit_fee", "photo_quote", "emergency", "accepts_calls", "book_calls", ...slot, ...close],
   oficina: ["team", "place", "arrival", "at_client", "diagnosis_fee", "towing", "photo_quote", "accepts_calls", "book_calls", ...slot, ...close],
-  loja: [...selling, "accepts_calls", "hours", ...close],
+  loja: [...selling, "appointments", "accepts_calls", "book_calls", "hours", "duration", "buffer", ...close],
   projetos: [...meeting, "country", "quote", "deposit", ...slot, ...close],
   software: ["software_focus", "demo", "free_trial", ...meeting, "country", ...slot, ...close],
   seguros: ["insurance_types", "country", ...meeting, "claims", ...slot, ...close],
-  outro: ["offers", ...selling, ...meeting, ...slot, ...close],
+  outro: ["offers", ...selling, "appointments", ...meeting, ...slot, ...close],
 };
 
 export const activityFamily: Record<AgentActivityId, FamilyId> = {
@@ -166,29 +177,35 @@ const extras: Partial<Record<AgentActivityId, Key[]>> = { autopecas: ["part_chec
 
 /** All questions of the activity, still without looking at the answers. */
 export function activityQuestions(activity: AgentActivityId): Question[] {
-  return [...(extras[activity] ?? []), ...families[activityFamily[activity]]].map(key => bank[key] as Question);
+  return ["fixed_place" as const, ...(extras[activity] ?? []), ...families[activityFamily[activity]]].map(key => bank[key] as Question);
 }
 
 function relevant(question: Question, a: Answers, activity: AgentActivityId) {
   if (activity === "generic_sales") {
     if (selling.includes(question.id as Key) && !is(a, "offers", "product", "both")) return false;
-    if (([...meeting, "duration", "buffer", "choose_person"] as string[]).includes(question.id) && !["accepts_calls", "book_calls"].includes(question.id) && !is(a, "offers", "service", "both")) return false;
+    if (([...meeting, "choose_person"] as string[]).includes(question.id) && !["accepts_calls", "book_calls"].includes(question.id) && !is(a, "offers", "service", "both")) return false;
   }
   return !question.when || question.when(a, activity);
+}
+
+/** The question as it stands after the previous answers. */
+function fitted(question: Question, a: Answers): Question {
+  const out = question.without?.(a) ?? [];
+  return out.length ? { ...question, options: question.options?.filter(([id]) => !out.includes(id)) } : question;
 }
 
 /** Answers that still count: a changed answer silences the questions that depended on it. */
 export function activeAnswers(activity: AgentActivityId, saved: Answers): Answers {
   const kept: Answers = {};
   for (const question of activityQuestions(activity)) {
-    if (relevant(question, kept, activity) && saved[question.id] !== undefined && validAnswer(question, saved[question.id]) !== null) kept[question.id] = saved[question.id];
+    if (relevant(question, kept, activity) && saved[question.id] !== undefined && validAnswer(fitted(question, kept), saved[question.id]) !== null) kept[question.id] = saved[question.id];
   }
   return kept;
 }
 
 export function visibleQuestions(activity: AgentActivityId, saved: Answers): Question[] {
   const kept = activeAnswers(activity, saved);
-  return activityQuestions(activity).filter(question => relevant(question, kept, activity));
+  return activityQuestions(activity).filter(question => !question.hidden && relevant(question, kept, activity)).map(question => fitted(question, kept));
 }
 
 const time = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -216,8 +233,13 @@ export function validAnswer(question: Question, value: unknown): AnswerValue | n
   return shifts;
 }
 
+/** Open all day, every day, the way WhatsApp calls it. */
+export const allDay: AgendaShift[] = [{ days: [1, 2, 3, 4, 5, 6, 7], start: "00:00", end: "23:59" }];
+export const isAllDay = (shifts: readonly AgendaShift[]) => shifts.length === 1 && shifts[0].days.length === 7 && shifts[0].start === "00:00" && shifts[0].end === "23:59";
+
 const dayNames = ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 export function describeHours(shifts: readonly AgendaShift[]) {
+  if (isAllDay(shifts)) return "24 horas, todos os dias";
   return shifts.map(shift => {
     const days = [...shift.days].sort((x, y) => x - y);
     const run = days.length > 2 && days.every((day, i) => !i || day === days[i - 1] + 1);

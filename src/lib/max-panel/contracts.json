@@ -1887,7 +1887,11 @@
   }
  },
  "/api/dashboard/companies": {
-  "GET": {},
+  "GET": {
+   "params": [
+    "cards"
+   ]
+  },
   "POST": {
    "fields": [
     "businessActivity",

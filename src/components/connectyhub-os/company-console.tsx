@@ -1,51 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { Building2, Camera, GitBranch, Loader2, Pencil, Plus, Save, Trash2, UserPlus, X } from "lucide-react";
+import { Building2, Compass, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { DialogFrame } from "@/components/ui/dialog-frame";
+import type { CompanyCard as CompanyFacts } from "@/lib/client-os/company-cards";
+import { CompanyCard, type ClientAgent, type ClientCompany } from "./company-card";
 import { PageHeader, Panel } from "./panel-primitives";
 import { InfinityLoader } from "./infinity-loader";
 import { cn } from "@/lib/utils";
 import { ActivitySelect } from "./activity-select";
 import { uiPrimaryButton, uiSecondaryButton } from "./ui-kit";
-import { agentPromptTemplates, type AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
-
-type ClientCompany = {
-  id: string;
-  name: string;
-  slug: string | null;
-  brandLogoUrl: string | null;
-  brandLogoAlt: string | null;
-  planCode: string;
-  status: string;
-  role: string;
-  createdAt: string | null;
-  businessActivity?: string | null;
-};
-
-type ClientAgent = {
-  id: string;
-  companyId: string;
-  companyName: string;
-  sectorCode: string;
-  sectorName: string;
-  agentCode: string;
-  name: string;
-  personaName: string;
-  roleTitle: string;
-  description: string | null;
-  prompt: string;
-  status: string;
-  autonomyLevel: number;
-  updatedAt: string | null;
-  createdAt: string | null;
-};
+import type { AgentPromptTemplateId } from "@/lib/whatsapp/agent-prompt-templates";
 
 type Notice = {
   tone: "success" | "warning" | "error";
   message: string;
 };
+
+const field = "mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20";
 
 export function CompanyConsole({initialOffice}: {initialOffice?: {companies: ClientCompany[]; agents: ClientAgent[]}}) {
   const [companies, setCompanies] = useState<ClientCompany[]>(initialOffice?.companies ?? []);
@@ -62,6 +35,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   const [name, setName] = useState("");
   const [editCompanyId, setEditCompanyId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editActivity, setEditActivity] = useState<AgentPromptTemplateId | "">("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [sectorCompanyId, setSectorCompanyId] = useState<string | null>(null);
   const [sectorName, setSectorName] = useState("");
@@ -74,6 +48,20 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [logoUploadingId, setLogoUploadingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [facts, setFacts] = useState<CompanyFacts[]>([]);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [opening, setOpening] = useState<{ companyId: string; href: string } | null>(null);
+
+  /** The panel works on one company at a time: choose this one first, then open the page. */
+  async function openIn(companyId: string, href: string) {
+    setOpening({ companyId, href }); setNotice(null);
+    if (!initialOffice && companyId !== currentId) {
+      const chosen = await fetch("/api/dashboard/company-selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId }) }).catch(() => null);
+      if (!chosen?.ok) { setOpening(null); setNotice({ tone: "error", message: "Não foi possível abrir essa empresa agora. Tente de novo." }); return; }
+    }
+    // Full reload so the whole panel follows the chosen company.
+    window.location.assign(href);
+  }
 
   useEffect(() => {
     if (initialOffice) return;
@@ -89,6 +77,9 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
           setCompanies(workspace.companies);
           setAgents(workspace.agents);
         }
+        // The short facts complete the cards; without them the page still works.
+        void fetch("/api/dashboard/companies?cards=1", { cache: "no-store" }).then(response => response.ok ? response.json() : null)
+          .then((extra: { cards?: CompanyFacts[]; currentId?: string | null } | null) => { if (!cancelled && extra) { setFacts(extra.cards ?? []); setCurrentId(extra.currentId ?? null); } }).catch(() => {});
         // The first company starts in the form itself; a company signup already told us its name.
         if (!workspace.companies.length) {
           const signup = await fetch("/api/account/completion", { cache: "no-store" }).then(response => response.json() as Promise<{ accountCompletion?: { companyName?: string | null } }>).catch(() => null);
@@ -176,19 +167,17 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
     setNotice(null);
 
     try {
-      const response = await fetch("/api/dashboard/companies", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: company.id, name: editName }),
-      });
-      const data = (await response.json().catch(() => null)) as { company?: ClientCompany; error?: string } | null;
-
-      if (!response.ok || !data?.company) {
-        throw new Error(data?.error ?? "Não foi possível editar a empresa.");
+      // The name and the activity are two separate changes on the server; each goes only when it really changed.
+      const changes = [editName.trim() !== company.name ? { name: editName } : null, editActivity && editActivity !== company.businessActivity ? { businessActivity: editActivity } : null];
+      for (const change of changes) {
+        if (!change) continue;
+        const response = await fetch("/api/dashboard/companies", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id, ...change }) });
+        const data = (await response.json().catch(() => null)) as { company?: ClientCompany; error?: string } | null;
+        if (!response.ok || !data?.company) throw new Error(data?.error ?? "Não foi possível editar a empresa.");
+        const saved = data.company;
+        setCompanies((current) => current.map((item) => (item.id === saved.id ? { ...item, name: saved.name, businessActivity: "businessActivity" in change ? change.businessActivity : item.businessActivity } : item)));
+        setAgents((current) => current.map((agent) => (agent.companyId === saved.id ? { ...agent, companyName: saved.name } : agent)));
       }
-
-      setCompanies((current) => current.map((item) => (item.id === data.company!.id ? data.company! : item)));
-      setAgents((current) => current.map((agent) => (agent.companyId === data.company!.id ? { ...agent, companyName: data.company!.name } : agent)));
       closeEditCompany();
       setNotice({ tone: "success", message: "Empresa atualizada." });
     } catch (error) {
@@ -260,6 +249,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       setCompanies((current) => current.filter((item) => item.id !== company.id));
       setAgents((current) => current.filter((agent) => agent.companyId !== company.id));
       setConfirmDeleteId(null);
+      closeEditCompany();
       setNotice({ tone: "success", message: "Empresa excluída. A vaga do plano foi liberada." });
       window.dispatchEvent(new Event("connectyhub:billing-refresh"));
     } catch (error) {
@@ -289,7 +279,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       }
 
       setCompanies((current) => current.map((item) => (item.id === data.company!.id ? data.company! : item)));
-      setNotice({ tone: "success", message: "Logotipo publico da loja atualizado." });
+      setNotice({ tone: "success", message: "Logotipo atualizado." });
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : "Erro ao atualizar logotipo." });
     } finally {
@@ -300,6 +290,7 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   function openEditCompany(company: ClientCompany) {
     setEditCompanyId(company.id);
     setEditName(company.name);
+    setEditActivity((company.businessActivity ?? "") as AgentPromptTemplateId | "");
     setConfirmDeleteId(null);
     setNotice(null);
   }
@@ -330,12 +321,13 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       <div className="@container mx-auto w-full min-w-0 max-w-6xl space-y-5 p-4 sm:p-6">
       <PageHeader
         eyebrow="Conta"
-        title="Empresa"
-        description={initialOffice ? "Dados da ConnectyHub e atendentes da nossa operação." : "Suas empresas, logotipos e os setores com atendentes diferentes dentro de cada uma."}
+        title={companies.length > 1 ? "Suas empresas" : "Empresa"}
+        description={initialOffice ? "Dados da ConnectyHub e atendentes da nossa operação." : "Quem é cada empresa, como ela atende e quem responde por ela."}
       />
-      {!initialOffice && companies.length > 0 ? <div className="flex flex-wrap gap-2">
-        <Link href="/dashboard/comecar?revisar=1" className={uiPrimaryButton}>Como atendo</Link>
-        <Link href="/dashboard?orientacao=1" className={uiSecondaryButton}>Rever a orientação do painel</Link>
+      {companies.length > 0 && !showForm ? <div className="flex flex-wrap gap-2">
+        {initialOffice ? <Link className={uiSecondaryButton} href="/admin/whatsapp/agentes">Gerenciar agentes</Link> : <>
+          <button type="button" className={uiPrimaryButton} onClick={() => setShowForm(true)}><Plus className="size-4" />Nova empresa</button>
+          <Link href="/dashboard?orientacao=1" className={uiSecondaryButton}><Compass className="size-4" />Visita guiada</Link></>}
       </div> : null}
 
       {notice && <NoticeBar notice={notice} />}
@@ -368,52 +360,23 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       ) : null}
 
       {!loading && !showForm && companies.length > 0 ? (
-        <Panel
-          title={companies.length === 1 ? "Sua empresa" : "Suas empresas"}
-          action={initialOffice ? <Link className="ch-btn ch-btn-secondary" href="/admin/whatsapp/agentes">Gerenciar agentes</Link> :
-            <button
-              className="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 sm:w-auto"
-              type="button"
-              onClick={() => setShowForm(true)}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Nova empresa
-            </button>
-          }
-        >
-          <div className="grid gap-3">
-            {companies.map((company) => (
-              <CompanyBlock
-                key={company.id}
-                company={company}
-                agents={agentsByCompanyId.get(company.id) ?? []}
-                confirmDelete={false}
-                deleting={deletingId === company.id}
-                editing={editCompanyId === company.id}
-                editName={editName}
-                updating={updatingId === company.id}
-                sectorOpen={sectorCompanyId === company.id}
-                sectorName={sectorName}
-                sectorAgentName={sectorAgentName}
-                sectorRoleTitle={sectorRoleTitle}
-                creatingSector={creatingSector}
-                onEditNameChange={setEditName}
-                onSectorNameChange={setSectorName}
-                onSectorAgentNameChange={setSectorAgentName}
-                onSectorRoleTitleChange={setSectorRoleTitle}
-                onOpenEdit={() => openEditCompany(company)}
-                onCloseEdit={closeEditCompany}
-                onSaveEdit={() => updateCompany(company)}
-                onOpenSector={() => openSectorForm(company)}
-                onCloseSector={closeSectorForm}
-                onSaveSector={createSector}
-                onDelete={() => deleteCompany(company)}
-                logoUploading={logoUploadingId === company.id}
-                onLogoUpload={(file) => uploadCompanyLogo(company, file)}
-              />
-            ))}
-          </div>
-        </Panel>
+        <div className={cn("grid gap-4", companies.length > 1 ? "@3xl:grid-cols-2" : "max-w-2xl")}>
+          {companies.map((company) => (
+            <CompanyCard
+              key={company.id}
+              company={company}
+              agents={agentsByCompanyId.get(company.id) ?? []}
+              facts={facts.find((item) => item.companyId === company.id) ?? null}
+              current={companies.length > 1 && currentId === company.id}
+              opening={opening?.companyId === company.id ? opening.href : null}
+              logoUploading={logoUploadingId === company.id}
+              onLogo={(file) => void uploadCompanyLogo(company, file)}
+              onEdit={() => openEditCompany(company)}
+              onSector={() => openSectorForm(company)}
+              onOpen={(href) => void openIn(company.id, href)}
+            />
+          ))}
+        </div>
       ) : null}
 
       {showForm ? (
@@ -458,6 +421,39 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
       ) : null}
       </div>
       {(() => {
+        const target = companies.find((item) => item.id === editCompanyId);
+        if (!target || confirmDeleteId) return null;
+        return <DialogFrame onClose={closeEditCompany} aria-labelledby="edit-company-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4">
+          <form className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 text-slate-900 shadow-xl sm:p-6" onSubmit={(event) => { event.preventDefault(); void updateCompany(target); }}>
+            <h2 id="edit-company-title" className="text-lg font-semibold">Editar empresa</h2>
+            <label className="block text-sm font-medium">Nome da empresa<input value={editName} onChange={(event) => setEditName(event.target.value)} className={field} /></label>
+            {target.role === "owner" || target.role === "admin" ? <div className="text-sm font-medium"><span className="mb-1.5 block">Ramo de atuação</span>
+              <ActivitySelect value={editActivity} onChange={setEditActivity} placeholder="Escolha o ramo da empresa" label="Ramo de atuação" /></div> : null}
+            {notice?.tone === "error" ? <p role="alert" className="text-sm text-red-700">{notice.message}</p> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="submit" disabled={updatingId === target.id || !editName.trim()} className={uiPrimaryButton}>{updatingId === target.id ? <Loader2 className="size-4 animate-spin" /> : null}Salvar</button>
+              <button type="button" onClick={closeEditCompany} className={uiSecondaryButton}>Cancelar</button>
+              {target.role === "owner" || target.role === "admin" ? <button type="button" onClick={() => void deleteCompany(target)} className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-semibold text-red-700 hover:bg-red-50"><Trash2 className="size-3.5" />Excluir empresa</button> : null}
+            </div>
+          </form>
+        </DialogFrame>;
+      })()}
+      {(() => {
+        const target = companies.find((item) => item.id === sectorCompanyId);
+        if (!target) return null;
+        return <DialogFrame onClose={closeSectorForm} aria-labelledby="sector-title" className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4">
+          <form className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 text-slate-900 shadow-xl sm:p-6" onSubmit={(event) => { event.preventDefault(); void createSector(); }}>
+            <div><h2 id="sector-title" className="text-lg font-semibold">Novo setor</h2><p className="mt-0.5 text-sm text-slate-600">Outro atendente para {target.name}, com assunto próprio.</p></div>
+            <label className="block text-sm font-medium">Nome do setor<input value={sectorName} onChange={(event) => setSectorName(event.target.value)} placeholder="Ex.: Vendas" className={field} /></label>
+            <label className="block text-sm font-medium">Nome do atendente<input value={sectorAgentName} onChange={(event) => setSectorAgentName(event.target.value)} placeholder="Ex.: Ana" className={field} /></label>
+            <label className="block text-sm font-medium">Função<input value={sectorRoleTitle} onChange={(event) => setSectorRoleTitle(event.target.value)} className={field} /></label>
+            {notice?.tone === "error" ? <p role="alert" className="text-sm text-red-700">{notice.message}</p> : null}
+            <div className="flex gap-2"><button type="submit" disabled={creatingSector} className={uiPrimaryButton}>{creatingSector ? <Loader2 className="size-4 animate-spin" /> : null}Criar setor</button>
+              <button type="button" onClick={closeSectorForm} className={uiSecondaryButton}>Cancelar</button></div>
+          </form>
+        </DialogFrame>;
+      })()}
+      {(() => {
         const target = companies.find((item) => item.id === confirmDeleteId);
         if (!target) return null;
         const linked = agentsByCompanyId.get(target.id)?.length ?? 0;
@@ -491,298 +487,6 @@ export function CompanyConsole({initialOffice}: {initialOffice?: {companies: Cli
   );
 }
 
-function CompanyBlock({
-  company,
-  agents,
-  confirmDelete,
-  deleting,
-  editing,
-  editName,
-  updating,
-  sectorOpen,
-  sectorName,
-  sectorAgentName,
-  sectorRoleTitle,
-  creatingSector,
-  onEditNameChange,
-  onSectorNameChange,
-  onSectorAgentNameChange,
-  onSectorRoleTitleChange,
-  onOpenEdit,
-  onCloseEdit,
-  onSaveEdit,
-  onOpenSector,
-  onCloseSector,
-  onSaveSector,
-  onDelete,
-  logoUploading,
-  onLogoUpload,
-}: {
-  company: ClientCompany;
-  agents: ClientAgent[];
-  confirmDelete: boolean;
-  deleting: boolean;
-  editing: boolean;
-  editName: string;
-  updating: boolean;
-  sectorOpen: boolean;
-  sectorName: string;
-  sectorAgentName: string;
-  sectorRoleTitle: string;
-  creatingSector: boolean;
-  onEditNameChange: (value: string) => void;
-  onSectorNameChange: (value: string) => void;
-  onSectorAgentNameChange: (value: string) => void;
-  onSectorRoleTitleChange: (value: string) => void;
-  onOpenEdit: () => void;
-  onCloseEdit: () => void;
-  onSaveEdit: () => void;
-  onOpenSector: () => void;
-  onCloseSector: () => void;
-  onSaveSector: () => void;
-  onDelete: () => void;
-  logoUploading: boolean;
-  onLogoUpload: (file: File) => void;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <div className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white text-blue-700">
-          {company.brandLogoUrl ? (
-            <Image
-              alt={company.brandLogoAlt ?? company.name}
-              src={company.brandLogoUrl}
-              fill
-              unoptimized
-              sizes="48px"
-              className="object-contain p-1"
-            />
-          ) : (
-            <Building2 className="h-6 w-6" />
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          {editing ? (
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <label className="block">
-                <span className="mb-1.5 block text-sm text-slate-500">Nome da empresa</span>
-                <input
-                  value={editName}
-                  onChange={(event) => onEditNameChange(event.target.value)}
-                  className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                />
-              </label>
-              <div className="flex gap-2 sm:items-end">
-                <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 sm:flex-none"
-                  type="button"
-                  onClick={onCloseEdit}
-                >
-                  <X className="h-3.5 w-3.5" />
-                  Cancelar
-                </button>
-                <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
-                  disabled={updating}
-                  type="button"
-                  onClick={onSaveEdit}
-                >
-                  {updating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                  Salvar
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <p className="truncate text-base font-semibold" style={{ color: "var(--ch-text)" }}>
-                {company.name}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                {agents.length === 1 ? "1 setor cadastrado" : `${agents.length} setores cadastrados`}
-              </p>
-              {company.planCode !== "internal" ? <CompanyActivity company={company} /> : null}
-            </>
-          )}
-        </div>
-
-        {!editing ? (
-          <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
-            {company.planCode !== "internal" && <>
-            <button
-              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-              type="button"
-              onClick={onOpenEdit}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Editar
-            </button>
-            <button
-              className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 text-sm font-semibold text-blue-800 transition hover:bg-blue-100"
-              type="button"
-              onClick={onOpenSector}
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Novo setor
-            </button>
-            <button
-              className={cn(
-                "inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
-                confirmDelete
-                  ? "border-red-300 bg-red-50 text-red-700"
-                  : "border-red-200 bg-red-50 text-red-700 hover:bg-red-50",
-              )}
-              disabled={deleting}
-              type="button"
-              onClick={onDelete}
-            >
-              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-              {confirmDelete ? "Confirmar" : "Excluir"}
-            </button></>}
-            <label
-              className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50",
-                logoUploading && "pointer-events-none opacity-60",
-              )}
-            >
-              {logoUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
-              Logotipo
-              <input
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                disabled={logoUploading}
-                type="file"
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0] ?? null;
-                  event.currentTarget.value = "";
-                  if (file) onLogoUpload(file);
-                }}
-              />
-            </label>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--ch-border)" }}>
-        <div className="mb-3 flex items-center gap-2">
-          <GitBranch className="h-4 w-4 text-blue-600" />
-          <p className="text-sm text-slate-500">Setores e atendentes</p>
-        </div>
-
-        {agents.length > 0 ? (
-          <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
-            {agents.map((agent) => (
-              <div
-                key={agent.id}
-                className="min-w-0 rounded-xl border px-3 py-3"
-                style={{ background: "var(--ch-surface)", borderColor: "var(--ch-border)" }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
-                      {agent.sectorName}
-                    </p>
-                    <p className="mt-1 truncate text-sm text-slate-500">
-                      {agent.name} · {agent.roleTitle}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2">
-                    <span className={agent.status === "active" ? "rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700" : "rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700"}>{agentStatusLabel(agent.status)}</span>
-                    <Link
-                      className="rounded-xl border border-slate-200 bg-white px-2 py-1 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                      href={company.planCode === "internal" ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}
-                    >
-                      Abrir agente
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed px-3 py-4 text-sm text-slate-500" style={{ borderColor: "var(--ch-border)" }}>
-            {company.planCode === "internal" ? "Cadastre um atendente em Agentes." : "Nenhum setor criado ainda. Use Novo setor para cadastrar outro atendente dentro desta empresa."}
-          </div>
-        )}
-      </div>
-
-      {sectorOpen ? (
-        <div className="mt-4 rounded-xl border p-4" style={{ background: "rgba(var(--ch-accent-rgb),0.06)", borderColor: "rgba(var(--ch-accent-rgb),0.24)" }}>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-blue-700">Novo setor</p>
-              <p className="text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
-                {company.name}
-              </p>
-            </div>
-            <button
-              aria-label="Fechar cadastro de setor"
-              className="grid h-8 w-8 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700"
-              type="button"
-              onClick={onCloseSector}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="grid gap-3 lg:grid-cols-3">
-            <label className="block">
-              <span className="mb-1.5 block text-sm text-slate-500">Nome do setor</span>
-              <input
-                value={sectorName}
-                onChange={(event) => onSectorNameChange(event.target.value)}
-                placeholder="Ex: Vendas"
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm text-slate-500">Nome do atendente</span>
-              <input
-                value={sectorAgentName}
-                onChange={(event) => onSectorAgentNameChange(event.target.value)}
-                placeholder="Ex: Gustavo"
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1.5 block text-sm text-slate-500">Função</span>
-              <input
-                value={sectorRoleTitle}
-                onChange={(event) => onSectorRoleTitleChange(event.target.value)}
-                placeholder="Agente de WhatsApp"
-                className="h-10 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              />
-            </label>
-          </div>
-
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-            <button
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700"
-              type="button"
-              onClick={onCloseSector}
-            >
-              Cancelar
-            </button>
-            <button
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={creatingSector}
-              type="button"
-              onClick={onSaveSector}
-            >
-              {creatingSector ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Salvar setor
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function agentStatusLabel(status: string) {
-  return ({ active: "Ativo", paused: "Pausado", draft: "Rascunho", needs_review: "Em revisão", inactive: "Inativo" } as Record<string, string>)[status] ?? "Em configuração";
-}
-
 async function fetchCompanyWorkspace() {
   const response = await fetch("/api/dashboard/agents", { cache: "no-store" });
   const data = (await response.json().catch(() => null)) as {
@@ -811,45 +515,6 @@ function NoticeBar({ notice }: { notice: Notice }) {
   return (
     <div className={cn("mb-5 rounded-xl border px-4 py-3 text-sm leading-5", colors[notice.tone])}>
       {notice.message}
-    </div>
-  );
-}
-
-/** The company's business activity: the team of agents is trained for it. Owners and admins change it here. */
-function CompanyActivity({ company }: { company: ClientCompany }) {
-  const [activity, setActivity] = useState(company.businessActivity ?? "");
-  const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const canEdit = company.role === "owner" || company.role === "admin";
-  const label = agentPromptTemplates.find((item) => item.id === activity)?.label;
-  async function choose(next: AgentPromptTemplateId) {
-    setSaving(true); setError(null);
-    const response = await fetch("/api/dashboard/companies", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: company.id, businessActivity: next }) }).catch(() => null);
-    const data = (await response?.json().catch(() => null)) as { error?: string } | null;
-    setSaving(false);
-    if (!response?.ok) { setError(data?.error ?? "Não foi possível mudar o ramo agora."); return; }
-    setActivity(next); setOpen(false);
-  }
-  return (
-    <div className="mt-2 text-sm">
-      {open ? (
-        <div className="max-w-sm space-y-1">
-          <ActivitySelect value={(activity || "") as AgentPromptTemplateId | ""} onChange={(next) => void choose(next)} placeholder="Escolha o ramo da empresa" label="Ramo de atuação" />
-          <div className="flex items-center gap-2 text-xs">
-            {saving ? <span className="inline-flex items-center gap-1 text-slate-500"><Loader2 className="h-3 w-3 animate-spin" />Salvando…</span> : null}
-            <button type="button" onClick={() => setOpen(false)} className="text-slate-500 hover:underline">Cancelar</button>
-          </div>
-        </div>
-      ) : (
-        <p className="flex flex-wrap items-center gap-2">
-          <span className={label ? "rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-800" : "rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800"}>
-            {label ? `Ramo: ${label}` : "Ramo de atuação não definido"}
-          </span>
-          {canEdit ? <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold text-blue-700 hover:underline">{label ? "Alterar ramo" : "Definir ramo"}</button> : null}
-        </p>
-      )}
-      {error ? <p role="alert" className="mt-1 text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

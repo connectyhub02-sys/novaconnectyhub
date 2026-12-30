@@ -430,7 +430,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "1de1c1a04c"
+      "stamp": "1e960b0638"
     },
     "/admin/operacao/infraestrutura": {
       "removed": false,
@@ -745,7 +745,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "9ebf94c815"
+      "stamp": "f843525183"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -946,10 +946,9 @@
         "/api/dashboard/agents",
         "/api/dashboard/billing/address/postal-code",
         "/api/dashboard/company-profile",
-        "/api/dashboard/sales-catalog",
         "/api/dashboard/whatsapp"
       ],
-      "stamp": "b508b51dea"
+      "stamp": "412a60fce0"
     },
     "/dashboard/conhecer": {
       "removed": false,
@@ -1019,7 +1018,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/company-selection"
       ],
-      "stamp": "0db16aa664"
+      "stamp": "3553496874"
     },
     "/dashboard/google": {
       "removed": false,
@@ -1448,7 +1447,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "718d42558c"
+      "stamp": "1cc568681d"
     }
   },
   "routes": {

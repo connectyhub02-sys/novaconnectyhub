@@ -37,6 +37,7 @@ export function planAgenda(activity: AgentActivityId, saved: Answers, address: s
       if (group) services.push({ name: "Aula em turma", here: true, capacity: Number(a.class_size ?? 2) });
     } else services.push({ name: onSite[family] ?? "Atendimento", here: true });
   }
+  if (is("appointments", "sim")) services.push({ name: "Atendimento com hora marcada", here: true });
   if (is("at_client", "scheduled")) services.push({ name: "Atendimento no endereço do cliente", here: false });
   if (is("visit", "scheduled", "both", "time")) services.push({ name: family === "imoveis" ? "Visita ao imóvel" : "Visita técnica", here: false });
   if (is("trial", "scheduled")) services.push({ name: "Aula experimental", here: !is("place", "client", "none") });

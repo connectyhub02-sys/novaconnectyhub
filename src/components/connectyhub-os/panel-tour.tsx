@@ -17,7 +17,7 @@ export function PanelTour({ stops, index, onMove, onClose }: { stops: TourStop[]
   useEffect(() => {
     let scrolled = false;
     const measure = () => {
-      const target = [...document.querySelectorAll<HTMLElement>(`[data-connecty-shell-sidebar] a[href="${stop.href}"]`)].find(item => item.getClientRects().length);
+      const target = [...document.querySelectorAll<HTMLElement>(`[data-connecty-shell-sidebar] a[href="${stop.href}"]`)].filter(item => item.getClientRects().length).at(-1);
       if (!target) return setBox(null);
       if (!scrolled) { target.scrollIntoView({ block: "nearest" }); scrolled = true; }
       const r = target.getBoundingClientRect();

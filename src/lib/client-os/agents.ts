@@ -23,7 +23,9 @@ import { normalizeAgentChannelConfig, disableMetaAgentChannels } from "@/lib/age
 import { assertBillableAccess } from "@/lib/billing/trial";
 import { defaultWhatsappAgentPrompt, defaultWhatsappCloneMemory, normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior";
 import {
+  agentPromptTemplates,
   buildAgentPromptFromTemplate,
+  getAgentPromptTemplate,
   normalizeAgentPromptBuilderConfig,
   promptBuilderMetadataKey,
   type AgentPromptBuilderConfig,
@@ -33,6 +35,7 @@ import { loadUazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
 import { readWhatsappInstanceProfileImageUrl } from "@/lib/whatsapp/instance-profile-image";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
+import { agentSituation, type AgentSituation } from "./agent-situation";
 import { listClientCompanies, requireClientCompanyAccess, type ClientCompany } from "./companies";
 
 type JsonRecord = Record<string, unknown>;
@@ -48,6 +51,8 @@ export type ClientAgent = {
   avatarUrl: string | null;
   avatarAlt: string | null;
   whatsappStatus: string | null;
+  /** What the agent is really doing; null when the numbers could not be read. */
+  situation: AgentSituation | null;
   personaName: string;
   officeAvatar?: OfficeAvatar;
   roleTitle: string;
@@ -167,6 +172,7 @@ export async function getClientAgentsWorkspace(
       const instance = instances?.find((row) => row.organization_id === agent.companyId
         && row.metadata?.agent_id === agent.id);
       agent.whatsappStatus = instancesError ? null : instance?.status ?? "draft";
+      agent.situation = instancesError ? null : agentSituation(instance);
       agent.avatarUrl ??= readWhatsappInstanceProfileImageUrl(instance?.metadata);
     }
   }
@@ -707,6 +713,13 @@ async function assertClientCanCreateAgent(client: SupabaseClient, organizationId
   await assertCanCreateAgent(organizationId, client);
 }
 
+const activityRoleTitles = new Set(agentPromptTemplates.map(template => template.roleTitle));
+
+/** A title we wrote for one activity follows the activity when it changes; a title typed by the person stays. */
+export function currentRoleTitle(saved: string, promptConfig: unknown) {
+  return promptConfig && activityRoleTitles.has(saved) ? getAgentPromptTemplate(normalizeAgentPromptBuilderConfig(promptConfig).templateId).roleTitle : saved;
+}
+
 function mapAgent(agent: AgentRow, companyById: Map<string, ClientCompany>) {
   const company = companyById.get(agent.organization_id);
   const responsibleHumans = readAgentResponsibleHumans(agent.metadata);
@@ -722,9 +735,10 @@ function mapAgent(agent: AgentRow, companyById: Map<string, ClientCompany>) {
     avatarUrl: agent.avatar_url ?? null,
     avatarAlt: agent.avatar_alt ?? null,
     whatsappStatus: null as string | null,
+    situation: null as AgentSituation | null,
     personaName: agent.persona_name ?? agent.name,
     officeAvatar: officeAvatar(agent.metadata?.office_avatar),
-    roleTitle: agent.role_title,
+    roleTitle: currentRoleTitle(agent.role_title, agent.metadata?.[promptBuilderMetadataKey]),
     description: agent.description,
     prompt: agent.prompt,
     promptTemplateConfig: normalizeAgentPromptBuilderConfig(agent.metadata?.[promptBuilderMetadataKey]),

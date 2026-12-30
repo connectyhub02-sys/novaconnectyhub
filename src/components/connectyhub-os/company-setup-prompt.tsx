@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ListChecks, Loader2 } from "lucide-react";
@@ -27,15 +27,21 @@ export function CompanySetupPrompt() {
   const [tour, setTour] = useState<Tour | null>(null);
   const [busy, setBusy] = useState(false);
   const wizard = pathname === "/dashboard/comecar";
+  /** Nothing loaded yet, or the answers may have changed since. */
+  const stale = useRef(true);
 
+  // The shell stays open between pages, so what it knows grows old while the questions are answered.
   useEffect(() => {
     let alive = true;
-    const running = readTour();
+    const later = (work: () => void) => queueMicrotask(() => { if (alive) work(); });
+    if (pathname === "/dashboard/comecar") { stale.current = true; later(() => { setData(null); setTour(null); keepTour(null); }); return () => { alive = false; }; }
+    const wanted = new URLSearchParams(window.location.search).get("orientacao") === "1", running = readTour();
     // The balloon follows the page at once; the company is confirmed right after.
-    if (running) queueMicrotask(() => { if (alive) setTour(running); });
-    const wanted = new URLSearchParams(window.location.search).get("orientacao") === "1";
+    if (running && !wanted) later(() => setTour(running));
+    if (!stale.current && !wanted) return () => { alive = false; };
     fetch(`/api/dashboard/company-profile${wanted ? "" : "?summary=1"}`, { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((next: Summary | null) => {
       if (!alive || !next) return;
+      stale.current = false;
       setData(next);
       if (wanted) {
         const started = { companyId: next.companyId, index: 0, stops: tourStops(next.activity, next.profile?.answers ?? {}) };
@@ -44,7 +50,7 @@ export function CompanySetupPrompt() {
       } else if (running && running.companyId !== next.companyId) { keepTour(null); setTour(null); }
     }).catch(() => {});
     return () => { alive = false; };
-  }, []);
+  }, [pathname]);
 
   const send = useCallback((body: Record<string, unknown>) => fetch("/api/dashboard/company-profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, companyId: data?.companyId }) }), [data?.companyId]);
   const closeTour = useCallback((done: boolean) => { keepTour(null); setTour(null); if (data?.canEdit) void send({ action: "tour", state: done ? "done" : "skipped" }).catch(() => {}); }, [data?.canEdit, send]);

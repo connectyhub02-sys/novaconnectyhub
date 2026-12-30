@@ -1,6 +1,7 @@
 import { requireHeadOffice } from "@/lib/admin/operation-workspace";
 import { loadAcceptedCustomTerms } from "@/lib/billing/custom-contracts";
 import "server-only";
+import { agentSituation, type AgentSituation } from "./agent-situation";
 import { homeDays, homeStats } from "./home-summary";
 import { resolvePlanEntitlements } from "@/lib/billing/plan-entitlements";
 import { loadHomeData } from "./home-data";
@@ -487,8 +488,8 @@ export function buildClientDashboardOverviewFromRows(input: {
   const messagesToday = rows.messagesToday.length;
   const inboundToday = rows.messagesToday.filter((message) => message.direction === "inbound").length;
   const outboundToday = rows.messagesToday.filter((message) => message.direction === "outbound").length;
-  const agentsOnline = rows.agents.filter((agent) => agent.status === "online").length;
-  const agentsWarning = rows.agents.filter((agent) => ["needs_review", "paused"].includes(normalizeStatus(agent.status, ""))).length;
+  const agentsOnline = rows.agents.filter((agent) => situationOf(agent, rows.whatsappInstances) === "attending").length;
+  const agentsWarning = rows.agents.filter((agent) => situationOf(agent, rows.whatsappInstances) === "disconnected").length;
   const connectedWhatsapp = rows.whatsappInstances.filter((instance) => instance.status === "connected").length;
   const disconnectedWhatsapp = rows.whatsappInstances.filter((instance) =>
     ["disconnected", "blocked", "error"].includes(normalizeStatus(instance.status, "")),
@@ -576,7 +577,7 @@ export function buildClientDashboardOverviewFromRows(input: {
     leadSeries,
     recentLeads: buildRecentLeads(rows.leads),
     recentConversations: buildRecentConversations(rows.conversations, leadsById),
-    activeAgents: buildActiveAgents(rows.agents).map((agent) => ({
+    activeAgents: buildActiveAgents(rows.agents, rows.whatsappInstances).map((agent) => ({
       ...agent,
       avatarUrl: rows.agents.find((row) => row.id === agent.id)?.avatar_url
         ?? readWhatsappInstanceProfileImageUrl(rows.whatsappInstances.find((row) => row.metadata?.agent_id === agent.id)?.metadata) ?? null,
@@ -981,21 +982,21 @@ function buildRecentConversations(
     });
 }
 
-function buildActiveAgents(agents: AgentRow[]): ClientDashboardAgent[] {
+function buildActiveAgents(agents: AgentRow[], instances: WhatsappInstanceRow[]): ClientDashboardAgent[] {
   return [...agents]
-    .sort((a, b) => compareAgentStatus(a, b) || compareDateDesc(a.updated_at ?? a.created_at, b.updated_at ?? b.created_at))
+    .sort((a, b) => situationOrder.indexOf(situationOf(a, instances)) - situationOrder.indexOf(situationOf(b, instances)) || compareDateDesc(a.updated_at ?? a.created_at, b.updated_at ?? b.created_at))
     .slice(0, recentLimit)
     .map((agent) => {
-      const status = normalizeStatus(agent.status, "draft");
+      const situation = situationOf(agent, instances);
       const name = readString(agent.persona_name) ?? readString(agent.name) ?? "Agente";
 
       return {
         id: agent.id,
         name,
         role: readString(agent.role_title) ?? "Atendimento IA",
-        status: mapAgentStatus(status),
+        status: situation === "attending" ? "online" : situation === "disconnected" ? "warning" : "idle",
         accuracy: clampNumber(toNumber(agent.autonomy_level), 0, 100),
-        current: agentCurrentText(status),
+        current: { attending: "Atendendo no WhatsApp.", off: "Desligado. Ligue em Agentes.", disconnected: "WhatsApp desconectado." }[situation],
         updatedAt: agent.updated_at ?? agent.created_at,
       };
     });
@@ -1055,30 +1056,10 @@ function resolveLeadActivityAt(lead: LeadRow) {
   return lead.last_message_at ?? lead.updated_at ?? lead.created_at;
 }
 
-function compareAgentStatus(a: AgentRow, b: AgentRow) {
-  return agentStatusRank(a.status) - agentStatusRank(b.status);
-}
+const situationOrder: AgentSituation[] = ["disconnected", "attending", "off"];
 
-function agentStatusRank(status: string | null) {
-  if (status === "online") return 0;
-  if (status === "needs_review") return 1;
-  if (status === "paused") return 2;
-  if (status === "draft") return 3;
-  return 4;
-}
-
-function mapAgentStatus(status: string): ClientDashboardAgent["status"] {
-  if (status === "online") return "online";
-  if (status === "needs_review" || status === "paused") return "warning";
-  if (status === "archived") return "critical";
-  return "idle";
-}
-
-function agentCurrentText(status: string) {
-  if (status === "online") return "Atendendo leads e registrando oportunidades.";
-  if (status === "needs_review") return "Aguardando revisao humana.";
-  if (status === "paused") return "Pausado pelo usuario.";
-  return "Pronto para configuracao.";
+function situationOf(agent: AgentRow, instances: WhatsappInstanceRow[]) {
+  return agentSituation(instances.find((instance) => instance.metadata?.agent_id === agent.id));
 }
 
 function buildTinySeries(values: number[]) {

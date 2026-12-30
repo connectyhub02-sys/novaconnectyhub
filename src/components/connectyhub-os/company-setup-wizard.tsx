@@ -3,17 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, Link2, Loader2, MapPin, Pencil, Power, QrCode, Store, Truck, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, Link2, Loader2, Pencil, Power, QrCode, Video } from "lucide-react";
 import { brazilianStates } from "@/lib/sales-catalog/shared";
 import { delivers, journeyCards, journeySteps, resumeCard, type JourneyStep } from "@/lib/company-profile/journey";
-import { activeAnswers, answerIs, describeAnswer, validAnswer, visibleQuestions, type Answers, type AnswerValue, type Question } from "@/lib/company-profile/questions";
+import { activeAnswers, allDay, answerIs, describeAnswer, isAllDay, validAnswer, visibleQuestions, type Answers, type AnswerValue, type Question } from "@/lib/company-profile/questions";
 import type { LiveSetup } from "@/lib/company-profile/facts";
 import type { AgentActivityId } from "@/lib/whatsapp/activity-presets";
 import { createActivityPromptConfig, getAgentPromptTemplate } from "@/lib/whatsapp/agent-prompt-templates";
 import type { AgendaShift } from "@/lib/automations/agenda-shift";
 import { ActivitySelect } from "./activity-select";
 import { AgendaHoursEditor } from "./agenda-hours-editor";
-import { StoreDeliveryWizard, summarizeStoreDelivery, type StoreDeliveryInfo } from "./store-delivery-wizard";
+import { answerMark, MarkTile, placeMarks, questionMarks } from "./company-setup-icons";
 import { uiCard, uiPrimaryButton, uiSecondaryButton } from "./ui-kit";
 
 type Data = {
@@ -22,9 +22,13 @@ type Data = {
   suggested: Answers; facts: string[]; live: LiveSetup;
   agents: Array<{ id: string; name: string; whatsapp: string | null }>;
   location: { none: boolean; cep: string | null; address: string | null; city: string | null; uf: string | null } | null;
-  delivery: StoreDeliveryInfo; person: { name: string; phone: string };
+  deliveryReady: boolean; person: { name: string; phone: string };
 };
 type Agenda = { state: "unused" | "ready" | "pending" | "kept"; message: string };
+/** The address already tells whether people can come here; the questions about it depend on that. */
+const placed = (answers: Answers, location: Data["location"]): Answers => ({ ...answers, fixed_place: location ? location.none ? "nao" : "sim" : undefined });
+const optionClass = "flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left text-[15px] font-medium transition disabled:opacity-60 ";
+const optionState = (on: boolean) => on ? "border-blue-600 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-800 hover:border-blue-300";
 const field = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[15px] text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 const link = "text-sm font-medium text-slate-500 hover:text-slate-800";
 const starts = { comida: [{ days: [2, 3, 4, 5, 6, 7], start: "18:00", end: "23:00" }], other: [{ days: [1, 2, 3, 4, 5], start: "09:00", end: "18:00" }] };
@@ -58,7 +62,7 @@ export function CompanySetupWizard({ review }: { review: boolean }) {
     let alive = true;
     load().then(next => {
       if (!alive) return;
-      const saved = { ...next.suggested, ...next.profile?.answers };
+      const saved = placed({ ...next.suggested, ...next.profile?.answers }, next.location);
       setData(next); setAnswers(saved);
       const cards = journeyCards(next.activity, saved);
       setCurrent(next.profile ? resumeCard(cards, next.profile.step, next.profile.answers) : next.activity ? "address" : "activity");
@@ -120,11 +124,9 @@ export function CompanySetupWizard({ review }: { review: boolean }) {
     onEdit={key => { setSingle(true); setShowReview(false); setCurrent(key); }} />;
 
   const position = journeySteps.findIndex(([step]) => step === card.step);
-  const shown = journeySteps.filter(([step]) => step !== "entrega" || delivers(answers));
   const body = card.question ? <QuestionCard key={card.key} question={card.question} value={answers[card.key]} food={answerIs(answers, "dine_in", "sim", "nao")} busy={busy} onAnswer={value => answer(card.question!, value)} />
     : card.key === "activity" ? <ActivityCard value={company.activity} busy={busy} onSave={activity => run(async () => { await send({ action: "activity", activity }); const next = await load(); setData(next); await goAfter("activity", answers, activity); })} />
-    : card.key === "address" ? <AddressCard saved={company.location} busy={busy} onError={setError} onSave={location => run(async () => { await send({ action: "location", location }); setData(await load()); await goAfter("address", answers); })} />
-    : card.key === "delivery-area" ? <DeliveryCard data={company} answers={answers} busy={busy} onSaved={async () => { setData(await load()); }} onNext={() => run(() => goAfter(card.key, answers))} />
+    : card.key === "address" ? <AddressCard saved={company.location} busy={busy} onError={setError} onSave={location => run(async () => { await send({ action: "location", location }); const fresh = await load(), next = placed(answers, fresh.location); setData(fresh); setAnswers(next); await goAfter("address", next); })} />
     : card.key === "agent" ? <AgentCard data={company} busy={busy} onNext={() => run(() => goAfter(card.key, answers))} onCreate={(name, person) => run(async () => {
       const template = getAgentPromptTemplate(company.activity);
       await call("/api/dashboard/agents", { companyId: company.companyId, name, sectorName: template.sectorName, roleTitle: template.roleTitle, responsibleHumans: [person], promptTemplateConfig: createActivityPromptConfig(template.id) });
@@ -134,19 +136,22 @@ export function CompanySetupWizard({ review }: { review: boolean }) {
     : card.key === "networks" ? <NextCard icon={Link2} text="Instagram e Messenger usam o mesmo agente. A conexão abre em Contas conectadas, em outra aba." href="/dashboard/integracoes" label="Conectar Instagram e Facebook" busy={busy} onNext={() => run(() => goAfter(card.key, answers))} />
     : card.key === "google" ? <GoogleCard data={company} busy={busy} onNext={() => run(() => goAfter(card.key, answers))} />
     : <FinalCard data={company} answers={activeAnswers(company.activity!, answers)} agenda={agenda} onReload={async () => setData(await load())} />;
-  const heading = card.question?.ask ?? ({ activity: "Qual é o ramo da empresa?", address: "Qual é o endereço?", "delivery-area": "Onde você entrega?", agent: "Quem vai atender?", whatsapp: "Conecte o WhatsApp", networks: "Quer atender também nas redes?", google: "Reuniões por vídeo", final: "Tudo pronto!" } as Record<string, string>)[card.key];
+  const heading = card.question?.ask ?? ({ activity: "Qual é o ramo da empresa?", address: "A empresa tem endereço?", agent: "Quem vai atender?", whatsapp: "Conecte o WhatsApp", networks: "Quer atender também nas redes?", google: "Reuniões por vídeo", final: "Tudo pronto!" } as Record<string, string>)[card.key];
   const help = card.question?.help ?? ({ activity: "Usamos suas respostas para preparar o agente e o painel e para conhecer melhor nossos clientes.", address: "O agente usa para dizer onde a empresa fica e calcular a entrega.", agent: "Dê um nome ao agente e diga quem recebe os pedidos de atendimento humano." } as Record<string, string>)[card.key];
 
   return <div className="mx-auto w-full max-w-2xl pb-10">
     {single ? null : <ol aria-label="Etapas" className="mb-4 flex gap-1.5">
-      {shown.map(([step, name]) => { const at = journeySteps.findIndex(([id]) => id === step); return <li key={step} aria-current={step === card.step ? "step" : undefined} className="min-w-0 flex-1">
+      {journeySteps.map(([step, name]) => { const at = journeySteps.findIndex(([id]) => id === step); return <li key={step} aria-current={step === card.step ? "step" : undefined} className="min-w-0 flex-1">
         <span className={`block h-1.5 rounded-full ${at <= position ? "bg-blue-600" : "bg-slate-200"}`} />
-        <span className={`mt-1.5 truncate text-xs ${step === card.step ? "block font-semibold text-slate-900" : "hidden text-slate-500 sm:block"}`}>{name}</span></li>; })}
+        <span className={`mt-1.5 text-xs ${step === card.step ? "block whitespace-nowrap font-semibold text-slate-900" : "hidden truncate text-slate-500 sm:block"}`}>{name}</span></li>; })}
     </ol>}
     <section className={`${uiCard} relative overflow-hidden p-5 sm:p-7`}>
       {card.key === "final" ? <Confetti /> : null}
-      <h1 ref={title} tabIndex={-1} className="text-xl font-semibold text-slate-900 outline-none sm:text-2xl">{heading}</h1>
-      {help ? <p className="mt-1.5 text-sm leading-6 text-slate-600">{help}</p> : null}
+      <div className="flex items-start gap-3.5">
+        <MarkTile mark={questionMarks[card.key]} large />
+        <div className="min-w-0 self-center"><h1 ref={title} tabIndex={-1} className="text-xl font-semibold leading-tight text-slate-900 outline-none sm:text-2xl">{heading}</h1>
+          {help ? <p className="mt-1.5 text-sm leading-6 text-slate-600">{help}</p> : null}</div>
+      </div>
       <div className="mt-5">{body}</div>
       {error ? <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
     </section>
@@ -169,17 +174,23 @@ function QuestionCard({ question, value, food, busy, onAnswer }: { question: Que
   const [many, setMany] = useState<string[]>(Array.isArray(value) && question.kind === "many" ? value as string[] : []);
   const [text, setText] = useState(question.kind === "number" || question.kind === "text" ? String(value ?? "") : "");
   const [hours, setHours] = useState<AgendaShift[]>(question.kind === "hours" && Array.isArray(value) ? value as AgendaShift[] : food ? starts.comida : starts.other);
-  const option = "flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left text-[15px] font-medium transition disabled:opacity-60 ";
-  if (question.kind === "one") return <div className={`grid gap-2.5 ${question.options!.length === 2 ? "grid-cols-2" : "sm:grid-cols-2"}`}>
+  if (question.kind === "one") return <div className={`grid gap-2.5 ${question.options!.length === 2 && question.options!.every(([, label]) => label.length < 6) ? "grid-cols-2" : "sm:grid-cols-2"}`}>
     {question.options!.map(([id, label]) => <button key={id} type="button" disabled={busy} aria-pressed={value === id} onClick={() => onAnswer(id)}
-      className={option + (value === id ? "border-blue-600 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-800 hover:border-blue-300")}>{label}{value === id ? <Check className="size-4 shrink-0" /> : null}</button>)}
+      className={optionClass + optionState(value === id)}><MarkTile mark={answerMark(question.id, id)} /><span className="min-w-0 flex-1">{label}</span>{value === id ? <Check className="size-4 shrink-0" /> : null}</button>)}
   </div>;
   if (question.kind === "many") return <>
     <div className="grid gap-2.5 sm:grid-cols-2">{question.options!.map(([id, label]) => { const on = many.includes(id); return <button key={id} type="button" disabled={busy} aria-pressed={on} onClick={() => setMany(now => now.includes(id) ? now.filter(item => item !== id) : [...now, id])}
-      className={option + (on ? "border-blue-600 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-800 hover:border-blue-300")}>{label}<span className={`grid size-5 shrink-0 place-items-center rounded border ${on ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"}`}>{on ? <Check className="size-3.5" /> : null}</span></button>; })}</div>
+      className={optionClass + optionState(on)}><MarkTile mark={answerMark(question.id, id)} /><span className="min-w-0 flex-1">{label}</span><span className={`grid size-5 shrink-0 place-items-center rounded border ${on ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300"}`}>{on ? <Check className="size-3.5" /> : null}</span></button>; })}</div>
     <Continue busy={busy} disabled={!many.length} onClick={() => onAnswer(many)} />
   </>;
-  if (question.kind === "hours") return <><AgendaHoursEditor value={hours as never} duration={30} weeklyOnly onChange={next => setHours(next as AgendaShift[])} /><Continue busy={busy} disabled={validAnswer(question, hours) === null} onClick={() => onAnswer(hours)} /></>;
+  const open = isAllDay(hours);
+  if (question.kind === "hours") return <>
+    <div className="mb-4 grid gap-2.5 sm:grid-cols-2">
+      <button type="button" disabled={busy} aria-pressed={!open} className={optionClass + optionState(!open)} onClick={() => { if (open) setHours(food ? starts.comida : starts.other); }}><MarkTile mark={placeMarks.choose} /><span className="min-w-0 flex-1">Escolher dias e horários</span></button>
+      <button type="button" disabled={busy} aria-pressed={open} className={optionClass + optionState(open)} onClick={() => setHours(allDay)}><MarkTile mark={placeMarks.allDay} /><span className="min-w-0 flex-1">24 horas, todos os dias</span></button>
+    </div>
+    {open ? null : <AgendaHoursEditor value={hours as never} duration={30} weeklyOnly onChange={next => setHours(next as AgendaShift[])} />}
+    <Continue busy={busy} disabled={validAnswer(question, hours) === null} onClick={() => onAnswer(hours)} /></>;
   const ready = question.kind === "number" ? text === "" ? null : validAnswer(question, Number(text)) : validAnswer(question, text);
   return <form onSubmit={event => { event.preventDefault(); if (ready !== null && !busy) onAnswer(ready); }}>
     {question.kind === "number"
@@ -212,27 +223,16 @@ function AddressCard({ saved, busy, onSave, onError }: { saved: Data["location"]
   }
   const label = "block min-w-0 text-sm font-medium text-slate-700";
   return <>
-    {none ? null : <div className="grid grid-cols-[1fr_96px] gap-3">
+    <div className="grid gap-2.5 sm:grid-cols-2">{([[false, "Tenho endereço", placeMarks.fixed], [true, "Não tenho endereço fixo", placeMarks.none]] as const).map(([id, name, mark]) =>
+      <button key={name} type="button" disabled={busy} aria-pressed={none === id} className={optionClass + optionState(none === id)} onClick={() => setNone(id)}><MarkTile mark={mark} /><span className="min-w-0 flex-1">{name}</span>{none === id ? <Check className="size-4 shrink-0" /> : null}</button>)}</div>
+    {none ? null : <div className="mt-4 grid grid-cols-[1fr_96px] gap-3">
       <label className={label}>CEP<input className={`${field} mt-1`} inputMode="numeric" autoComplete="postal-code" value={row.cep} onChange={event => void cep(event.target.value)} /></label>
       <span className="self-end pb-3">{looking ? <Loader2 className="size-5 animate-spin text-slate-400" /> : null}</span>
       <label className={`${label} col-span-2`}>Endereço com número<input className={`${field} mt-1`} autoComplete="street-address" value={row.address} onChange={event => setRow({ ...row, address: event.target.value })} /></label>
       <label className={label}>Cidade<input className={`${field} mt-1`} value={row.city} onChange={event => setRow({ ...row, city: event.target.value })} /></label>
       <label className={label}>UF<select className={`${field} mt-1`} value={row.uf} onChange={event => setRow({ ...row, uf: event.target.value })}><option value="">—</option>{brazilianStates.map(state => <option key={state.uf} value={state.uf}>{state.uf}</option>)}</select></label>
     </div>}
-    <label className="mt-4 flex items-center py-1 gap-3 text-sm text-slate-700"><input type="checkbox" className="size-4 accent-blue-600" checked={none} onChange={event => setNone(event.target.checked)} />Não tenho endereço fixo</label>
     <Continue busy={busy} disabled={!none && (!row.address.trim() || !row.city.trim())} onClick={() => onSave(none ? { none: true } : row)} />
-  </>;
-}
-
-function DeliveryCard({ data, answers, busy, onSaved, onNext }: { data: Data; answers: Answers; busy: boolean; onSaved: () => Promise<void>; onNext: () => void }) {
-  const [open, setOpen] = useState(false);
-  const mode = answerIs(answers, "sells_where", "brazil") ? "brasil" as const : answerIs(answers, "sells_where", "both") ? "ambos" as const : "regiao" as const;
-  const info = data.delivery.configured ? data.delivery : { ...data.delivery, configured: true, mode, pickup: answerIs(answers, "pickup", "sim") };
-  return <>
-    <p className="flex items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700"><Truck className="mt-0.5 size-5 shrink-0 text-blue-600" />{data.delivery.configured ? summarizeStoreDelivery(data.delivery) : "Informe a área, a taxa e o prazo. Sem isso, o agente não promete entrega."}</p>
-    <div className="flex flex-wrap items-center gap-x-3"><button type="button" className={`${data.delivery.configured ? uiSecondaryButton : uiPrimaryButton} mt-5`} onClick={() => setOpen(true)}><MapPin className="size-4" />{data.delivery.configured ? "Alterar entrega" : "Configurar entrega"}</button>
-      {data.delivery.configured ? <Continue busy={busy} onClick={onNext} /> : null}</div>
-    {open ? <StoreDeliveryWizard info={info} companyId={data.companyId} activating={false} onClose={() => setOpen(false)} onSaved={async () => { setOpen(false); await onSaved(); }} /> : null}
   </>;
 }
 
@@ -312,7 +312,7 @@ function pendings(data: Data, a: Answers, agenda: Agenda | null) {
   if (!agent) list.push({ text: "Criar o agente", href: "/dashboard/whatsapp" });
   else if (agent.whatsapp !== "connected") list.push({ text: "Conectar o WhatsApp", href: "/dashboard/whatsapp" });
   if (agenda?.state === "pending" || agenda?.state === "kept") list.push({ text: agenda.message, href: "/dashboard/agenda" });
-  if (delivers(a) && !data.delivery.configured) list.push({ text: "Definir área, taxa e prazo de entrega", href: "/dashboard/comecar?revisar=1" });
+  if (delivers(a) && !data.deliveryReady) list.push({ text: "Definir o frete e as áreas de entrega", href: "/dashboard/links?aba=entrega" });
   if (delivers(a) || answerIs(a, "dine_in", "sim") || answerIs(a, "offers", "product", "both") || answerIs(a, "sells_where", "store")) list.push({ text: "Conferir os produtos e preços do catálogo", href: "/dashboard/links" });
   if (answerIs(a, "video", "sim") && !data.live.meet) list.push({ text: "Conectar o Google para criar links do Meet", href: "/dashboard/integracoes#google-agenda" });
   if (answerIs(a, "accepts_calls", "sim")) list.push({ text: "Ativar o atendimento por voz nas ligações", href: "/dashboard/voz" });
@@ -345,8 +345,9 @@ function FinalCard({ data, answers, agenda, onReload }: { data: Data; answers: A
       : <div className="rounded-xl border border-slate-200 p-4"><p className="text-sm text-slate-700">O atendimento de {agent.name} está desligado. Ao ligar, os clientes passam a receber respostas no WhatsApp.</p>
         <button type="button" disabled={power === "saving"} onClick={() => void turnOn()} className={`${uiPrimaryButton} mt-3`}>{power === "saving" ? <Loader2 className="size-4 animate-spin" /> : <Power className="size-4" />}Ligar o agente agora</button>
         {problem ? <p role="alert" className="mt-2 text-sm text-red-700">{problem}</p> : null}</div> : null}
+    <div className="rounded-xl bg-blue-50 p-4"><p className="text-sm leading-6 text-slate-700">Agora uma volta rápida: mostramos para que serve cada parte do painel que a sua empresa usa.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"><Link href="/dashboard?orientacao=1" className={uiPrimaryButton}>Conhecer o painel<ArrowRight className="size-4" /></Link><Link href="/dashboard" className={link}>Pular a visita</Link></div></div>
     {missing.length ? <Pending items={missing} /> : null}
-    <div className="flex flex-wrap gap-2"><Link href="/dashboard?orientacao=1" className={uiPrimaryButton}>Conhecer o painel<ArrowRight className="size-4" /></Link><Link href="/dashboard" className={uiSecondaryButton}>Ir para o início</Link></div>
   </div>;
 }
 
@@ -365,9 +366,8 @@ function Review({ data, answers, agenda, heading, onEdit }: { data: Data; answer
     <div role="tablist" aria-label="Como atendo" className="flex gap-1 rounded-xl bg-slate-100 p-1">{([["answers", "Minhas respostas"], ["agent", "O que o agente entende"]] as const).map(([id, name]) =>
       <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 rounded-lg px-2 py-2 text-sm font-semibold ${tab === id ? "bg-white text-blue-700 shadow-sm" : "text-slate-600"}`}>{name}</button>)}</div>
     {tab === "answers" ? <ul className={`${uiCard} divide-y divide-slate-100 overflow-hidden`}>
-      {row("address", "Endereço", place ? place.none ? "Sem endereço fixo" : [place.address, place.city, place.uf].filter(Boolean).join(", ") : null, <Store className="size-4 shrink-0 text-slate-400" aria-hidden="true" />)}
-      {visibleQuestions(data.activity!, answers).filter(question => question.use !== "interno").map(question => row(question.id, question.ask, answers[question.id] === undefined ? null : describeAnswer(question, answers[question.id]!)))}
-      {delivers(answers) ? row("delivery-area", "Área de entrega", data.delivery.configured ? summarizeStoreDelivery(data.delivery) : null) : null}
+      {row("address", "Endereço", place ? place.none ? "Sem endereço fixo" : [place.address, place.city, place.uf].filter(Boolean).join(", ") : null, <MarkTile mark={questionMarks.address} />)}
+      {visibleQuestions(data.activity!, answers).filter(question => question.use !== "interno").map(question => row(question.id, question.ask, answers[question.id] === undefined ? null : describeAnswer(question, answers[question.id]!), <MarkTile mark={questionMarks[question.id]} />))}
     </ul> : <div className={`${uiCard} p-5`}>{data.facts.length ? <ul className="space-y-2.5">{data.facts.map(line => <li key={line} className="flex gap-2.5 text-sm leading-6 text-slate-700"><Check className="mt-1 size-4 shrink-0 text-emerald-600" />{line}</li>)}</ul> : <p className="text-sm text-slate-600">Responda às perguntas para o agente saber como a empresa atende.</p>}
       <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">O texto que você escreveu no agente continua valendo. Se ele disser o contrário de uma resposta, ajuste um dos dois.</p></div>}
     {agenda ? <p role="status" className={`${uiCard} px-4 py-3 text-sm text-slate-700`}>{agenda.message}</p> : null}

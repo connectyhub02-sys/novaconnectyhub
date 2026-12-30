@@ -743,7 +743,9 @@ export function WhatsAppConsole({
 
     async function load() {
       setLoading(true);
-      const nextState = await fetchWhatsappState(variant);
+      // "Abrir agente" in another page says which one; an agent of another company falls back to the usual one.
+      const wanted = variant.entityIdKey === "companyId" ? new URLSearchParams(window.location.search).get("agente") : null;
+      const nextState = wanted ? await fetchWhatsappState(variant, wanted).catch(() => fetchWhatsappState(variant)) : await fetchWhatsappState(variant);
 
       if (!cancelled) {
         applyWhatsappState(nextState);

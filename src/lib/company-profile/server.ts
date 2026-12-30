@@ -80,8 +80,14 @@ export async function loadCompanyFacts(client: SupabaseClient, organizationId: s
   const activity = await getCompanyActivity(client, organizationId);
   if (!activity) return [];
   // Unknown state counts as switched off: the agent never promises what could not be checked.
-  const live = await readLiveSetup(client, organizationId, agentId).catch(() => nothingLive);
-  return companyFacts(activity, profile.answers, live, channel);
+  const [live, locations] = await Promise.all([readLiveSetup(client, organizationId, agentId).catch(() => nothingLive), listOrganizationLocations(client, organizationId).catch(() => [])]);
+  return companyFacts(activity, withPlace(profile.answers, locations), live, channel);
+}
+
+/** Whether there is an address comes from the company's locations, so changing it there is enough. */
+export function withPlace(answers: Answers, locations: ReadonlyArray<{ isPrimary: boolean; serviceMode: string }>): Answers {
+  const main = locations.find(row => row.isPrimary) ?? locations[0];
+  return { ...answers, fixed_place: main ? main.serviceMode === "no_fixed_location" ? "nao" : "sim" : undefined };
 }
 
 const fingerprint = (row: Pick<AgendaResource, "name" | "service_name" | "kind" | "duration_minutes" | "capacity" | "weekly_hours"> & { buffer_minutes?: number | null; pooled?: boolean | null; location_address?: string | null }) =>
@@ -100,7 +106,7 @@ export async function applyAgendaSetup(client: SupabaseClient, organizationId: s
   if (!profile || !activity) return { state: "unused", message: "Responda primeiro como a empresa atende." };
   const locations = await listOrganizationLocations(client, organizationId);
   const open = locations.find(row => row.isPrimary && row.serviceMode === "public_storefront") ?? locations.find(row => row.serviceMode === "public_storefront");
-  const plan = planAgenda(activity, profile.answers, open?.address ? formatOrganizationLocationAddress(open) : null);
+  const plan = planAgenda(activity, withPlace(profile.answers, locations), open?.address ? formatOrganizationLocationAddress(open) : null);
   const [settings, saved] = await Promise.all([
     client.from("customer_agenda_settings").select("enabled").eq("organization_id", organizationId).maybeSingle(),
     client.from("customer_agenda_resources").select("*").eq("organization_id", organizationId),
@@ -199,9 +205,9 @@ export async function saveCompanyAddress(client: SupabaseClient, input: { organi
 export async function applyAddressAudience(client: SupabaseClient, organizationId: string, userId: string) {
   const [profile, activity] = await Promise.all([readCompanyProfile(client, organizationId), getCompanyActivity(client, organizationId)]);
   if (!profile?.setup.location || !activity) return;
-  const a = activeAnswers(activity, profile.answers);
-  const open = answerIs(a, "dine_in", "sim") || answerIs(a, "pickup", "sim") || answerIs(a, "storefront", "sim") || answerIs(a, "place", "own", "both") || answerIs(a, "sells_where", "store");
   const saved = await listOrganizationLocations(client, organizationId), main = saved.find(row => row.isPrimary);
+  const a = activeAnswers(activity, withPlace(profile.answers, saved));
+  const open = answerIs(a, "dine_in", "sim") || answerIs(a, "pickup", "sim") || answerIs(a, "storefront", "sim") || answerIs(a, "place", "own", "both") || answerIs(a, "sells_where", "store");
   const mode = open ? "public_storefront" : "private_headquarters";
   if (!main || main.serviceMode === "no_fixed_location" || main.serviceMode === mode) return;
   await replaceOrganizationLocations({ client, organizationId, userId, locations: saved.map(row => row === main ? { ...row, serviceMode: mode } : row) });
@@ -217,7 +223,7 @@ export async function suggestAnswers(client: SupabaseClient, organizationId: str
   const first = tables[0] ?? services[0];
   const guess: Answers = {
     ...(live.tables ? { dine_in: "sim", tables: "sim", tables_count: tables.length, tables_seats: tables[0]?.capacity, tables_minutes: tables[0]?.duration_minutes } : {}),
-    ...(live.services.length ? { duration: services[0]?.duration_minutes, buffer: services[0]?.buffer_minutes ?? 0 } : {}),
+    ...(live.services.length ? { appointments: "sim", duration: services[0]?.duration_minutes, buffer: services[0]?.buffer_minutes ?? 0 } : {}),
     ...(live.meet ? { video: "sim" } : {}),
     ...(first?.weekly_hours ? { hours: first.weekly_hours } : {}),
     ...(live.delivery ? { delivery: live.delivery.local || live.delivery.national ? "sim" : undefined, pickup: live.delivery.pickup ? "sim" : undefined,

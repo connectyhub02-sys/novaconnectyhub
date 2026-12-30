@@ -36,6 +36,7 @@ export function companyFacts(activity: AgentActivityId, saved: Answers, live: Li
   }
 
   // Presence at the company's address
+  if (is("fixed_place", "nao")) add("Não tem endereço aberto ao público: não convide o cliente para visitar nem ofereça retirada no local.");
   if (is("place", "none")) add("Atende só a distância: não há atendimento presencial.");
   if (is("place", "client")) add("Atende no endereço do cliente. Não há atendimento no endereço da empresa.");
   if (is("place", "own")) add("O atendimento presencial é no endereço da empresa. Não vai até o cliente.");
@@ -43,6 +44,8 @@ export function companyFacts(activity: AgentActivityId, saved: Answers, live: Li
   if (is("arrival", "walkin")) add(`No endereço da empresa é por ordem de chegada: é só chegar, dentro do horário. Não precisa marcar e não garanta que não haverá espera.`);
   if (is("arrival", "scheduled")) add(`No endereço da empresa só atende com hora marcada: não diga para o cliente ir sem marcar.${bookable ? "" : ` ${noBooking}`}`);
   if (is("arrival", "both")) add(`No endereço da empresa atende com hora marcada ou por ordem de chegada. Quem marca tem o horário garantido.${bookable ? "" : ` ${noBooking}`}`);
+  if (is("appointments", "sim")) add(`O cliente pode marcar horário com a empresa.${bookable ? "" : ` ${noBooking}`}`);
+  if (is("appointments", "nao")) add(`Não trabalha com atendimento de hora marcada: não ofereça agendamento${is("book_calls", "sim") ? ", a não ser para ligação" : ""}.`);
   if (is("at_client", "scheduled")) add(`A ida até o cliente é com hora marcada.${bookable ? "" : ` ${noBooking}`}`);
   if (is("at_client", "agree")) add("A ida até o cliente é combinada na conversa: anote endereço e preferência e chame o responsável para confirmar. Não prometa horário.");
 
@@ -126,6 +129,6 @@ export function companyFacts(activity: AgentActivityId, saved: Answers, live: Li
 }
 
 /** Answers whose text is written above by subject; the tests check that no question is forgotten. */
-export const factsBySubject = ["dine_in", "tables", "tables_walkin", "place", "arrival", "at_client", "visit", "test_drive", "demo", "video", "accepts_calls", "book_calls", "choose_person", "delivery", "sells_where", "storefront", "pickup", "preorder", "class_size", "returns", "team", "hours", "payments"];
+export const factsBySubject = ["fixed_place", "appointments", "dine_in", "tables", "tables_walkin", "place", "arrival", "at_client", "visit", "test_drive", "demo", "video", "accepts_calls", "book_calls", "choose_person", "delivery", "sells_where", "storefront", "pickup", "preorder", "class_size", "returns", "team", "hours", "payments"];
 /** Answers that only configure the agenda; the agent reads them from the agenda itself. */
 export const setupOnly = ["tables_count", "tables_seats", "tables_join", "tables_minutes", "duration", "buffer"];

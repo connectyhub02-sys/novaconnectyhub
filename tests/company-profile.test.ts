@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { activityPresets, type AgentActivityId } from "@/lib/whatsapp/activity-presets";
-import { activeAnswers, activityFamily, activityQuestions, needsAgenda, validAnswer, visibleQuestions, type Answers } from "@/lib/company-profile/questions";
+import { activityIcons, answerMark, questionMarks } from "@/components/connectyhub-os/company-setup-icons";
+import { activeAnswers, activityFamily, activityQuestions, allDay, needsAgenda, validAnswer, visibleQuestions, type Answers } from "@/lib/company-profile/questions";
 import { companyFacts, factsBySubject, nothingLive, setupOnly, type LiveSetup } from "@/lib/company-profile/facts";
 import { journeyCards, resumeCard, tourStops } from "@/lib/company-profile/journey";
 import { planAgenda } from "@/lib/company-profile/agenda-plan";
@@ -23,8 +24,9 @@ describe("company questions", () => {
         if (question.use === "interno" || setupOnly.includes(question.id) || factsBySubject.includes(question.id)) continue;
         const values = question.kind === "one" ? question.options!.map(([id]) => id) : question.kind === "many" ? question.options!.map(([id]) => [id]) : ["texto da empresa"];
         for (const value of values) {
-          const only = companyFacts(activity, { offers: "both", insurance: "both", class_type: ["group"], [question.id]: value }, nothingLive);
-          const without = companyFacts(activity, { offers: "both", insurance: "both", class_type: ["group"], [question.id]: undefined }, nothingLive);
+          const near: Answers = question.id === "region" ? { sells_where: "region", delivery: "sim" } : {};
+          const only = companyFacts(activity, { ...near, offers: "both", insurance: "both", class_type: ["group"], [question.id]: value }, nothingLive);
+          const without = companyFacts(activity, { ...near, offers: "both", insurance: "both", class_type: ["group"], [question.id]: undefined }, nothingLive);
           expect(only.join(), `${activity}.${question.id}=${value}`).not.toBe(without.join());
         }
       }
@@ -36,6 +38,45 @@ describe("company questions", () => {
     expect(activeAnswers("pizzaria_delivery", saved)).toEqual({ dine_in: "nao", hours: week });
     expect(needsAgenda(activeAnswers("pizzaria_delivery", saved))).toBe(false);
     expect(visibleQuestions("pizzaria_delivery", saved).map(q => q.id)).not.toContain("tables");
+  });
+
+  it("does not ask about visits when there is no address", () => {
+    const ids = (a: Answers) => visibleQuestions("moda_varejo", a).map(q => q.id);
+    expect(ids({ fixed_place: "nao", sells_where: "brazil" })).not.toEqual(expect.arrayContaining(["storefront"]));
+    expect(ids({ fixed_place: "nao", sells_where: "brazil" })).not.toContain("pickup");
+    expect(ids({ fixed_place: "sim", sells_where: "brazil" })).toEqual(expect.arrayContaining(["storefront", "pickup"]));
+    expect(ids({})).not.toContain("fixed_place");
+    const where = visibleQuestions("moda_varejo", { fixed_place: "nao" }).find(q => q.id === "sells_where")!;
+    expect(where.options!.map(([id]) => id)).toEqual(["brazil", "region", "both"]);
+    expect(activeAnswers("moda_varejo", { fixed_place: "nao", sells_where: "store" }).sells_where).toBeUndefined();
+    expect(visibleQuestions("advogado", { fixed_place: "nao" }).find(q => q.id === "place")!.options!.map(([id]) => id)).toEqual(["client", "none"]);
+    expect(text("moda_varejo", { fixed_place: "nao", sells_where: "brazil" })).toContain("não convide o cliente para visitar");
+  });
+
+  it("asks the clothing store about the agenda and about its region, never about shipping prices", () => {
+    const ids = visibleQuestions("moda_varejo", { sells_where: "both", appointments: "sim", accepts_calls: "sim" }).map(q => q.id);
+    expect(ids).toEqual(expect.arrayContaining(["region", "appointments", "book_calls", "duration"]));
+    expect(visibleQuestions("moda_varejo", { sells_where: "brazil", appointments: "nao" }).map(q => q.id)).not.toContain("duration");
+    expect(planAgenda("moda_varejo", { appointments: "sim", duration: 30, hours: week }, null).resources).toMatchObject([{ service_name: "Atendimento com hora marcada", duration_minutes: 30 }]);
+    expect(text("moda_varejo", { appointments: "sim" })).toContain("não ofereça horário nem prometa");
+    expect(text("moda_varejo", { appointments: "nao" })).toContain("não ofereça agendamento");
+    expect(journeyCards("moda_varejo", { sells_where: "brazil" }).map(card => card.key)).not.toContain("delivery-area");
+    expect(resumeCard(journeyCards("moda_varejo", {}), "entrega", {})).toBe("agent");
+  });
+
+  it("understands a company that never closes", () => {
+    expect(text("moda_varejo", { hours: allDay })).toContain("24 horas, todos os dias");
+    for (const row of planAgenda("moda_varejo", { appointments: "sim", hours: allDay }, null).resources) expect(() => validateResource({ ...row })).not.toThrow();
+  });
+
+  it("has a symbol for every question and every answer", () => {
+    for (const activity of activities) {
+      expect(activityIcons[activity], activity).toBeTruthy();
+      for (const q of activityQuestions(activity).filter(item => !item.hidden)) {
+        expect(questionMarks[q.id], q.id).toBeTruthy();
+        for (const [id] of q.options ?? []) expect(answerMark(q.id, id), `${q.id}.${id}`).toBeTruthy();
+      }
+    }
   });
 
   it("refuses invalid values", () => {
@@ -97,6 +138,10 @@ describe("what the agent understands", () => {
         both("Não faz entrega: não ofereça", "Confira área, taxa");
         both("Não atende por chamada de vídeo", "Atende por chamada de vídeo.");
         both("Não atende por ligação", "Aceita ligação");
+        both("Não tem endereço aberto", "O cliente pode retirar");
+        both("Não tem endereço aberto", "Tem loja física aberta");
+        both("Não tem endereço aberto", "No endereço da empresa");
+        both("Não trabalha com atendimento de hora marcada", "O cliente pode marcar horário com");
         both("Não tem loja física", "A venda é na loja física");
         if (state.services.length) expect(t).not.toContain("não ofereça horário nem prometa");
       }

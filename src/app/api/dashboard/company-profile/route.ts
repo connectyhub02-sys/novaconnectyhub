@@ -7,9 +7,8 @@ import { listOrganizationLocations } from "@/lib/company-locations/server";
 import { companyFacts, nothingLive } from "@/lib/company-profile/facts";
 import {
   applyAddressAudience, applyAgendaSetup, cleanAnswers, CompanyProfileError, markCompanyProfile, profileSteps, readCompanyProfile, readLiveSetup,
-  saveCompanyAddress, saveCompanyAnswers, suggestAnswers, type LocationInput, type ProfileStep,
+  saveCompanyAddress, saveCompanyAnswers, suggestAnswers, withPlace, type LocationInput, type ProfileStep,
 } from "@/lib/company-profile/server";
-import { describeStoreDelivery } from "@/lib/storefront-pro/delivery-wizard";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -55,9 +54,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       ...base, live,
       suggested: base.activity && !Object.keys(profile?.answers ?? {}).length ? await suggestAnswers(client, company.id, base.activity).catch(() => ({})) : {},
-      facts: base.activity ? companyFacts(base.activity, profile?.answers ?? {}, live).slice(1).map(line => line.replace(/^- /, "")) : [],
+      facts: base.activity ? companyFacts(base.activity, withPlace(profile?.answers ?? {}, locations), live).slice(1).map(line => line.replace(/^- /, "")) : [],
       location: main && { none: main.serviceMode === "no_fixed_location", cep: main.cep, address: main.address, city: main.city, uf: main.region, marked: main.latitude !== null && main.longitude !== null },
-      delivery: describeStoreDelivery(shipping.data ? mapSalesCatalogShippingSettings(shipping.data as never) : null, locations),
+      deliveryReady: Boolean(shipping.data && mapSalesCatalogShippingSettings(shipping.data as never)?.configured),
       person: { name: person.data?.full_name ?? "", phone: person.data?.phone ?? "" },
     }, noStore);
   } catch (error) { return fail(error instanceof CompanyProfileError ? error.message : "Não foi possível carregar a configuração da empresa.", 500); }
