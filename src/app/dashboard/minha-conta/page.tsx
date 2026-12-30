@@ -8,7 +8,7 @@ import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Dados e cobrança | ConnectyHub",
+  title: "Minha conta | ConnectyHub",
   description: "Perfil, plano, creditos e historico financeiro da conta ConnectyHub.",
 };
 

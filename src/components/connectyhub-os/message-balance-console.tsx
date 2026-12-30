@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
-import { MessageCircle, Sparkles } from "lucide-react";
-import { formatBalanceCredits } from "./credit-explainer";
+import { MessageCircle } from "lucide-react";
+import { AccountCard, Notice } from "./account-kit";
+import { PanelTabs } from "./panel-tabs";
 import { MetaPaymentNotice } from "./meta-payment-notice";
 import { META_MESSAGE_CATEGORY_HINTS, META_MESSAGE_CATEGORY_LABELS, formatBrl } from "@/lib/meta/message-billing-policy";
 
@@ -18,18 +18,16 @@ type Summary = {
   aiCredits: { balance_credits: number; reserved_credits: number } | null;
 };
 
-const panel = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
-const button = "min-h-11 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50";
+const button = "ch-mini ch-mini-success";
 const rateOrder = ["marketing", "utility", "authentication", "service"];
 const entryLabel: Record<string, string> = { topup: "Recarga", charge: "Mensagem entregue", debt: "Diferença pendente", adjustment: "Ajuste" };
 const date = (value: string) => new Date(value).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
-// Two separate balances: AI credits (units) and the official WhatsApp balance (BRL).
-export function MessageBalanceConsole() {
+/** Official WhatsApp balance, in BRL. AI credits are a separate wallet. */
+export function useMessageBalance() {
   const [data, setData] = useState<Summary | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [section, setSection] = useState<"resumo" | "precos" | "extrato">("resumo");
   const locked = useRef(false);
   const load = useCallback(async () => {
     const response = await fetch("/api/dashboard/message-balance", { cache: "no-store" });
@@ -57,7 +55,13 @@ export function MessageBalanceConsole() {
 
   const wallet = data?.wallet;
   const available = wallet ? Math.max(0, Number(wallet.balance_brl) - Number(wallet.reserved_brl)) : 0;
-  const aiAvailable = data?.aiCredits ? Math.max(0, Number(data.aiCredits.balance_credits) - Number(data.aiCredits.reserved_credits)) : 0;
+  return { data, notice, busy, buy, available };
+}
+
+export function MessageBalanceArea({ state }: { state: ReturnType<typeof useMessageBalance> }) {
+  const { data, notice, busy, buy, available } = state;
+  const [section, setSection] = useState<"resumo" | "precos" | "extrato">("resumo");
+  const wallet = data?.wallet;
   const billedSenders = data?.senders.filter((s) => s.billing_mode === "connectyhub_credit_line") ?? [];
   const metaSenders = data?.senders.filter((s) => s.billing_mode !== "connectyhub_credit_line") ?? [];
   const rates = (data?.rates ?? []).filter((r) => r.market === "BR").sort((a, b) => rateOrder.indexOf(a.category) - rateOrder.indexOf(b.category));
@@ -65,40 +69,16 @@ export function MessageBalanceConsole() {
   const monthFree = (data?.month ?? []).filter((m) => m.status === "free").reduce((sum, m) => sum + Number(m.messages), 0);
   const monthTotal = monthCharged.reduce((sum, m) => sum + Number(m.charged_brl), 0);
 
-  return <section className="space-y-6 text-slate-900">
-    <div>
-      <p className="text-sm font-medium text-blue-700">Conta</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Saldo e créditos</h1>
-      <p className="mt-1 text-sm text-slate-500">Dois saldos separados: um não paga o outro.</p>
-    </div>
-    {notice ? <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">{notice}</p> : null}
-    <div className="grid gap-4 md:grid-cols-2">
-      <a href="#creditos-recargas" className={`${panel} block border-l-4 border-l-blue-600 hover:border-slate-300`}>
-        <p className="flex items-center gap-2 text-sm font-semibold text-blue-800"><Sparkles size={18} aria-hidden /> Créditos de IA</p>
-        <p className="mt-2 text-2xl font-semibold">{data ? formatBalanceCredits(aiAvailable) : "…"} <span className="text-base font-normal text-slate-600">créditos</span></p>
-        <p className="mt-1 text-sm text-slate-500">Agentes, respostas automáticas, voz e API de IA.</p><span className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white">Adicionar créditos</span>
-      </a>
-      <a href="#saldo-whatsapp" className={`${panel} block border-l-4 border-l-emerald-600 hover:border-slate-300`}>
-        <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><MessageCircle size={18} aria-hidden /> Saldo WhatsApp oficial</p>
-        <p className="mt-2 text-2xl font-semibold">{data ? formatBrl(available) : "…"}</p>
-        <p className="mt-1 text-sm text-slate-500">Em reais, para mensagens da API oficial, cobradas só quando entregues.</p><span className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-blue-700 px-3 text-sm font-semibold text-white">Adicionar saldo</span>
-      </a>
-    </div>
-
-    <section id="saldo-whatsapp" className={`${panel} scroll-mt-24 space-y-5`} aria-labelledby="saldo-whatsapp-title">
-      <div>
-        <h2 id="saldo-whatsapp-title" className="text-xl font-bold">Saldo WhatsApp oficial</h2>
-        <p className="mt-1 text-sm leading-6 text-slate-600">Você recarrega aqui e as mensagens da API oficial são descontadas deste saldo. Não é preciso cadastrar cartão na Meta para os números faturados pela ConnectyHub.</p>
-      </div>
+  return <AccountCard id="saldo-whatsapp" title="WhatsApp oficial" description="Saldo em reais, descontado só quando a mensagem oficial é entregue." icon={MessageCircle} tone="atendimento">
+    <div className="space-y-5">
+      {notice ? <Notice tone="info">{notice}</Notice> : null}
       {!data ? <p role="status">Carregando saldo…</p> : <>
-        <div role="tablist" aria-label="Saldo WhatsApp oficial" className="flex gap-6 border-b border-slate-200">
-          {([["resumo", "Resumo e recarga"], ["precos", "Preços"], ["extrato", "Extrato"]] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)} className={`-mb-px inline-flex items-center gap-1.5 border-b-2 pb-3 text-sm font-medium transition ${section === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}><LabelIcon label={label} />{label}</button>)}
-        </div>
+        <PanelTabs variant="sub" label="WhatsApp oficial" value={section} onChange={setSection} items={[{ id: "resumo", label: "Resumo e recarga" }, { id: "precos", label: "Preços" }, { id: "extrato", label: "Extrato" }]} />
         <div hidden={section !== "resumo"} className="space-y-5">
         <dl className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-emerald-50 p-4"><dt className="text-xs text-emerald-900">Disponível</dt><dd className="mt-1 text-2xl font-bold text-emerald-950">{formatBrl(available)}</dd></div>
-          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-600">Reservado em envios</dt><dd className="mt-1 text-2xl font-bold">{formatBrl(wallet?.reserved_brl ?? 0)}</dd><p className="mt-1 text-xs text-slate-500">Volta ao saldo se a mensagem não for entregue.</p></div>
-          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-600">Gasto neste mês</dt><dd className="mt-1 text-2xl font-bold">{formatBrl(monthTotal)}</dd><p className="mt-1 text-xs text-slate-500">{monthCharged.reduce((s, m) => s + Number(m.messages), 0)} cobradas · {monthFree} gratuitas</p></div>
+          <div className="rounded-xl bg-emerald-50 p-4"><dt className="text-xs text-emerald-900">Disponível</dt><dd className="mt-1 text-xl font-semibold tabular-nums text-emerald-950">{formatBrl(available)}</dd></div>
+          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-600">Reservado em envios</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{formatBrl(wallet?.reserved_brl ?? 0)}</dd><p className="mt-1 text-xs text-slate-500">Volta ao saldo se a mensagem não for entregue.</p></div>
+          <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs text-slate-600">Gasto neste mês</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{formatBrl(monthTotal)}</dd><p className="mt-1 text-xs text-slate-500">{monthCharged.reduce((s, m) => s + Number(m.messages), 0)} cobradas · {monthFree} gratuitas</p></div>
         </dl>
         {Number(wallet?.debt_brl ?? 0) > 0 ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-900">Há uma diferença pendente de {formatBrl(wallet!.debt_brl, true)}: a Meta cobrou uma categoria mais cara que a prevista. A próxima recarga regulariza e os envios voltam a funcionar.</p> : null}
         {data.shared_wallet ? <p className="text-sm text-slate-600">Este saldo é compartilhado com a empresa responsável pela cobrança da sua conta.</p> : null}
@@ -135,6 +115,6 @@ export function MessageBalanceConsole() {
           </ul>}
         </div>
       </>}
-    </section>
-  </section>;
+    </div>
+  </AccountCard>;
 }

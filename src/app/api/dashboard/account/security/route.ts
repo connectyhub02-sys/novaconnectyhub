@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
+    return NextResponse.json({ error: "Entre na sua conta para continuar." }, { status: 401 });
   }
 
   const body = readRecord(await request.json().catch(() => null));
@@ -37,10 +37,10 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ error: "Acao invalida." }, { status: 422 });
+    return NextResponse.json({ error: "Ação inválida." }, { status: 422 });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Nao foi possivel atualizar a seguranca da conta." },
+      { error: error instanceof Error ? error.message : "Não foi possível atualizar a segurança da conta." },
       { status: 422 },
     );
   }
@@ -56,7 +56,7 @@ async function changePassword(
   const password = input.password ?? "";
 
   if (password.length < 6) {
-    return NextResponse.json({ error: "A senha precisa ter no minimo 6 caracteres." }, { status: 422 });
+    return NextResponse.json({ error: "A senha precisa ter no mínimo 6 caracteres." }, { status: 422 });
   }
 
   if (password.length > 128) {
@@ -87,11 +87,11 @@ async function changeEmail(
   const email = normalizeEmail(input.email);
 
   if (!email) {
-    return NextResponse.json({ error: "Informe um email valido." }, { status: 422 });
+    return NextResponse.json({ error: "Informe um e-mail válido." }, { status: 422 });
   }
 
   if (input.currentEmail?.toLowerCase() === email.toLowerCase()) {
-    return NextResponse.json({ error: "Este email ja esta na sua conta." }, { status: 422 });
+    return NextResponse.json({ error: "Este e-mail já está na sua conta." }, { status: 422 });
   }
 
   const { data, error } = await supabase.auth.updateUser({ email });
@@ -123,8 +123,8 @@ async function changeEmail(
     email,
     emailChangedImmediately,
     message: emailChangedImmediately
-      ? "Email atualizado."
-      : "Enviamos uma confirmacao para o novo email.",
+      ? "E-mail atualizado."
+      : "Enviamos uma confirmação para o novo e-mail.",
   });
 }
 

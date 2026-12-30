@@ -288,8 +288,8 @@ const clientSections: NavSection[] = [
       { label: "Minha infraestrutura", href: "/dashboard/infraestrutura", icon: Server, tone: "teal" },
       { label: "Estúdio de Voz e Áudio AI",              href: "/dashboard/voz",              icon: Megaphone, tone: "violet" },
       { label: "Consultas e Pesquisa",                   href: "/dashboard/consultas",        icon: PlugZap, tone: "emerald" },
-      { label: "Saldo e créditos", href: "/dashboard/creditos", icon: Coins, tone: "amber" },
-      { label: "Planos",           href: "/dashboard/planos",           icon: Coins, tone: "amber" },
+      { label: "Saldo e consumo", href: "/dashboard/creditos", icon: Coins, tone: "amber" },
+      { label: "Plano e faturas", href: "/dashboard/planos",           icon: Coins, tone: "amber" },
       { label: "Minhas compras", href: "/dashboard/meus-produtos", icon: ShoppingBag, tone: "blue" },
       { label: "Minha Conta",      href: "/dashboard/minha-conta",      icon: CreditCard, tone: "blue" },
     ],
@@ -446,7 +446,7 @@ function ConnectyShellRoot({
     function handleAvatarUpdated(event: Event) {
       const detail = (event as CustomEvent<{ avatarUrl?: string | null }>).detail;
 
-      if (detail?.avatarUrl) {
+      if (detail && detail.avatarUrl !== undefined) {
         setAvatarUrl(detail.avatarUrl);
       }
     }
@@ -1883,14 +1883,15 @@ function AccountAvatar({
   mode: "admin" | "client";
   name: string;
 }) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (mode === "admin") {
     return <ConnectyLogo className="h-5 w-5" imageClassName="connecty-shell-logo-image" tone={logoTone} type="mark" />;
   }
 
-  if (avatarUrl) {
+  if (avatarUrl && failedUrl !== avatarUrl) {
     return (
       <span className="relative block h-full w-full">
-        <Image alt={`Foto de ${name}`} className="object-cover" fill sizes="32px" src={avatarUrl} unoptimized />
+        <Image alt={`Foto de ${name}`} className="object-cover" fill sizes="32px" src={avatarUrl} unoptimized onError={() => setFailedUrl(avatarUrl)} />
       </span>
     );
   }

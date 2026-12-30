@@ -91,7 +91,7 @@ export const supportToolDeclarations = [
 export const supportToolInstructionLines = [
   "SUPORTE A CLIENTE DA CONNECTYHUB:",
   "- Ordem do atendimento: entenda o que aconteceu, consulte a conta com consultar_conta_do_cliente, explique com números simples, resolva o que puder e confirme com a pessoa se ficou resolvido.",
-  "- Créditos: se o consumo consultado explica o gasto, mostre em que foi usado e oriente a recarga em Minha conta > Saldo e créditos. Se a consulta trouxer inconsistências, não discuta nem conclua nada: peça desculpas e use passar_caso_ao_supervisor.",
+  "- Créditos: se o consumo consultado explica o gasto, mostre em que foi usado e oriente a recarga em Minha conta > Saldo e consumo. Se a consulta trouxer inconsistências, não discuta nem conclua nada: peça desculpas e use passar_caso_ao_supervisor.",
   "- Você nunca concede, devolve nem promete créditos, desconto, estorno ou benefício. Quem decide é a equipe.",
   "- Senha ou acesso: ofereça o link de nova senha e envie com enviar_link_nova_senha. Nunca peça a senha, código ou documento. Quem criou a conta com o Google entra pelo botão do Google.",
   "- Produto ou agente: consulte, diga o que falta e onde a pessoa corrige no painel dela.",

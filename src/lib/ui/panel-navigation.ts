@@ -119,7 +119,7 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/admin/planos": {
     "group": "Financeiro",
-    "label": "Planos",
+    "label": "Plano e faturas",
     "aliases": "Planos Clientes"
   },
   "/admin/contratos": {
@@ -335,18 +335,18 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   },
   "/dashboard/creditos": {
     "group": "Conta",
-    "label": "Saldo e créditos",
-    "aliases": "Créditos e recargas Créditos de IA Saldo WhatsApp oficial Meta API mensagens Crescimento"
+    "label": "Saldo e consumo",
+    "aliases": "Saldo e créditos Créditos e recargas Créditos de IA Saldo WhatsApp oficial Meta API mensagens Crescimento"
   },
   "/dashboard/planos": {
     "group": "Conta",
-    "label": "Planos",
-    "aliases": "Planos Crescimento"
+    "label": "Plano e faturas",
+    "aliases": "Planos cobrança cartão nota fiscal pagamento Crescimento"
   },
   "/dashboard/minha-conta": {
     "group": "Conta",
-    "label": "Dados e cobrança",
-    "aliases": "Minha Conta Crescimento"
+    "label": "Minha conta",
+    "aliases": "Dados e cobrança perfil senha foto WhatsApp Crescimento"
   },
   "/admin/meta/atendimento": {
     "group": "Operação",
@@ -430,9 +430,9 @@ export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
 }
 /** Account pages open from Minha conta (identity menu, credits chip) and its tabs, not the sidebar. */
 export const clientAccountTabs: PanelContextLink[] = [
-  { href: "/dashboard/minha-conta", label: "Dados e cobrança" },
-  { href: "/dashboard/creditos", label: "Saldo e créditos" },
-  { href: "/dashboard/planos", label: "Planos" },
+  { href: "/dashboard/minha-conta", label: "Minha conta" },
+  { href: "/dashboard/planos", label: "Plano e faturas" },
+  { href: "/dashboard/creditos", label: "Saldo e consumo" },
 ];
 /** Visitas (Analytics), Busca orgânica e a Central Google são abas de um item só no menu: "Site e buscas". */
 export const clientSiteTabs: PanelContextLink[] = [

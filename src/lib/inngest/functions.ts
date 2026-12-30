@@ -959,6 +959,23 @@ export const functions = [
       }
       return step.run("assemble", async () => { const [m, db] = await load(); return m.assembleLongText(db.createServiceClient(), id, parts); });
     }),
+  // 04:40 BRT: every account keeps its current WhatsApp picture.
+  inngest.createFunction({ id: "connectyhub-whatsapp-avatars", name: "Fotos de perfil: conferir no WhatsApp", retries: 2, concurrency: { limit: 1 }, triggers: [{ cron: "40 7 * * *" }] },
+    async ({ step }) => {
+      type Round = Awaited<ReturnType<typeof import("@/lib/account/whatsapp-avatar-refresh").refreshWhatsappAvatars>>;
+      const rounds: Round[] = [];
+      for (let after: string | null = null, index = 0; index < 200; index += 1) {
+        const from: string | null = after;
+        const round: Round = await step.run(`refresh-${index}`, async () => {
+          const { refreshWhatsappAvatars } = await import("@/lib/account/whatsapp-avatar-refresh");
+          return refreshWhatsappAvatars(createServiceClient(), from);
+        });
+        rounds.push(round);
+        after = round.next;
+        if (!after) break;
+      }
+      return rounds;
+    }),
   // 09:00 BRT: margin, missing tariffs, voice quota and invoice deviations become admin alerts.
   inngest.createFunction({ id: "connectyhub-cost-center-daily-check", name: "Conferência diária do centro de custo", retries: 1, triggers: [{ cron: "0 12 * * *" }] },
     async ({ step }) => step.run("check-cost-center", async () => {

@@ -3,7 +3,7 @@ import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import SharedPage from "@/app/dashboard/minha-conta/page";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dados e cobrança | ConnectyHub" };
+export const metadata = { title: "Minha conta | ConnectyHub" };
 
 export default async function OperationPage() {
   const workspace = await getOperationWorkspace();

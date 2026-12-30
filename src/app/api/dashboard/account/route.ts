@@ -10,6 +10,7 @@ import {
   shouldAttemptWhatsappAvatarSync,
   syncAuthUserEmailAvatarIfMissing,
 } from "@/lib/account/profile-avatar-sync";
+import { usagePublicCategory } from "@/lib/billing/usage-overview";
 import { getAccountCompletionStatusForUser, syncVerifiedPhoneWhatsappAvatar } from "@/lib/account/signup-completion";
 import { buildDashboardBillingCheckoutPath } from "@/lib/billing/plan-checkout";
 import { getOrganizationBillingAccess } from "@/lib/billing/trial";
@@ -145,7 +146,7 @@ export async function GET() {
   const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
-    return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
+    return NextResponse.json({ error: "Entre na sua conta para continuar." }, { status: 401 });
   }
 
   const organization = workspace.organization ?? await ensureStarterOrganization();
@@ -234,37 +235,37 @@ export async function GET() {
     ]);
 
     if (walletResult.error) {
-      throw new Error(`Nao foi possivel carregar a carteira: ${walletResult.error.message}`);
+      throw new Error(`Não foi possível carregar a carteira: ${walletResult.error.message}`);
     }
 
     if (subscriptionsResult.error) {
-      throw new Error(`Nao foi possivel carregar assinaturas: ${subscriptionsResult.error.message}`);
+      throw new Error(`Não foi possível carregar assinaturas: ${subscriptionsResult.error.message}`);
     }
 
     if (paymentsResult.error) {
-      throw new Error(`Nao foi possivel carregar pagamentos: ${paymentsResult.error.message}`);
+      throw new Error(`Não foi possível carregar pagamentos: ${paymentsResult.error.message}`);
     }
 
     if (creditTransactionsResult.error) {
-      throw new Error(`Nao foi possivel carregar historico de creditos: ${creditTransactionsResult.error.message}`);
+      throw new Error(`Não foi possível carregar histórico de créditos: ${creditTransactionsResult.error.message}`);
     }
 
     if (usageEventsResult.error) {
-      throw new Error(`Nao foi possivel carregar consumo recente: ${usageEventsResult.error.message}`);
+      throw new Error(`Não foi possível carregar consumo recente: ${usageEventsResult.error.message}`);
     }
 
     if (usageSummaryEventsResult.error) {
-      throw new Error(`Nao foi possivel carregar resumo de consumo: ${usageSummaryEventsResult.error.message}`);
+      throw new Error(`Não foi possível carregar resumo de consumo: ${usageSummaryEventsResult.error.message}`);
     }
 
     if (cyclesResult.error) {
-      throw new Error(`Nao foi possivel carregar ciclos de billing: ${cyclesResult.error.message}`);
+      throw new Error(`Não foi possível carregar ciclos de billing: ${cyclesResult.error.message}`);
     }
 
     const subscriptions = (subscriptionsResult.data ?? []).map(mapSubscription);
     const pendingSubscription = subscriptions.find((subscription) => isPendingSubscription(subscription.status)) ?? null;
     const payments = (paymentsResult.data ?? []).map((payment) => mapPayment(payment));
-    const avatarUrl = await resolveAccountAvatarUrl({
+    const { avatarUrl, avatarSource } = await resolveAccountAvatar({
       accountCompletion,
       client,
       fallbackEmail: workspace.profile.email ?? workspace.user.email,
@@ -285,7 +286,8 @@ export async function GET() {
           cpfPreview: accountCompletion.cpfPreview,
           signupCompletedAt: accountCompletion.signupCompletedAt,
           companyName: workspace.profile.companyName,
-          avatarUrl: avatarUrl ?? workspace.profile.avatarUrl,
+          avatarUrl,
+          avatarChosen: avatarSource === "manual_upload",
           completion: accountCompletion,
         },
         organization: {
@@ -315,7 +317,7 @@ export async function GET() {
     });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Nao foi possivel carregar sua conta." },
+      { error: error instanceof Error ? error.message : "Não foi possível carregar sua conta." },
       { status: 500 },
     );
   }
@@ -325,7 +327,7 @@ export async function PATCH(request: NextRequest) {
   const workspace = await getOperationWorkspace({ allowRestricted: true, account: true });
 
   if (!workspace) {
-    return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
+    return NextResponse.json({ error: "Entre na sua conta para continuar." }, { status: 401 });
   }
 
   const body = readRecord(await request.json().catch(() => null));
@@ -361,7 +363,7 @@ export async function PATCH(request: NextRequest) {
       .eq("id", workspace.user.id);
 
     if (updateResult.error) {
-      throw new Error(`Nao foi possivel atualizar o perfil: ${updateResult.error.message}`);
+      throw new Error(`Não foi possível atualizar o perfil: ${updateResult.error.message}`);
     }
 
     const authUser = await client.auth.admin.getUserById(workspace.user.id);
@@ -394,7 +396,7 @@ export async function PATCH(request: NextRequest) {
         .eq("id", organizationToRename.id);
 
       if (orgUpdate.error) {
-        throw new Error(`Nao foi possivel atualizar a empresa: ${orgUpdate.error.message}`);
+        throw new Error(`Não foi possível atualizar a empresa: ${orgUpdate.error.message}`);
       }
     }
 
@@ -416,13 +418,13 @@ export async function PATCH(request: NextRequest) {
     return GET();
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Nao foi possivel atualizar sua conta." },
+      { error: error instanceof Error ? error.message : "Não foi possível atualizar sua conta." },
       { status: 422 },
     );
   }
 }
 
-async function resolveAccountAvatarUrl(input: {
+async function resolveAccountAvatar(input: {
   accountCompletion: Awaited<ReturnType<typeof getAccountCompletionStatusForUser>>;
   client: SupabaseClient;
   fallbackEmail: string | null | undefined;
@@ -441,9 +443,10 @@ async function resolveAccountAvatarUrl(input: {
     const whatsappAvatarUrl = await syncVerifiedPhoneWhatsappAvatar(input.client, {
       userId: input.userId,
       phoneNormalized: input.accountCompletion.phoneNormalized,
-    }).catch(() => null);
+    }).catch(() => undefined);
 
-    avatarUrl = whatsappAvatarUrl ?? avatarUrl;
+    // null means there is no picture to show; undefined, that the lookup failed.
+    if (whatsappAvatarUrl !== undefined) avatarUrl = whatsappAvatarUrl;
   }
 
   if (!avatarUrl) {
@@ -457,7 +460,7 @@ async function resolveAccountAvatarUrl(input: {
     avatarUrl = emailAvatarUrl ?? avatarUrl;
   }
 
-  return avatarUrl;
+  return { avatarUrl, avatarSource: avatarState?.avatarSource ?? null };
 }
 
 function mapWallet(row: WalletRow | null, balanceCredits: number) {
@@ -569,16 +572,6 @@ function mapUsageSummary(totals: UsageTotals, billingAccess: Awaited<ReturnType<
     lastEventAt: totals.lastEventAt,
     byCategory: [...categories.values()].sort((a, b) => b.chargeCredits - a.chargeCredits).slice(0, 6),
   };
-}
-
-function usagePublicCategory(featureCode: string | null) {
-  if (!featureCode) return "Consumo da plataforma";
-  if (featureCode.startsWith("studio_") || featureCode === "voice_clone") return "Estudio de voz";
-  if (featureCode.includes("audio") || featureCode === "voice_reply_whatsapp" || featureCode === "text_to_speech") return "Audio";
-  if (featureCode.includes("media") || featureCode.includes("image") || featureCode.includes("video") || featureCode.includes("document")) return "Midia recebida";
-  if (featureCode.includes("memory") || featureCode.includes("summary") || featureCode.includes("state")) return "Memoria e contexto";
-  if (featureCode.includes("prompt") || featureCode.includes("clone_profile")) return "Painel";
-  return "Atendimento IA";
 }
 
 function mapCycle(row: BillingCycleRow) {

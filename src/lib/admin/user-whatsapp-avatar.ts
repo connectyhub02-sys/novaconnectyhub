@@ -1,16 +1,10 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  normalizeProfileAvatarUrl,
-  readAuthUserAvatarSource,
-  syncAuthUserWhatsappAvatar,
-} from "@/lib/account/profile-avatar-sync";
+import { loadAuthUserAvatarState, syncAuthUserWhatsappAvatar } from "@/lib/account/profile-avatar-sync";
+import { findWhatsappAvatar } from "@/lib/account/whatsapp-avatar";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { loadUazapiCredentials, type UazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
-import { readWhatsappInstanceProfileImageUrl } from "@/lib/whatsapp/instance-profile-image";
-
-type JsonRecord = Record<string, unknown>;
 
 type ProfileRow = {
   id: string;
@@ -35,12 +29,6 @@ type WhatsappLookupTransport = {
   credentials: UazapiCredentials;
   token: string;
   instance: WhatsappInstanceRow;
-};
-
-type AvatarLookupResult = {
-  profileImageUrl: string;
-  source: string;
-  providerData: unknown;
 };
 
 export type AdminUserWhatsappAvatarResult = {
@@ -68,31 +56,17 @@ export async function syncAdminUserWhatsappAvatar(input: {
   }
 
   const transport = await loadWhatsappLookupTransport(input.client);
-  const lookup = await lookupWhatsappAvatar(transport, phoneNormalized);
+  const image = await findWhatsappAvatar((path, body) => callUazapi(transport.credentials, path, { token: transport.token, body }), phoneNormalized);
   const syncedAt = new Date().toISOString();
+  const avatarUrl = await syncAuthUserWhatsappAvatar({ client: input.client, userId: input.userId, image, syncedAt });
 
-  const currentUser = await input.client.auth.admin.getUserById(input.userId);
-
-  if (currentUser.error || !currentUser.data.user) {
-    throw new Error(currentUser.error?.message ?? "Nao foi possivel carregar o usuario no Auth.");
-  }
-
-  const currentMetadata = readRecord(currentUser.data.user.user_metadata) ?? {};
-  const avatarUrl = lookup ? normalizeProfileAvatarUrl(lookup.profileImageUrl) : null;
-
-  const syncedAvatarUrl = await syncAuthUserWhatsappAvatar({
-    client: input.client,
-    userId: input.userId,
-    avatarUrl,
-    providerSource: lookup?.source ?? "uazapi",
-    syncedAt,
-  });
-
-  if (avatarUrl && !syncedAvatarUrl) {
+  if (image && !avatarUrl) {
     throw new Error("Nao foi possivel salvar a foto no perfil.");
   }
 
-  if (avatarUrl) {
+  const current = await loadAuthUserAvatarState(input.client, input.userId);
+
+  if (image) {
     await input.client
       .from("profiles")
       .update({
@@ -105,14 +79,13 @@ export async function syncAdminUserWhatsappAvatar(input: {
 
   await input.client.from("maintenance_audit_logs").insert({
     actor_id: input.actorId,
-    event_type: avatarUrl ? "profile.whatsapp_avatar_synced" : "profile.whatsapp_avatar_not_found",
+    event_type: image ? "profile.whatsapp_avatar_synced" : "profile.whatsapp_avatar_not_found",
     target_table: "profiles",
     target_id: input.userId,
     metadata: {
       phonePreview: formatPhonePreview(phoneNormalized),
       whatsappInstanceId: transport.instance.id,
-      source: lookup?.source ?? null,
-      providerData: lookup ? sanitizeProviderData(lookup.providerData) : null,
+      source: image?.source ?? null,
     },
   });
 
@@ -120,12 +93,12 @@ export async function syncAdminUserWhatsappAvatar(input: {
     userId: input.userId,
     phone: profile.phone,
     phoneNormalized,
-    phoneWhatsappExists: avatarUrl ? true : profile.phone_whatsapp_exists,
-    avatarUrl: syncedAvatarUrl,
-    avatarSource: avatarUrl && syncedAvatarUrl === avatarUrl ? "whatsapp_profile" : readAuthUserAvatarSource(currentMetadata),
-    avatarSyncedAt: avatarUrl ? syncedAt : null,
-    avatarSyncStatus: avatarUrl ? "synced" : "not_found",
-    message: avatarUrl
+    phoneWhatsappExists: image ? true : profile.phone_whatsapp_exists,
+    avatarUrl,
+    avatarSource: current?.avatarSource ?? null,
+    avatarSyncedAt: image ? syncedAt : null,
+    avatarSyncStatus: image ? "synced" : "not_found",
+    message: image
       ? "Foto do WhatsApp sincronizada no perfil do cliente."
       : "Nao encontramos uma foto publica para este WhatsApp. As iniciais continuam como fallback.",
   };
@@ -205,49 +178,6 @@ async function loadPlatformWhatsappInstance(client: SupabaseClient, agentId: str
   return data ?? null;
 }
 
-async function lookupWhatsappAvatar(transport: WhatsappLookupTransport, phoneNormalized: string): Promise<AvatarLookupResult | null> {
-  const attempts = [
-    {
-      source: "chat_details",
-      path: "/chat/details",
-      body: {
-        number: phoneNormalized,
-        preview: true,
-      },
-    },
-    {
-      source: "contact_avatar",
-      path: "/contact/avatar",
-      body: {
-        number: phoneNormalized,
-      },
-    },
-  ];
-
-  for (const attempt of attempts) {
-    const response = await callUazapi(transport.credentials, attempt.path, {
-      token: transport.token,
-      body: attempt.body,
-    });
-
-    if (!response.ok) {
-      continue;
-    }
-
-    const profileImageUrl = readWhatsappInstanceProfileImageUrl(response.data);
-
-    if (profileImageUrl) {
-      return {
-        profileImageUrl,
-        source: attempt.source,
-        providerData: response.data,
-      };
-    }
-  }
-
-  return null;
-}
-
 async function callUazapi(
   credentials: UazapiCredentials,
   path: string,
@@ -305,34 +235,4 @@ function normalizeBrazilPhone(value: string | null | undefined) {
 
 function formatPhonePreview(phoneNormalized: string) {
   return `${phoneNormalized.slice(0, 4)}****${phoneNormalized.slice(-4)}`;
-}
-
-function sanitizeProviderData(value: unknown): unknown {
-  if (!value || typeof value !== "object") {
-    return value;
-  }
-
-  if (Array.isArray(value)) {
-    return value.map(sanitizeProviderData);
-  }
-
-  return Object.fromEntries(
-    Object.entries(value as JsonRecord).map(([key, item]) => {
-      const normalized = key.toLowerCase();
-
-      if (normalized.includes("token") || normalized.includes("secret") || normalized.includes("qrcode")) {
-        return [key, "[redacted]"];
-      }
-
-      if (typeof item === "string" && item.length > 500 && (normalized.includes("image") || normalized.includes("photo") || normalized.includes("picture"))) {
-        return [key, "[redacted-image]"];
-      }
-
-      return [key, sanitizeProviderData(item)];
-    }),
-  );
-}
-
-function readRecord(value: unknown): JsonRecord | null {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : null;
 }

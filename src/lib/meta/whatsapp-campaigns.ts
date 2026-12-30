@@ -189,7 +189,7 @@ export async function changeOfficialCampaign(
       if (billing.estimateBrl === null) throw new Error("Ainda não há tarifa para este tipo de mensagem. Fale com o suporte da ConnectyHub.");
       if (billing.debtBrl > 0) throw new Error("Regularize a diferença pendente no saldo do WhatsApp oficial antes de iniciar.");
       if (billing.availableBrl < billing.estimateBrl)
-        throw new Error(`Saldo do WhatsApp oficial insuficiente: esta campanha pode custar até ${formatBrl(billing.estimateBrl)} e há ${formatBrl(billing.availableBrl)} disponíveis. Recarregue em Saldo e créditos.`);
+        throw new Error(`Saldo do WhatsApp oficial insuficiente: esta campanha pode custar até ${formatBrl(billing.estimateBrl)} e há ${formatBrl(billing.availableBrl)} disponíveis. Recarregue em Saldo e consumo.`);
     }
   }
   if(action === "start"){

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
-import { LabelIcon } from "@/components/connectyhub-os/panel-tabs";
-import { CreditExplainer, formatBalanceCredits, formatPreciseCredits } from "./credit-explainer";
+import { Bell, Coins, RefreshCw } from "lucide-react";
+import { accountInput, AccountCard, Chip, Empty, Notice, type ChipTone } from "./account-kit";
+import { formatPreciseCredits } from "./credit-explainer";
 
 type Pack = { id: string; name: string; amount: number; credits: number };
 type Card = { id: string; created_at: string; brand: string | null; last_digits: string | null };
@@ -16,17 +17,17 @@ export type CreditsData = {
   runs: Array<{ id: string; amount_brl: number; credits: number; created_at: string; billing_card_attempts: { state: string } }>;
 };
 const money = (v: number) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const field = "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900";
-const button = "min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
-const panel = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
+const field = accountInput;
+const button = "ch-mini ch-mini-primary";
 export const billingCardLabel = (card: Card) => `${card.brand?.toUpperCase() ?? "Cartão"} •••• ${card.last_digits ?? "identificação indisponível"}`;
 
-export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
+export type CreditsArea = "recarregar" | "automatica" | "avisos";
+
+export function useCredits() {
   const [data, setData] = useState<CreditsData | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState<"recarga" | "comprar" | "avisos" | "historico">("recarga");
   const requestVersion = useRef(0);
   const locked = useRef(false);
   const load = useCallback(async () => {
@@ -68,42 +69,58 @@ export function CreditsConsole({ embedded = false }: { embedded?: boolean }) {
       window.location.assign(result.checkoutUrl);
     } catch (error) { setNotice(error instanceof Error ? error.message : "Não foi possível preparar a compra."); locked.current = false; setBusy(false); }
   }
-  return <section id="creditos-recargas" className={embedded ? "space-y-4 text-slate-900" : "mx-auto max-w-5xl space-y-6 text-slate-900"}>
-    <div>{embedded ? <h2 className="text-xl font-bold">Créditos de IA e recargas</h2> : <h1 className="text-3xl font-bold">Créditos de IA e recargas</h1>}<p className="mt-1 text-sm text-slate-500">Para IA e voz. Não alteram o plano e não pagam mensagens do WhatsApp oficial.</p></div>
-    {notice ? <p role="status" className="rounded-xl bg-blue-50 p-4 text-sm text-blue-950">{notice}</p> : null}
-    {!data ? <p role="status">Carregando saldo e autorizações…</p> : <>
-      {!embedded ? <><section className={panel}><p className="text-sm text-slate-600">Disponível agora</p><p className="mt-2 text-4xl font-bold text-blue-800">{formatBalanceCredits(Math.max(0, Number(data.wallet?.balance_credits ?? 0) - Number(data.wallet?.reserved_credits ?? 0)))}</p><p className="mt-2 text-xs text-slate-500">{formatPreciseCredits(Number(data.wallet?.reserved_credits ?? 0))} reservados em chamadas</p><a href="/dashboard/minha-conta#metodos-pagamento" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-blue-700 underline">Gerenciar cartões em Minha Conta</a></section><CreditExplainer /></> : null}
-      <div role="tablist" aria-label="Créditos de IA" className="flex gap-6 overflow-x-auto border-b border-slate-200">
-        {([["recarga", "Recarga automática"], ["comprar", "Comprar créditos"], ["avisos", "Avisos de saldo"], ...(data.runs.length ? [["historico", "Histórico"]] : [])] as Array<[typeof tab, string]>).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition ${tab === id ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}><LabelIcon label={label} />{label}</button>
-        ))}
-      </div>
-      <section hidden={tab !== "recarga"} className={panel} aria-labelledby="automatic-topup-title">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h3 id="automatic-topup-title" className="text-lg font-bold">Recarga automática de créditos</h3><span className={`rounded-full px-3 py-1 text-sm font-semibold ${data.policy?.enabled ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700"}`}>{data.policy?.enabled ? "Ativada" : "Desativada"}</span></div>
-        <TopupSummary data={data} />
-        {data.policy?.enabled && data.canAuthorize ? <div className="mt-3 flex flex-wrap gap-3"><button type="button" disabled={busy} className={button} onClick={() => setEditing(value => !value)}>{editing ? "Fechar edição" : "Alterar recarga"}</button><button type="button" disabled={busy} className="min-h-11 px-3 text-sm font-semibold text-rose-700 underline" onClick={() => void save({ enabled: false })}>Desativar recarga automática</button></div> : null}
-        {!data.canAuthorize ? <p className="mt-3 text-sm text-slate-600">Somente o titular da conta pode autorizar ou alterar a recarga automática e os avisos de saldo.</p> : !data.cards.length ? <p className="mt-3 text-sm leading-6">Adicione um cartão em <a className="font-semibold text-blue-700 underline" href={embedded ? "#metodos-pagamento" : "/dashboard/minha-conta#metodos-pagamento"}>Métodos de pagamento</a> para autorizar recargas.</p> : !data.packs.length ? <p className="mt-3 text-sm">Nenhum pacote disponível para uma nova autorização.</p> : (!data.policy?.enabled || editing) ? <TopupForm key={`${data.policy?.authorized_at ?? "new"}:${data.cards.map(card => card.id).join()}`} data={data} busy={busy} onSave={save} /> : null}
-      </section>
-      <section hidden={tab !== "comprar"} className={panel}>
-        <h3 className="text-lg font-bold">Comprar créditos agora</h3>
-        <p className="my-3 text-sm text-slate-600">Compra avulsa. Escolha um pacote e confira a forma de pagamento no checkout.</p>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{data.packs.map(pack => <article key={pack.id} className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">{pack.name}</h3><p className="text-xl font-bold">{formatPreciseCredits(pack.credits)} <span className="text-sm font-normal">créditos</span></p><p className="text-sm">{money(pack.amount)} · pagamento único</p><button type="button" disabled={busy} onClick={() => void buy(pack.id)} className={`${button} mt-auto`}>Comprar pacote</button></article>)}</div>
-        {!data.packs.length ? <p className="text-sm">Não há pacotes publicados neste momento.</p> : null}
-      </section>
-      <section hidden={tab !== "avisos"} className={panel}>
-        <h3 className="text-lg font-bold">Avisos de saldo no WhatsApp</h3>
-        <p className="my-3 text-sm leading-6 text-slate-600">Avisos em 20%, 10% e ao zerar, sobre a referência de saldo atualizada após recargas. Você pode substituir os percentuais por quantidades de créditos. Os avisos seguem a preferência de notificações da sua conta.</p>
-        <p className="mb-3 text-sm font-semibold">Primeiro aviso: {data.alerts?.absolute_low != null ? `${formatPreciseCredits(data.alerts.absolute_low)} créditos` : "20%"} · Aviso crítico: {data.alerts?.absolute_critical != null ? `${formatPreciseCredits(data.alerts.absolute_critical)} créditos` : "10%"}</p>
-        {data.canAuthorize ? <form key={`${data.alerts?.absolute_low}:${data.alerts?.absolute_critical}`} className="grid gap-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); const values = new FormData(event.currentTarget); void save({ action: "alerts", low: values.get("low"), critical: values.get("critical") }); }}>
-          <label className="space-y-2 text-sm">Primeiro aviso<input name="low" type="number" min={0} step="0.01" defaultValue={data.alerts?.absolute_low ?? ""} placeholder="Automático: 20%" className={field} disabled={busy} /></label>
-          <label className="space-y-2 text-sm">Aviso crítico<input name="critical" type="number" min={0} step="0.01" defaultValue={data.alerts?.absolute_critical ?? ""} placeholder="Automático: 10%" className={field} disabled={busy} /></label>
-          <button disabled={busy} className={button}>Salvar avisos de saldo</button>
-        </form> : null}
-      </section>
-      {data.runs.length ? <section hidden={tab !== "historico"} className={panel}><h3 className="text-lg font-bold">Recargas automáticas recentes</h3>{data.runs.map(run => <p key={run.id} className="mt-3 text-sm">{new Date(run.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {money(run.amount_brl)} · {formatPreciseCredits(Number(run.credits))} créditos · {({ approved: "Aprovada", rejected: "Recusada", processing: "Em processamento", pending: "Pendente", unknown: "Em conferência", error: "Falha", cancelled: "Cancelada", refunded: "Estornada" } as Record<string, string>)[run.billing_card_attempts?.state] ?? "Em conferência"}</p>)}</section> : null}
-    </>}
-  </section>;
+  return { data, notice, busy, editing, setEditing, save, buy };
 }
+
+export function CreditsArea({ area, state }: { area: CreditsArea; state: ReturnType<typeof useCredits> }) {
+  const { data, notice, busy, editing, setEditing, save, buy } = state;
+  const said = notice ? <Notice tone="info">{notice}</Notice> : null;
+  if (!data) return said ?? <p role="status" className="text-sm text-slate-500">Carregando…</p>;
+
+  if (area === "recarregar") return <AccountCard title="Comprar créditos de IA" description="Compra avulsa. Os créditos entram no saldo assim que o pagamento é confirmado." icon={Coins} tone="vendas">
+    <div className="space-y-4">
+      {said}
+      {data.packs.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{data.packs.map(pack => <article key={pack.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 p-4 transition hover:border-blue-300">
+        <p className="truncate text-xs text-slate-500">{pack.name}</p>
+        <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{formatPreciseCredits(pack.credits)}</p>
+        <p className="text-xs text-slate-500">créditos</p>
+        <div className="mt-4 flex items-center justify-between gap-2"><span className="text-sm font-semibold tabular-nums">{money(pack.amount)}</span><button type="button" disabled={busy} onClick={() => void buy(pack.id)} aria-label={`Comprar ${pack.name}`} className="ch-mini ch-mini-primary">Comprar</button></div>
+      </article>)}</div> : <Empty>Não há pacotes à venda neste momento.</Empty>}
+      <p className="text-xs leading-5 text-slate-500">Servem para agentes, respostas automáticas, voz e API de IA. Não pagam mensagens do WhatsApp oficial nem mudam o seu plano.</p>
+    </div>
+  </AccountCard>;
+
+  if (area === "automatica") return <AccountCard title="Recarga automática" description="Compra créditos sozinha quando o saldo fica baixo, dentro do limite que você definir." icon={RefreshCw} tone="tempo" action={<Chip tone={data.policy?.enabled ? "good" : "plain"}>{data.policy?.enabled ? "Ativada" : "Desativada"}</Chip>}>
+    {said}
+    <TopupSummary data={data} />
+    {data.policy?.enabled && data.canAuthorize ? <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={busy} className="ch-mini" onClick={() => setEditing(value => !value)}>{editing ? "Fechar edição" : "Alterar recarga"}</button><button type="button" disabled={busy} className="ch-mini text-rose-700" onClick={() => void save({ enabled: false })}>Desativar</button></div> : null}
+    {!data.canAuthorize ? <p className="mt-3 text-sm text-slate-600">Somente o titular da conta pode autorizar ou alterar a recarga automática.</p>
+      : !data.cards.length ? <div className="mt-4"><a className="ch-mini ch-mini-primary" href="/dashboard/planos?aba=pagamento">Adicionar um cartão</a></div>
+        : !data.packs.length ? <p className="mt-3 text-sm text-slate-600">Nenhum pacote disponível para uma nova autorização.</p>
+          : (!data.policy?.enabled || editing) ? <TopupForm key={`${data.policy?.authorized_at ?? "new"}:${data.cards.map(card => card.id).join()}`} data={data} busy={busy} onSave={save} /> : null}
+    {data.runs.length ? <div className="mt-6 border-t border-slate-100 pt-4"><h3 className="text-sm font-semibold">Recargas automáticas recentes</h3><ul className="mt-1 divide-y divide-slate-100">{data.runs.map(run => <li key={run.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
+      <span><span className="font-medium">{formatPreciseCredits(Number(run.credits))} créditos</span> <span className="text-slate-500">por {money(run.amount_brl)}</span><span className="block text-xs text-slate-500">{new Date(run.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}</span></span>
+      <Chip tone={runStates[run.billing_card_attempts?.state]?.tone ?? "info"}>{runStates[run.billing_card_attempts?.state]?.label ?? "Em conferência"}</Chip>
+    </li>)}</ul></div> : null}
+  </AccountCard>;
+
+  return <AccountCard title="Avisos de saldo no WhatsApp" description="Avisamos em 20%, em 10% e quando o saldo zera. Se preferir, escolha as quantidades." icon={Bell} tone="alerta">
+    <div className="space-y-4">
+      {said}
+      {data.canAuthorize ? <form key={`${data.alerts?.absolute_low}:${data.alerts?.absolute_critical}`} className="grid max-w-2xl gap-4 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); const values = new FormData(event.currentTarget); void save({ action: "alerts", low: values.get("low"), critical: values.get("critical") }); }}>
+        <label className="space-y-1.5 text-sm font-medium text-slate-700">Primeiro aviso, em créditos<input name="low" type="number" min={0} step="0.01" defaultValue={data.alerts?.absolute_low ?? ""} placeholder="Automático: 20%" className={field} disabled={busy} /></label>
+        <label className="space-y-1.5 text-sm font-medium text-slate-700">Aviso urgente, em créditos<input name="critical" type="number" min={0} step="0.01" defaultValue={data.alerts?.absolute_critical ?? ""} placeholder="Automático: 10%" className={field} disabled={busy} /></label>
+        <div><button disabled={busy} className={button}>Salvar avisos</button></div>
+      </form> : <p className="text-sm text-slate-600">Somente o titular da conta pode alterar os avisos de saldo.</p>}
+      <p className="text-xs leading-5 text-slate-500">Os avisos seguem a sua preferência em <a className="font-medium text-blue-700 underline" href="/dashboard/minha-conta">Minha conta</a>.</p>
+    </div>
+  </AccountCard>;
+}
+
+const runStates: Record<string, { label: string; tone: ChipTone }> = {
+  approved: { label: "Aprovada", tone: "good" }, rejected: { label: "Recusada", tone: "bad" }, error: { label: "Falhou", tone: "bad" }, processing: { label: "Processando", tone: "info" },
+  pending: { label: "Pendente", tone: "warn" }, unknown: { label: "Em conferência", tone: "info" }, cancelled: { label: "Cancelada", tone: "plain" }, refunded: { label: "Devolvida", tone: "plain" },
+};
 
 export function TopupSummary({ data }: { data: CreditsData }) {
   const policy = data.policy;
@@ -133,7 +150,7 @@ function TopupForm({ data, busy, onSave }: { data: CreditsData; busy: boolean; o
       <label className="space-y-2 text-sm">Teto de compras por mês (R$)<input required name="cap" type="number" step="0.01" min={pack.amount} max={100000} value={cap} onChange={event => setCap(event.target.value)} className={field} /></label>
       <p className="text-sm leading-6 text-slate-600 md:col-span-2">No máximo uma tentativa por hora, dentro do teto mensal. Pagamentos em conferência impedem uma nova recarga.</p>
       <label className="flex items-start gap-3 text-sm leading-6 md:col-span-2"><input required type="checkbox" className="mt-1 size-5 shrink-0" />Autorizo compras automáticas de {formatPreciseCredits(pack.credits)} créditos por {money(pack.amount)}, no cartão escolhido e dentro do teto mensal informado. A primeira recarga poderá ocorrer após salvar se o saldo já estiver no limite. Posso desativar a qualquer momento. Mudanças de preço exigem nova autorização.</label>
-      <button className={button}>{busy ? "Salvando…" : "Autorizar recarga automática"}</button>
+      <button disabled={busy} className={`${button} w-fit`}>{busy ? "Salvando…" : "Autorizar recarga automática"}</button>
     </fieldset>
   </form>;
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import { syncVerifiedPhoneWhatsappAvatar } from "@/lib/account/signup-completion";
 import { deleteR2Object, loadR2Config, putR2Object, type R2Config } from "@/lib/storage/r2";
 import {
   assertStorageUploadAllowed,
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    return NextResponse.json({ error: "Sessao expirada. Entre novamente." }, { status: 401 });
+    return NextResponse.json({ error: "Sua sessão expirou. Entre novamente." }, { status: 401 });
   }
 
   const formData = await request.formData().catch(() => null);
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (avatar.size <= 0 || avatar.size > maxAvatarBytes) {
-    return NextResponse.json({ error: "A foto precisa ter ate 5 MB." }, { status: 400 });
+    return NextResponse.json({ error: "A foto precisa ter até 5 MB." }, { status: 400 });
   }
 
   const serviceClient = createServiceClient();
@@ -70,7 +71,7 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json({
-        error: error instanceof Error ? error.message : "Nao foi possivel validar limite de armazenamento.",
+        error: error instanceof Error ? error.message : "Não foi possível validar limite de armazenamento.",
       }, { status: 500 });
     }
   }
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       await deleteR2Object(configResult.config, objectKey).catch(() => null);
       return NextResponse.json({
-        error: error instanceof Error ? error.message : "Nao foi possivel registrar uso de armazenamento.",
+        error: error instanceof Error ? error.message : "Não foi possível registrar uso de armazenamento.",
       }, { status: 500 });
     }
   }
@@ -183,6 +184,35 @@ export async function POST(request: NextRequest) {
   revalidatePath("/dashboard/whatsapp");
 
   return NextResponse.json({ avatarUrl });
+}
+
+/** Drops the picture the person sent and goes back to the one on their WhatsApp. */
+export async function DELETE() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return NextResponse.json({ error: "Sua sessão expirou. Entre novamente." }, { status: 401 });
+
+  const client = createServiceClient();
+  const { data: profile } = await client.from("profiles").select("phone_normalized, phone_verified_at").eq("id", user.id)
+    .maybeSingle<{ phone_normalized: string | null; phone_verified_at: string | null }>();
+  if (!profile?.phone_normalized || !profile.phone_verified_at) {
+    return NextResponse.json({ error: "Confirme o seu WhatsApp para usar a foto dele." }, { status: 422 });
+  }
+
+  const previous = readAvatarStorage(user.user_metadata);
+  const copy = readString(readRecord(user.user_metadata).whatsapp_avatar_key) ? readString(readRecord(user.user_metadata).whatsapp_avatar_url) : null;
+  const cleared = await client.auth.admin.updateUserById(user.id, {
+    user_metadata: { avatar_url: copy, avatar_source: copy ? "whatsapp_profile" : null, avatar_storage: null },
+  });
+  if (cleared.error) return NextResponse.json({ error: "Não foi possível trocar a foto. Tente novamente." }, { status: 500 });
+
+  const synced = await syncVerifiedPhoneWhatsappAvatar(client, { userId: user.id, phoneNormalized: profile.phone_normalized }).catch(() => copy);
+  const organizationId = await loadPrimaryOrganizationId(client, user.id), config = await loadR2Config(client);
+  if (previous && organizationId && config.ok) {
+    await deletePreviousAvatarObject({ config: config.config, objectKey: previous.key, organizationId, serviceClient: client, sizeBytes: previous.size, userId: user.id }).catch(() => null);
+  }
+  revalidatePath("/dashboard");
+  return NextResponse.json({ avatarUrl: synced, message: synced ? "Pronto, agora é a foto do seu WhatsApp." : "O seu WhatsApp não mostra uma foto. Ficam as suas iniciais." });
 }
 
 async function loadPrimaryOrganizationId(client: ReturnType<typeof createServiceClient>, userId: string) {

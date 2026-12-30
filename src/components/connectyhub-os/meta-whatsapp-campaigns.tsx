@@ -693,7 +693,7 @@ function CampaignBillingNotice({ url }: { url: string }) {
       <p className="mt-1">{billing.recipients} destinatários × {brl(billing.unitPriceBrl, true)} ({categoryLabel[billing.category] ?? billing.category}) = <strong>até {brl(billing.estimateBrl)}</strong></p>
       <p>Saldo disponível: <strong>{brl(billing.availableBrl)}</strong>{billing.debtBrl > 0 ? ` · diferença pendente ${brl(billing.debtBrl)}` : ""}</p>
       <p className="mt-1">Só são cobradas as mensagens entregues e cobradas pela Meta. Mensagens não entregues voltam para o saldo.</p>
-      {!enough ? <p className="mt-1 font-semibold">Recarregue em <a className="underline" href="/dashboard/creditos#saldo-whatsapp">Saldo e créditos</a> antes de iniciar.</p> : null}
+      {!enough ? <p className="mt-1 font-semibold">Recarregue em <a className="underline" href="/dashboard/creditos?aba=whatsapp">Saldo e consumo</a> antes de iniciar.</p> : null}
     </>}
     <p className="mt-1">{queue.trim()}</p>
   </div>;

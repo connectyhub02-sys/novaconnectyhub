@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 // docs/diretrizes-interface.md: controles compactos. O limite só pode diminuir.
-const LIMIT = 350;
+const LIMIT = 341;
 const root = "src/components/connectyhub-os";
 it("não ganha botões altos novos no painel", () => {
   const tall = readdirSync(root).filter(f => f.endsWith(".tsx") && !f.endsWith(".test.tsx"))

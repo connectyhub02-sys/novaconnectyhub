@@ -1,1913 +1,294 @@
 "use client";
-import { useWhatsappRelease, WhatsappReleaseWait } from "./whatsapp-release";
-import { BillingAddressEditor } from "./billing-address-editor";
-import type { AccountPaymentNotice } from "@/lib/billing/account-payment-notice";
-import { CreditsConsole } from "./credits-console";
-import { accountCreditBalance } from "@/lib/billing/account-credit-summary";
-import { BillingPaymentMethods } from "./billing-payment-methods";
-import { CreditExplainer } from "./credit-explainer";
-import { NotificationSenderSettings } from "./notification-sender-settings";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ButtonHTMLAttributes,
-  type ChangeEvent,
-  type CSSProperties,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-import Image from "next/image";
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  CalendarDays,
-  Camera,
-  CheckCircle2,
-  CreditCard,
-  Edit3,
-  ExternalLink,
-  KeyRound,
-  Loader2,
-  Mail,
-  RefreshCw,
-  ReceiptText,
-  Save,
-  Send,
-  ShieldCheck,
-  Smartphone,
-  WalletCards,
-  type LucideIcon,
-} from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InfinityLoadingPanel } from "./infinity-loader";
+import { ArrowRight, BadgeCheck, Building2, Camera, KeyRound, Loader2, Pencil, ShieldCheck } from "lucide-react";
 import { formatBrazilPhoneInput, normalizeBrazilPhoneForApi } from "@/lib/account/input-format";
-import { cn } from "@/lib/utils";
-
-type BillingAccessClientStatus = {
-  state: "trial_active" | "trial_low_credits" | "trial_no_credits" | "trial_expired" | "paid_active" | "paid_no_credits" | "paid_expired" | "inactive";
-  canUseBillableFeatures: boolean;
-  balanceCredits: number;
-  trialDaysRemaining: number | null;
-  includedCredits: number;
-  usedCredits: number;
-  bannerTone: "green" | "amber" | "rose" | "cyan";
-  bannerTitle: string;
-  bannerDescription: string;
-  ctaLabel: string;
-  ctaHref: string;
-  trialStartsAt: string | null;
-  trialEndsAt: string | null;
-  planCode: string | null;
-  organizationStatus: string | null;
-};
-
-type AccountCompletionStatus = {
-  isComplete: boolean;
-  missingFields: string[];
-  fullName: string | null;
-  email: string | null;
-  phone: string | null;
-  phoneNormalized: string | null;
-  phoneVerified: boolean;
-  phoneWhatsappExists: boolean | null;
-  cpfPreview: string | null;
-  signupCompletedAt: string | null;
-  isPlatformAdmin: boolean;
-};
-
-type AccountData = {
-  profile: {
-    id: string;
-    email: string | null;
-    fullName: string | null;
-    phone: string | null;
-    phoneNormalized: string | null;
-    phoneVerified: boolean;
-    phoneWhatsappExists: boolean | null;
-    cpfPreview: string | null;
-    signupCompletedAt: string | null;
-    companyName: string | null;
-    avatarUrl: string | null;
-    completion: AccountCompletionStatus;
-  };
-  organization: {
-    id: string;
-    name: string;
-    slug: string | null;
-    role: string;
-    planCode: string;
-    status: string;
-  } | null;
-  billingAccess: BillingAccessClientStatus;
-  wallet: {
-    balanceCredits: number;
-    reservedCredits: number;
-    lifetimePurchasedCredits: number;
-    lifetimeUsedCredits: number;
-    status: string;
-    updatedAt: string | null;
-  };
-  subscriptions: Array<{
-    id: string;
-    planCode: string;
-    planName: string;
-    autoChargeDisabled?: boolean;
-    status: string;
-    billingProvider: string | null;
-    payerEmail: string | null;
-    monthlyPriceBrl: number;
-    includedCredits: number;
-    currentPeriodStart: string | null;
-    currentPeriodEnd: string | null;
-    nextBillingAt: string | null;
-    canceledAt: string | null;
-    createdAt: string | null;
-    updatedAt: string | null;
-    checkoutHref: string | null;
-  }>;
-  payments: Array<{
-    id: string;
-    invoiceId: string | null;
-    subscriptionId: string | null;
-    provider: string | null;
-    providerPaymentId: string | null;
-    providerStatus: string | null;
-    attemptNotice?: AccountPaymentNotice | null;
-    status: string;
-    amountBrl: number;
-    paidAt: string | null;
-    createdAt: string | null;
-    updatedAt: string | null;
-    invoiceStatus: string | null;
-    invoiceDueAt: string | null;
-    invoiceTotalBrl: number;
-    providerInvoiceId: string | null;
-    planCode: string | null;
-    planName?: string | null;
-    invoiceHref: string | null;
-    receiptUrl: string | null;
-    checkoutHref: string | null;
-  }>;
-  creditTransactions: Array<{
-    id: string;
-    type: string;
-    amountCredits: number;
-    balanceAfterCredits: number;
-    provider: string | null;
-    description: string | null;
-    createdAt: string | null;
-  }>;
-  usageEvents: Array<{
-    id: string;
-    featureCode: string | null;
-    publicCategory: string;
-    chargeCredits: number;
-    createdAt: string | null;
-  }>;
-  usageSummary: {
-    balanceCredits: number;
-    referenceCredits?: number;
-    /** Replies the balance covers at the recent average; absent when unknown. */
-    estimatedReplies?: number | null;
-    includedCredits: number;
-    usedCredits: number;
-    remainingCredits: number;
-    totalChargeCredits30d: number;
-    todayChargeCredits: number;
-    eventCount30d: number;
-    lastEventAt: string | null;
-    byCategory: Array<{
-      category: string;
-      chargeCredits: number;
-      events: number;
-    }>;
-  };
-  cycles: Array<{
-    id: string;
-    planCode: string | null;
-    planName: string | null;
-    cycleStart: string | null;
-    cycleEnd: string | null;
-    includedCredits: number;
-    usedCredits: number;
-    overageCredits: number;
-    status: string;
-    createdAt: string | null;
-  }>;
-  actions: {
-    plansHref: string;
-    pendingCheckoutHref: string | null;
-  };
-};
-
-type AccountApiResponse = {
-  account?: AccountData;
-  error?: string;
-};
-
-type BillingTab = "payments" | "subscriptions" | "credits" | "cycles";
-type ActionTone = "primary" | "secondary" | "success" | "warning" | "ghost";
-
-const currencyFormatter = new Intl.NumberFormat("pt-BR", {
-  currency: "BRL",
-  style: "currency",
-});
-
-const creditsFormatter = new Intl.NumberFormat("pt-BR", {
-  maximumFractionDigits: 6,
-});
-
-const billingTabs: Array<{ icon: LucideIcon; label: string; value: BillingTab }> = [
-  { icon: ReceiptText, label: "Pagamentos", value: "payments" },
-  { icon: CreditCard, label: "Assinaturas", value: "subscriptions" },
-  { icon: WalletCards, label: "Creditos", value: "credits" },
-  { icon: CalendarDays, label: "Ciclos de uso", value: "cycles" },
-];
-
-const LIST_LIMIT = 6;
-
-const accountConsoleTheme = {
-  colorScheme: "light",
-  "--ch-bg": "#f6f9fe",
-  "--ch-surface": "#ffffff",
-  "--ch-surface-2": "#f8fbff",
-  "--ch-surface-3": "#eef6ff",
-  "--ch-panel": "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-  "--ch-panel-2": "linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)",
-  "--ch-border": "rgba(148, 163, 184, 0.38)",
-  "--ch-border-soft": "rgba(148, 163, 184, 0.24)",
-  "--ch-border-strong": "rgba(148, 163, 184, 0.46)",
-  "--ch-text": "#0f172a",
-  "--ch-muted": "#475569",
-  "--ch-subtle": "#64748b",
-  "--ch-accent": "#1877f2",
-  "--ch-accent-rgb": "24, 119, 242",
-  "--ch-accent-2": "#0a58ca",
-  "--ch-accent-2-rgb": "10, 88, 202",
-} as CSSProperties;
+import { accountCreditBalance } from "@/lib/billing/account-credit-summary";
+import {
+  accountInput, AccountCard, AccountPage, AccountWaiting, Chip, creditsText, currentSubscription, dateText, InkCard, Meter, Notice, PersonPhoto, planStatus, planText, useAccount,
+} from "./account-kit";
+import type { AccountApiResponse, AccountData } from "./account-types";
+import { NotificationSenderSettings } from "./notification-sender-settings";
+import { useWhatsappRelease, WhatsappReleaseWait } from "./whatsapp-release";
 
 export function AccountConsole() {
-  const [account, setAccount] = useState<AccountData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [avatarUploading, setAvatarUploading] = useState(false);
+  const { account, setAccount, error, refreshing, reload } = useAccount();
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+
+  return (
+    <AccountPage title="Minha conta" description="Seus dados, sua senha e os avisos que você recebe.">
+      {!account ? <AccountWaiting error={error} refreshing={refreshing} onRetry={() => void reload()} /> : (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-5">
+          <div className="min-w-0 max-lg:contents lg:space-y-5">
+            {editing
+              ? <ProfileEditor account={account} onAccount={setAccount} onReload={() => reload(true)} onClose={(message) => { setEditing(false); setSaved(message ?? null); }} />
+              : <ProfileCard account={account} saved={saved} onEdit={() => { setSaved(null); setEditing(true); }} />}
+            {/* On the phone the plan comes before the notices. */}
+            {account.organization ? <div className="min-w-0 max-lg:order-last"><NotificationSenderSettings /></div> : null}
+          </div>
+          <div className="min-w-0 max-lg:contents lg:space-y-5">
+            {account.organization ? <PlanSummary account={account} /> : (
+              <AccountCard title="Sua primeira empresa" description="Escolha o nome da empresa que você quer criar na ConnectyHub." icon={Building2} tone="identidade">
+                <Link href="/dashboard/empresa" className="ch-mini ch-mini-primary">Criar minha empresa</Link>
+              </AccountCard>
+            )}
+            <PasswordCard />
+          </div>
+        </div>
+      )}
+    </AccountPage>
+  );
+}
+
+const displayName = (account: AccountData) => account.profile.fullName ?? account.profile.email ?? "Minha conta";
+
+function ProfileCard({ account, saved, onEdit }: { account: AccountData; saved: string | null; onEdit: () => void }) {
+  const { profile } = account;
+  return (
+    <section className="ch-account-card overflow-hidden">
+      <div className="ch-account-cover h-20 sm:h-24" aria-hidden="true" />
+      <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+        <div className="-mt-10 flex items-end justify-between gap-3">
+          <PersonPhoto url={profile.avatarUrl} name={displayName(account)} className="size-20 text-2xl sm:size-24 sm:text-3xl" />
+          <button type="button" className="ch-mini ch-mini-primary" onClick={onEdit}><Pencil className="size-3.5" aria-hidden="true" />Editar</button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <h2 className="min-w-0 break-words text-xl font-semibold tracking-tight">{displayName(account)}</h2>
+          {profile.completion.isPlatformAdmin ? <Chip tone="info">Administrador</Chip>
+            : profile.completion.isComplete ? <Chip tone="good"><BadgeCheck className="size-3.5" aria-hidden="true" />Conta verificada</Chip>
+              : <Chip tone="warn">Cadastro incompleto</Chip>}
+        </div>
+        {saved ? <div className="mt-3"><Notice tone="good">{saved}</Notice></div> : null}
+        <dl className="mt-4 grid border-t border-slate-100 sm:grid-cols-2 sm:gap-x-8">
+          <Fact label="WhatsApp" value={profile.phone ?? "Não informado"} aside={profile.phone ? profile.phoneVerified ? <Chip tone="good">Confirmado</Chip> : <Chip tone="warn">Não confirmado</Chip> : null} />
+          <Fact label="E-mail" value={profile.email ?? "Não informado"} />
+          <Fact label="Empresa" value={account.organization?.name ?? profile.companyName ?? "Ainda não criada"} />
+          <Fact label="CPF/CNPJ" value={profile.cpfPreview ?? "Não informado"} />
+          <Fact label="Foto" value={profile.avatarChosen ? "Enviada por você" : profile.avatarUrl ? "Do seu perfil" : "Sem foto"} />
+          <Fact label="Na ConnectyHub desde" value={dateText(profile.signupCompletedAt, "Cadastro em andamento")} />
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function Fact({ label, value, aside }: { label: string; value: string; aside?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-3">
+      <div className="min-w-0">
+        <dt className="text-xs text-slate-500">{label}</dt>
+        <dd className="mt-0.5 break-words text-sm font-medium text-slate-900">{value}</dd>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+/** One form for everything about the person. A new WhatsApp only takes effect after a message sent from it. */
+function ProfileEditor({ account, onAccount, onReload, onClose }: {
+  account: AccountData; onAccount: (account: AccountData) => void; onReload: () => Promise<void>; onClose: (message?: string) => void;
+}) {
+  const { profile } = account;
+  const currentCompany = account.organization?.name ?? profile.companyName ?? "";
+  const [fullName, setFullName] = useState(profile.fullName ?? "");
+  const [company, setCompany] = useState(currentCompany);
+  const [email, setEmail] = useState(profile.email ?? "");
+  const [phone, setPhone] = useState(formatBrazilPhoneInput(profile.phone ?? profile.phoneNormalized ?? ""));
+  const [busy, setBusy] = useState<"save" | "photo" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [activeBillingTab, setActiveBillingTab] = useState<BillingTab>("payments");
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const [emailNote, setEmailNote] = useState("");
+  const [emailAsked, setEmailAsked] = useState((profile.email ?? "").toLowerCase());
 
-  const loadAccount = useCallback(async (mode: "initial" | "refresh" | "silent" = "initial") => {
-    if (mode === "initial") {
-      setLoading(true);
-    } else if (mode === "refresh") {
-      setRefreshing(true);
-    }
+  const phoneNormalized = normalizeBrazilPhoneForApi(phone);
+  const currentPhone = profile.phoneNormalized ?? normalizeBrazilPhoneForApi(profile.phone);
+  const phoneChanged = phone.trim() !== "" && !(phoneNormalized && phoneNormalized === currentPhone && profile.phoneVerified);
+  const canRename = !account.organization || ["owner", "admin"].includes(account.organization.role);
+  const flow = useWhatsappRelease(() => {
+    void onReload();
+    window.setTimeout(() => onClose(`WhatsApp confirmado. ${emailNote}`.trim()), 1800);
+  });
 
-    if (mode !== "silent") {
-      setError(null);
-    }
-
-    try {
-      const response = await fetch("/api/dashboard/account", { cache: "no-store" });
+  async function saveData() {
+    let note = emailNote;
+    if (fullName.trim() !== (profile.fullName ?? "") || company.trim() !== currentCompany) {
+      const response = await fetch("/api/dashboard/account", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: fullName.trim(), companyName: company.trim() }) });
       const data = (await response.json().catch(() => null)) as AccountApiResponse | null;
-
-      if (!response.ok || !data?.account) {
-        throw new Error(data?.error ?? "Nao foi possivel carregar sua conta.");
-      }
-
-      setAccount(data.account);
-      window.dispatchEvent(new CustomEvent("connectyhub:billing-status", { detail: data.account.billingAccess }));
-    } catch (loadError) {
-      if (mode !== "silent") {
-        setError(loadError instanceof Error ? loadError.message : "Erro ao carregar sua conta.");
-      }
-    } finally {
-      if (mode === "initial") {
-        setLoading(false);
-      } else if (mode === "refresh") {
-        setRefreshing(false);
-      }
+      if (!response.ok || !data?.account) throw new Error(data?.error ?? "Não foi possível salvar os dados.");
+      onAccount(data.account);
     }
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void loadAccount();
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, [loadAccount]);
-
-  useEffect(() => {
-    function refreshAccountSilently() {
-      if (document.visibilityState === "visible") {
-        void loadAccount("silent");
-      }
+    // Opening WhatsApp again must not send a second confirmation e-mail.
+    if (email.trim().toLowerCase() !== emailAsked) {
+      const response = await fetch("/api/dashboard/account/security", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "change_email", email: email.trim() }) });
+      const data = (await response.json().catch(() => null)) as { message?: string; error?: string; emailChangedImmediately?: boolean } | null;
+      if (!response.ok) throw new Error(data?.error ?? "Não foi possível alterar o e-mail.");
+      note = data?.message ?? "";
+      setEmailAsked(email.trim().toLowerCase());
+      if (data?.emailChangedImmediately) await onReload();
     }
+    setEmailNote(note);
+    return note;
+  }
 
-    const intervalId = window.setInterval(refreshAccountSilently, 15_000);
+  async function openWhatsapp() {
+    setError(null);
+    await flow.open(phoneNormalized ?? "", async () => {
+      await saveData();
+      setWaiting(true);
+    });
+  }
 
-    window.addEventListener("focus", refreshAccountSilently);
-    window.addEventListener("connectyhub:billing-refresh", refreshAccountSilently);
-    document.addEventListener("visibilitychange", refreshAccountSilently);
-
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshAccountSilently);
-      window.removeEventListener("connectyhub:billing-refresh", refreshAccountSilently);
-      document.removeEventListener("visibilitychange", refreshAccountSilently);
-    };
-  }, [loadAccount]);
-
-  async function handleAvatarUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    event.currentTarget.value = "";
-
-    if (!file) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setError(null);
+    if (phoneChanged) {
+      if (!phoneNormalized) { setError("Confira o número do WhatsApp, com DDD."); return; }
+      await openWhatsapp();
       return;
     }
-
-    const formData = new FormData();
-    formData.set("avatar", file);
-    setAvatarUploading(true);
-    setAvatarError(null);
-
+    setBusy("save");
     try {
-      const response = await fetch("/api/account/avatar", {
-        method: "POST",
-        body: formData,
-      });
-      const data = (await response.json().catch(() => null)) as { avatarUrl?: string; error?: string } | null;
-
-      if (!response.ok || !data?.avatarUrl) {
-        throw new Error(data?.error ?? "Nao foi possivel trocar a foto.");
-      }
-
-      const nextAvatarUrl = data.avatarUrl;
-
-      setAccount((current) => current
-        ? {
-            ...current,
-            profile: {
-              ...current.profile,
-              avatarUrl: nextAvatarUrl,
-            },
-          }
-        : current);
-      window.dispatchEvent(new CustomEvent("connectyhub:avatar-updated", { detail: { avatarUrl: nextAvatarUrl } }));
-    } catch (uploadError) {
-      setAvatarError(uploadError instanceof Error ? uploadError.message : "Erro ao trocar foto.");
-    } finally {
-      setAvatarUploading(false);
-    }
+      const note = await saveData();
+      onClose(`Dados salvos. ${note}`.trim());
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Não foi possível salvar os dados.");
+    } finally { setBusy(null); }
   }
 
-  const completionSummary = useMemo(() => {
-    if (!account) return null;
-
-    const missing = account.profile.completion.missingFields.length;
-
-    return account.profile.completion.isComplete
-      ? "Cadastro completo"
-      : `${missing} pendencia${missing === 1 ? "" : "s"}`;
-  }, [account]);
-
-  if (loading) {
-    return <AccountLoadingState />;
-  }
-
-  if (error) {
-    return (
-      <section className="connecty-account-console mx-auto max-w-[1380px] space-y-4" style={accountConsoleTheme}>
-        <AccountHeader onRefresh={() => loadAccount("refresh")} refreshing={refreshing} />
-        <ErrorState message={error} refreshing={refreshing} onRetry={() => loadAccount("refresh")} />
-      </section>
-    );
-  }
-
-  if (!account) {
-    return null;
-  }
-
-  const pendingCheckoutHref = account.actions.pendingCheckoutHref;
-
-  return (
-    <section className="connecty-account-console mx-auto max-w-[1460px] space-y-4" style={accountConsoleTheme}>
-      <AccountHeader
-        account={account}
-        completionSummary={completionSummary}
-        onRefresh={() => loadAccount("refresh")}
-        refreshing={refreshing}
-      />
-
-      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12">
-        <AccountDetailsCard
-          key={[
-            account.profile.phoneNormalized ?? "",
-            account.profile.phoneVerified ? "verified" : "pending",
-          ].join(":")}
-          account={account}
-          avatarUploading={avatarUploading}
-          avatarError={avatarError}
-          onAccountChange={setAccount}
-          onAvatarUpload={handleAvatarUpload}
-          onReload={() => loadAccount("refresh")}
-        />
-        {account.organization ? <PlanUsageCard account={account} pendingCheckoutHref={pendingCheckoutHref} /> : (
-          <div className="rounded-xl border p-5 xl:col-span-4">
-            <h2 className="font-semibold">Sua primeira empresa</h2>
-            <p className="my-3 text-sm">Escolha o nome da empresa que você quer criar dentro da ConnectyHub.</p>
-            <Link href="/dashboard/empresa" className="underline">Criar minha empresa</Link>
-          </div>
-        )}
-        <SecurityAccessCard email={account.profile.email} onReload={() => loadAccount("refresh")} />
-      </div>
-
-      {account.organization ? <>
-      <BillingPaymentMethods subscriptions={account.subscriptions} />
-
-      <CreditsConsole embedded />
-
-      <NotificationSenderSettings />
-
-      <BillingWorkspace
-        account={account}
-        activeTab={activeBillingTab}
-        onTabChange={setActiveBillingTab}
-      />
-      </> : null}
-    </section>
-  );
-}
-
-function AccountHeader({
-  account,
-  completionSummary,
-  onRefresh,
-  refreshing,
-}: {
-  account?: AccountData | null;
-  completionSummary?: string | null;
-  onRefresh: () => void;
-  refreshing: boolean;
-}) {
-  const trialText = account ? trialSummary(account.billingAccess) : null;
-  const status = account ? (account.profile.completion.isComplete ? "approved" : "pending") : null;
-
-  return (
-    <header className="flex flex-col gap-4 py-1 lg:flex-row lg:items-start lg:justify-between">
-      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start">
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold leading-tight text-slate-950 sm:text-2xl">Dados e cobrança</h1>
-          <p className="mt-1 text-sm leading-5 text-slate-600">
-            Gerencie seus dados, segurança, plano e faturamento.
-          </p>
-          {completionSummary ? <p className="mt-1 text-xs font-medium text-slate-500">{completionSummary}</p> : null}
-        </div>
-        <div className="flex flex-wrap gap-2 lg:pt-0.5">
-          {status ? <HeaderPill icon={CheckCircle2} tone="success" value={statusLabel(status)} /> : null}
-          {trialText ? (
-            <HeaderPill icon={CalendarDays} tone="info" value={`Teste gratis ativo - ${trialText}`} />
-          ) : null}
-        </div>
-      </div>
-
-      <ActionButton
-        icon={RefreshCw}
-        loading={refreshing}
-        type="button"
-        variant="secondary"
-        onClick={onRefresh}
-      >
-        Atualizar
-      </ActionButton>
-    </header>
-  );
-}
-
-function AccountDetailsCard({
-  account,
-  avatarUploading,
-  avatarError,
-  onAccountChange,
-  onAvatarUpload,
-  onReload,
-}: {
-  account: AccountData;
-  avatarUploading: boolean;
-  avatarError: string | null;
-  onAccountChange: (account: AccountData) => void;
-  onAvatarUpload: (event: ChangeEvent<HTMLInputElement>) => void;
-  onReload: () => Promise<void>;
-}) {
-  const profile = account.profile;
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [editingWhatsapp, setEditingWhatsapp] = useState(false);
-  const [fullName, setFullName] = useState(profile.fullName ?? "");
-  const [companyName, setCompanyName] = useState(account.organization?.name ?? profile.companyName ?? "");
-  const [profileSaving, setProfileSaving] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
-  const [profileMessage, setProfileMessage] = useState<string | null>(null);
-  const [phone, setPhone] = useState(formatBrazilPhoneInput(profile.phone ?? profile.phoneNormalized ?? ""));
-  const [phoneMessage, setPhoneMessage] = useState<string | null>(null);
-  const phoneFlow = useWhatsappRelease(() => { setPhoneMessage("WhatsApp confirmado."); setEditingWhatsapp(false); void onReload(); });
-  const phoneNormalized = normalizeBrazilPhoneForApi(phone);
-  const currentPhoneNormalized = profile.phoneNormalized ?? normalizeBrazilPhoneForApi(profile.phone);
-  const phoneIsCurrent = Boolean(phoneNormalized && currentPhoneNormalized === phoneNormalized && profile.phoneVerified);
-
-  async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setProfileSaving(true);
-    setProfileError(null);
-    setProfileMessage(null);
-
+  async function changePhoto(request: RequestInit) {
+    setBusy("photo"); setPhotoNote(null); setError(null);
     try {
-      const response = await fetch("/api/dashboard/account", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName,
-          companyName,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as AccountApiResponse | null;
-
-      if (!response.ok || !data?.account) {
-        throw new Error(data?.error ?? "Nao foi possivel salvar os dados.");
-      }
-
-      setProfileMessage("Dados atualizados.");
-      setEditingProfile(false);
-      onAccountChange(data.account);
-    } catch (saveError) {
-      setProfileError(saveError instanceof Error ? saveError.message : "Erro ao salvar dados.");
-    } finally {
-      setProfileSaving(false);
-    }
+      const response = await fetch("/api/account/avatar", request);
+      const data = (await response.json().catch(() => null)) as { avatarUrl?: string | null; message?: string; error?: string } | null;
+      if (!response.ok || !data) throw new Error(data?.error ?? "Não foi possível trocar a foto.");
+      onAccount({ ...account, profile: { ...profile, avatarUrl: data.avatarUrl ?? null, avatarChosen: request.method === "POST" } });
+      setPhotoNote(data.message ?? "Foto trocada.");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Não foi possível trocar a foto.");
+    } finally { setBusy(null); }
   }
 
-  return (
-    <Surface className="flex xl:col-span-5">
-      <div className="flex min-h-full flex-1 flex-col gap-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="text-base font-semibold text-slate-950">Dados da conta</h2>
-          <div className="flex flex-wrap gap-2">
-            <ActionButton
-              icon={Edit3}
-              type="button"
-              variant={editingProfile ? "primary" : "secondary"}
-              onClick={() => {
-                setEditingProfile((current) => !current);
-                setProfileError(null);
-                setProfileMessage(null);
-              }}
-            >
-              {editingProfile ? "Cancelar" : "Editar dados"}
-            </ActionButton>
-            <ActionButton
-              icon={Smartphone}
-              type="button"
-              variant={editingWhatsapp ? "success" : "secondary"}
-              onClick={() => {
-                setEditingWhatsapp((current) => !current);
-                setPhoneMessage(null);
-                phoneFlow.setError(null);
-              }}
-            >
-              WhatsApp
-            </ActionButton>
-            <label className={cn(actionButtonClass("secondary"), "cursor-pointer")}>
-              {avatarUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-              Foto
-              <input accept="image/jpeg,image/png,image/webp" className="hidden" type="file" onChange={onAvatarUpload} />
-            </label>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 items-center gap-4">
-            <AccountAvatar avatarUrl={profile.avatarUrl} name={profile.fullName ?? profile.email ?? account.organization?.name ?? "Minha conta"} />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-xl font-semibold text-slate-950">{profile.fullName ?? "Usuario ConnectyHub"}</h2>
-                <StatusBadge status={profile.completion.isComplete ? "approved" : "pending"} />
-              </div>
-              <p className="mt-1 break-all text-sm text-slate-500">{profile.email ?? "email nao informado"}</p>
-            </div>
-          </div>
-        </div>
-
-        {avatarError ? <Feedback tone="error">{avatarError}</Feedback> : null}
-
-        {editingProfile ? (
-          <form className="rounded-md border border-slate-200 bg-slate-50/80 p-4" onSubmit={handleProfileSubmit}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Nome">
-                <input
-                  className={inputClassName}
-                  maxLength={120}
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                />
-              </Field>
-              <Field label="Empresa">
-                <input
-                  className={inputClassName}
-                  maxLength={120}
-                  value={companyName}
-                  onChange={(event) => setCompanyName(event.target.value)}
-                />
-              </Field>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <ActionButton icon={Save} loading={profileSaving} type="submit" variant="primary">
-                Salvar dados
-              </ActionButton>
-              {profileMessage ? <Feedback tone="success">{profileMessage}</Feedback> : null}
-              {profileError ? <Feedback tone="error">{profileError}</Feedback> : null}
-            </div>
-          </form>
-        ) : (
-          <dl className="grid overflow-hidden rounded-lg border border-slate-200 bg-slate-50/80 sm:grid-cols-2">
-            <AccountFact label="WhatsApp" value={profile.phone ?? "Nao informado"} />
-            <AccountFact label="CPF/CNPJ" value={profile.cpfPreview ?? "Pendente"} />
-            <AccountFact label="Empresa" value={account.organization?.name ?? profile.companyName ?? "Ainda não criada"} />
-            <AccountFact label="Cadastro" value={profile.signupCompletedAt ? formatDate(profile.signupCompletedAt) : "Em andamento"} />
-          </dl>
-        )}
-
-        {phoneMessage && !editingWhatsapp ? <Feedback tone="success">{phoneMessage}</Feedback> : null}
-        {editingWhatsapp ? (
-          <div className="rounded-md border border-emerald-200 bg-emerald-50/70 p-4">
-            <Field label="Novo WhatsApp">
-              <input
-                className={inputClassName}
-                inputMode="tel"
-                placeholder="(47) 99999-9999"
-                value={phone}
-                onChange={(event) => { setPhone(formatBrazilPhoneInput(event.target.value)); phoneFlow.setError(null); }}
-              />
-            </Field>
-            <div className="mt-4">
-              {phoneIsCurrent ? <Feedback tone="neutral">Este WhatsApp já está confirmado.</Feedback>
-                : <WhatsappReleaseWait flow={phoneFlow} doneText="WhatsApp confirmado!" onOpen={() => void phoneFlow.open(phoneNormalized ?? "")} />}
-            </div>
-          </div>
-        ) : null}
-      </div>
-    </Surface>
-  );
-}
-
-function formatSummaryCredits(value: number) {
-  return value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-}
-
-function PlanUsageCard({ account, pendingCheckoutHref }: { account: AccountData; pendingCheckoutHref: string | null }) {
-  const access = account.billingAccess;
-  const usageSummary = account.usageSummary;
-  const activeSubscription = getPrimarySubscription(account.subscriptions);
-  const planName = activeSubscription?.planName ?? formatPlanName(account.organization?.planCode ?? null);
-  const monthlyPrice = activeSubscription?.monthlyPriceBrl ?? 0;
-  const nextBillingAt = activeSubscription?.nextBillingAt ?? null;
-  const balance = accountCreditBalance(account.wallet.balanceCredits, account.wallet.reservedCredits, usageSummary.referenceCredits ?? access.includedCredits);
-  const trialText = trialSummary(access);
-  const hasActiveSubscription = Boolean(activeSubscription && isActiveSubscription(activeSubscription.status));
-  const primaryHref = pendingCheckoutHref ?? account.actions.plansHref;
-  const primaryLabel = pendingCheckoutHref
-    ? "Finalizar pagamento"
-    : hasActiveSubscription
-      ? "Gerenciar assinatura"
-      : "Ver planos";
-  const primaryTone: ActionTone = pendingCheckoutHref ? "warning" : "primary";
-
-  return (
-    <Surface className="flex xl:col-span-4">
-      <div className="flex min-h-full flex-1 flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-blue-50 text-blue-600">
-              <WalletCards className="h-4 w-4" />
-            </span>
-            <h2 className="truncate text-base font-semibold text-slate-950">Plano e saldo</h2>
-          </div>
-          <StatusBadge status={account.organization?.status ?? "inactive"} />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_112px] sm:items-center">
-          <div className="min-w-0">
-            <h3 className="truncate text-2xl font-semibold text-slate-950">{planName}</h3>
-            <p className="mt-1 text-sm text-slate-600">Franquia contratada: {formatSummaryCredits(access.includedCredits)} créditos</p>
-            {trialText ? (
-              <p className="mt-4 inline-flex rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-                Teste gratis: {trialText}
-              </p>
-            ) : null}
-          </div>
-          {balance.remainingPercent !== null ? <UsageRing value={balance.remainingPercent} /> : null}
-        </div>
-
-        <div className={`rounded-lg p-3 ${balance.low ? "bg-amber-50 text-amber-950" : "bg-blue-50 text-blue-950"}`}>
-          <p className="text-sm font-semibold">{balance.available <= 0 ? "Sem créditos disponíveis" : "Saldo disponível para uso"}</p>
-          <p className="mt-1 text-2xl font-bold">{formatSummaryCredits(balance.available)} <span className="text-sm font-normal">créditos</span></p>
-          {balance.reference > 0 ? <p className="mt-2 text-xs leading-5">Saldo restante sobre a referência de {formatSummaryCredits(balance.reference)} créditos, atualizada após recargas. O histórico de ciclos fica em Faturamento e consumo.</p> : null}
-          {balance.low && balance.available > 0 ? <p className="mt-2 text-xs leading-5">Aviso de saldo baixo: o disponível está abaixo de 20% da referência. Isso não significa saldo zerado.</p> : null}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <PlanMetric label="Saldo total" value={formatSummaryCredits(account.wallet.balanceCredits)} />
-          <PlanMetric label="Reservados em chamadas" value={formatSummaryCredits(account.wallet.reservedCredits)} />
-          <PlanMetric label="Consumo hoje" value={formatSummaryCredits(usageSummary.todayChargeCredits)} />
-          <PlanMetric label="Consumo nos últimos 30 dias" value={formatSummaryCredits(usageSummary.totalChargeCredits30d)} />
-          <PlanMetric label="Eventos nos últimos 30 dias" value={formatSummaryCredits(usageSummary.eventCount30d)} />
-          <PlanMetric label="Valor mensal" value={formatCurrency(monthlyPrice)} />
-        </div>
-
-        <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm text-slate-500">Último consumo / vencimento do plano</p>
-              <p className="mt-1 font-semibold text-slate-950">
-                {usageSummary.lastEventAt ? formatDateTime(usageSummary.lastEventAt) : "Sem consumo recente"} / {nextBillingAt ? formatDate(nextBillingAt) : "Não agendada"}
-              </p>
-            </div>
-            <CalendarDays className="h-5 w-5 shrink-0 text-slate-400" />
-          </div>
-        </div>
-
-        <div className="mt-auto grid gap-2 sm:grid-cols-2">
-          <ActionLink href={primaryHref} icon={pendingCheckoutHref ? ExternalLink : CreditCard} variant={primaryTone}>
-            {primaryLabel}
-          </ActionLink>
-          <ActionLink href="#creditos-recargas" variant="secondary">Créditos e recargas</ActionLink>
-        </div>
-      </div>
-    </Surface>
-  );
-}
-
-function SecurityAccessCard({ email, onReload }: { email: string | null; onReload: () => Promise<void> }) {
-  const [nextEmail, setNextEmail] = useState(email ?? "");
-  const [password, setPassword] = useState("");
-  const [passwordConfirm, setPasswordConfirm] = useState("");
-  const [emailWorking, setEmailWorking] = useState(false);
-  const [passwordWorking, setPasswordWorking] = useState(false);
-  const [emailMessage, setEmailMessage] = useState<string | null>(null);
-  const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [securityMode, setSecurityMode] = useState<"summary" | "email" | "password">("summary");
-
-  async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setEmailWorking(true);
-    setEmailError(null);
-    setEmailMessage(null);
-
-    try {
-      const response = await fetch("/api/dashboard/account/security", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "change_email",
-          email: nextEmail,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        emailChangedImmediately?: boolean;
-        error?: string;
-        message?: string;
-      } | null;
-
-      if (!response.ok) {
-        throw new Error(data?.error ?? "Nao foi possivel alterar o email.");
-      }
-
-      setEmailMessage(data?.message ?? "Solicitacao enviada.");
-
-      if (data?.emailChangedImmediately) {
-        void onReload();
-      }
-    } catch (error) {
-      setEmailError(error instanceof Error ? error.message : "Erro ao alterar email.");
-    } finally {
-      setEmailWorking(false);
-    }
+  function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    const body = new FormData();
+    body.set("avatar", file);
+    void changePhoto({ method: "POST", body });
   }
 
-  async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPasswordWorking(true);
-    setPasswordError(null);
-    setPasswordMessage(null);
+  if (waiting) return (
+    <AccountCard title="Confirme o novo WhatsApp" description={`Envie a mensagem pelo ${phone}. Até ela chegar, o número antigo continua valendo.`} className="[&>div:last-child]:max-w-md">
+      <WhatsappReleaseWait flow={flow} doneText="Novo WhatsApp confirmado!" onOpen={() => void openWhatsapp()} />
+      {flow.released ? null : <button type="button" className="ch-mini mt-4" onClick={() => onClose("O WhatsApp continua o mesmo.")}>Desistir da troca</button>}
+    </AccountCard>
+  );
 
-    try {
-      if (password.length < 6) {
-        throw new Error("A senha precisa ter no minimo 6 caracteres.");
-      }
-
-      if (password !== passwordConfirm) {
-        throw new Error("As senhas nao conferem.");
-      }
-
-      const response = await fetch("/api/dashboard/account/security", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "change_password",
-          password,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
-
-      if (!response.ok) {
-        throw new Error(data?.error ?? "Nao foi possivel alterar a senha.");
-      }
-
-      setPassword("");
-      setPasswordConfirm("");
-      setPasswordMessage(data?.message ?? "Senha atualizada.");
-    } catch (error) {
-      setPasswordError(error instanceof Error ? error.message : "Erro ao alterar senha.");
-    } finally {
-      setPasswordWorking(false);
-    }
-  }
-
+  const working = busy !== null || flow.working;
   return (
-    <Surface className="flex xl:col-span-3">
-      <div className="flex min-h-full flex-1 flex-col gap-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-blue-50 text-blue-600">
-            <ShieldCheck className="h-4 w-4" />
-          </span>
-          <h2 className="text-base font-semibold text-slate-950">Segurança e acesso</h2>
-        </div>
-
-        <div className="space-y-5">
-          <div className="border-t border-slate-200 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">E-mail de acesso</p>
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-start">
-              <p className="break-all text-sm font-semibold text-slate-950">{email ?? "sem email atual"}</p>
-              <ActionButton
-                icon={Mail}
-                type="button"
-                variant={securityMode === "email" ? "primary" : "secondary"}
-                onClick={() => {
-                  setSecurityMode((current) => current === "email" ? "summary" : "email");
-                  setEmailError(null);
-                  setEmailMessage(null);
-                }}
-              >
-                Alterar e-mail
-              </ActionButton>
+    <AccountCard title="Editar minha conta" description="Altere o que precisar e salve uma vez só.">
+      <form onSubmit={submit} className="space-y-5">
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-slate-50 p-4">
+          <PersonPhoto url={profile.avatarUrl} name={displayName(account)} className="size-16 text-xl" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap gap-2">
+              <label className="ch-mini cursor-pointer" aria-disabled={working}>
+                {busy === "photo" ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Camera className="size-3.5" aria-hidden="true" />}Trocar foto
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={working} onChange={pickPhoto} />
+              </label>
+              {profile.avatarChosen && profile.phoneVerified ? <button type="button" className="ch-mini" disabled={working} onClick={() => void changePhoto({ method: "DELETE" })}>Usar a do WhatsApp</button> : null}
             </div>
-          </div>
-
-          <div className="border-t border-slate-200 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Senha</p>
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-start">
-              <p className="text-sm font-semibold text-slate-950">************</p>
-              <ActionButton
-                icon={KeyRound}
-                type="button"
-                variant={securityMode === "password" ? "primary" : "secondary"}
-                onClick={() => {
-                  setSecurityMode((current) => current === "password" ? "summary" : "password");
-                  setPasswordError(null);
-                  setPasswordMessage(null);
-                }}
-              >
-                Alterar senha
-              </ActionButton>
-            </div>
+            <p className="text-xs leading-5 text-slate-500">{photoNote ?? (profile.avatarChosen ? "Esta foto foi enviada por você e não muda sozinha." : "A foto do seu WhatsApp é conferida todos os dias.")}</p>
           </div>
         </div>
-
-        {securityMode === "email" ? (
-        <form className="grid gap-3 rounded-md border border-slate-200 bg-slate-50/80 p-4" onSubmit={handleEmailSubmit}>
-          <Field label="Novo e-mail">
-            <input
-              className={inputClassName}
-              inputMode="email"
-              type="email"
-              value={nextEmail}
-              onChange={(event) => {
-                setNextEmail(event.target.value);
-                setEmailError(null);
-                setEmailMessage(null);
-              }}
-            />
-          </Field>
-          <ActionButton icon={Send} loading={emailWorking} type="submit" variant="primary">
-            Enviar alteracao
-          </ActionButton>
-          {emailMessage ? <Feedback tone="success">{emailMessage}</Feedback> : null}
-          {emailError ? <Feedback tone="error">{emailError}</Feedback> : null}
-        </form>
-      ) : null}
-
-      {securityMode === "password" ? (
-        <form className="grid gap-3 rounded-md border border-slate-200 bg-slate-50/80 p-4" onSubmit={handlePasswordSubmit}>
-          <Field label="Nova senha">
-            <input
-              className={inputClassName}
-              maxLength={128}
-              type="password"
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                setPasswordError(null);
-                setPasswordMessage(null);
-              }}
-            />
-          </Field>
-          <Field label="Confirmar senha">
-            <input
-              className={inputClassName}
-              maxLength={128}
-              type="password"
-              value={passwordConfirm}
-              onChange={(event) => {
-                setPasswordConfirm(event.target.value);
-                setPasswordError(null);
-                setPasswordMessage(null);
-              }}
-            />
-          </Field>
-          <ActionButton icon={Save} loading={passwordWorking} type="submit" variant="success">
-            Salvar senha
-          </ActionButton>
-          {passwordMessage ? <Feedback tone="success">{passwordMessage}</Feedback> : null}
-          {passwordError ? <Feedback tone="error">{passwordError}</Feedback> : null}
-        </form>
-      ) : null}
-
-        <div className="mt-auto rounded-lg border border-blue-100 bg-blue-50/70 p-3">
-          <div className="flex items-start gap-3">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-            <p className="text-sm leading-5 text-slate-600">
-              Mantenha seus dados sempre seguros. Recomendamos alterar sua senha regularmente.
-            </p>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nome completo"><input className={accountInput} required minLength={3} maxLength={120} autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} /></Field>
+          <Field label="Empresa" hint={canRename ? undefined : "Só o titular da empresa altera este nome."}><input className={accountInput} maxLength={120} autoComplete="organization" disabled={!canRename} value={company} onChange={(event) => setCompany(event.target.value)} /></Field>
+          <Field label="WhatsApp" hint={phoneChanged ? "Ao salvar, o WhatsApp abre para você confirmar este número." : undefined}><input className={accountInput} inputMode="tel" autoComplete="tel-national" placeholder="(47) 99999-9999" value={phone} onChange={(event) => { setPhone(formatBrazilPhoneInput(event.target.value)); flow.setError(null); }} /></Field>
+          <Field label="E-mail" hint={email.trim().toLowerCase() !== (profile.email ?? "").toLowerCase() ? "Vamos enviar uma confirmação para o novo e-mail." : undefined}><input className={accountInput} type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+          <Field label="CPF/CNPJ" hint="Para corrigir o documento, fale com o suporte."><input className={accountInput} disabled value={profile.cpfPreview ?? "Não informado"} /></Field>
         </div>
-      </div>
-    </Surface>
-  );
-}
-
-function BillingWorkspace({
-  account,
-  activeTab,
-  onTabChange,
-}: {
-  account: AccountData;
-  activeTab: BillingTab;
-  onTabChange: (tab: BillingTab) => void;
-}) {
-  return (
-    <Surface>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold text-slate-950">Faturamento e consumo</h2>
-        <p className="text-sm text-slate-600">Acompanhe seus pagamentos, assinaturas, créditos e ciclos de uso.</p>
-      </div>
-
-      {["owner", "admin"].includes(account.organization?.role ?? "") ? <BillingAddressEditor /> : null}
-      <Tabs className="mt-5 gap-4" value={activeTab} onValueChange={(value) => onTabChange(value as BillingTab)}>
-        <div className="overflow-x-auto overflow-y-hidden pb-1">
-          <TabsList className="w-max min-w-full justify-start gap-0 border-b border-slate-200 bg-transparent p-0" variant="line">
-            {billingTabs.map((tab) => {
-              const Icon = tab.icon;
-              const count = billingTabCount(account, tab.value);
-
-              return (
-                <TabsTrigger
-                  key={tab.value}
-                  className="h-11 min-w-[132px] rounded-none border-0 border-b-2 border-transparent bg-transparent px-4 text-sm font-semibold text-slate-500 hover:bg-blue-50/70 hover:text-slate-950 data-active:border-blue-600 data-active:bg-transparent data-active:text-blue-700"
-                  value={tab.value}
-                >
-                  <Icon className="h-4 w-4" />
-                  {tab.label}
-                  <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">{count}</span>
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
+        {error ?? flow.error ? <Notice tone="bad">{error ?? flow.error}</Notice> : null}
+        <div className="flex flex-wrap gap-2">
+          <button className="ch-mini ch-mini-primary" disabled={working}>{working && busy !== "photo" ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}{phoneChanged ? "Salvar e confirmar WhatsApp" : "Salvar"}</button>
+          <button type="button" className="ch-mini" disabled={working} onClick={() => onClose()}>Cancelar</button>
         </div>
-
-        <TabsContent className="mt-0 data-[state=inactive]:hidden" forceMount value="payments">
-          <PaymentsTab payments={account.payments} />
-        </TabsContent>
-        <TabsContent className="mt-0 data-[state=inactive]:hidden" forceMount value="subscriptions">
-          <SubscriptionsTab plansHref={account.actions.plansHref} subscriptions={account.subscriptions} canManage={["owner", "admin"].includes(account.organization?.role ?? "")} />
-        </TabsContent>
-        <TabsContent className="mt-0 data-[state=inactive]:hidden" forceMount value="credits">
-          <CreditsTab
-            transactions={account.creditTransactions}
-            usageEvents={account.usageEvents}
-            usageSummary={account.usageSummary}
-          />
-        </TabsContent>
-        <TabsContent className="mt-0 data-[state=inactive]:hidden" forceMount value="cycles">
-          <CyclesTab cycles={account.cycles} />
-        </TabsContent>
-      </Tabs>
-    </Surface>
+      </form>
+    </AccountCard>
   );
 }
 
-function PaymentsTab({ payments }: { payments: AccountData["payments"] }) {
-  const { hasMore, setExpanded, visibleItems } = useVisibleItems(payments);
-
-  if (!payments.length) {
-    return <EmptyState text="Nenhum pagamento encontrado para esta conta." />;
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="hidden overflow-x-auto overflow-y-hidden sm:block">
-        <table className="w-full min-w-[760px] overflow-hidden rounded-lg border border-slate-200 bg-white text-left">
-          <thead className="bg-slate-50">
-            <tr className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-              <th className="border-b border-slate-200 px-4 py-3">Valor</th>
-              <th className="border-b border-slate-200 px-4 py-3">Plano</th>
-              <th className="border-b border-slate-200 px-4 py-3">Status</th>
-              <th className="border-b border-slate-200 px-4 py-3">Data</th>
-              <th className="border-b border-slate-200 px-4 py-3">Fatura</th>
-              <th className="border-b border-slate-200 px-4 py-3 text-right">Ação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleItems.map((payment) => (
-              <PaymentTableRow key={payment.id} payment={payment} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="space-y-3 sm:hidden">
-        {visibleItems.map((payment) => (
-          <PaymentMobileRow key={payment.id} payment={payment} />
-        ))}
-      </div>
-
-      {hasMore ? <ShowMoreButton total={payments.length} onClick={() => setExpanded(true)} /> : null}
-    </div>
-  );
-}
-
-function PaymentTableRow({ payment }: { payment: AccountData["payments"][number] }) {
-  const reference = internalReference([payment.planName ? null : payment.planCode, payment.attemptNotice ? null : payment.providerStatus ?? payment.invoiceStatus]);
-
-  return (
-    <tr className="group">
-      <td className="border-b border-slate-200 px-4 py-3 align-top text-sm font-semibold text-slate-950">
-        {formatCurrency(payment.amountBrl)}
-      </td>
-      <td className="border-b border-slate-200 px-4 py-3 align-top">
-        <p className="text-sm font-semibold text-slate-950">{payment.planName ?? formatPlanName(payment.planCode ?? "Plano")}</p>
-        {reference ? <InternalReference value={reference} /> : null}
-      </td>
-      <td className="border-b border-slate-200 px-4 py-3 align-top">
-        <StatusBadge status={payment.status} />
-        <PaymentAttemptNotice notice={payment.attemptNotice} />
-      </td>
-      <td className="border-b border-slate-200 px-4 py-3 align-top text-sm text-slate-600">
-        {formatDateTime(payment.paidAt ?? payment.createdAt)}
-      </td>
-      <td className="border-b border-slate-200 px-4 py-3 align-top">
-        {payment.invoiceHref ? (
-          <ActionLink href={payment.invoiceHref} variant="ghost">
-            Ver fatura
-          </ActionLink>
-        ) : (
-          <span className="text-sm text-slate-500">Não disponível</span>
-        )}
-      </td>
-      <td className="border-b border-slate-200 px-4 py-3 align-top">
-        <PaymentActions payment={payment} />
-      </td>
-    </tr>
-  );
-}
-
-function PaymentMobileRow({ payment }: { payment: AccountData["payments"][number] }) {
-  const reference = internalReference([payment.planName ? null : payment.planCode, payment.attemptNotice ? null : payment.providerStatus ?? payment.invoiceStatus]);
-
-  return (
-    <article className="rounded-md border border-slate-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-base font-semibold text-slate-950">{formatCurrency(payment.amountBrl)}</p>
-          <p className="mt-1 text-sm text-slate-500">{payment.planName ?? formatPlanName(payment.planCode ?? "Plano")}</p>
-        </div>
-        <StatusBadge status={payment.status} />
-      </div>
-      <PaymentAttemptNotice notice={payment.attemptNotice} />
-      <p className="mt-3 text-sm text-slate-600">{formatDateTime(payment.paidAt ?? payment.createdAt)}</p>
-      {reference ? <InternalReference value={reference} /> : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {payment.invoiceHref ? (
-          <ActionLink href={payment.invoiceHref} variant="ghost">
-            Ver fatura
-          </ActionLink>
-        ) : null}
-        <PaymentActions payment={payment} align="left" />
-      </div>
-    </article>
-  );
-}
-
-function PaymentAttemptNotice({ notice }: { notice?: AccountPaymentNotice | null }) {
-  if (!notice) return null;
-  return <div className="mt-2 max-w-sm space-y-1 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-950">
-    <p className="font-semibold">{notice.message}</p>
-    <p>{notice.recommendation}</p>
-    <p className="text-rose-700">Tentativa em {formatDateTime(notice.attemptedAt)}</p>
-  </div>;
-}
-
-function PaymentActions({ align = "right", payment }: { align?: "left" | "right"; payment: AccountData["payments"][number] }) {
-  return (
-    <div className={cn("flex flex-wrap gap-2", align === "right" ? "justify-end" : "justify-start")}>
-      {payment.receiptUrl ? (
-        <ActionLink external href={payment.receiptUrl} variant="secondary">
-          Comprovante
-        </ActionLink>
-      ) : null}
-      {payment.checkoutHref ? (
-        <ActionLink href={payment.checkoutHref} icon={ExternalLink} variant="warning">
-          Pagar
-        </ActionLink>
-      ) : null}
-      {!payment.receiptUrl && !payment.checkoutHref ? <span className="text-sm text-slate-500">Sem acao</span> : null}
-    </div>
-  );
-}
-
-function SubscriptionsTab({
-  plansHref,
-  subscriptions,
-  canManage,
-}: {
-  plansHref: string;
-  subscriptions: AccountData["subscriptions"];
-  canManage: boolean;
-}) {
-  const { hasMore, setExpanded, visibleItems } = useVisibleItems(subscriptions);
-  const changeCard = (subscription: AccountData["subscriptions"][number]) => canManage && ["active", "past_due"].includes(subscription.status) ? <a href="#metodos-pagamento" className="mt-2 block min-h-11 text-sm font-semibold text-blue-700 underline">Alterar método de pagamento</a> : null;
-
-  if (!subscriptions.length) {
-    return <EmptyState text="Nenhuma assinatura registrada nesta conta." />;
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="hidden overflow-x-auto overflow-y-hidden sm:block">
-        <table className="w-full min-w-[820px] border-separate border-spacing-0 text-left">
-          <thead>
-            <tr className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-              <th className="border-b border-slate-200 pb-3 pr-4">Plano</th>
-              <th className="border-b border-slate-200 pb-3 pr-4">Valor</th>
-              <th className="border-b border-slate-200 pb-3 pr-4">Créditos</th>
-              <th className="border-b border-slate-200 pb-3 pr-4">Status</th>
-              <th className="border-b border-slate-200 pb-3 pr-4">Início</th>
-              <th className="border-b border-slate-200 pb-3 pr-4">Renovação</th>
-              <th className="border-b border-slate-200 pb-3 text-right">Ação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleItems.map((subscription, index) => (
-              <tr key={subscription.id} className={cn(isCurrentSubscription(subscription, index) ? "bg-blue-50/70" : "")}>
-                <td className="border-b border-slate-200 py-3 pl-2 pr-4 align-top">
-                  <p className="text-sm font-semibold text-slate-950">{subscription.planName}</p>
-                  {isCurrentSubscription(subscription, index) ? <p className="mt-1 text-xs font-semibold text-blue-700">Assinatura atual</p> : null}
-                </td>
-                <td className="border-b border-slate-200 py-3 pr-4 align-top text-sm text-slate-600">{formatCurrency(subscription.monthlyPriceBrl)}</td>
-                <td className="border-b border-slate-200 py-3 pr-4 align-top text-sm text-slate-600">{formatCredits(subscription.includedCredits)}</td>
-                <td className="border-b border-slate-200 py-3 pr-4 align-top"><StatusBadge status={subscription.status} /></td>
-                <td className="border-b border-slate-200 py-3 pr-4 align-top text-sm text-slate-600">{formatDate(subscription.currentPeriodStart ?? subscription.createdAt)}</td>
-                <td className="border-b border-slate-200 py-3 pr-4 align-top text-sm text-slate-600">{subscription.nextBillingAt ? formatDate(subscription.nextBillingAt) : "Não agendada"}</td>
-                <td className="border-b border-slate-200 py-3 text-right align-top">
-                  <ActionLink href={subscription.checkoutHref ?? plansHref} icon={ExternalLink} variant={subscription.checkoutHref ? "warning" : "ghost"}>
-                    {subscription.checkoutHref ? "Finalizar pagamento" : "Gerenciar"}
-                  </ActionLink>
-                  {changeCard(subscription)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="space-y-3 sm:hidden">
-        {visibleItems.map((subscription, index) => (
-          <article key={subscription.id} className={cn("rounded-md border border-slate-200 bg-white p-4", isCurrentSubscription(subscription, index) ? "ring-1 ring-blue-200" : "")}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-base font-semibold text-slate-950">{subscription.planName}</p>
-                <p className="mt-1 text-sm text-slate-500">{formatCurrency(subscription.monthlyPriceBrl)} - {formatCredits(subscription.includedCredits)} créditos</p>
-              </div>
-              <StatusBadge status={subscription.status} />
-            </div>
-            <dl className="mt-3 grid gap-2 text-sm text-slate-600">
-              <PlanFact label="Início" value={formatDate(subscription.currentPeriodStart ?? subscription.createdAt)} />
-              <PlanFact label="Renovação" value={subscription.nextBillingAt ? formatDate(subscription.nextBillingAt) : "Não agendada"} />
-            </dl>
-            <div className="mt-3">
-              <ActionLink href={subscription.checkoutHref ?? plansHref} icon={ExternalLink} variant={subscription.checkoutHref ? "warning" : "ghost"}>
-                {subscription.checkoutHref ? "Finalizar pagamento" : "Gerenciar"}
-              </ActionLink>
-              {changeCard(subscription)}
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {hasMore ? <ShowMoreButton total={subscriptions.length} onClick={() => setExpanded(true)} /> : null}
-    </div>
-  );
-}
-
-function CreditsTab({
-  transactions,
-  usageEvents,
-  usageSummary,
-}: {
-  transactions: AccountData["creditTransactions"];
-  usageEvents: AccountData["usageEvents"];
-  usageSummary: AccountData["usageSummary"];
-}) {
-  const { hasMore, setExpanded, visibleItems } = useVisibleItems(transactions);
-
-  if (!transactions.length && !usageEvents.length) {
-    return <div className="space-y-4"><CreditExplainer/><EmptyState text="Nenhuma movimentação de créditos foi registrada ainda." /></div>;
-  }
-
-  return (
-    <div className="space-y-5">
-      <CreditExplainer/>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <PlanMetric label="Saldo agora" value={formatCredits(usageSummary.balanceCredits)} />
-        {typeof usageSummary.estimatedReplies === "number" && <PlanMetric label="Rende cerca de" value={`${usageSummary.estimatedReplies.toLocaleString("pt-BR")} respostas`} />}
-        <PlanMetric label="Saldo reservado" value={formatCredits(Math.max(0, usageSummary.balanceCredits - usageSummary.remainingCredits))} />
-        <PlanMetric label="Gasto hoje" value={formatCredits(usageSummary.todayChargeCredits)} />
-        <PlanMetric label="Gasto 30 dias" value={formatCredits(usageSummary.totalChargeCredits30d)} />
-      </div>
-
-      {usageSummary.byCategory.length ? (
-        <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50/80 p-4">
-          <SectionLabel>Resumo por tipo de consumo</SectionLabel>
-          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-            {usageSummary.byCategory.map((item) => (
-              <div key={item.category} className="rounded-md border border-slate-200 bg-white p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-950">{item.category}</p>
-                    <p className="mt-1 text-xs text-slate-500">{formatCredits(item.events)} evento{item.events === 1 ? "" : "s"}</p>
-                  </div>
-                  <p className="shrink-0 text-sm font-semibold text-rose-600">-{formatCredits(item.chargeCredits)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="space-y-3">
-        <SectionLabel>Movimentacoes da carteira</SectionLabel>
-        {transactions.length ? visibleItems.map((transaction) => {
-          const positive = transaction.amountCredits >= 0;
-          const sign = positive ? "+" : "-";
-
-          return (
-            <article key={transaction.id} className="flex flex-col gap-3 border-b border-slate-200 pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-950">{transaction.description ?? transactionTypeLabel(transaction.type)}</p>
-                <p className="mt-1 text-sm text-slate-500">{formatDateTime(transaction.createdAt)}</p>
-                <p className="mt-1 text-xs text-slate-500">Saldo após movimentação: {formatCredits(transaction.balanceAfterCredits)} créditos</p>
-              </div>
-              <div className="text-left sm:text-right">
-                <p className={cn("text-lg font-semibold", positive ? "text-emerald-600" : "text-rose-600")}>
-                  {sign}{formatCredits(Math.abs(transaction.amountCredits))}
-                </p>
-                <p className="text-xs text-slate-500">{positive ? "Entrada" : "Saida"}</p>
-              </div>
-            </article>
-          );
-        }) : <EmptyState text="Nenhuma movimentação de carteira encontrada." />}
-
-        {hasMore ? <ShowMoreButton total={transactions.length} onClick={() => setExpanded(true)} /> : null}
-      </div>
-
-      <div className="space-y-3">
-        <SectionLabel>Consumo recente dos agentes e projetos</SectionLabel>
-        {usageEvents.length ? usageEvents.map((event) => (
-          <article key={event.id} className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-950">{usageFeatureLabel(event.featureCode)}</p>
-              <p className="mt-1 text-sm text-slate-500">{formatDateTime(event.createdAt)}</p>
-              <p className="mt-1 truncate text-xs text-slate-500">
-                {event.publicCategory}
-              </p>
-              <details className="mt-2 text-xs leading-6 text-slate-600"><summary className="min-h-11 cursor-pointer py-2 font-semibold text-blue-800">Ver atividade</summary><p>Consumo: {formatCredits(event.chargeCredits)} créditos.</p><p className="break-all">Registro: {event.id}</p></details>
-            </div>
-            <div className="text-left sm:text-right">
-              <p className="text-lg font-semibold text-rose-600">-{formatCredits(event.chargeCredits)}</p>
-              <p className="text-xs text-slate-500">créditos utilizados</p>
-            </div>
-          </article>
-        )) : <EmptyState text="Nenhum consumo de agente encontrado ainda." />}
-      </div>
-    </div>
-  );
-}
-
-function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-      {children}
-    </p>
-  );
-}
-
-function usageFeatureLabel(featureCode: string | null) {
-  const labels: Record<string, string> = {
-      external_ai: "Resposta no projeto de IA",
-      external_ai_generation: "Conteúdo gerado pela API",
-      external_ai_video: "Vídeo gerado pela API",
-      external_ai_music: "Música gerada pela API",
-      external_ai_batch: "Lote processado pela API",
-      external_ai_cache: "Contexto armazenado pela API",
-      external_ai_indexing: "Arquivo indexado pela API",
-      external_ai_interaction: "Interação e ferramentas da API",
-      external_ai_live: "Sessão de IA em tempo real",
-      external_ai_agent: "Agente especializado da API",
-    chat_completion: "Resposta do agente",
-    voice_reply_whatsapp: "Resposta por audio",
-    voice_generation_audio: "Voz gerada",
-    text_to_speech: "Audio gerado",
-    audio_transcription: "Transcricao de audio",
-    media_image_analysis: "Leitura de imagem",
-    media_video_analysis: "Leitura de video",
-    media_document_analysis: "Leitura de documento",
-    human_handoff_detection: "Analise de atendimento",
-    conversation_learning: "Memoria de conversa",
-    lead_memory: "Memoria do lead",
-    clone_memory: "Memoria do agente",
-    conversation_state: "Contexto da conversa",
-    follow_up_generation: "Follow-up automatico",
-    prompt_assistant: "Assistente de prompt",
-    clone_profile_import: "Importacao de DNA",
-    lead_analysis: "Analise de lead",
-    conversation_summary: "Resumo de conversa",
-    content_generation: "Conteudo gerado",
-    traffic_agent: "Agente de trafego",
-    embedding_memory: "Memoria semantica",
-  };
-
-  return labels[featureCode ?? ""] ?? "Atividade ConnectyHub";
-}
-
-
-
-function CyclesTab({ cycles }: { cycles: AccountData["cycles"] }) {
-  const { hasMore, setExpanded, visibleItems } = useVisibleItems(cycles);
-
-  if (!cycles.length) {
-    return <EmptyState text="Nenhum ciclo de uso encontrado para esta conta." />;
-  }
-
-  return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      {visibleItems.map((cycle) => {
-        const percent = usagePercentage(cycle.usedCredits, cycle.includedCredits);
-
-        return (
-          <article key={cycle.id} className="rounded-md border border-slate-200 bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-slate-950">{cycle.planName ?? formatPlanName(cycle.planCode ?? "Ciclo")}</p>
-                <p className="mt-1 text-sm text-slate-500">{formatDate(cycle.cycleStart)} ate {formatDate(cycle.cycleEnd)}</p>
-              </div>
-              <StatusBadge status={cycle.status} />
-            </div>
-            <div className="mt-4">
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="font-medium text-slate-600">{formatCredits(cycle.usedCredits)} de {formatCredits(cycle.includedCredits)} créditos utilizados</span>
-                <span className="font-semibold text-slate-950">{Math.round(percent)}%</span>
-              </div>
-              <ProgressBar value={percent} />
-              {cycle.overageCredits > 0 ? (
-                <p className="mt-2 text-xs font-semibold text-amber-700">Excedente: {formatCredits(cycle.overageCredits)} créditos</p>
-              ) : null}
-            </div>
-          </article>
-        );
-      })}
-
-      {hasMore ? (
-        <div className="lg:col-span-2">
-          <ShowMoreButton total={cycles.length} onClick={() => setExpanded(true)} />
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function Surface({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <section className={cn("connecty-account-surface rounded-lg border border-slate-200 bg-white p-5 shadow-[0_18px_50px_rgba(15,23,42,0.07)]", className)}>
-      {children}
-    </section>
-  );
-}
-
-function HeaderPill({ icon: Icon, tone, value }: { icon: LucideIcon; tone: "info" | "success"; value: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-semibold shadow-sm",
-        tone === "success"
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-sky-200 bg-sky-50 text-sky-700",
-      )}
-    >
-      <Icon className="h-4 w-4" />
-      {value}
-    </span>
-  );
-}
-
-function ActionButton({
-  children,
-  className,
-  disabled,
-  icon: Icon,
-  loading = false,
-  variant = "secondary",
-  ...props
-}: {
-  children: ReactNode;
-  icon?: LucideIcon;
-  loading?: boolean;
-  variant?: ActionTone;
-} & ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      className={actionButtonClass(variant, className)}
-      disabled={disabled || loading}
-      {...props}
-    >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : Icon ? <Icon className="h-4 w-4" /> : null}
-      {children}
-    </button>
-  );
-}
-
-function ActionLink({
-  children,
-  className,
-  external = false,
-  href,
-  icon: Icon,
-  variant = "secondary",
-}: {
-  children: ReactNode;
-  className?: string;
-  external?: boolean;
-  href: string;
-  icon?: LucideIcon;
-  variant?: ActionTone;
-}) {
-  const content = (
-    <>
-      {Icon ? <Icon className="h-4 w-4" /> : null}
-      {children}
-    </>
-  );
-  const linkClassName = actionButtonClass(variant, className);
-
-  if (external) {
-    return (
-      <a className={linkClassName} href={href} rel="noreferrer" target="_blank">
-        {content}
-      </a>
-    );
-  }
-
-  return (
-    <Link className={linkClassName} href={href}>
-      {content}
-    </Link>
-  );
-}
-
-function actionButtonClass(variant: ActionTone, className?: string) {
-  const variantClass = {
-    ghost: "border-transparent bg-transparent text-blue-700 hover:bg-blue-50",
-    primary: "border-blue-600 bg-blue-600 text-white shadow-sm hover:bg-blue-500",
-    secondary: "border-slate-200 bg-white text-slate-700 shadow-sm hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700",
-    success: "border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-500",
-    warning: "border-amber-400 bg-amber-300 text-amber-950 shadow-sm hover:bg-amber-200",
-  }[variant];
-
-  return cn(
-    "inline-flex min-h-9 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 disabled:pointer-events-none disabled:opacity-55",
-    variantClass,
-    className,
-  );
-}
-
-function Field({ children, label }: { children: ReactNode; label: string }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</span>
-      <div className="mt-1.5">{children}</div>
+      <span className="mb-1.5 block text-sm font-medium text-slate-700">{label}</span>
+      {children}
+      {hint ? <span className="mt-1 block text-xs leading-5 text-slate-500">{hint}</span> : null}
     </label>
   );
 }
 
-const inputClassName = "h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15";
-
-function AccountFact({ label, value }: { label: string; value: string }) {
+function PlanSummary({ account }: { account: AccountData }) {
+  const subscription = currentSubscription(account), status = planStatus(account);
+  const balance = accountCreditBalance(account.wallet.balanceCredits, account.wallet.reservedCredits, account.usageSummary.referenceCredits ?? account.billingAccess.includedCredits);
   return (
-    <div className="min-w-0 border-b border-slate-200 p-4 last:border-b-0 sm:[&:nth-child(2n+1)]:border-r sm:[&:nth-last-child(-n+2)]:border-b-0">
-      <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-semibold text-slate-950">{value}</dd>
-    </div>
-  );
-}
-
-function PlanMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-base font-semibold text-slate-950">{value}</p>
-    </div>
-  );
-}
-
-function UsageRing({ value }: { value: number }) {
-  const percent = clamp(value, 0, 100);
-  const label = percent > 0 && percent < 1 ? "<1" : String(Math.round(percent));
-
-  return (
-    <div
-      className="grid h-28 w-28 place-items-center rounded-full"
-      style={{ background: `conic-gradient(#2563eb ${percent * 3.6}deg, #dbeafe 0deg)` }}
-      aria-label={`${label}% do saldo de referência disponível`}
-    >
-      <div className="grid h-[84px] w-[84px] place-items-center rounded-full bg-white text-center shadow-inner">
-        <div>
-          <p className="text-2xl font-semibold text-slate-950">{label}%</p>
-          <p className="text-xs text-slate-500">disponível</p>
+    <InkCard>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="ch-ink-muted text-xs">Seu plano</p>
+          <p className="mt-0.5 truncate text-xl font-semibold tracking-tight">{subscription?.planName ?? planText(account.organization?.planCode)}</p>
         </div>
+        <Chip tone={status.tone}>{status.label}</Chip>
       </div>
-    </div>
+      <p className="ch-ink-muted mt-6 text-xs">Créditos de IA disponíveis</p>
+      <p className="mt-0.5 text-3xl font-semibold tabular-nums tracking-tight">{creditsText(balance.available)}</p>
+      {balance.remainingPercent !== null ? <div className="mt-3"><Meter tone="light" value={balance.remainingPercent} label="Saldo restante de créditos" /></div> : null}
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Link href="/dashboard/planos" className="ch-ink-button">Plano e faturas<ArrowRight className="size-3.5" aria-hidden="true" /></Link>
+        <Link href="/dashboard/creditos" className="ch-ink-button">Saldo e consumo</Link>
+      </div>
+    </InkCard>
   );
 }
 
-function PlanFact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="text-right font-semibold text-slate-950">{value}</dd>
-    </div>
-  );
-}
+function PasswordCard() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "good" | "bad"; text: string } | null>(null);
 
-function Feedback({ children, tone }: { children: ReactNode; tone: "error" | "neutral" | "success" }) {
-  return (
-    <p
-      className={cn(
-        "mt-3 text-sm font-medium",
-        tone === "success" ? "text-emerald-700" : tone === "error" ? "text-rose-600" : "text-slate-600",
-      )}
-    >
-      {children}
-    </p>
-  );
-}
-
-function ProgressBar({ value }: { value: number }) {
-  const percent = clamp(value, 0, 100);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget), password = String(values.get("password") ?? "");
+    if (password !== values.get("confirm")) { setNotice({ tone: "bad", text: "As duas senhas precisam ser iguais." }); return; }
+    setBusy(true); setNotice(null);
+    try {
+      const response = await fetch("/api/dashboard/account/security", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "change_password", password }) });
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(data?.error ?? "Não foi possível alterar a senha.");
+      setOpen(false);
+      setNotice({ tone: "good", text: "Senha alterada." });
+    } catch (problem) {
+      setNotice({ tone: "bad", text: problem instanceof Error ? problem.message : "Não foi possível alterar a senha." });
+    } finally { setBusy(false); }
+  }
 
   return (
-    <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100" aria-label={`Uso de ${Math.round(percent)}%`}>
-      <div className="h-full rounded-full bg-blue-600" style={{ width: `${percent}%` }} />
-    </div>
-  );
-}
-
-function AccountAvatar({ avatarUrl, name }: { avatarUrl: string | null; name: string }) {
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
-  const initials = initialsFromName(name);
-  const showImage = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
-
-  return (
-    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-blue-50 shadow-sm">
-      {showImage && avatarUrl ? (
-        <Image
-          alt=""
-          className="h-full w-full object-cover"
-          height={80}
-          src={avatarUrl}
-          width={80}
-          unoptimized
-          onError={() => setFailedAvatarUrl(avatarUrl)}
-        />
-      ) : (
-        <div className="grid h-full w-full place-items-center text-3xl font-semibold text-blue-600">{initials}</div>
-      )}
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const tone = statusTone(status);
-
-  return (
-    <span className={cn("inline-flex min-h-6 items-center rounded-full border px-2.5 text-xs font-semibold", tone)}>
-      {statusLabel(status)}
-    </span>
-  );
-}
-
-function InternalReference({ value }: { value: string }) {
-  return (
-    <p className="mt-1 text-xs text-slate-500">
-      Referência interna: <span className="font-mono">{value}</span>
-    </p>
-  );
-}
-
-function EmptyState({ text }: { text: string }) {
-  return (
-    <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-5 text-sm font-medium text-slate-600">
-      {text}
-    </div>
-  );
-}
-
-function ShowMoreButton({ onClick, total }: { onClick: () => void; total: number }) {
-  return (
-    <div className="flex justify-center">
-      <ActionButton type="button" variant="secondary" onClick={onClick}>
-        Mostrar todos ({total})
-      </ActionButton>
-    </div>
-  );
-}
-
-function ErrorState({
-  message,
-  onRetry,
-  refreshing,
-}: {
-  message: string;
-  onRetry: () => void;
-  refreshing: boolean;
-}) {
-  return (
-    <Surface>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-rose-50 text-rose-600">
-            <AlertTriangle className="h-5 w-5" />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold text-slate-950">Conta indisponível</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">{message}</p>
+    <AccountCard title="Senha de acesso" description="Use uma senha que só você conheça." icon={ShieldCheck} tone="identidade">
+      {open ? (
+        <form className="space-y-4" onSubmit={submit}>
+          <Field label="Nova senha"><input name="password" type="password" required minLength={6} maxLength={128} autoComplete="new-password" className={accountInput} /></Field>
+          <Field label="Repita a nova senha"><input name="confirm" type="password" required minLength={6} maxLength={128} autoComplete="new-password" className={accountInput} /></Field>
+          <div className="flex flex-wrap gap-2">
+            <button className="ch-mini ch-mini-primary" disabled={busy}>{busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : null}Salvar senha</button>
+            <button type="button" className="ch-mini" disabled={busy} onClick={() => { setOpen(false); setNotice(null); }}>Cancelar</button>
           </div>
-        </div>
-        <ActionButton icon={RefreshCw} loading={refreshing} type="button" variant="secondary" onClick={onRetry}>
-          Tentar novamente
-        </ActionButton>
-      </div>
-    </Surface>
+        </form>
+      ) : <button type="button" className="ch-mini" onClick={() => { setOpen(true); setNotice(null); }}><KeyRound className="size-3.5" aria-hidden="true" />Alterar senha</button>}
+      {notice ? <div className="mt-4"><Notice tone={notice.tone}>{notice.text}</Notice></div> : null}
+    </AccountCard>
   );
-}
-
-function AccountLoadingState() {
-  return (
-    <section className="connecty-account-console mx-auto max-w-[1380px]" style={accountConsoleTheme}>
-      <InfinityLoadingPanel
-        className="w-full"
-        label="Carregando minha conta..."
-        description="Preparando perfil, segurança, créditos e faturas."
-      />
-    </section>
-  );
-}
-
-function useVisibleItems<T>(items: T[], limit = LIST_LIMIT) {
-  const [expanded, setExpanded] = useState(false);
-
-  return {
-    expanded,
-    hasMore: !expanded && items.length > limit,
-    setExpanded,
-    visibleItems: expanded ? items : items.slice(0, limit),
-  };
-}
-
-function billingTabCount(account: AccountData, tab: BillingTab) {
-  if (tab === "payments") return account.payments.length;
-  if (tab === "subscriptions") return account.subscriptions.length;
-  if (tab === "credits") return account.creditTransactions.length + account.usageEvents.length;
-  return account.cycles.length;
-}
-
-function getPrimarySubscription(subscriptions: AccountData["subscriptions"]) {
-  return subscriptions.find((subscription) => isActiveSubscription(subscription.status) || ["pending", "in_process", "trial_pending"].includes(subscription.status))
-    ?? subscriptions[0]
-    ?? null;
-}
-
-function isActiveSubscription(status: string) {
-  return ["active", "paid_active", "trial", "trial_active"].includes(status);
-}
-
-function isCurrentSubscription(subscription: AccountData["subscriptions"][number], index: number) {
-  return isActiveSubscription(subscription.status) || (index === 0 && !["canceled", "cancelled", "rejected", "refunded"].includes(subscription.status));
-}
-
-function trialSummary(access: BillingAccessClientStatus) {
-  const isTrial = access.state.startsWith("trial") || access.organizationStatus === "trial";
-
-  if (!isTrial) {
-    return null;
-  }
-
-  if (typeof access.trialDaysRemaining === "number") {
-    return `${access.trialDaysRemaining} dia${access.trialDaysRemaining === 1 ? "" : "s"} restante${access.trialDaysRemaining === 1 ? "" : "s"}`;
-  }
-
-  return statusLabel(access.state);
-}
-
-function usagePercentage(used: number, included: number) {
-  if (!Number.isFinite(used) || !Number.isFinite(included) || included <= 0) {
-    return 0;
-  }
-
-  return (used / included) * 100;
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function initialsFromName(value: string) {
-  const parts = value
-    .split(/\s+/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .slice(0, 2);
-
-  if (!parts.length) {
-    return "CH";
-  }
-
-  return parts.map((part) => part[0]?.toUpperCase()).join("");
-}
-
-function formatCurrency(value: number) {
-  return currencyFormatter.format(Number.isFinite(value) ? value : 0);
-}
-
-function formatCredits(value: number) {
-  return creditsFormatter.format(Number.isFinite(value) ? value : 0);
-}
-
-function formatDate(value: string | null) {
-  if (!value) {
-    return "Nao informado";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Nao informado";
-  }
-
-  return date.toLocaleDateString("pt-BR");
-}
-
-function formatDateTime(value: string | null) {
-  if (!value) {
-    return "Nao informado";
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Nao informado";
-  }
-
-  return date.toLocaleString("pt-BR", {
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  });
-}
-
-function formatPlanName(value: string | null | undefined) {
-  const normalized = String(value ?? "").trim();
-
-  if (!normalized) {
-    return "Plano";
-  }
-
-  return normalized
-    .split(/[\s_-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-function internalReference(values: Array<string | null | undefined>) {
-  const cleaned = values
-    .map((value) => String(value ?? "").trim())
-    .filter(Boolean);
-
-  return Array.from(new Set(cleaned)).join(" - ");
-}
-
-function statusLabel(status: string | null | undefined) {
-  const labels: Record<string, string> = {
-    active: "Ativo",
-    approved: "Aprovado",
-    blocked: "Bloqueado",
-    canceled: "Cancelado",
-    cancelled: "Cancelado",
-    complete: "Completo",
-    incomplete: "Incompleto",
-    inactive: "Inativo",
-    in_process: "Processando",
-    open: "Aberto",
-    paid: "Pago",
-    paid_active: "Ativo",
-    paid_expired: "Pagamento expirado",
-    paid_no_credits: "Sem créditos",
-    past_due: "Atrasado",
-    paused: "Pausado",
-    pending: "Pendente",
-    rejected: "Recusado",
-    refunded: "Reembolsado",
-    replaced_before_payment: "Substituido antes do pagamento",
-    trial: "Teste",
-    trial_active: "Teste ativo",
-    trial_expired: "Teste expirado",
-    trial_low_credits: "Teste com poucos créditos",
-    trial_no_credits: "Teste sem créditos",
-    trial_pending: "Teste pendente",
-  };
-
-  const normalized = String(status ?? "").trim();
-
-  return labels[normalized] ?? (normalized ? normalized.replaceAll("_", " ") : "Sem status");
-}
-
-function transactionTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    admin_adjustment: "Ajuste manual",
-    bonus: "Bonus",
-    credit_pack: "Pacote de créditos",
-    debit: "Uso de créditos",
-    grant: "Credito concedido",
-    refund: "Estorno",
-    trial_grant: "Credito de teste",
-  };
-
-  return labels[type] ?? type.replaceAll("_", " ");
-}
-
-function statusTone(status: string) {
-  if (["active", "approved", "paid", "paid_active", "trial", "trial_active", "complete"].includes(status)) {
-    return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  }
-
-  if (["pending", "incomplete", "in_process", "trial_pending", "trial_low_credits"].includes(status)) {
-    return "border-amber-200 bg-amber-50 text-amber-700";
-  }
-
-  if (["open", "paused"].includes(status)) {
-    return "border-sky-200 bg-sky-50 text-sky-700";
-  }
-
-  if (["refunded"].includes(status)) {
-    return "border-violet-200 bg-violet-50 text-violet-700";
-  }
-
-  if (["blocked", "rejected", "canceled", "cancelled", "past_due", "paid_expired", "trial_expired", "trial_no_credits"].includes(status)) {
-    return "border-rose-200 bg-rose-50 text-rose-700";
-  }
-
-  return "border-slate-300 bg-slate-100 text-slate-700";
 }

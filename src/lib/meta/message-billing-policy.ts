@@ -50,7 +50,7 @@ export function statusPricing(value: unknown): { billable: boolean | null; type:
 export type MetaMessageBillingCode = "balance_insufficient" | "debt" | "rate_missing" | "sender_not_found" | "unavailable";
 
 export const META_MESSAGE_BILLING_MESSAGES: Record<MetaMessageBillingCode, string> = {
-  balance_insufficient: "Saldo do WhatsApp oficial insuficiente. Recarregue em Saldo e créditos para continuar enviando.",
+  balance_insufficient: "Saldo do WhatsApp oficial insuficiente. Recarregue em Saldo e consumo para continuar enviando.",
   debt: "Há uma diferença de cobrança pendente no saldo do WhatsApp oficial. Recarregue para regularizar antes de enviar.",
   rate_missing: "Ainda não há tarifa cadastrada para este destino ou tipo de mensagem. Fale com o suporte da ConnectyHub.",
   sender_not_found: "Número oficial não encontrado nesta empresa.",

@@ -3,13 +3,13 @@ import { PlanLimitError } from "@/lib/billing/plan-limit-error";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { normalizeProfileAvatarUrl, syncAuthUserWhatsappAvatar } from "@/lib/account/profile-avatar-sync";
+import { syncAuthUserWhatsappAvatar } from "@/lib/account/profile-avatar-sync";
+import { findWhatsappAvatar } from "@/lib/account/whatsapp-avatar";
 import { grantTrialCredits, scheduleTrialConversionMessages, TRIAL_PLAN_CODE } from "@/lib/billing/trial";
 import { sendTrialStartedNotification } from "@/lib/billing/trial-notifications";
 import { decryptCredentialValue, encryptCredentialValue, hashCredentialValue } from "@/lib/security/credentials-crypto";
 import { isMissingColumnError } from "@/lib/supabase/schema-errors";
 import { createServiceClient } from "@/lib/supabase/service";
-import { readWhatsappInstanceProfileImageUrl } from "@/lib/whatsapp/instance-profile-image";
 import { loadUazapiCredentials, type UazapiCredentials } from "@/lib/whatsapp/uazapi-credentials";
 
 type JsonRecord = Record<string, unknown>;
@@ -67,12 +67,6 @@ type SignupWhatsappTransport = {
   credentials: UazapiCredentials;
   instance: WhatsappInstanceRow;
   token: string;
-};
-
-type WhatsappAvatarLookupResult = {
-  profileImageUrl: string;
-  source: string;
-  providerData: unknown;
 };
 
 export type AccountCompletionStatus = {
@@ -703,80 +697,8 @@ export async function syncVerifiedPhoneWhatsappAvatar(
   },
 ) {
   const transport = await loadSignupWhatsappTransport(client);
-  const lookup = await lookupSignupWhatsappAvatar(transport, input.phoneNormalized);
-  const syncedAt = new Date().toISOString();
-  const avatarUrl = normalizeProfileAvatarUrl(lookup?.profileImageUrl);
-  const syncedAvatarUrl = await syncAuthUserWhatsappAvatar({
-    client,
-    userId: input.userId,
-    avatarUrl,
-    providerSource: lookup?.source ?? "uazapi",
-    syncedAt,
-  });
-
-  if (avatarUrl) {
-    await client.from("maintenance_audit_logs").insert({
-      actor_id: input.userId,
-      event_type: "profile.whatsapp_avatar_synced",
-      target_table: "profiles",
-      target_id: input.userId,
-      metadata: {
-        source: lookup?.source ?? null,
-        phonePreview: formatPhonePreview(input.phoneNormalized),
-      },
-    }).then(undefined, () => null);
-  }
-
-  return syncedAvatarUrl;
-}
-
-async function lookupSignupWhatsappAvatar(
-  transport: SignupWhatsappTransport,
-  phoneNormalized: string,
-): Promise<WhatsappAvatarLookupResult | null> {
-  const attempts = [
-    {
-      source: "chat_details",
-      path: "/chat/details",
-      body: {
-        number: phoneNormalized,
-        preview: true,
-      },
-    },
-    {
-      source: "contact_avatar",
-      path: "/contact/avatar",
-      body: {
-        number: phoneNormalized,
-      },
-    },
-  ];
-
-  for (const attempt of attempts) {
-    let response: Awaited<ReturnType<typeof callUazapi>>;
-
-    try {
-      response = await callUazapi(transport.credentials, attempt.path, {
-        method: "POST",
-        token: transport.token,
-        body: attempt.body,
-      });
-    } catch {
-      continue;
-    }
-
-    const profileImageUrl = readWhatsappInstanceProfileImageUrl(response.data);
-
-    if (profileImageUrl) {
-      return {
-        profileImageUrl,
-        source: attempt.source,
-        providerData: sanitizeProviderData(response.data),
-      };
-    }
-  }
-
-  return null;
+  const image = await findWhatsappAvatar((path, body) => callUazapi(transport.credentials, path, { method: "POST", token: transport.token, body }), input.phoneNormalized);
+  return syncAuthUserWhatsappAvatar({ client, userId: input.userId, image });
 }
 
 async function loadBillingSettings(client: SupabaseClient) {
@@ -809,7 +731,7 @@ async function loadBillingAgentWhatsappInstance(client: SupabaseClient, agentId:
   return data ?? null;
 }
 
-async function callUazapi(
+export async function callUazapi(
   credentials: UazapiCredentials,
   path: string,
   options: { outbound?: WhatsappOutboundScope;
@@ -872,23 +794,3 @@ function readProviderError(value: unknown): string | null {
   return null;
 }
 
-function formatPhonePreview(phoneNormalized: string) {
-  return `${phoneNormalized.slice(0, 4)}****${phoneNormalized.slice(-4)}`;
-}
-
-function sanitizeProviderData(value: unknown) {
-  if (!value || typeof value !== "object") {
-    return value;
-  }
-
-  const serialized = JSON.stringify(value);
-
-  if (serialized.length <= 4000) {
-    return JSON.parse(serialized) as unknown;
-  }
-
-  return {
-    truncated: true,
-    preview: serialized.slice(0, 3800),
-  };
-}

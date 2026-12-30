@@ -49,7 +49,7 @@ export function NotificationSenderSettings() {
     finally { setBusy(false); }
   }
   const missingChoice = data?.preference.mode === "agent" && !data.agents.some(agent => agent.id === data.preference.agent_id);
-  return <section aria-labelledby="notification-sender-title" className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 sm:p-6">
+  return <section aria-labelledby="notification-sender-title" className="ch-account-card p-4 text-slate-900 sm:p-6">
     <h2 id="notification-sender-title" className="text-lg font-semibold">Quem envia os avisos da sua conta?</h2>
     <p className="mt-2 text-sm leading-6 text-slate-600">Receba no WhatsApp os avisos de cadastro, créditos, pagamentos e plano. Por padrão, um agente seu assume assim que estiver disponível. Antes disso, a ConnectyHub envia os avisos.</p>
     {notice && <p role="status" className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{notice}</p>}
@@ -72,7 +72,7 @@ export function NotificationSenderSettings() {
             {data.agents.map(agent => <option key={agent.id} value={agent.id}>{agent.name}{agent.available ? "" : " — indisponível agora"}</option>)}
           </select>
         </label>
-        {data.canManage && <button disabled={busy || choice === "missing"} className="min-h-11 shrink-0 rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Salvando…" : "Salvar preferência"}</button>}
+        {data.canManage && <button disabled={busy || choice === "missing"} className="ch-mini ch-mini-primary shrink-0">{busy ? "Salvando…" : "Salvar preferência"}</button>}
       </form>
       {!data.canManage && <p className="mt-3 text-xs text-slate-500">O titular da conta pode alterar essa escolha.</p>}
       {!data.agents.length && <p className="mt-3 text-sm text-slate-600">Ainda não tem agente ou usa apenas a API? Seus avisos continuam pelo WhatsApp da ConnectyHub.</p>}

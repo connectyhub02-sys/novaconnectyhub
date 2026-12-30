@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { removeWhatsappAvatar, storeWhatsappAvatar, type WhatsappAvatarImage } from "@/lib/account/whatsapp-avatar";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -100,6 +101,7 @@ export function shouldAttemptWhatsappAvatarSync(
   if (
     status === "synced"
     && whatsappAvatarUrl
+    && !isExpiringWhatsappUrl(whatsappAvatarUrl)
     && isRecentIso(readString(metadata.whatsapp_avatar_synced_at), whatsappRefreshWindowMs)
   ) {
     return false;
@@ -112,11 +114,11 @@ export function shouldAttemptWhatsappAvatarSync(
   return true;
 }
 
+/** Keeps our own copy of the WhatsApp picture. Without a new one, the copy we already have stays. */
 export async function syncAuthUserWhatsappAvatar(input: {
   client: SupabaseClient;
   userId: string;
-  avatarUrl: string | null;
-  providerSource?: string | null;
+  image: WhatsappAvatarImage | null;
   syncedAt?: string;
 }) {
   const state = await loadAuthUserAvatarState(input.client, input.userId);
@@ -125,38 +127,51 @@ export async function syncAuthUserWhatsappAvatar(input: {
     return null;
   }
 
+  const { metadata } = state;
   const syncedAt = input.syncedAt ?? new Date().toISOString();
-  const avatarUrl = normalizeProfileAvatarUrl(input.avatarUrl);
-  const canReplaceDisplayAvatar = Boolean(avatarUrl && canReplaceAvatarSource(state.metadata, "whatsapp_profile"));
-  const nextMetadata: JsonRecord = {
-    ...state.metadata,
-    whatsapp_avatar_status: avatarUrl ? "synced" : "not_found",
+  const previousKey = readString(metadata.whatsapp_avatar_key);
+  const unchanged = Boolean(input.image && previousKey && state.whatsappAvatarUrl && readString(metadata.whatsapp_avatar_hash) === input.image.hash);
+  const stored = input.image && !unchanged ? await storeWhatsappAvatar(input.client, input.userId, input.image) : null;
+  const whatsappUrl = stored?.url ?? (previousKey ? state.whatsappAvatarUrl : null);
+  // Only what changes is sent: Auth merges it, and null removes a key.
+  const patch: JsonRecord = {
+    whatsapp_avatar_status: input.image ? "synced" : "not_found",
     whatsapp_avatar_last_attempt_at: syncedAt,
-    ...(avatarUrl
-      ? {
-          whatsapp_avatar_url: avatarUrl,
-          whatsapp_avatar_source: input.providerSource ?? "uazapi",
-          whatsapp_avatar_synced_at: syncedAt,
-        }
-      : {}),
-    ...(canReplaceDisplayAvatar
-      ? {
-          avatar_url: avatarUrl,
-          avatar_source: "whatsapp_profile",
-          avatar_synced_at: syncedAt,
-        }
-      : {}),
+    whatsapp_avatar_url: whatsappUrl,
+    ...(input.image ? { whatsapp_avatar_source: input.image.source, whatsapp_avatar_synced_at: syncedAt } : {}),
+    ...(stored ? { whatsapp_avatar_key: stored.key, whatsapp_avatar_hash: stored.hash } : {}),
   };
 
-  const updateResult = await input.client.auth.admin.updateUserById(input.userId, {
-    user_metadata: nextMetadata,
-  });
+  let displayed = state.avatarUrl;
+  if (whatsappUrl && canReplaceAvatarSource(metadata, "whatsapp_profile")) {
+    displayed = whatsappUrl;
+    Object.assign(patch, { avatar_url: whatsappUrl, avatar_source: "whatsapp_profile", avatar_synced_at: syncedAt });
+  } else if (!whatsappUrl && isExpiringWhatsappUrl(state.avatarUrl)) {
+    // A temporary WhatsApp link would soon break; the initials are better than a broken picture.
+    displayed = null;
+    Object.assign(patch, { avatar_url: null, avatar_source: null });
+  }
+
+  const updateResult = await input.client.auth.admin.updateUserById(input.userId, { user_metadata: patch });
 
   if (updateResult.error) {
     return null;
   }
 
-  return canReplaceDisplayAvatar ? avatarUrl : state.avatarUrl;
+  if (stored && previousKey && previousKey !== stored.key) {
+    await removeWhatsappAvatar(input.client, input.userId, previousKey).catch(() => null);
+  }
+
+  return displayed;
+}
+
+/** Links served by WhatsApp itself die after some days. */
+export function isExpiringWhatsappUrl(value: string | null | undefined) {
+  try {
+    return Boolean(value) && /(^|\.)whatsapp\.net$/i.test(new URL(value!).hostname);
+  } catch {
+    return false;
+  }
 }
 
 export async function syncAuthUserEmailAvatarIfMissing(input: {

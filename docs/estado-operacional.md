@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Minha conta, Plano e faturas, Saldo e consumo — 29/12/2026 (em publicação)
+
+- Telas aprovadas pelo titular por fotos com dados de exemplo. "Dados e cobrança", "Planos" e "Saldo e créditos" passaram a se chamar "Minha conta", "Plano e faturas" e "Saldo e consumo"; os endereços não mudaram. Abas por `?aba=`; `#metodos-pagamento`, `#creditos-recargas` e `#saldo-whatsapp` seguem funcionando.
+- Um botão Editar para foto, nome, empresa, WhatsApp e e-mail. A troca de WhatsApp usa o código enviado pelo número novo; o antigo vale até a confirmação.
+- Foto: antes ficava salvo só o link temporário do WhatsApp, que vence em dias. Agora a imagem é copiada para o R2 (`profiles/avatars/<usuário>/whatsapp-…`) e conferida todo dia às 04:40 (`connectyhub-whatsapp-avatars`). Foto escolhida pela pessoa nunca é trocada; sem foto, iniciais.
+- Plano em dia não mostra mais "aguardando pagamento": oferece adiantar a próxima mensalidade. As duas faturas abertas da Pizzaria continuam abertas, sem ordem para cancelar.
+- Migração 0381: `account_usage_daily`, consumo por dia de todas as empresas do contrato, só para o servidor.
+- Inclui `632cf728` (Excluir de vez).
+- Falta provar: troca real de número com WhatsApp e as telas com a sessão de um cliente.
+
 ## Exclusão definitiva pelo administrador — 29/12/2026 (banco no ar; tela e limpeza de arquivos aguardando publicação)
 
 - Regra do titular: excluída pelo cliente, a empresa fica guardada e pode ser restaurada; excluída pelo administrador, sai de vez.

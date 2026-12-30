@@ -364,7 +364,7 @@
         "/api/dashboard/meta-pixel",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "1d39246e49"
+      "stamp": "8691ff3486"
     },
     "/admin/meta/publicacoes": {
       "removed": false,
@@ -417,9 +417,9 @@
     },
     "/admin/operacao/creditos": {
       "removed": false,
-      "title": "Saldo e créditos",
+      "title": "Saldo e consumo",
       "apiReferences": [],
-      "stamp": "7172a41a90"
+      "stamp": "e6ea748488"
     },
     "/admin/operacao/empresa": {
       "removed": false,
@@ -487,9 +487,9 @@
     },
     "/admin/operacao/minha-conta": {
       "removed": false,
-      "title": "Dados e cobrança",
+      "title": "Minha conta",
       "apiReferences": [],
-      "stamp": "283da46905"
+      "stamp": "9f59509754"
     },
     "/admin/operacao": {
       "removed": false,
@@ -499,9 +499,9 @@
     },
     "/admin/operacao/planos": {
       "removed": false,
-      "title": "Planos",
+      "title": "Plano e faturas",
       "apiReferences": [],
-      "stamp": "28878b9000"
+      "stamp": "9769c80158"
     },
     "/admin/operacao/produtos": {
       "removed": false,
@@ -937,7 +937,7 @@
         "/api/dashboard/meta-pixel",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "4d01e04cb5"
+      "stamp": "f5464e29e5"
     },
     "/dashboard/comecar": {
       "removed": false,
@@ -976,14 +976,15 @@
     },
     "/dashboard/creditos": {
       "removed": false,
-      "title": "Saldo e créditos",
+      "title": "Saldo e consumo",
       "apiReferences": [
+        "/api/dashboard/account",
         "/api/dashboard/credits",
         "/api/dashboard/integrations/meta/whatsapp",
         "/api/dashboard/message-balance",
         "/api/dashboard/meus-produtos/comprar"
       ],
-      "stamp": "05a60c1705"
+      "stamp": "132d150c10"
     },
     "/dashboard/criativos": {
       "removed": false,
@@ -1235,18 +1236,13 @@
     },
     "/dashboard/minha-conta": {
       "removed": false,
-      "title": "Dados e cobrança",
+      "title": "Minha conta",
       "apiReferences": [
         "/api/dashboard/account",
         "/api/dashboard/account/security",
-        "/api/dashboard/billing/address",
-        "/api/dashboard/billing/address/postal-code",
-        "/api/dashboard/billing/payment-methods",
-        "/api/dashboard/credits",
-        "/api/dashboard/meus-produtos/comprar",
         "/api/dashboard/notification-sender"
       ],
-      "stamp": "1f4ca665be"
+      "stamp": "efac7dde29"
     },
     "/dashboard": {
       "removed": false,
@@ -1272,13 +1268,17 @@
     },
     "/dashboard/planos": {
       "removed": false,
-      "title": "Planos",
+      "title": "Plano e faturas",
       "apiReferences": [
+        "/api/dashboard/account",
+        "/api/dashboard/billing/address",
+        "/api/dashboard/billing/address/postal-code",
         "/api/dashboard/billing/campaign-offers",
+        "/api/dashboard/billing/payment-methods",
         "/api/dashboard/billing/plan-intent",
         "/api/dashboard/meus-produtos/comprar"
       ],
-      "stamp": "4602f96e0c"
+      "stamp": "efe8d7d846"
     },
     "/dashboard/produtos-connectyhub": {
       "removed": false,

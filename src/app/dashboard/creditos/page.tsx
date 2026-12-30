@@ -1,8 +1,34 @@
+import { AccessDenied } from "@/components/connectyhub-os/access-denied";
+import { BalanceConsole } from "@/components/connectyhub-os/balance-console";
+import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
-import {ConnectyShell} from "@/components/connectyhub-os/connecty-shell";
-import {AccessDenied} from "@/components/connectyhub-os/access-denied";
-import {CreditsConsole} from "@/components/connectyhub-os/credits-console";
-import {MessageBalanceConsole} from "@/components/connectyhub-os/message-balance-console";
-export const dynamic="force-dynamic";
-export const metadata={title:"Saldo e créditos | ConnectyHub",robots:{index:false,follow:false}};
-export default async function Page(){const w=await getOperationWorkspace({ account: true });if(!w)return <AccessDenied/>;return <ConnectyShell mode="client" activeHref="/dashboard/creditos" workspaceName={w.organization?.name} userLabel={w.profile.email??undefined}><div className="mx-auto max-w-5xl space-y-8"><MessageBalanceConsole/><CreditsConsole embedded/></div></ConnectyShell>;}
+import { loadUsageOverview } from "@/lib/billing/usage-overview";
+import { createServiceClient } from "@/lib/supabase/service";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Saldo e consumo | ConnectyHub", robots: { index: false, follow: false } };
+
+export default async function DashboardCreditosPage() {
+  const workspace = await getOperationWorkspace({ account: true });
+  if (!workspace) return <AccessDenied />;
+  const organization = workspace.organization, client = createServiceClient();
+  const [usage, consultation] = organization ? await Promise.all([
+    loadUsageOverview(client, organization.id),
+    client.from("intelligence_wallets").select("balance_credits,reserved_credits").eq("organization_id", organization.id).maybeSingle(),
+  ]) : [null, null];
+  const consultationBrl = !consultation || consultation.error ? null
+    : Math.max(0, Number(consultation.data?.balance_credits ?? 0) - Number(consultation.data?.reserved_credits ?? 0)) / 100;
+
+  return (
+    <ConnectyShell
+      activeHref="/dashboard/creditos"
+      isPlatformAdmin={workspace.profile.isPlatformAdmin}
+      mode="client"
+      userAvatarUrl={workspace.profile.avatarUrl}
+      userLabel={workspace.profile.email ?? undefined}
+      workspaceName={organization?.name ?? workspace.profile.companyName ?? "Workspace"}
+    >
+      <BalanceConsole usage={usage} consultation={consultationBrl} />
+    </ConnectyShell>
+  );
+}
