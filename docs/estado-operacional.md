@@ -1,7 +1,9 @@
 # Estado operacional da ConnectyHub
 
-## Minha conta, Plano e faturas, Saldo e consumo — 29/12/2026 (em publicação)
+## Minha conta, Plano e faturas, Saldo e consumo — 29/12/2026 (no ar)
 
+- No ar: `3dd8c211` no slot b. Volta: slot a (`c8e58554`), que funciona com o banco novo. Migração 0381 aplicada. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos.
+- Rotina das fotos executada uma vez em produção: 4 de 5 contas com WhatsApp confirmado ficaram com cópia própria, abertas e conferidas; em uma o WhatsApp não forneceu foto e aparecem as iniciais.
 - Telas aprovadas pelo titular por fotos com dados de exemplo. "Dados e cobrança", "Planos" e "Saldo e créditos" passaram a se chamar "Minha conta", "Plano e faturas" e "Saldo e consumo"; os endereços não mudaram. Abas por `?aba=`; `#metodos-pagamento`, `#creditos-recargas` e `#saldo-whatsapp` seguem funcionando.
 - Um botão Editar para foto, nome, empresa, WhatsApp e e-mail. A troca de WhatsApp usa o código enviado pelo número novo; o antigo vale até a confirmação.
 - Foto: antes ficava salvo só o link temporário do WhatsApp, que vence em dias. Agora a imagem é copiada para o R2 (`profiles/avatars/<usuário>/whatsapp-…`) e conferida todo dia às 04:40 (`connectyhub-whatsapp-avatars`). Foto escolhida pela pessoa nunca é trocada; sem foto, iniciais.
@@ -10,7 +12,7 @@
 - Inclui `632cf728` (Excluir de vez).
 - Falta provar: troca real de número com WhatsApp e as telas com a sessão de um cliente.
 
-## Exclusão definitiva pelo administrador — 29/12/2026 (banco no ar; tela e limpeza de arquivos aguardando publicação)
+## Exclusão definitiva pelo administrador — 29/12/2026 (no ar em `3dd8c211`)
 
 - Regra do titular: excluída pelo cliente, a empresa fica guardada e pode ser restaurada; excluída pelo administrador, sai de vez.
 - Migração 0380 aplicada: `admin_delete_customer` apaga todas as tabelas da empresa mesmo com plano ativo ou pagamento feito, e `admin_purge_archived_company` apaga uma empresa da lista de excluídas. Continuam recusados: administrador, WhatsApp conectado, outros usuários, empresa que paga por outra, cobrança em andamento, Pix automático e assinatura que cobra sozinha. Só o recibo dos pagamentos fica em `maintenance_audit_logs`.
