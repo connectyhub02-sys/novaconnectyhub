@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Configuração da empresa nova e página Empresa — 30/12/2026 (no ar)
+
+- No ar: `16f5f35e` no slot a. Volta: slot b (`3dd8c211`). Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos. Telas aprovadas pelo titular por fotos com dados de exemplo.
+- Configuração inicial: símbolo em toda pergunta e resposta; frete saiu das perguntas e virou pendência com link para `/dashboard/links?aba=entrega`; o endereço vem do cadastro (`fixed_place`, resposta oculta) e tira as perguntas de loja física e retirada; botão de 24 horas; pergunta de agenda (`appointments`) para lojas e alimentação; região em texto só para o agente.
+- Visita guiada: não abria porque `CompanySetupPrompt` lia os dados uma única vez, e o menu fica montado entre as páginas. Agora relê ao sair de `/dashboard/comecar` e quando há `?orientacao=1`.
+- Página Empresa: cartões lado a lado com logotipo (ou foto do WhatsApp), resumo e quem atende. "Abrir" escolhe a empresa antes de abrir e leva a `/dashboard/whatsapp?agente=<id>`. Dados do resumo em `GET /api/dashboard/companies?cards=1`.
+- Situação do agente vem da conexão e da chave ligado/desligado (`agent-situation.ts`), também no Início. `needs_review` em `agent_registry` só indica texto editado e não aparece mais ao cliente.
+- O agente da Pizzaria Macedo&Dias está salvo como "Carlos" (era "Max" até 05/11/2026). Não foi alterado; aguarda o titular dizer se o nome está certo.
+- Falta provar: as telas com a sessão de um cliente e uma configuração real até a visita guiada.
+
 ## Minha conta, Plano e faturas, Saldo e consumo — 29/12/2026 (no ar)
 
 - No ar: `3dd8c211` no slot b. Volta: slot a (`c8e58554`), que funciona com o banco novo. Migração 0381 aplicada. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos.
