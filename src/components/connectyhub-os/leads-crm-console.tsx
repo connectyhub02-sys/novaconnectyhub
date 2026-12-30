@@ -1076,8 +1076,8 @@ function AttendanceCenterView({
     () => buildAttendanceQueueFilters(workspace.attendanceQueues, attendanceThreads.filter((thread) => channelFilter === "all" || (thread.conversation?.channel ?? thread.lead.channel) === channelFilter)),
     [attendanceThreads, channelFilter, workspace.attendanceQueues],
   );
-  const agentFilters = queueFilters.filter((queue) => queue.key !== "all" && (queue.count > 0 || queue.status === "connected" || queue.key === selectedQueueKey));
-  const severalAgents = agentFilters.filter((queue) => queue.key !== "unassigned").length > 1;
+  const agentFilters = queueFilters.filter((queue) => queue.key !== "all" && queue.key !== "unassigned" && (queue.count > 0 || queue.status === "connected" || queue.key === selectedQueueKey));
+  const severalAgents = agentFilters.length > 1;
   const selectedQueueExists = queueFilters.some((queue) => queue.key === selectedQueueKey);
   const effectiveQueueKey = selectedQueueExists ? selectedQueueKey : "all";
   const activeQueueFilter = queueFilters.find((queue) => queue.key === effectiveQueueKey) ?? null;
@@ -1858,7 +1858,7 @@ function AttendanceCenterView({
                 <p><span>{effectiveQueueKey === "all" ? "Conversas de todos os agentes" : "Só as conversas de um agente"}</span>
                   {effectiveQueueKey !== "all" && <button type="button" onClick={() => pickAgent("all")}>Ver todos</button>}</p>
                 <div>{agentFilters.map(queue => <button key={queue.key} type="button" aria-pressed={effectiveQueueKey === queue.key} title={[queue.label, queue.phone, `${queue.count} ${queue.count === 1 ? "conversa" : "conversas"}`].filter(Boolean).join(" · ")} onClick={() => pickAgent(effectiveQueueKey === queue.key ? "all" : queue.key)}>
-                  {queue.key !== "unassigned" && <AgentAvatar avatarUrl={queue.avatarUrl} name={queue.label} size="sm" />}
+                  <AgentAvatar avatarUrl={queue.avatarUrl} name={queue.label} size="sm" />
                   <span><strong>{queue.label}</strong><small>{[queue.phone ? `final ${queue.phone.slice(-4)}` : null, queue.count].filter(value => value !== null).join(" · ")}</small></span>
                 </button>)}</div>
               </div>}

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import { historyDatabase } from "./helpers/history-database";
 import * as phoneCompanies from "@/lib/intelligence/phone-companies";
+import * as attendant from "@/lib/meta/social-attendant";
 import * as names from "@/lib/whatsapp/lead-names";
 import * as technical from "@/lib/client-os/lead-technical-profile";
 import type { ClientLeadCrmWorkspace } from "@/lib/client-os/leads-crm";
@@ -16,7 +17,9 @@ const crm = serverModuleHarness<{
   "@/lib/intelligence/phone-companies": phoneCompanies,
   "@/lib/whatsapp/lead-names": names,
   "@/lib/whatsapp/lead-avatar-sync": { readLeadProfileImageUrl: () => null },
-  "@/lib/whatsapp/instance-profile-image": { readWhatsappInstanceProfileImageUrl: () => null },
+  "@/lib/meta/social-attendant": attendant,
+  "@/lib/meta/social-scope": { internalAgentMetadata: { connectyhub_internal: true, agent_kind: "whatsapp" } },
+  "@/lib/whatsapp/instance-profile-image": { readWhatsappInstanceProfileImageUrl: (metadata: { photo?: string } | null) => metadata?.photo ?? null },
   "@/lib/whatsapp/conversation-panel-scope": { platformWhatsappOrganizationSlug: "connectyhub-platform-whatsapp" },
 }, ["getLeadCrmWorkspaceForCompanies"]);
 const company = (n: number) => ({ id: `org-${n}`, name: `Empresa ${n}`, planCode: "internal", status: "active" });
@@ -95,5 +98,42 @@ describe("company with more than one agent", () => {
     const named = Object.fromEntries(result.leads.map(item => [item.id, item.agentName]));
     expect(named["busy-89"]).toBe("Ana");
     expect(named["quiet-0"]).toBe("Bruno");
+  });
+});
+
+describe("who answers Instagram and Messenger", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+  const channels = (on: boolean) => ({ version: 1, channels: { instagram_direct: { enabled: on, mode: "private", autoReply: true }, facebook_messenger: { enabled: on, mode: "private", autoReply: true } } });
+  const world = (platform: boolean, on = true, status = "needs_review") => {
+    const base = platform ? { organization_id: null, scope: "platform" } : { organization_id: "org-1", scope: "organization" };
+    const kind = platform ? { connectyhub_internal: true, agent_kind: "whatsapp" } : { client_created: true, agent_kind: "whatsapp" };
+    const line = (id: string, agent: string, photo: string) => ({ id, organization_id: "org-1", status: "connected", phone_number: id, display_name: id, metadata: { agent_id: agent, photo }, updated_at: at(0) });
+    return historyDatabase({
+      agent_registry: [
+        { ...base, id: "magno", name: "Magno", persona_name: "Magno", status: "draft", metadata: { ...kind, multichannel_config: channels(false) }, updated_at: at(9) },
+        { ...base, id: "eliane", name: "Eliane", persona_name: "Eliane", status, metadata: { ...kind, multichannel_config: channels(on) }, updated_at: at(1) },
+      ],
+      whatsapp_instances: [line("5511900000001", "magno", "magno.jpg"), line("5511900000002", "eliane", "eliane.jpg")],
+      conversations: [{ id: "ig", organization_id: "org-1", lead_id: "ig-lead", whatsapp_instance_id: null, channel: "instagram_direct", provider: "meta", provider_chat_id: "instagram_direct:1:2", status: "open", metadata: {}, created_at: at(5), updated_at: at(5), last_message_at: at(5) }],
+      leads: [{ id: "ig-lead", organization_id: "org-1", channel: "instagram_direct", source: "instagram", display_name: "Ana", status: "active", metadata: {}, created_at: at(5), updated_at: at(5) }],
+    });
+  };
+  const load = async (db: ReturnType<typeof historyDatabase>, slug = "loja") => {
+    const result = await crm.getLeadCrmWorkspaceForCompanies({ client: db.client, companies: [{ ...company(1), slug }], includeEvents: false, syncAvatars: false });
+    expect(result.warnings).toBeUndefined();
+    return result.leads[0].leadFile.conversations[0];
+  };
+
+  it("belongs to the agent with the account on, even before the first reply", async () => {
+    expect(await load(world(false))).toMatchObject({ agentId: "eliane", agentName: "Eliane", agentAvatarUrl: "eliane.jpg" });
+  });
+
+  it("does the same for the head office's platform agents", async () => {
+    expect(await load(world(true), "connectyhub-platform-whatsapp")).toMatchObject({ agentId: "eliane", agentName: "Eliane" });
+  });
+
+  it("names nobody when no agent has the account on or that agent is paused", async () => {
+    expect((await load(world(false, false))).agentName).toBeNull();
+    expect((await load(world(false, true, "paused"))).agentName).toBeNull();
   });
 });

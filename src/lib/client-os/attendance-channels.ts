@@ -13,5 +13,5 @@ export function socialChat(row: {provider: string; channel: string; whatsapp_ins
 }
 
 export function attendanceLabel(channel?: string | null) {
-  return isSocialChat(channel) ? attendanceChannels[channel] : channel === "whatsapp" ? "WhatsApp" : "Outros";
+  return isSocialChat(channel) ? attendanceChannels[channel] : channel === "whatsapp" ? "WhatsApp" : channel === "meta_lead_ads" ? "Formulário da Meta" : "Outros";
 }

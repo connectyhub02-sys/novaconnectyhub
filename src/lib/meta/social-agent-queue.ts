@@ -33,6 +33,7 @@ import {
   type MetaSocialQueueDecision,
 } from "./social-agent-policy";
 import type { MetaWebhookEvent } from "./webhook-events";
+import { canAttendSocial, socialAttendant } from "./social-attendant";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -589,9 +590,7 @@ async function findOrganizationMultichannelAgent(
     );
   }
 
-  const agents = ((data ?? []) as AgentRow[]).filter(agent =>
-    readRecord(agent.metadata?.whatsapp_behavior_config)?.agentEnabled !== false
-  );
+  const agents = ((data ?? []) as AgentRow[]).filter(canAttendSocial);
   const matchingAgent = agents.find(
     (agent) =>
       normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[
@@ -604,17 +603,7 @@ async function findOrganizationMultichannelAgent(
       }),
   );
   if (matchingAgent) return matchingAgent;
-  const enabledAgent = agents.find((agent) => {
-    const decision = resolveMetaSocialQueueDecision({
-      channel: input.channel,
-      config: readRecord(agent.metadata)?.multichannel_config,
-      agentRequiresHumanApproval: agent.requires_human_approval !== false,
-    });
-
-    return decision.shouldQueue;
-  });
-
-  return enabledAgent ?? agents[0] ?? null;
+  return socialAttendant(agents, input.channel) ?? agents[0] ?? null;
 }
 
 async function findRecentMetaSocialAgentRun(

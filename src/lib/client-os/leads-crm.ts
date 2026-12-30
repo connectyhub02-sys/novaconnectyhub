@@ -1,5 +1,7 @@
 import { COMPANY_PHONE_SERVICE, leadCompanies } from "@/lib/intelligence/phone-companies";
 import { socialChat, isSocialChat } from "./attendance-channels";
+import { socialAttendant } from "@/lib/meta/social-attendant";
+import { internalAgentMetadata } from "@/lib/meta/social-scope";
 import "server-only";
 import { readHumanMessageText, readProviderMessageText, readSerializedMediaRecord } from '@/lib/whatsapp/message-text';
 
@@ -109,6 +111,8 @@ type AgentRow = {
   name: string;
   persona_name: string | null;
   avatar_url: string | null;
+  status?: string | null;
+  requires_human_approval?: boolean | null;
   metadata: JsonRecord | null;
 };
 
@@ -680,10 +684,12 @@ async function getLeadCrmWorkspaceForCompanies(input: {
   let eventRows: IntelligenceEventRow[] = [];
 
   try {
-    const [agentsResult, whatsappInstancesResult] = await Promise.all([
+    // The head office's own agents live in the platform scope, without a company.
+    const headOffice = input.companies.find((company) => company.slug === platformWhatsappOrganizationSlug && company.planCode === "internal");
+    const [agentsResult, whatsappInstancesResult, headOfficeAgentsResult] = await Promise.all([
       input.client
         .from("agent_registry")
-        .select("id, organization_id, name, persona_name, avatar_url, metadata")
+        .select("id, organization_id, name, persona_name, avatar_url, status, requires_human_approval, metadata")
         .eq("scope", "organization")
         .in("organization_id", companyIds)
         .contains("metadata", { client_created: true, agent_kind: "whatsapp" })
@@ -696,12 +702,31 @@ async function getLeadCrmWorkspaceForCompanies(input: {
         .neq("status", "archived")
         .order("updated_at", { ascending: false })
         .limit(240),
+      headOffice ? input.client
+        .from("agent_registry")
+        .select("id, organization_id, name, persona_name, avatar_url, status, requires_human_approval, metadata")
+        .eq("scope", "platform")
+        .is("organization_id", null)
+        .contains("metadata", internalAgentMetadata)
+        .neq("status", "archived")
+        .order("updated_at", { ascending: false })
+        .limit(40) : { data: [], error: null },
     ]);
 
     if (agentsResult.error) {
       warnings.push(toLoadWarning("agentes", agentsResult.error));
     } else {
       agentRows = (agentsResult.data ?? []) as AgentRow[];
+    }
+
+    if (headOfficeAgentsResult.error) {
+      warnings.push(toLoadWarning("agentes da sede", headOfficeAgentsResult.error));
+    } else if (headOffice && headOfficeAgentsResult.data?.length) {
+      // As in the social queue, the head office is served only by its platform agents.
+      agentRows = [
+        ...(headOfficeAgentsResult.data as AgentRow[]).map((agent) => ({ ...agent, organization_id: headOffice.id })),
+        ...agentRows.filter((agent) => agent.organization_id !== headOffice.id),
+      ];
     }
 
     if (whatsappInstancesResult.error) {
@@ -908,6 +933,14 @@ async function getLeadCrmWorkspaceForCompanies(input: {
     return metadata ? { ...lead, metadata } : lead;
   });
 
+  const agentsByOrgId = groupBy(agentRows, (agent) => agent.organization_id ?? "none");
+  const socialAgentByOrgChannel = new Map([...agentsByOrgId].flatMap(([organizationId, agents]) => (["instagram_direct", "facebook_messenger"] as const)
+    .map((channel) => [`${organizationId}:${channel}`, socialAttendant(agents, channel)] as const)));
+  const lineAvatarByAgentId = new Map([...leadCrmWhatsappInstanceRows]
+    .sort((a, b) => Number(a.status === "connected") - Number(b.status === "connected"))
+    .map((instance) => [readString(readRecord(instance.metadata)?.agent_id) ?? "", readWhatsappInstanceAvatarUrl(instance)] as const)
+    .filter((entry) => entry[0] && entry[1]));
+
   for (const agent of agentRows) {
     if (agent.organization_id && !agentByOrgId.has(agent.organization_id)) {
       agentByOrgId.set(agent.organization_id, agent);
@@ -930,6 +963,8 @@ async function getLeadCrmWorkspaceForCompanies(input: {
       agent,
       conversations,
       agentById,
+      socialAgentByOrgChannel,
+      lineAvatarByAgentId,
       whatsappInstanceById,
       messagesByConversation,
       events,
@@ -1329,6 +1364,8 @@ function mapLeadRecord(input: {
   agent: AgentRow | null;
   conversations: ConversationRow[];
   agentById: Map<string, AgentRow>;
+  socialAgentByOrgChannel: Map<string, AgentRow | null>;
+  lineAvatarByAgentId: Map<string, string | null>;
   whatsappInstanceById: Map<string, WhatsappInstanceQueueRow>;
   messagesByConversation: Map<string, MessageRow[]>;
   events: IntelligenceEventRow[];
@@ -1407,6 +1444,8 @@ function mapLeadRecord(input: {
     ?? "Ainda sem resumo automatico.";
   const conversationFiles = buildConversationFiles({
     agentById: input.agentById,
+    socialAgentByOrgChannel: input.socialAgentByOrgChannel,
+    lineAvatarByAgentId: input.lineAvatarByAgentId,
     conversations: input.conversations,
     messagesByConversation: input.messagesByConversation,
     whatsappInstanceById: input.whatsappInstanceById,
@@ -2181,6 +2220,8 @@ function buildConversationFiles(input: {
   conversations: ConversationRow[];
   messagesByConversation: Map<string, MessageRow[]>;
   agentById: Map<string, AgentRow>;
+  socialAgentByOrgChannel?: Map<string, AgentRow | null>;
+  lineAvatarByAgentId?: Map<string, string | null>;
   whatsappInstanceById: Map<string, WhatsappInstanceQueueRow>;
 }): ClientLeadConversationFile[] {
   const resolveInstanceAgent = (conversation: ConversationRow) => {
@@ -2188,12 +2229,14 @@ function buildConversationFiles(input: {
       ? input.whatsappInstanceById.get(conversation.whatsapp_instance_id) ?? null
       : null;
     const instanceMetadata = readRecord(instance?.metadata);
-    const latestAgent = socialChat(conversation)
+    // Whoever has the account on answers it, even before the first reply; the last one to reply is only the fallback.
+    const chosen = socialChat(conversation) ? input.socialAgentByOrgChannel?.get(`${conversation.organization_id}:${conversation.channel}`) ?? null : null;
+    const latestAgent = socialChat(conversation) && !chosen
       ? [...(input.messagesByConversation.get(conversation.id) ?? [])].reverse()
         .find(row => row.direction === "outbound" && readString(readRecord(row.payload)?.agent_id))
       : null;
     const socialAgent = readRecord(latestAgent?.payload);
-    const agentId = readString(instanceMetadata?.agent_id) ?? readString(socialAgent?.agent_id);
+    const agentId = readString(instanceMetadata?.agent_id) ?? chosen?.id ?? readString(socialAgent?.agent_id);
     const agent = agentId ? input.agentById.get(agentId) ?? null : null;
     const agentName = readString(agent?.persona_name)
       ?? agent?.name
@@ -2225,7 +2268,7 @@ function buildConversationFiles(input: {
         whatsappInstanceStatus: instance?.status ?? null,
         agentId,
         agentName,
-        agentAvatarUrl: readWhatsappInstanceAvatarUrl(instance) ?? agent?.avatar_url ?? null,
+        agentAvatarUrl: readWhatsappInstanceAvatarUrl(instance) ?? input.lineAvatarByAgentId?.get(agentId ?? "") ?? agent?.avatar_url ?? null,
         channel: conversation.channel,
         provider: conversation.provider,
         providerChatId: conversation.provider_chat_id,

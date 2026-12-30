@@ -13,6 +13,7 @@ export function historyDatabase(tables: Record<string, Row[]>, failTable?: strin
       select: () => query,
       eq(column: string, value: unknown) { filters.push(row => row[column] === value); return query; },
       in(column: string, values: unknown[]) { inFilters.push({ table, column, size: values.length }); filters.push(row => values.includes(row[column])); return query; },
+      is(column: string, value: unknown) { filters.push(row => (row[column] ?? null) === value); return query; },
       neq(column: string, value: unknown) { filters.push(row => row[column] !== value); return query; },
       contains(column: string, value: Row) { filters.push(row => Object.entries(value).every(([key, expected]) => (row[column] as Row | undefined)?.[key] === expected)); return query; },
       not(column: string, operator: string, value: unknown) { if (operator !== "is" || value !== null) throw new Error("Unsupported not filter"); filters.push(row => row[column] != null); return query; },
