@@ -1,5 +1,15 @@
 # Estado operacional da ConnectyHub
 
+## Reserva paga na agenda — 30/12/2026 (no ar, desligada para todas as empresas)
+
+- No ar: `321fcdf3` no slot a. Volta: slot b (`50c52028`), que estava no ar antes. Migração `0385_agenda_charges` aplicada; 4 configurações, 5 reservas e 21 eventos iguais antes e depois, nenhuma empresa liberada e nenhuma cobrança. Inngest registrado, etapa `check-agenda-charges` rodando a cada 2 minutos sem erro. Saúde, página inicial, login, bloqueio sem sessão e leitura da agenda com a sessão do administrador conferidos.
+- Quatro opções por serviço: Reserva grátis (padrão), Sinal (descontado no dia), Reserva vendida (valor cheio) e Taxa de reserva (não descontada). Só a administração libera cada empresa (`charges_allowed`); depois a empresa precisa ter o Asaas dela conectado e ligar em cada serviço. Mínimo de R$ 5,00.
+- O agente diz valor e regra, e só gera o Pix com o aceite, nome e CPF ou CNPJ (`reservar_com_pix`, `pagamento_da_reserva`). Horário guardado por 30 minutos (ajustável); sem pagamento, o Pix é cancelado e o horário volta. Pagou, reserva e confirma sozinho.
+- Cancelou no prazo (24 h por padrão) ou a empresa cancelou: devolução integral, por toque da equipe em Pagamentos. Depois do prazo ou falta: fica com a empresa, e o cliente não remarca sozinho.
+- Fora desta versão: cartão, ligação por voz, horário fixo em serviço cobrado e devolução automática. Reservas feitas pela equipe no painel não são cobradas. Serviço em que todos pagam sai do formulário da loja e vai para o WhatsApp.
+- Conversa testada só com o Gemini de produção, agenda e Asaas simulados.
+- **Falta provar, antes de liberar qualquer empresa:** Pix real pequeno com o titular (criação, aviso de pagamento, confirmação e devolução pelo Asaas), mensagem do Pix num WhatsApp real e o painel com a sessão de um cliente. Falta também revisão da regra de retenção por advogado.
+
 ## Horário fixo na agenda e números de WhatsApp com foto e agente — 30/12/2026 (no ar)
 
 - No ar: `50c52028` no slot b. Volta: slot a (`906e4650`), que funciona com o banco novo. Migração `0384_agenda_series` aplicada; reservas e eventos com as mesmas contagens antes e depois (5 e 21). Inngest registrado, etapa `extend-agenda-series` rodando a cada 2 minutos sem erro. Saúde, página inicial, entrada e bloqueio sem sessão conferidos.
@@ -8,7 +18,6 @@
 - Mensagens: uma ao criar, com a linha "Horário fixo", e uma ao encerrar. Aprovadas pelo titular pela imagem, sem prévia real no WhatsApp.
 - Status, grupos, canais e resultados mostram o nome do agente no lugar do código da conexão; o Status mostra também a foto do WhatsApp. Conferido em produção com a sessão do administrador: os dois números da sede vêm com nome e a foto carrega.
 - **Falta provar:** horário fixo criado por cliente real no WhatsApp e o painel com a sessão de um cliente. A conversa foi testada só com o Gemini de produção e agenda simulada.
-- Próxima parte, sem início: sinal para reservar, com o titular, porque envolve cobrança.
 
 ## Agenda própria: feriados, presença e Google só na sede — 30/12/2026 (no ar)
 
