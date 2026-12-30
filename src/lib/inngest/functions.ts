@@ -867,6 +867,8 @@ export const connectyhubCustomerAgendaSweep = inngest.createFunction(
   { id: "connectyhub-customer-agenda", name: "ConnectyHub Agenda Notifications", retries: 1, concurrency: { limit: 1 }, triggers: [{ cron: "*/2 * * * *" }] },
   async ({ step }) => {
     await step.run("deliver-agenda-handoffs", async () => { const { dispatchAgendaHandoffs } = await import("@/lib/automations/agenda-handoff"); return dispatchAgendaHandoffs(createServiceClient()); });
+    // The waiting list never holds back the notices of who is already booked.
+    await step.run("serve-agenda-waitlist", async () => { const { sweepWaitlist } = await import("@/lib/automations/agenda-waitlist"); return sweepWaitlist(createServiceClient()).catch((error: unknown) => { console.error("agenda_waitlist_failed", error instanceof Error ? error.message : "unknown"); return null; }); });
     await step.run("prepare-agenda-notices", async () => { const { prepareAgendaNotifications } = await import("@/lib/automations/agenda-notifications"); return prepareAgendaNotifications(createServiceClient()); });
     const queued=await step.run("queue-agenda-notices", async () => { const { queueAgendaNotifications } = await import("@/lib/automations/agenda-notifications"); return queueAgendaNotifications(createServiceClient()); });
     const calendar=await step.run("sync-agenda-google",async()=>{

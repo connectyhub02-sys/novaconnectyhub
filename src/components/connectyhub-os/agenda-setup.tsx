@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { CalendarSettings, type CalendarConnection, type GoogleAction } from "./agenda-google";
 import { isMeetingLink } from "@/lib/automations/meeting-link";
 import { holidayName, nextHolidays } from "@/lib/automations/holidays";
-import { BellRing, Power, CalendarDays, Settings2, Store, X } from "lucide-react";
+import { Hourglass, BellRing, Power, CalendarDays, Settings2, Store, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaTimezoneLabel, agendaTimezones } from "@/lib/automations/calendar-view";
@@ -19,7 +19,7 @@ import { PanelTabs } from "./panel-tabs";
 export type AgendaSettings = {
   enabled: boolean; timezone: string; default_resource_id?: string | null;
   store_booking_channel?: 'direct' | 'whatsapp' | 'both'; store_table_button?: boolean; join_tables?: boolean;
-  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number;
+  booking_agent_id?: string | null; whatsapp_enabled?: boolean; presence_hours?: number; waitlist_minutes?: number;
 };
 type Props = {
   /** Only our own operation receives the Google connections. */
@@ -67,6 +67,7 @@ function Holidays({today,closed,open,onChange}:{today:string;closed:boolean;open
 }
 
 const presenceOptions:Array<[number,string]>=[[24,"1 dia antes"],[48,"2 dias antes"],[3,"3 horas antes"],[0,"Não perguntar"]];
+const waitlistOptions:Array<[number,string]>=[[30,"30 minutos"],[60,"1 hora"],[120,"2 horas"],[0,"Não usar lista de espera"]];
 function NoticeSettings({settings,saving,action,ready,reminder,onSaved}:Pick<Props,"settings"|"saving"|"action">&{ready:boolean;reminder:boolean;onSaved:()=>void}) {
   return <section className="mt-4 space-y-4 border-t border-slate-200 pt-4 first:mt-0 first:border-0 first:pt-0">
     <div className="flex gap-3"><WhatsAppBrandIcon size={25} className="shrink-0"/><div className="min-w-0 flex-1">
@@ -74,6 +75,11 @@ function NoticeSettings({settings,saving,action,ready,reminder,onSaved}:Pick<Pro
         <select className={field} value={settings.presence_hours??24} disabled={saving} onChange={async e=>{if(await action({action:"set_presence",hours:Number(e.target.value)}))onSaved();}}>
           {presenceOptions.map(([n,label])=><option key={n} value={n}>{label}</option>)}</select></label>
       <p className="mt-1 text-slate-600">O cliente toca em Confirmar, Remarcar ou Cancelar, ou responde escrevendo. Se ele cancelar, o horário volta a ficar livre. A pergunta só sai entre 8h e 20h.</p></div></div>
+    <div className="flex gap-3"><Hourglass className="size-6 shrink-0 text-amber-700" aria-hidden="true"/><div className="min-w-0 flex-1">
+      <label className="block font-semibold">Lista de espera: guardar a vaga por
+        <select className={field} value={settings.waitlist_minutes??60} disabled={saving} onChange={async e=>{if(await action({action:"set_waitlist",minutes:Number(e.target.value)}))onSaved();}}>
+          {waitlistOptions.map(([n,label])=><option key={n} value={n}>{label}</option>)}</select></label>
+      <p className="mt-1 text-slate-600">Quando alguém cancela, o primeiro da fila recebe a pergunta no WhatsApp e a vaga fica guardada para ele. Sem resposta, passa para o próximo.</p></div></div>
     {reminder && <div className="flex gap-3"><BellRing className="size-6 shrink-0 text-amber-600" aria-hidden="true"/><div><h3 className="font-semibold">Lembrete 30 minutos antes</h3>
       <p className="mt-1 text-slate-600">Vai para o cliente e para os responsáveis com avisos ativos. O responsável vê se a presença foi confirmada.</p></div></div>}
     {reminder && !ready && <p className="rounded-lg bg-amber-50 p-2 text-amber-900">Confira a conexão do WhatsApp e quem recebe avisos em Ajustes gerais.</p>}
@@ -297,7 +303,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             if(ok && p.action!=="connect")setNotice(p.action==="disconnect"?"Conta desconectada.":"Preferências salvas para as próximas reservas.");
             return ok;
           }} whatsapp={settings.whatsapp_enabled!==false} recipient={team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))}/>}
-          <NoticeSettings settings={settings} saving={saving} action={action} ready={settings.whatsapp_enabled!==false && team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))} reminder={!google} onSaved={()=>setNotice("Confirmação de presença atualizada.")}/>
+          <NoticeSettings settings={settings} saving={saving} action={action} ready={settings.whatsapp_enabled!==false && team.options.some(a=>a.connected&&a.enabled&&a.notices&&(!settings.booking_agent_id||settings.booking_agent_id===a.id))} reminder={!google} onSaved={()=>setNotice("Aviso atualizado.")}/>
         </>}
         {(view==="store" || (guided && step===4)) && <StoreBookingSettings guided={guided} settings={settings} resources={resources} team={team} saving={saving} action={action} onSaved={()=>guided?go("edit",5):setNotice("Preferências da loja salvas.")}/>}
         {view==="general" && <div className="space-y-5">

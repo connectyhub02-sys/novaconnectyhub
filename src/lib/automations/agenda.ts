@@ -165,7 +165,7 @@ export async function getAgenda(
   const [settings, resources, bookings, blocks] = await Promise.all([
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours")
+      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     client
@@ -198,7 +198,7 @@ export async function getAgenda(
     throw new Error("Não foi possível consultar a agenda.");
   return {
     settings: settings.data ?? {
-      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24,
+      booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24, waitlist_minutes: 60,
       default_resource_id: null,
       enabled: false,
       timezone: "America/Sao_Paulo",
@@ -216,6 +216,8 @@ type SlotOptions = {
   party?: number; excludeBookingId?: string; calendarDay?: string;
   /** Customers respect the minimum notice; the team can fit someone in. */
   customer?: boolean;
+  /** Times held from the waiting list count as taken for everyone but this contact. */
+  leadId?: string;
   limit?: number;
   /** Table or person to keep when it is still free, as in a reschedule. */
   prefer?: string;
@@ -254,13 +256,18 @@ export async function poolAppointments(client: SupabaseClient, organizationId: s
       if (data.length < 1000) return rows;
     }
   };
-  const [busy, blocks] = await Promise.all([
+  const [busy, blocks, held] = await Promise.all([
     read(first => client.from("customer_agenda_bookings").select("id,resource_id,joined_resources,starts_at,ends_at").eq("organization_id", organizationId)
       .eq("status", "booked").lt("starts_at", until).gt("ends_at", since).order("id").range(first, first + 999), "Não foi possível consultar a disponibilidade."),
     read(first => client.from("customer_agenda_blocks").select("id,resource_id,starts_at,ends_at").eq("organization_id", organizationId)
       .lt("starts_at", until).gt("ends_at", since).order("id").range(first, first + 999), "Não foi possível consultar os bloqueios."),
+    read(first => {
+      const query = client.from("customer_agenda_waitlist").select("id,resource_id:offered_resource,joined_resources:offered_joined,starts_at:offered_start,ends_at:offered_end").eq("organization_id", organizationId)
+        .eq("status", "offered").gt("offer_expires_at", new Date().toISOString()).lt("offered_start", until).gt("offered_end", since);
+      return (options.leadId ? query.neq("lead_id", options.leadId) : query).order("id").range(first, first + 999);
+    }, "Não foi possível consultar as vagas guardadas."),
   ]);
-  const taken = busy.filter(b => !excludeBookingId || b.id !== excludeBookingId).map(b => ({ ids: [b.resource_id, ...(b.joined_resources ?? [])], start: Date.parse(b.starts_at),
+  const taken = [...busy, ...held].filter(b => !excludeBookingId || b.id !== excludeBookingId).map(b => ({ ids: [b.resource_id, ...(b.joined_resources ?? [])], start: Date.parse(b.starts_at),
     end: Date.parse(b.ends_at) + (all.find(r => r.id === b.resource_id)?.buffer_minutes ?? 0) * 60000 }));
   const google = resources.some(r => r.google_connected) ? await import("./agenda-google") : null;
   const members = await Promise.all(resources.map(async resource => {
@@ -337,7 +344,7 @@ export async function reserveFromPool(client: SupabaseClient, input: Reservation
     let picked = { resource_id: resources[0]?.id, joined_resources: [] as string[] };
     if (!direct) {
       const slot = (await poolAppointments(client, input.organizationId, resources.map(r => r.id), start,
-        { party, excludeBookingId: input.replace?.id, prefer: input.replace?.resourceId, customer: input.customer, limit: 1 }))[0];
+        { party, excludeBookingId: input.replace?.id, prefer: input.replace?.resourceId, customer: input.customer, leadId: input.leadId, limit: 1 }))[0];
       if (!slot || slot.starts_at !== at) return { data: null, error };
       picked = slot;
     }
@@ -357,7 +364,7 @@ export async function reserveFromPool(client: SupabaseClient, input: Reservation
 
 /** Alternatives on both sides of the requested time, then the next days. */
 export async function closeAppointments(client: SupabaseClient, organizationId: string, resources: AgendaResource[], wanted: Date, party: number, timezone: string,
-  options: { excludeBookingId?: string; prefer?: string } = {}) {
+  options: { excludeBookingId?: string; prefer?: string; leadId?: string } = {}) {
   const dayOf = (at: string) => localContactTime(new Date(at), timezone).day;
   const day = dayOf(wanted.toISOString());
   const slots = (await poolAppointments(client, organizationId, resources.map(r => r.id), new Date(Math.max(Date.now(), wanted.getTime() - 86400000)),

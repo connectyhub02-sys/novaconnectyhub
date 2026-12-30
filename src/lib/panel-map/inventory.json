@@ -797,7 +797,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "7f8e2c9342"
+      "stamp": "e3c8695511"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,

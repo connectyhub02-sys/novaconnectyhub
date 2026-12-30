@@ -7,21 +7,26 @@ import { getContractAccess } from "@/lib/billing/contract-access";
 import { resolveConversationSender } from "@/lib/whatsapp/conversation-sender";
 import { normalizeBrazilianWhatsappPhone } from "@/lib/agents/responsible-human";
 import { generateAgentEventNotice } from "@/lib/whatsapp/agent-event-notice";
+import { answerWaitlistOffer, waitlistWhen, type WaitlistAnswer } from "./agenda-waitlist";
 import { applyAgendaAction, type AgendaActionOutcome } from "./agenda-notifications";
 
 type JsonRecord = Record<string, unknown>;
 type Applied = Extract<AgendaActionOutcome, { ok: true }>;
 const record = (value: unknown): JsonRecord => value && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : {};
+const waitPattern = /^agenda-wait:([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}):(take|pass|leave)$/i;
 const tokenPattern = /^agenda-action:([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
 
 /** The tapped agenda button, never one of the buttons quoted from the original message. */
 export function readAgendaActionToken(payload: unknown, text: string | null): string | null {
-  const direct = (text ?? "").trim().match(tokenPattern);
-  if (direct) return direct[1].toLowerCase();
+  return readButton(payload, text, tokenPattern)?.[1].toLowerCase() ?? null;
+}
+function readButton(payload: unknown, text: string | null, pattern: RegExp): RegExpMatchArray | null {
+  const direct = (text ?? "").trim().match(pattern);
+  if (direct) return direct;
   const seen = new Set<unknown>();
-  const visit = (value: unknown, depth: number): string | null => {
+  const visit = (value: unknown, depth: number): RegExpMatchArray | null => {
     if (depth > 6 || !value || seen.has(value)) return null;
-    if (typeof value === "string") return value.trim().match(tokenPattern)?.[1].toLowerCase() ?? null;
+    if (typeof value === "string") return value.trim().match(pattern);
     if (typeof value !== "object") return null;
     seen.add(value);
     for (const [key, child] of Object.entries(value as JsonRecord)) {
@@ -71,6 +76,7 @@ const leadPlans: Record<"responsible" | "lead", Partial<Record<string, Plan>>> =
 export async function handleAgendaActionReply(client: SupabaseClient, input: {
   organizationId: string; instanceId: string; phone: string | null; text: string | null; payload: unknown;
 }): Promise<boolean> {
+  if (await handleWaitlistReply(client, input)) return true;
   const token = readAgendaActionToken(input.payload, input.text);
   if (!token || !input.phone) return false;
   const outcome = await applyAgendaAction(client, { organizationId: input.organizationId, phone: input.phone, payload: {}, text: `agenda-action:${token}` });
@@ -106,6 +112,50 @@ export async function handleAgendaActionReply(client: SupabaseClient, input: {
   } else if (!notice?.sent) {
     await replyToSender(outcome.fallback);
   }
+  return true;
+}
+
+/** The answer to a held time from the waiting list. The agent writes the reply; the calendar decides what happened. */
+async function handleWaitlistReply(client: SupabaseClient, input: { organizationId: string; instanceId: string; phone: string | null; text: string | null; payload: unknown }) {
+  const tapped = readButton(input.payload, input.text, waitPattern);
+  if (!tapped || !input.phone) return false;
+  const credentials = await loadUazapiCredentials(client), instance = await loadInstance(client, input.organizationId, input.instanceId);
+  let answer: WaitlistAnswer | null = null, failed = false;
+  try { answer = await answerWaitlistOffer(client, { organizationId: input.organizationId, phone: input.phone, token: tapped[1].toLowerCase(), action: tapped[2].toLowerCase() as WaitlistAnswer["action"] }); }
+  catch { failed = true; }
+  if (!instance) return true;
+  if (!answer) {
+    await sendText(client, credentials, instance, input.phone, failed ? "Não consegui registrar sua resposta agora. Pode me escrever por aqui?" : "Essa vaga não está mais disponível.", `agenda_wait_reply_${Date.now()}`);
+    return true;
+  }
+  const { entry, result } = answer;
+  const [settings, resource] = await Promise.all([
+    client.from("customer_agenda_settings").select("timezone").eq("organization_id", input.organizationId).maybeSingle(),
+    client.from("customer_agenda_resources").select("name,service_name").eq("organization_id", input.organizationId).eq("id", entry.offered_resource ?? entry.resource_ids[0]).maybeSingle(),
+  ]);
+  const service = resource.data?.service_name || resource.data?.name || "atendimento";
+  const when = entry.offered_start ? waitlistWhen(entry.offered_start, settings.data?.timezone || "America/Sao_Paulo") : "";
+  const plans: Record<WaitlistAnswer["result"], [event: string, instruction: string, fallback: string]> = {
+    booked: ["o cliente ficou com a vaga que abriu na lista de espera", "Diga que a vaga é dele, com o dia e o horário. Os detalhes chegam em outra mensagem do sistema.", `Pronto, a vaga é sua: ${service}, ${when}.`],
+    gone: ["o cliente quis a vaga da lista de espera, mas ela já foi ocupada", "Explique com gentileza que essa vaga já foi preenchida e que ele continua na lista de espera.", "Essa vaga já foi preenchida. Você continua na lista e eu aviso se abrir outra."],
+    waiting: ["o cliente não pode nesse horário e continua na lista de espera", "Diga que tudo bem e que ele continua na lista, sendo avisado se abrir outra vaga. Não prometa que vai abrir.", "Tudo bem! Você continua na lista e eu aviso se abrir outra vaga."],
+    left: ["o cliente saiu da lista de espera", "Confirme que ele saiu da lista e que é só chamar quando quiser marcar.", "Certo, tirei você da lista de espera. Quando quiser marcar, é só me chamar."],
+    closed: ["o cliente respondeu a uma vaga antiga da lista de espera, que já está encerrada", "Explique que essa espera já foi encerrada e pergunte se ele quer marcar outro horário.", "Essa espera já foi encerrada. Quer que eu veja outro horário para você?"],
+  };
+  const [event, instruction, fallback] = plans[result];
+  const conversationId = entry.conversation_id ?? (await resolveConversationSender(client, { organizationId: input.organizationId, leadId: entry.lead_id }).catch(() => null))?.conversation?.id ?? null;
+  const firstName = (entry.lead?.display_name ?? "").trim().split(/\s+/)[0] || null;
+  const generated = conversationId ? await generateAgentEventNotice(client, {
+    organizationId: input.organizationId, agentId: entry.agent_id, conversationId, leadId: entry.lead_id, firstName, event,
+    facts: [`Vaga oferecida: ${service}${when ? `, ${when} (horário local)` : ""}.`], instruction, requestId: `agenda-wait:${entry.offer_token}:${answer.action}:${result}`, source: "customer_agenda_waitlist",
+  }).catch(() => null) : null;
+  const body = generated ?? fallback;
+  const response = await sendText(client, credentials, instance, input.phone, body, `agenda_wait_reply_${entry.offer_token}_${answer.action}`);
+  if (response && conversationId) await client.from("conversation_messages").insert({
+    organization_id: input.organizationId, conversation_id: conversationId, lead_id: entry.lead_id, whatsapp_instance_id: instance.id, provider: "uazapi", provider_message_id: findMessageId(response),
+    direction: "outbound", message_type: "text", text_content: body, occurred_at: new Date().toISOString(),
+    payload: { delivery_source: "customer_agenda_waitlist", author_type: generated ? "ai" : "system", author_label: generated ? "Agente IA" : "Sistema", author_source: "customer_agenda_waitlist", origin_channel: "whatsapp", origin_source: "connectyhub_ai_whatsapp", waitlist_id: entry.id },
+  });
   return true;
 }
 

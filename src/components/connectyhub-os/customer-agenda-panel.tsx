@@ -7,14 +7,18 @@ import { AgendaSetup, DeactivateAgenda, type AgendaSettings } from "./agenda-set
 import type { AgendaTeam } from "@/lib/automations/agenda-team";
 import { agendaLocalInstant, calendarDate, shiftDate } from "@/lib/automations/calendar-view";
 import { poolChoices, resourceNames } from "@/lib/automations/agenda-pool";
+import { AgendaWaitlist } from "./agenda-waitlist";
+import { PanelTabs } from "./panel-tabs";
+import type { WaitlistEntry } from "@/lib/automations/agenda-waitlist-view";
 import { AgendaCalendar } from "./agenda-calendar";
 import { DialogFrame } from "@/components/ui/dialog-frame";
 
-import { Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
+import { CalendarDays, Hourglass, Lock, Plus, Settings2, RefreshCw, X } from "lucide-react";
 type Agenda = {
   settings: AgendaSettings;
   google?: CalendarConnection[];
   team?: AgendaTeam;
+  waitlist?: WaitlistEntry[];
   resources: AgendaResource[];
   bookings: AgendaBooking[];
   notices?: Array<{
@@ -46,6 +50,7 @@ export function CustomerAgendaPanel({
     [loading, setLoading] = useState(true),
     [saving, setSaving] = useState(false),
     [revision, setRevision] = useState(0);
+  const [view, setView] = useState<"calendar" | "waitlist">("calendar");
   const [bookingOpen, setBookingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [googleResult,setGoogleResult]=useState("");
@@ -145,7 +150,7 @@ export function CustomerAgendaPanel({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       if (data.settings) {
-        setAgenda(current => ({...data,team:current?.team,google:current?.google,notices:current?.notices}));
+        setAgenda(current => ({...data,team:current?.team,waitlist:current?.waitlist,google:current?.google,notices:current?.notices}));
         if (payload.action === "set_enabled" && data.settings.enabled && !data.resources.length) setSettingsOpen(true);
         if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots(null); }
         setSelectedBooking(null);
@@ -298,7 +303,10 @@ export function CustomerAgendaPanel({
           </div>}
         </div>
         </DialogFrame>}
-        {agenda && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
+        <PanelTabs label="Agenda" value={view} onChange={setView} items={[{ id: "calendar", label: "Calendário", icon: CalendarDays }, { id: "waitlist", label: `Lista de espera${agenda.waitlist?.length ? ` (${agenda.waitlist.length})` : ""}`, icon: Hourglass, iconColor: "#b45309" }]}/>
+        {view === "waitlist" && <AgendaWaitlist entries={agenda.waitlist ?? []} resources={agenda.resources} timezone={timezone} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} minutes={agenda.settings.waitlist_minutes ?? 0}
+          choices={choices} leads={leads} search={search} onSearch={setSearch} saving={saving} error={error} action={action}/>}
+        {view === "calendar" && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
         {selectedBooking && <DialogFrame aria-label="Detalhes do compromisso" onClose={() => setSelectedBooking(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
         <div className="grid max-h-[85dvh] w-full max-w-xl gap-2 overflow-auto rounded-2xl bg-white text-slate-900 p-4">
           {agenda && selectedBooking && [agenda.bookings.find(b=>b.id===selectedBooking.id) ?? selectedBooking].map((booking) => (

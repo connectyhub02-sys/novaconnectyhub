@@ -1436,6 +1436,23 @@
     "set_presence": [
      "hours"
     ],
+    "set_waitlist": [
+     "minutes"
+    ],
+    "waitlist_add": [
+     "resourceId",
+     "any",
+     "partySize",
+     "firstDay",
+     "lastDay",
+     "fromTime",
+     "toTime",
+     "leadId",
+     "contact"
+    ],
+    "waitlist_remove": [
+     "waitlistId"
+    ],
     "set_default_resource": [
      "resourceId"
     ],

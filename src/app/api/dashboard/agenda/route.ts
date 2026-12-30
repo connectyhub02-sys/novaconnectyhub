@@ -2,7 +2,8 @@ import { agendaTeam } from "@/lib/automations/agenda-team";
 import { NextResponse, type NextRequest } from "next/server";
 import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { createServiceClient } from "@/lib/supabase/service";
-import { parseCalendarRange } from "@/lib/automations/calendar-view";
+import { joinWaitlist, listWaitlist, readWaitlistWindow, releaseWaitlist } from "@/lib/automations/agenda-waitlist";
+import { calendarDate, parseCalendarRange } from "@/lib/automations/calendar-view";
 import { readAgendaActivation, requireAgendaActivation } from "@/lib/automations/agenda-activation";
 import {
   resolveDashboardCompanyId,
@@ -87,11 +88,13 @@ export async function GET(request: NextRequest) {
     const requests = await client.from("customer_agenda_requests").select("id,status,reason,due_at").eq("organization_id", org).order("created_at", { ascending: false }).limit(20);
     if (requests.error) throw new Error("Não foi possível consultar encaminhamentos.");
     const agenda = await getAgenda(client, org, undefined, period);
+    const waitlist = request.nextUrl.searchParams.get("setup") === "true" ? await listWaitlist(client, org) : undefined;
     const connections = request.nextUrl.searchParams.get("setup")==="true" && workspace.profile.isPlatformAdmin && workspace.organization?.planCode === "internal"
       ? await client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org)
       : null;
     return NextResponse.json({
       ...agenda,
+      waitlist,
       google: connections ? (connections.data ?? []) : undefined,
       team: request.nextUrl.searchParams.get("setup") === "true" ? await agendaTeam(client, org) : undefined,
       truncated: Boolean(period && agenda.bookings.length >= 1000),
@@ -177,6 +180,29 @@ export async function POST(request: NextRequest) {
       await requireAgendaActivation(client, org);
       const saved = await client.from("customer_agenda_settings").update({ presence_hours: body.hours, updated_at: new Date().toISOString() }).eq("organization_id", org);
       if (saved.error) throw new Error("Não foi possível salvar a confirmação de presença.");
+    } else if (body.action === "set_waitlist") {
+      if (![0, 30, 60, 120].includes(body.minutes)) throw new Error("Escolha quanto tempo a vaga fica guardada.");
+      await requireAgendaActivation(client, org);
+      const saved = await client.from("customer_agenda_settings").update({ waitlist_minutes: body.minutes, updated_at: new Date().toISOString() }).eq("organization_id", org);
+      if (saved.error) throw new Error("Não foi possível salvar a lista de espera.");
+      // Turned on again: who was waiting is compared with the calendar once more.
+      if (body.minutes) await client.from("customer_agenda_waitlist").update({ check_due: new Date().toISOString() }).eq("organization_id", org).eq("status", "waiting");
+    } else if (body.action === "waitlist_add") {
+      await requireAgendaActivation(client, org);
+      const { own, pool } = await chosenPool(client, org, body.resourceId, body.any === true);
+      const settings = await readAgendaActivation(client, org);
+      const party = own.kind === "table" ? Number(body.partySize) : 1;
+      if (!Number.isInteger(party) || party < 1) throw new Error("Informe quantas pessoas vão.");
+      if (own.kind === "table" && party > largestParty(pool, settings.joinTables)) throw new Error(`O maior grupo possível aqui é de ${largestParty(pool, settings.joinTables)} pessoas.`);
+      const window = readWaitlistWindow({ firstDay: body.firstDay, lastDay: body.lastDay, fromTime: body.fromTime, toTime: body.toTime }, calendarDate(new Date(), settings.timezone));
+      const leadId = uuid.test(body.leadId ?? "") ? String(body.leadId) : body.contact ? await contactFor(client, org, body.contact) : null;
+      const lead = leadId ? await client.from("leads").select("id").eq("organization_id", org).eq("id", leadId).maybeSingle() : null;
+      if (!lead?.data) throw new Error("Escolha o contato que vai esperar.");
+      await joinWaitlist(client, { ...window, org, leadId: leadId!, resourceIds: pool.map(r => r.id), party });
+    } else if (body.action === "waitlist_remove") {
+      if (!uuid.test(body.waitlistId ?? "")) throw new Error("Espera inválida.");
+      const removed = await releaseWaitlist(client, { id: body.waitlistId, organization_id: org, offer_token: null }, "left");
+      if (!removed) throw new Error("Essa espera já foi encerrada. Atualize a lista.");
     } else if (body.action === "set_default_resource") {
       if (body.resourceId !== null) {
         if (!uuid.test(body.resourceId ?? "")) throw new Error("Atendimento inválido.");
