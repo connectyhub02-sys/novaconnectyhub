@@ -760,7 +760,33 @@ async function getLeadCrmWorkspaceForCompanies(input: {
 
   conversationRows = conversationRows.filter((conversation) => socialChat(conversation) || (whatsappInstanceById.has(conversation.whatsapp_instance_id ?? "") && !isSelfEchoConversation(conversation, whatsappInstanceById)));
 
-  const leadIds = uniqueStrings(conversationRows.map((conversation) => conversation.lead_id));
+  let leadIds = uniqueStrings(conversationRows.map((conversation) => conversation.lead_id));
+  // Leads that stay in the list even when another agent of the company is much busier.
+  let reservedLeadIds = new Set<string>();
+
+  try {
+    const leadLimit = input.leadLimit ?? 160;
+    if (companyIds.length === 1 && leadCrmWhatsappInstanceIds.length > 1 && leadIds.length > leadLimit * 0.5) {
+      const share = Math.floor(leadLimit / leadCrmWhatsappInstanceIds.length);
+      const perLine = share ? await Promise.all(leadCrmWhatsappInstanceIds.map((instanceId) => input.client
+        .from("conversations")
+        .select("id, organization_id, lead_id, whatsapp_instance_id, channel, provider, provider_chat_id, status, last_message_preview, last_message_at, metadata, created_at, updated_at")
+        .in("organization_id", companyIds)
+        .eq("whatsapp_instance_id", instanceId)
+        .not("lead_id", "is", null)
+        .order("updated_at", { ascending: false })
+        .limit(share))) : [];
+      const failed = perLine.find((result) => result.error);
+      if (failed) throw failed.error;
+      const lineRows = perLine.flatMap((result) => (result.data ?? []) as ConversationRow[])
+        .filter((conversation) => !isSelfEchoConversation(conversation, whatsappInstanceById));
+      conversationRows = [...new Map([...conversationRows, ...lineRows].map((conversation) => [conversation.id, conversation])).values()];
+      reservedLeadIds = new Set(uniqueStrings(lineRows.map((conversation) => conversation.lead_id)));
+      leadIds = [...new Set([...reservedLeadIds, ...leadIds])].slice(0, leadLimit);
+    }
+  } catch (error) {
+    warnings.push(toLoadWarning("conversas de cada agente", error));
+  }
 
   try {
     if (leadIds.length) {
@@ -796,8 +822,9 @@ async function getLeadCrmWorkspaceForCompanies(input: {
     } else {
       leadRows = [...new Map([...leadRows, ...((result.data ?? []) as LeadRow[])]
         .map(lead => [lead.id, lead])).values()]
-        .sort((a, b) => compareDateDesc(a.updated_at, b.updated_at))
-        .slice(0, input.leadLimit ?? 160);
+        .sort((a, b) => Number(reservedLeadIds.has(b.id)) - Number(reservedLeadIds.has(a.id)) || compareDateDesc(a.updated_at, b.updated_at))
+        .slice(0, input.leadLimit ?? 160)
+        .sort((a, b) => compareDateDesc(a.updated_at, b.updated_at));
     }
   } catch (error) {
     warnings.push(toLoadWarning("leads dos formularios Meta", error));
@@ -1408,7 +1435,8 @@ function mapLeadRecord(input: {
     companyId: input.lead.organization_id,
     companyName,
     companyPlan: input.company ? `${input.company.planCode} / ${input.company.status}` : "sem plano",
-    agentName: readString(input.agent?.persona_name) ?? input.agent?.name ?? null,
+    // The agent of the conversation; the company's one only answers for leads that never talked to any.
+    agentName: activeConversationFile ? activeConversationFile.agentName : readString(input.agent?.persona_name) ?? input.agent?.name ?? null,
     agentAvatarUrl: activeConversationFile?.agentAvatarUrl ?? input.agent?.avatar_url ?? null,
     avatarUrl,
     name,

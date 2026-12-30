@@ -39,6 +39,8 @@ export function historyDatabase(tables: Record<string, Row[]>, failTable?: strin
 
 function matches(row: Row, term: string): boolean {
   if (term.startsWith("and(")) return splitTerms(term.slice(4, -1)).every(child => matches(row, child));
+  const list = /^(\w+)\.in\.\((.*)\)$/.exec(term);
+  if (list) return list[2].split(",").includes(String(row[list[1]]));
   const match = /^(\w+)\.(eq|lt|is)\.(.*)$/.exec(term);
   if (!match) throw new Error(`Unsupported filter: ${term}`);
   const [, column, operator, value] = match;

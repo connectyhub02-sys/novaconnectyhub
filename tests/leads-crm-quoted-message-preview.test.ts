@@ -104,7 +104,7 @@ describe("Lead CRM quoted message preview", () => {
     const loader = sourceBetween(
       leadsCrmSource,
       "const leadCrmWhatsappInstanceRows = whatsappInstanceRows.filter(isLeadCrmWhatsappInstance);",
-      "const leadIds = uniqueStrings(conversationRows.map((conversation) => conversation.lead_id));",
+      "let leadIds = uniqueStrings(conversationRows.map((conversation) => conversation.lead_id));",
     );
     const selfEchoFilter = sourceBetween(
       leadsCrmSource,

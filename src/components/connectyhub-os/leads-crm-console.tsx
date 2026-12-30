@@ -114,6 +114,7 @@ type AttendanceQueueFilter = {
   detail: string | null;
   count: number;
   status: string | null;
+  phone: string | null;
   avatarUrl: string | null;
 };
 
@@ -969,7 +970,7 @@ function ConversationsView({
               <div className="min-h-[calc(100svh-280px)] rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 sm:p-4 lg:min-h-[620px]">
                 <ConversationHeader lead={selectedLead} />
                 <div className="mt-3 h-[min(520px,calc(100svh-390px))] min-h-[340px] overflow-y-auto rounded-2xl border border-emerald-200 bg-[#efeae2] p-3 sm:mt-4 sm:p-4">
-                  <ChatMessages key={selectedLead.conversation.id} leadId={selectedLead.id} conversationId={selectedLead.conversation.id} leadName={selectedLead.name} messages={selectedLead.conversation.messages} />
+                  <ChatMessages key={selectedLead.conversation.id} leadId={selectedLead.id} conversationId={selectedLead.conversation.id} leadName={selectedLead.name} agentName={selectedLead.conversation.agentName} messages={selectedLead.conversation.messages} />
                 </div>
                 <div className="mt-3 grid gap-2 sm:hidden">
                   <button
@@ -1072,9 +1073,11 @@ function AttendanceCenterView({
   const allThreads = useMemo(() => buildAttendanceThreads(workspace.leads.filter(lead => !resetLeadIds.has(lead.id))), [workspace.leads, resetLeadIds]);
   const attendanceThreads = useMemo(() => buildAttendanceThreads(filteredLeads.filter((lead) => !resetLeadIds.has(lead.id))), [filteredLeads, resetLeadIds]);
   const queueFilters = useMemo(
-    () => buildAttendanceQueueFilters(workspace.attendanceQueues, attendanceThreads),
-    [attendanceThreads, workspace.attendanceQueues],
+    () => buildAttendanceQueueFilters(workspace.attendanceQueues, attendanceThreads.filter((thread) => channelFilter === "all" || (thread.conversation?.channel ?? thread.lead.channel) === channelFilter)),
+    [attendanceThreads, channelFilter, workspace.attendanceQueues],
   );
+  const agentFilters = queueFilters.filter((queue) => queue.key !== "all" && (queue.count > 0 || queue.status === "connected" || queue.key === selectedQueueKey));
+  const severalAgents = agentFilters.filter((queue) => queue.key !== "unassigned").length > 1;
   const selectedQueueExists = queueFilters.some((queue) => queue.key === selectedQueueKey);
   const effectiveQueueKey = selectedQueueExists ? selectedQueueKey : "all";
   const activeQueueFilter = queueFilters.find((queue) => queue.key === effectiveQueueKey) ?? null;
@@ -1165,7 +1168,13 @@ function AttendanceCenterView({
     }
   }
 
-  const activeAgentIdentity = getAttendanceAgentIdentity(activeThread, activeQueueFilter, effectiveQueueKey);
+  function pickAgent(key: string) {
+    setSelectedQueueKey(key);
+    setSelectedThreadKey(null);
+    setConversationPane("inbox");
+  }
+  const activeAgentIdentity = activeThread ? getThreadAgentIdentity(activeThread) : getAttendanceAgentIdentity(null, activeQueueFilter, effectiveQueueKey);
+  const activeLinePhone = activeConversation?.whatsappInstancePhone ?? null;
   const activePushContext = useMemo(
     () => buildAttendancePushContext(activeLead, activeConversation),
     [activeConversation, activeLead],
@@ -1845,6 +1854,14 @@ function AttendanceCenterView({
                 <Link aria-label="Configurar agentes" href={conversationPanelScope ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"}><Bot size={19}/></Link>
               </div>
               <label className="ch-inbox-search"><Search size={17}/><input aria-label="Buscar conversas" type="search" placeholder="Buscar conversa…" value={search} onChange={event => setSearch(event.target.value)}/></label>
+              {severalAgents && <div className="ch-inbox-agents" role="group" aria-label="Conversas de qual agente">
+                <p><span>{effectiveQueueKey === "all" ? "Conversas de todos os agentes" : "Só as conversas de um agente"}</span>
+                  {effectiveQueueKey !== "all" && <button type="button" onClick={() => pickAgent("all")}>Ver todos</button>}</p>
+                <div>{agentFilters.map(queue => <button key={queue.key} type="button" aria-pressed={effectiveQueueKey === queue.key} title={[queue.label, queue.phone, `${queue.count} ${queue.count === 1 ? "conversa" : "conversas"}`].filter(Boolean).join(" · ")} onClick={() => pickAgent(effectiveQueueKey === queue.key ? "all" : queue.key)}>
+                  {queue.key !== "unassigned" && <AgentAvatar avatarUrl={queue.avatarUrl} name={queue.label} size="sm" />}
+                  <span><strong>{queue.label}</strong><small>{[queue.phone ? `final ${queue.phone.slice(-4)}` : null, queue.count].filter(value => value !== null).join(" · ")}</small></span>
+                </button>)}</div>
+              </div>}
               <select className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs font-medium text-slate-700" aria-label="Canal de atendimento" value={channelFilter} onChange={event => {
                 setChannelFilter(event.target.value);
                 setSelectedThreadKey(null);
@@ -1856,7 +1873,7 @@ function AttendanceCenterView({
               </select>
               <div className="ch-inbox-tabs">{tabItems.filter(item => item.value === "all" || item.value === "unread").map(item => <button key={item.value} type="button" aria-pressed={inboxTab === item.value} onClick={() => setInboxTab(item.value)}>{item.value === "all" ? "Todas" : "Não lidas"}<span>{item.count}</span></button>)}
               <button type="button" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>{inboxTab !== "all" && inboxTab !== "unread" ? tabItems.find(item => item.value === inboxTab)?.label : effectiveQueueKey !== "all" ? "Filtrado" : "Mais"}<ChevronDown size={14}/></button></div>
-              {filtersOpen && <div className="ch-inbox-filters"><label>Fila<select value={effectiveQueueKey} onChange={event => setSelectedQueueKey(event.target.value)}>{queueFilters.map(queue => <option key={queue.key} value={queue.key}>{queue.label} ({queue.count})</option>)}</select></label><label>Status<select value={inboxTab} onChange={event => setInboxTab(event.target.value as AttendanceInboxTab)}>{tabItems.map(item => <option key={item.value} value={item.value}>{item.label} ({item.count})</option>)}</select></label></div>}
+              {filtersOpen && <div className="ch-inbox-filters"><label>Agente<select value={effectiveQueueKey} onChange={event => setSelectedQueueKey(event.target.value)}>{queueFilters.map(queue => <option key={queue.key} value={queue.key}>{queue.label} ({queue.count})</option>)}</select></label><label>Status<select value={inboxTab} onChange={event => setInboxTab(event.target.value as AttendanceInboxTab)}>{tabItems.map(item => <option key={item.value} value={item.value}>{item.label} ({item.count})</option>)}</select></label></div>}
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -1890,7 +1907,8 @@ function AttendanceCenterView({
                       <p className="mt-0.5 truncate text-[13.5px] text-slate-600">
                         {latestMessage ? formatThreadMessagePreview(latestMessage) : thread.conversation?.preview ?? lead.conversation.preview ?? lead.summary}
                       </p>
-                      <div className="ch-thread-meta"><span className={cn("font-semibold",thread.conversation?.channel === "instagram_direct" ? "text-pink-700" : thread.conversation?.channel === "facebook_messenger" ? "text-blue-700" : "text-emerald-700")}><InboxChannelMark channel={thread.conversation?.channel ?? lead.channel} />{attendanceLabel(thread.conversation?.channel ?? lead.channel)}</span>{queueLabel !== "Sem agente" && <span className="truncate">{queueLabel}</span>}<span>{humanIntervention.active ? "IA pausada" : statusOptions.find(item => item.value === lead.status)?.label}</span>{hasUnreadThreadSignal(thread) && <b aria-label="Não lida">●</b>}</div>
+                      <div className="ch-thread-meta"><span className="ch-thread-agent"><span title={attendanceLabel(thread.conversation?.channel ?? lead.channel)}><InboxChannelMark channel={thread.conversation?.channel ?? lead.channel} /><span className="sr-only">{attendanceLabel(thread.conversation?.channel ?? lead.channel)}, </span></span>
+                        {queueLabel === "Sem agente" ? <em>{attendanceLabel(thread.conversation?.channel ?? lead.channel)}</em> : <><AgentAvatar avatarUrl={getThreadAgentIdentity(thread).avatarUrl} name={queueLabel} size="xs" /><em>{queueLabel}</em></>}</span><span>{humanIntervention.active ? "IA pausada" : statusOptions.find(item => item.value === lead.status)?.label}</span>{hasUnreadThreadSignal(thread) && <b aria-label="Não lida">●</b>}</div>
                     </div>
                   </button>
                 );
@@ -1922,8 +1940,12 @@ function AttendanceCenterView({
                       <p className="truncate text-[15px] font-semibold text-slate-950">{activeLead.name}</p>
                       <p className="ch-meta truncate">
                         <InboxChannelMark channel={activeConversation?.channel ?? activeLead.channel} />
-                        {[attendanceLabel(activeConversation?.channel ?? activeLead.channel), social ? null : activeLead.phone, social ? (activeConversation?.agentName ? "Agente " + activeConversation.agentName : null) : activeAgentIdentity.name ? `Agente ${activeAgentIdentity.name}` : null].filter(Boolean).join(" · ") || activeLead.companyName}
+                        {[attendanceLabel(activeConversation?.channel ?? activeLead.channel), social ? null : activeLead.phone].filter(Boolean).join(" · ") || activeLead.companyName}
                       </p>
+                      {(social ? activeConversation?.agentName : activeAgentIdentity.name) && <p className="ch-served-by">
+                        <AgentAvatar avatarUrl={activeAgentIdentity.avatarUrl} name={activeAgentIdentity.name} size="xs" />
+                        <span>Agente <strong>{activeAgentIdentity.name}</strong>{activeLinePhone ? ` · final ${activeLinePhone.slice(-4)}` : ""}</span>
+                      </p>}
                     </div>
                   </div>
                   <div className="ch-chat-actions flex min-w-0 items-center gap-2 lg:justify-end">
@@ -1974,7 +1996,7 @@ function AttendanceCenterView({
                   data-wallpaper={whatsappConversationBackgroundUrl ? "neutral" : undefined}
                 >
                   <div className={cn("h-full overflow-y-auto px-3 py-4 sm:px-6", chatLockedByPush && "pt-24")}>
-                    <ChatMessages key={`${activeConversationId}:${conversationPane}`} leadId={activeLead?.id} conversationId={activeConversationId} leadName={activeLead?.name} messages={activeMessages} />
+                    <ChatMessages key={`${activeConversationId}:${conversationPane}`} leadId={activeLead?.id} conversationId={activeConversationId} leadName={activeLead?.name} agentName={activeConversation?.agentName ?? null} messages={activeMessages} />
                   </div>
                   {socialBlocked ? <p role="status" className="bg-red-50 p-2 text-center text-sm text-red-800">Atendimento bloqueado nesta conversa.</p> : chatLockedByPush ? (
                     <AttendancePushRequiredOverlay
@@ -2806,10 +2828,12 @@ function buildAttendanceQueueFilters(
     detail: "Todas as filas de atendimento",
     count: threads.length,
     status: null,
+    phone: null,
     avatarUrl: null,
   });
 
-  for (const queue of queues) {
+  // One entry per agent, even when the agent has more than one number: the connected one wins.
+  for (const queue of [...queues].sort((a, b) => Number(a.status === "connected") - Number(b.status === "connected"))) {
     const key = normalizeAttendanceQueueKey(queue);
 
     filters.set(key, {
@@ -2818,6 +2842,7 @@ function buildAttendanceQueueFilters(
       detail: queue.detail,
       count: threads.filter((thread) => matchesAttendanceQueue(thread, key)).length,
       status: queue.status,
+      phone: queue.phone,
       avatarUrl: queue.avatarUrl,
     });
   }
@@ -2833,6 +2858,7 @@ function buildAttendanceQueueFilters(
       detail: thread.conversation?.whatsappInstancePhone ?? thread.lead.companyName,
       count: threads.filter((candidate) => matchesAttendanceQueue(candidate, thread.queueKey)).length,
       status: thread.conversation?.whatsappInstanceStatus ?? thread.lead.conversation.whatsappInstanceStatus,
+      phone: thread.conversation?.whatsappInstancePhone ?? null,
       avatarUrl: thread.conversation?.agentAvatarUrl ?? thread.lead.conversation.agentAvatarUrl,
     });
   }
@@ -2846,8 +2872,8 @@ function buildAttendanceQueueFilters(
 }
 
 function normalizeAttendanceQueueKey(queue: ClientLeadAttendanceQueue) {
-  if (queue.whatsappInstanceId) return `instance:${queue.whatsappInstanceId}`;
   if (queue.agentId) return `agent:${queue.agentId}`;
+  if (queue.whatsappInstanceId) return `instance:${queue.whatsappInstanceId}`;
   return queue.key;
 }
 
@@ -2923,8 +2949,8 @@ function queueKeyForConversation(conversation: {
   agentId: string | null;
   whatsappInstanceId: string | null;
 }) {
-  if (conversation.whatsappInstanceId) return `instance:${conversation.whatsappInstanceId}`;
   if (conversation.agentId) return `agent:${conversation.agentId}`;
+  if (conversation.whatsappInstanceId) return `instance:${conversation.whatsappInstanceId}`;
   return "unassigned";
 }
 
@@ -4000,7 +4026,7 @@ function LeadDetailsModal({
                   backgroundSize: "420px auto",
                 }}
               >
-                {linked?<ChatMessages key={linked.conversationId} leadId={linked.id} conversationId={linked.conversationId} leadName={linked.name??lead.name} messages={[]} />:<ChatMessages key={selectedConversation?.id} leadId={lead.id} conversationId={selectedConversation?.id} leadName={lead.name} messages={selectedConversation?.messages ?? []} />}
+                {linked?<ChatMessages key={linked.conversationId} leadId={linked.id} conversationId={linked.conversationId} leadName={linked.name??lead.name} messages={[]} />:<ChatMessages key={selectedConversation?.id} leadId={lead.id} conversationId={selectedConversation?.id} leadName={lead.name} agentName={selectedConversation?.agentName ?? null} messages={selectedConversation?.messages ?? []} />}
               </div>
               {!linked&&<ConversationSelector
                 conversations={lead.leadFile.conversations}
@@ -4707,7 +4733,7 @@ function formatMessageOriginBadge(message: ClientLeadMessage) {
     case "connected_whatsapp_desktop":
       return "WhatsApp Desktop";
     case "connected_whatsapp_external":
-      return "WhatsApp Externo";
+      return "Fora do painel";
     case "lead_whatsapp":
       return "WhatsApp";
     case "connectyhub_payment_system":
@@ -4787,8 +4813,8 @@ function HistoryPageControl({ history, label }: { history: ReturnType<typeof use
   </div>;
 }
 
-function ChatMessages({ messages: liveMessages, leadId, conversationId, leadName }: {
-  messages: ClientLeadMessage[]; leadId?: string | null; conversationId?: string | null; leadName?: string;
+function ChatMessages({ messages: liveMessages, leadId, conversationId, leadName, agentName }: {
+  messages: ClientLeadMessage[]; leadId?: string | null; conversationId?: string | null; leadName?: string; agentName?: string | null;
 }) {
   const history = useAttendanceHistory(leadId ?? null, conversationId ?? null, "messages");
   const messages = mergeConversationMessages(liveMessages, history.messages);
@@ -4823,7 +4849,7 @@ function ChatMessages({ messages: liveMessages, leadId, conversationId, leadName
         const isAi = message.author === "ai";
         const isHuman = message.author === "human";
         const isSystem = message.author === "system" || message.author === "unknown" || message.direction === "system" || message.direction === "unknown";
-        const label = (isLead && leadName) || message.authorLabel || (isLead ? "Lead" : isHuman ? "Humano" : isAi ? "Agente IA" : "Sistema");
+        const label = (isLead && leadName) || (isAi && agentName && (!message.authorLabel || message.authorLabel === "Agente IA") ? agentName : message.authorLabel) || (isLead ? "Lead" : isHuman ? "Humano" : isAi ? "Agente IA" : "Sistema");
         const isOutbound = !isSystem && !isLead;
         const isAudio = message.mediaKind === "audio" && !message.deleted;
         const isSticker = message.mediaKind === "sticker" && !message.deleted;

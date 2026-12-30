@@ -16,6 +16,7 @@ const crm = serverModuleHarness<{
   "@/lib/intelligence/phone-companies": phoneCompanies,
   "@/lib/whatsapp/lead-names": names,
   "@/lib/whatsapp/lead-avatar-sync": { readLeadProfileImageUrl: () => null },
+  "@/lib/whatsapp/instance-profile-image": { readWhatsappInstanceProfileImageUrl: () => null },
   "@/lib/whatsapp/conversation-panel-scope": { platformWhatsappOrganizationSlug: "connectyhub-platform-whatsapp" },
 }, ["getLeadCrmWorkspaceForCompanies"]);
 const company = (n: number) => ({ id: `org-${n}`, name: `Empresa ${n}`, planCode: "internal", status: "active" });
@@ -63,5 +64,36 @@ describe("Meta instant forms in CRM", () => {
     expect(result.warnings).toBeUndefined();
     expect(result.companies).toHaveLength(501);
     expect(result.leads.map(item => item.id)).toEqual(["lead-0"]);
+  });
+});
+
+describe("company with more than one agent", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
+  const line = (id: string, agent: string, phone: string) => ({ id, organization_id: "org-1", status: "connected", phone_number: phone, display_name: id, metadata: { agent_id: agent }, updated_at: at(0) });
+  const agent = (id: string, name: string, minute: number) => ({ id, organization_id: "org-1", scope: "organization", name, persona_name: name, metadata: { client_created: true, agent_kind: "whatsapp" }, updated_at: at(minute) });
+  const chat = (id: string, instance: string, minute: number) => ({ id: `chat-${id}`, organization_id: "org-1", lead_id: id, whatsapp_instance_id: instance, channel: "whatsapp", provider: "uazapi", provider_chat_id: `${id}@s.whatsapp.net`, status: "open", metadata: {}, created_at: at(minute), updated_at: at(minute), last_message_at: at(minute) });
+  const person = (id: string, minute: number) => ({ id, organization_id: "org-1", channel: "whatsapp", source: "whatsapp", display_name: id, status: "active", metadata: {}, created_at: at(minute), updated_at: at(minute) });
+  const busy = Array.from({ length: 90 }, (_, n) => ({ id: `busy-${n}`, minute: 100 + n }));
+  const quiet = Array.from({ length: 6 }, (_, n) => ({ id: `quiet-${n}`, minute: n }));
+  const database = () => historyDatabase({
+    agent_registry: [agent("a", "Ana", 9), agent("b", "Bruno", 1)],
+    whatsapp_instances: [line("line-a", "a", "5511900000001"), line("line-b", "b", "5511900000002")],
+    conversations: [...busy.map(x => chat(x.id, "line-a", x.minute)), ...quiet.map(x => chat(x.id, "line-b", x.minute))],
+    leads: [...busy, ...quiet].map(x => person(x.id, x.minute)),
+  });
+
+  it("keeps the quiet agent's conversations when the other one fills the list", async () => {
+    const result = await crm.getLeadCrmWorkspaceForCompanies({ client: database().client, companies: [company(1)], leadLimit: 80, includeEvents: false, syncAvatars: false });
+    expect(result.warnings).toBeUndefined();
+    expect(result.leads).toHaveLength(80);
+    expect(result.leads.filter(item => item.id.startsWith("quiet"))).toHaveLength(6);
+    expect(result.leads[0].id).toBe("busy-89");
+  });
+
+  it("names the agent of each conversation, not the company's latest one", async () => {
+    const result = await crm.getLeadCrmWorkspaceForCompanies({ client: database().client, companies: [company(1)], leadLimit: 80, includeEvents: false, syncAvatars: false });
+    const named = Object.fromEntries(result.leads.map(item => [item.id, item.agentName]));
+    expect(named["busy-89"]).toBe("Ana");
+    expect(named["quiet-0"]).toBe("Bruno");
   });
 });
