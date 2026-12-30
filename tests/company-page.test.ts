@@ -15,3 +15,10 @@ it("keeps the agent title in step with the activity, and a title typed by the pe
   expect(currentRoleTitle("Assistente de outra atividade / atendimento geral", { templateId: "pizzaria_delivery" })).toBe("Assistente de pizzaria e delivery");
   expect(currentRoleTitle("Gerente de vendas", { templateId: "pizzaria_delivery" })).toBe("Gerente de vendas");
 });
+
+it("shows the current agent name in the leads and conversations after a rename", async () => {
+  const code = (await import("node:fs")).readFileSync("src/lib/client-os/leads-crm.ts", "utf8");
+  // Wherever the registry is known, the copy kept with the connection comes last.
+  expect(code).not.toMatch(/agent_name\)[^;]*\?\? readString\(agent\?\.persona_name\)/);
+  expect(code.match(/= readString\(agent\?\.persona_name\)/g)?.length).toBeGreaterThanOrEqual(2);
+});

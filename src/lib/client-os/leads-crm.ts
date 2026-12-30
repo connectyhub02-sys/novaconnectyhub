@@ -1490,9 +1490,10 @@ function buildAttendanceQueues(input: {
     const agentId = readString(metadata.agent_id);
     const agent = agentId ? agentById.get(agentId) ?? null : null;
     const company = companyById.get(instance.organization_id);
-    const label = readString(metadata.agent_name)
-      ?? readString(agent?.persona_name)
+    // The registry has the current name; the copy kept with the connection may be from before a rename.
+    const label = readString(agent?.persona_name)
       ?? agent?.name
+      ?? readString(metadata.agent_name)
       ?? instance.display_name
       ?? instance.phone_number
       ?? "WhatsApp";
@@ -2166,9 +2167,9 @@ function buildConversationFiles(input: {
     const socialAgent = readRecord(latestAgent?.payload);
     const agentId = readString(instanceMetadata?.agent_id) ?? readString(socialAgent?.agent_id);
     const agent = agentId ? input.agentById.get(agentId) ?? null : null;
-    const agentName = readString(instanceMetadata?.agent_name) ?? readString(socialAgent?.agent_name)
-      ?? readString(agent?.persona_name)
+    const agentName = readString(agent?.persona_name)
       ?? agent?.name
+      ?? readString(instanceMetadata?.agent_name) ?? readString(socialAgent?.agent_name)
       ?? instance?.display_name
       ?? null;
 
