@@ -1,8 +1,17 @@
 # Estado operacional da ConnectyHub
 
+## Painel administrativo sem Empresa — 30/12/2026 (no ar)
+
+- No ar: `e85f5f33` no slot a. Volta: slot b (`0997c1a1`). Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos.
+- Decisão do titular: a ConnectyHub é uma empresa só. Outros negócios dele são abertos como conta de cliente. Empresa saiu do painel administrativo; `/admin/operacao/empresa` leva a `/admin/whatsapp/agentes`. Não se cria mais empresa pelo seletor nem por `POST /api/admin/operation-units` (só troca).
+- "Memória e eventos" e "Criação com IA" saíram do menu e seguem na busca; a coleta de memória não mudou. "Clientes" ficou sob "Administração da plataforma".
+- O logotipo da sede não tem mais tela própria para troca; `/api/dashboard/companies/logo` continua.
+- Conferido em produção com a sessão do administrador: menu, endereço antigo e agente Eliane. No painel do cliente, Empresa continua.
+- Pendente: o seletor do topo só some quando houver uma empresa interna. Resta a "ConnectyHub · Google Agenda Demo" (22/12, sem agente e sem agenda conectada); apagar depende do titular.
+
 ## Configuração da empresa nova e página Empresa — 30/12/2026 (no ar)
 
-- No ar: `0997c1a1` no slot b (inclui `16f5f35e`). Volta: slot a (`16f5f35e`). Leads e conversas passaram a usar o nome atual do agente, e não a cópia guardada na conexão do WhatsApp. Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos. Telas aprovadas pelo titular por fotos com dados de exemplo.
+- Publicado em `0997c1a1` (inclui `16f5f35e`). Volta: slot a (`16f5f35e`). Leads e conversas passaram a usar o nome atual do agente, e não a cópia guardada na conexão do WhatsApp. Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos. Telas aprovadas pelo titular por fotos com dados de exemplo.
 - Configuração inicial: símbolo em toda pergunta e resposta; frete saiu das perguntas e virou pendência com link para `/dashboard/links?aba=entrega`; o endereço vem do cadastro (`fixed_place`, resposta oculta) e tira as perguntas de loja física e retirada; botão de 24 horas; pergunta de agenda (`appointments`) para lojas e alimentação; região em texto só para o agente.
 - Visita guiada: não abria porque `CompanySetupPrompt` lia os dados uma única vez, e o menu fica montado entre as páginas. Agora relê ao sair de `/dashboard/comecar` e quando há `?orientacao=1`.
 - Página Empresa: cartões lado a lado com logotipo (ou foto do WhatsApp), resumo e quem atende. "Abrir" escolhe a empresa antes de abrir e leva a `/dashboard/whatsapp?agente=<id>`. Dados do resumo em `GET /api/dashboard/companies?cards=1`.
