@@ -2,7 +2,7 @@
 
 ## Configuração da empresa nova e página Empresa — 30/12/2026 (no ar)
 
-- No ar: `16f5f35e` no slot a. Volta: slot b (`3dd8c211`). Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos. Telas aprovadas pelo titular por fotos com dados de exemplo.
+- No ar: `0997c1a1` no slot b (inclui `16f5f35e`). Volta: slot a (`16f5f35e`). Leads e conversas passaram a usar o nome atual do agente, e não a cópia guardada na conexão do WhatsApp. Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos. Telas aprovadas pelo titular por fotos com dados de exemplo.
 - Configuração inicial: símbolo em toda pergunta e resposta; frete saiu das perguntas e virou pendência com link para `/dashboard/links?aba=entrega`; o endereço vem do cadastro (`fixed_place`, resposta oculta) e tira as perguntas de loja física e retirada; botão de 24 horas; pergunta de agenda (`appointments`) para lojas e alimentação; região em texto só para o agente.
 - Visita guiada: não abria porque `CompanySetupPrompt` lia os dados uma única vez, e o menu fica montado entre as páginas. Agora relê ao sair de `/dashboard/comecar` e quando há `?orientacao=1`.
 - Página Empresa: cartões lado a lado com logotipo (ou foto do WhatsApp), resumo e quem atende. "Abrir" escolhe a empresa antes de abrir e leva a `/dashboard/whatsapp?agente=<id>`. Dados do resumo em `GET /api/dashboard/companies?cards=1`.
