@@ -1,5 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## Agenda própria: feriados, presença e Google só na sede — 30/12/2026 (no ar)
+
+- No ar: `006b4783` no slot b. Volta: slot a (`e85f5f33`), que funciona com o banco novo. Migração 0382 aplicada. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos.
+- Decisão do titular: a agenda dos clientes é a da ConnectyHub. Google Agenda, Meet e Pós-reunião saíram do painel dos clientes (tela e servidor); ficam só na sede. O pedido de verificação do Google e a página de privacidade não foram alterados.
+- Reunião online do cliente: link fixo da sala (Meet, Zoom, Teams, Whereby, Webex, Jitsi) no campo de link do atendimento; vai na mensagem da reserva e no lembrete.
+- Feriados nacionais: `closed_on_holidays` e `open_holidays` em `customer_agenda_resources`; a regra existe no banco (`is_national_holiday`) e em `holidays.ts`, com igualdade testada de 2024 a 2060. Serviços fecham por padrão (os 3 existentes foram marcados); mesas abrem. Feriado da cidade continua manual.
+- Presença: `presence_hours` em `customer_agenda_settings` (padrão 24; 0, 3, 24 ou 48), aviso `presence` entre 8h e 20h com Confirmar, Remarcar e Cancelar; ação `set_presence`. Layout aprovado pelo titular com prévia real entregue. Vale para reservas feitas ou remarcadas a partir da publicação.
+- Corrigido: o agente negava horário livre porque `ver_horarios` devolvia só 6 opções do dia. Agora recebe todos os horários livres e pode perguntar por uma hora.
+- Conversa testada com o Gemini de produção e agenda simulada em memória: feriado, marcar, confirmar, remarcar e cancelar. **Falta provar:** uma reserva feita por conversa real no WhatsApp, o envio automático da pergunta de presença numa reserva real, e o painel do cliente com a sessão de um cliente.
+- Próxima parte, sem início: lista de espera e horário fixo recorrente; sinal para reservar por último, porque envolve cobrança.
+
 ## Painel administrativo sem Empresa — 30/12/2026 (no ar)
 
 - No ar: `e85f5f33` no slot a. Volta: slot b (`0997c1a1`). Sem migração. Inngest registrado. Saúde, páginas públicas e bloqueio sem sessão conferidos.
