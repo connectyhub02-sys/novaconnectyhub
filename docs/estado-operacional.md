@@ -14,6 +14,9 @@
   - **Google (Agenda e Data Manager): parado do nosso lado.** Em 27/12 o Google apontou que o vídeo de demonstração não mostra o fluxo de consentimento OAuth. É preciso regravar e responder ao e-mail da Equipe de Confiabilidade e Segurança.
   - **Google Cloud:** o aviso de violação bate com quatro e-mails de 01/08/2026: HoraSpace, Protasio Motos, HUBLYWORK e My First Project suspensos por problema na conta de faturamento. Os dois últimos foram restaurados em 02/08. Nenhum e-mail aponta mau uso nos projetos atuais.
   - A conta de faturamento `01AB5B-34E578-1FF12B` está vencida (e-mail de 09/12, sem valor informado) e paga só `gen-lang-client-0470418689`. O projeto do login e da verificação (`gen-lang-client-0089240657`) está sem faturamento. O projeto da chave do Gemini não foi identificado nessa conta; a consulta automática da chave é o sinal de funcionamento.
+  - **Titularidade conferida em 31/12 (só leitura):** app do Google, app e portfólio da Meta (com Threads), app do TikTok e app do LinkedIn estão em nome da ConnectyHub. Redes, Google Ads `201-148-0762` e conta Meta `1742718164102082` do ConnectyHub Interno também.
+  - A chave do Gemini em produção (final `r1zw`) **não aparece** no AI Studio do login principal, que lista só a de final `jUXA`. Falta o titular dizer qual conta Google a criou. Titularidade de Maps, PageSpeed, Bing, X e meios de pagamento não foi conferida nos portais.
+  - Google Ads `201-148-0762`: sem pausa por verificação; saldo esgotado e zero campanha. Tarefas de verificação abertas, a preencher pelo titular. Vision Home fica fora deste trabalho.
   - **E-mail de 27/12 da verificação** pede: vídeo com a tela de consentimento e todas as permissões visíveis; as mudanças refletidas na conta Google; credenciais de teste; passo a passo; e resposta no mesmo e-mail.
 
 ## Agenda: excluir atendimento, recomeçar do zero e conferir antes de ativar — 31/12/2026 (no ar)
