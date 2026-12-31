@@ -60,3 +60,10 @@ Bruto local em `output/google-video/raw1.mkv` (fora do Git), com ok do titular p
 - **Google Ads:** lista fictícia de 6 contatos enviada para "Demo customers (test data)". Falta gravar o consentimento.
 - **Impedimento:** o consentimento do Google Ads usa `include_granted_scopes=true` e reúne tudo que a conta já concedeu, inclusive `drive.file` e `meetings.space.readonly`, que não estão no cadastro do Google. O vídeo precisa mostrar exatamente as permissões pedidas. Decidir: declarar as duas ou separar o consentimento.
 - **Não usar "Desconectar" do YouTube no vídeo:** o painel revoga o token no Google e isso pode derrubar também Agenda e Google Ads da mesma conta. Risco lido no código, ainda não testado; vale para clientes.
+
+## Vídeo montado em 31/12 (nada enviado ao Google)
+
+- `output/google-video/connectyhub-google-demo.mp4`, 6 min 56 s, legendas em inglês; telefone, e-mail pessoal e outras contas cobertos. Aguarda aprovação do titular.
+- Consentimento do Google Ads gravado em inglês com as 20 permissões. O titular autorizou incluir `drive.file` e `meetings.space.readonly` no pedido.
+- **`drive.file`:** não sensível segundo a documentação do Google. "Escolher no Drive" **não funciona em produção**: faltam `GOOGLE_PICKER_API_KEY` e `GOOGLE_PICKER_PROJECT_NUMBER`.
+- **`meetings.space.readonly`:** sensível, precisa aparecer em uso. Falta gravar: não existe reunião encerrada com Meet no painel. "Reunião desenvolvimento" atende de segunda a sexta, 9h às 18h, 60 min, já com Meet ativo. Só depois do horário final a presença pode ser consultada em Pós-reunião.
