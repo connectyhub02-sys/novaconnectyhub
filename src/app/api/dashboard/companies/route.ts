@@ -14,7 +14,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(request?: NextRequest) {
+export async function GET(request: NextRequest) {
   const workspace = await getCurrentWorkspace();
 
   if (!workspace) {
@@ -25,7 +25,7 @@ export async function GET(request?: NextRequest) {
     await assertAccountComplete({ userId: workspace.user.id, client: createServiceClient() });
 
     const companies = await listClientCompanies(workspace.user.id);
-    if (request?.nextUrl.searchParams.get("cards") === "1") {
+    if (request.nextUrl.searchParams.get("cards") === "1") {
       return NextResponse.json({ companies, currentId: workspace.organization?.id ?? null, cards: await readCompanyCards(createServiceClient(), companies) });
     }
     return NextResponse.json({ companies });
