@@ -173,7 +173,13 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "1d74bfbd19"
+      "stamp": "0d2f547e0a"
+    },
+    "/admin/conexoes/tiktok-empresas": {
+      "removed": false,
+      "title": "TikTok para empresas",
+      "apiReferences": [],
+      "stamp": "b4dda941f9"
     },
     "/admin/configuracoes": {
       "removed": false,
@@ -595,7 +601,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "d27531497b"
+      "stamp": "10b96cc86f"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -1319,7 +1325,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "73f64ba95f"
+      "stamp": "acff1826cd"
     },
     "/dashboard/redes-sociais": {
       "removed": false,

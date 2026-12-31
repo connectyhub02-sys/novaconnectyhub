@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { getOperationWorkspace } from "@/lib/admin/operation-workspace";
 import { socialAccess } from "@/lib/social/access";
@@ -7,7 +8,7 @@ import { loadGoogleGuidedOAuthConfig } from "@/lib/client-os/guided-oauth";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
-import { SocialAccountsConsole } from "@/components/connectyhub-os/social-accounts-console";
+import { AccountTile, SocialAccountsConsole } from "@/components/connectyhub-os/social-accounts-console";
 import { ClientIntegrationsConsole } from "@/components/connectyhub-os/client-integrations-console";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,12 @@ export default async function ConnectionsPage({searchParams}:{searchParams:Promi
       admin
       showDiagnostics
       googleAvailable={googleAvailable}
-      social={<SocialAccountsConsole embedded cardsOnly overview={overview} companyId={access.organizationId} shell="admin" outcome={outcome}/>}
+      social={<>
+        <SocialAccountsConsole embedded cardsOnly overview={overview} companyId={access.organizationId} shell="admin" outcome={outcome}/>
+        <AccountTile brands={["tiktok"]} name="TikTok para empresas" tone="attention" status="Em análise no TikTok" account="Comentários, resultados e anúncios">
+          <Link href="/admin/conexoes/tiktok-empresas" className="inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50">Ver demonstração</Link>
+        </AccountTile>
+      </>}
     />
   </ConnectyShell>;
 }

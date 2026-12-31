@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Comentários do YouTube e do Threads — 31/12/2026 (no ar, só para a ConnectyHub)
+
+- Publicado em `1730a014`, slot a. O slot b ficou com `c256343f` para voltar atrás. Migração 0387 aplicada (`social_comments` e `social_comment_settings`).
+- Aba **Comentários** em Redes sociais, com YouTube e Threads. `YOUTUBE_COMMENTS_ORGANIZATIONS` e `THREADS_COMMENTS_ORGANIZATIONS` trazem só o ConnectyHub Interno; as chaves gerais `*_COMMENTS_ENABLED` estão em `false`. Cópia anterior: `config/production.env.before-comments-20261231`.
+- Conferido no ar: saúde, página inicial, registro do Inngest, bloqueio sem sessão (401), aba visível no administrativo e ausente no painel de uma empresa cliente.
+- **Não provado:** ler e responder comentários reais e a resposta da IA. O YouTube pede reconexão para autorizar a permissão de comentários; no Threads a permissão ainda precisa ser liberada pela Meta.
+
 ## Threads liberado para todos os clientes — 31/12/2026 (no ar)
 
 - A Meta aprovou `threads_basic`, `threads_content_publish` e `threads_manage_insights` (envio de 31/12, 04h32; tela do portal enviada pelo titular). São as mesmas três permissões que o painel pede.

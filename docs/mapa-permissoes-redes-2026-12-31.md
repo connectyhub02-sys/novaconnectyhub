@@ -52,4 +52,12 @@ Meta, Google e TikTok recusam permissão que o app não usa ou não demonstra. C
 
 ## TikTok for Business
 
-Conta criada pelo titular em 31/12. Portal pede o registro de desenvolvedor (nome, e-mail com código, tipo Technology Company, termos) antes do app; ainda não concluído.
+Em 31/12, com autorização do titular, foram enviados o cadastro de desenvolvedor (Technology Company, e-mail contato@connectyhub.com.br, prazo informado de até 3 dias) e o aplicativo **ConnectyHub**, que aparece como `Pending`. Nada aprovado ainda.
+
+- **Pedidas (20 de 32):** Ad account, Ads, Audience, Reporting, Measurement, Creative, Pixel, DPA catalog, Lead, Ad comments, Business Plugin, Automated rules, TikTok Shop, Offline events, Ad diagnosis, Mentions, CRM event, Business recommendation, CTM event e Custom conversion.
+- **TikTok accounts (publicar, comentários e métricas da conta) não foi pedida:** exige antes o Accounts API Access Application Form, com razão social, documento da empresa ou Business Center verificado, casos de uso, gravação de tela ou protótipo e aceite. Mensagens diretas têm análise própria.
+- **Formulário Accounts API, respostas prontas (não enviado):** razão social CONNECTYHUB TECNOLOGIA E SERVICOS LTDA (não coincide com "ConnectyHub" do cadastro de desenvolvedor: marcar *No* e informar esse nome); app ConnectyHub; e-mail da conta TikTok for Business (não o contato@); site https://www.connectyhub.com.br; verificação por documento, com o cartão CNPJ entregue pelo titular (aceito pelo TikTok para o Brasil); tipo Technology Company. Falta: gravação de tela ou protótipo, texto final de uso, estimativa de contas e o aceite do titular.
+- **Symphony Seedance não foi pedida:** exige aceitar os TikTok Creative GenAI Terms; depende do titular.
+- **Fora por não haver uso no produto:** App management, Reach & frequency, TikTok One, TikTok Creator, Brand Safety, Partner insights, Payment portfolio, Minis, Business verification e Incentive. O portal avisa que pedir permissão desnecessária leva à rejeição do pedido.
+- **Retorno cadastrado:** `/api/dashboard/social/tiktok-business/callback`. Esse provedor ainda não existe no código.
+- A partir de 01/01/2027 os endpoints antigos de criação de campanha deixam de aceitar vários objetivos; desenvolver direto nas Upgraded Smart+ APIs.
