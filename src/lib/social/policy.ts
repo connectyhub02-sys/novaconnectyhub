@@ -15,7 +15,7 @@ export function socialPath(shell: SocialShell, area: SocialArea = "publicacoes")
   return `/${shell === "admin" ? "admin" : "dashboard"}/redes-sociais/${area}`;
 }
 export function socialNavigation(shell: SocialShell) {
-  // Comentários only exists where a network already approved it; the workspace adds the tab for those companies.
+  // The accounts of the network reviewers do not have Comentários; the workspace adds the tab for everyone else.
   return socialAreas.filter(key => key !== "comentarios").map(key => ({ key, label: socialLabels[key], href: socialPath(shell, key) }));
 }
 export function isSocialProvider(value: string): value is SocialProvider { return socialProviders.some(p => p === value); }

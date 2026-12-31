@@ -72,7 +72,8 @@ export async function readInboxPost(ctx: InboxContext, network: InboxNetwork, po
   return mapInboxPost(data, network);
 }
 type CommentTarget = { org: string; network: InboxNetwork; asset: string; post: string; comment: string; authorId: string; author: string; timestamp: string; expires: number };
-function signTarget(ctx: InboxContext, target: Omit<CommentTarget, "expires">) {
+/** Only for a comment already read from this company's own records or from its own post. */
+export function commentTokenFor(ctx: InboxContext, target: Omit<CommentTarget, "expires">) {
   const body = Buffer.from(JSON.stringify({ ...target, expires: Date.now() + 2 * 60 * 60 * 1000 })).toString("base64url");
   return `${body}.${createHmac("sha256", ctx.config.appSecret).update(`inbox-comment:${body}`).digest("base64url")}`;
 }
@@ -90,7 +91,7 @@ export function mapComment(ctx: InboxContext, network: InboxNetwork, post: strin
   const from = metaRecord(value.from);
   const target = { org: ctx.organizationId, network, asset: inboxAsset(ctx, network), post, comment: str(value.id), authorId: str(from.id), author: str(from.username || from.name) || "Contato", timestamp: str(value.timestamp || value.created_time) };
   const edge = network === "instagram" ? value.replies : value.comments;
-  return { id: target.comment, text: str(value.text || value.message), author: target.author, timestamp: target.timestamp, replyToken: signTarget(ctx, target), replies: rows(edge).map(r => mapComment(ctx, network, post, r)), repliesAfter: next(edge),
+  return { id: target.comment, text: str(value.text || value.message), author: target.author, timestamp: target.timestamp, replyToken: commentTokenFor(ctx, target), replies: rows(edge).map(r => mapComment(ctx, network, post, r)), repliesAfter: next(edge),
     ...(typeof value.is_hidden === "boolean" || typeof value.hidden === "boolean" ? { hidden: value.is_hidden === true || value.hidden === true } : {}) };
 }
 export async function readInboxComments(ctx: InboxContext, network: InboxNetwork, postId: string, after = "", parentToken = "") {

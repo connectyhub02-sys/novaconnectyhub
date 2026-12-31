@@ -10,7 +10,7 @@ it.each([
   vi.stubEnv('SOCIAL_LARGE_UPLOADS_ENABLED', flag);
   vi.stubEnv('SOCIAL_LARGE_UPLOAD_ORGANIZATIONS', 'pilot');
   const uploads = serverModuleHarness<typeof import('@/lib/social/uploads')>('src/lib/social/uploads.ts');
-  const publishing = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {
+  const publishing = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {'./post-comments': { keepPostComments: async () => undefined },
     './uploads': uploads,
     '@/lib/meta/creative-studio': { creativeTariffs: async () => [] },
   });

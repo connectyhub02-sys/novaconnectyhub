@@ -10,7 +10,7 @@ import type {ContentMetrics} from '@/lib/meta/content-metrics';
 import {contentKindLabels,contentMatches,contentStatus,contentTabs,inKindFilter,inNetworkFilter,inPeriod,lengthLabel,localDay,youtubeSection,youtubeSections,type YoutubeSection,monthDays,remoteKind,withLiveCopy,type ContentKind,type ContentTab,type ContentPost,type ContentDelivery} from '@/lib/social/content-view';
 import {type Target,type VideoCheck} from '@/lib/social/publishing-policy';
 import {youtubeKind} from '@/lib/social/video-capabilities';
-import {socialNetworkVisible,type SocialShell} from '@/lib/social/policy';
+import {socialNetworkVisible,socialPath,type SocialShell} from '@/lib/social/policy';
 import {validSocialId,type SocialRemotePost as InboxPost} from '@/lib/social/insights-model';
 type InboxNetwork = Target;
 import {SocialPostInsights,type InsightDestination} from './social-post-insights';
@@ -341,7 +341,7 @@ function RowMenu({row,shell,onOpen,onManage,onGroup,onUngroup,onEdit,onRepublish
    {onEdit&&<DropdownMenuItem onSelect={onEdit}>Editar grupo / adicionar conteúdo</DropdownMenuItem>}
    {onUngroup&&<DropdownMenuItem onSelect={onUngroup}>Desfazer agrupamento</DropdownMenuItem>}
    {row.group.filter(p=>p.permalink&&!p.removed).map(p=><DropdownMenuItem key={`${p.network}:${p.id}`} asChild><a href={p.permalink ?? undefined} target="_blank" rel="noreferrer">Abrir no {names[p.network]}</a></DropdownMenuItem>)}
-   {row.group.some(p=>p.network==='facebook'||p.network==='instagram')&&<DropdownMenuItem asChild><Link href={shell==='admin'?'/admin/operacao/automacoes#comentarios':'/dashboard/automacoes#comentarios'}>Comentários e automações</Link></DropdownMenuItem>}
+   {row.group.some(p=>p.network==='facebook'||p.network==='instagram')&&<DropdownMenuItem asChild><Link href={socialPath(shell,'comentarios')}>Comentários e automações</Link></DropdownMenuItem>}
   </DropdownMenuContent></DropdownMenu>;
 }
 function ColumnPicker({columns,onChange}:{columns:MetricKey[];onChange:(c:MetricKey[])=>void}){

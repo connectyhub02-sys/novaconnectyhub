@@ -58,7 +58,8 @@ export async function PUT(request: Request) {
   try {
     const { client, company, agent, internal } = await context(request);
     const body = await request.json();
-    const config = normalizeSocialAutomations(body.config);
+    // The Direct screen sends only its own part: rules changed meanwhile in Comentários stay as they are.
+    const config = normalizeSocialAutomations(body.followUp ? { ...agent.metadata?.social_automations, followUp: body.followUp } : body.config);
     const active = config.rules.filter((rule) => rule.enabled);
     if (active.length || config.followUp?.enabled) {
       const availability = await loadAgentChannelAvailability(

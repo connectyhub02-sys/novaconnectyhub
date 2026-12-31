@@ -52,7 +52,7 @@ const tabs = [
   ["queue", "Simulador de SDR", ListOrdered],
   ["contacts", "Contatos", GoogleContactsIcon],
   ["drive", "Drive", GoogleDriveIcon],
-  ["meet", "Pós-reunião", GoogleMeetIcon],
+  ["meet", "Reuniões realizadas", GoogleMeetIcon],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 const purpose = {

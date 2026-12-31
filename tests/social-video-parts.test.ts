@@ -46,7 +46,7 @@ it('sends one part at a time, in order, and stops at the one that failed', async
   const writes: Record<string, unknown>[] = [], cutsAsked: unknown[] = []; let fail = false;
   const client = { rpc: async () => ({ data: [structuredClone(delivery)] }), from: () => { const q = { select: () => q, eq: () => q, update: (v: Record<string, unknown>) => { writes.push(structuredClone(v)); delivery.progress = structuredClone(v.progress) as typeof delivery.progress; return q; }, single: async () => ({ data: { draft: { targets: ['facebook_story'], parts: ['facebook_story'] } as Partial<SocialDraft>, state: 'approved' } }), maybeSingle: async () => ({ data: { id: 'x' } }) }; return q; } };
   class PublishError extends Error {}
-  const publishing = serverModuleHarness<typeof import('../src/lib/social/publishing')>('src/lib/social/publishing.ts', {
+  const publishing = serverModuleHarness<typeof import('../src/lib/social/publishing')>('src/lib/social/publishing.ts', {'./post-comments': { keepPostComments: async () => undefined },
     '@/lib/supabase/service': { createServiceClient: () => client }, '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: async () => {} }, '@/lib/billing/publishing-service-access': { assertPublishingContract: async () => {} },
     './publishing-policy': { parseSocialDraft: (x: unknown) => x, videoBlocks: () => [], destinationMediaId: () => 'media' },
     './whatsapp-extra': whatsappExtra, './media': { socialMedia: async () => ({ check: check(75) }), whatsappFiles: async () => [] },

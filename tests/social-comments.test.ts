@@ -22,7 +22,7 @@ beforeEach(() => db.exec(`delete from organizations;delete from social_connectio
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
 const comment = (id: string, extra: Partial<model.NetworkComment> = {}): model.NetworkComment => ({ id, postId: 'video01', postTitle: 'Meu vídeo', parentId: null, author: 'Ana', text: 'Qual o preço?', permalink: null, canReply: true, publishedAt: ago(1), ownerReply: null, ...extra });
 class CommentNetworkError extends Error { constructor(m: string, public kind = 'refused') { super(m); } }
-function setup(options: { read?: () => model.NetworkComment[]; send?: (id: string, text: string) => string; write?: (text: string) => unknown; account?: string; scopes?: string[] } = {}) {
+function setup(options: { read?: () => model.NetworkComment[]; send?: (id: string, text: string) => string; write?: (text: string) => unknown; account?: string; scopes?: string[]; off?: string[] } = {}) {
   const base = pgliteClient(db), client = { ...base, rpc: async (_n: string, a: { p_limit: number; p_lease: string }) => ({ data: (await db.query('select * from claim_social_comments($1,$2)', [a.p_limit, a.p_lease])).rows, error: null }) };
   const send = vi.fn(async (_n: string, _t: string, _a: string, c: { id: string }, text: string) => options.send ? options.send(c.id, text) : 'resposta1');
   const write = vi.fn(async (i: { comment: { text: string } }) => options.write ? options.write(i.comment.text) : { answer: true, text: 'Oi, Ana! O valor está no catálogo.' });
@@ -30,6 +30,7 @@ function setup(options: { read?: () => model.NetworkComment[]; send?: (id: strin
     'node:crypto': crypto, './comments-model': model, '@/lib/meta/organic-publishing-access': { assertOrganicPublishingAccess: async () => {} },
     './comment-agent': { commentAgents: async () => [{ id: agent, name: 'Agente', persona_name: 'Bia' }], writeCommentReply: write },
     './comment-networks': { CommentNetworkError, readNetworkComments: async () => options.read?.() ?? [], sendCommentReply: send },
+    './post-comments': { postsWithCommentsOff: async () => new Set(options.off ?? []) },
     './provider-availability': { socialCommentsEnabled: () => true },
     './publishers': { socialToken: async () => ({ token: 't', accountId: options.account ?? 'canal', connectionId: link, scopes: options.scopes ?? [force] }) },
   });
@@ -128,4 +129,9 @@ it('separa falta de permissão, limite, recusa e envio sem confirmação', async
   const refused = (status: number, reason: string) => () => Response.json({ error: { code: status, errors: [{ reason }] } }, { status });
   expect(await kind(refused(403, 'quotaExceeded'))).toBe('retry'); expect(await kind(refused(403, 'insufficientPermissions'))).toBe('permission'); expect(await kind(refused(403, 'commentsDisabled'))).toBe('refused');
   expect(await kind(() => new Response('', { status: 503 }))).toBe('uncertain'); expect(await kind(() => { throw Error('rede'); })).toBe('uncertain');
+});
+it('não responde a publicação em que o dono desligou os comentários', async () => {
+  const s = setup({ read: () => [comment('c1'), comment('c2', { postId: 'video02' })], off: ['video01'] }); await on(s, 'auto');
+  expect(await s.api.runDueComments(s.client)).toMatchObject({ answered: 1 });
+  expect((await rows()).map(r => [r.comment_id, r.state])).toEqual([['c1', 'open'], ['c2', 'answered']]);
 });

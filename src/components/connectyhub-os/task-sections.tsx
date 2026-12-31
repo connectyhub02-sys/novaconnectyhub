@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Activity, BarChart3, Bell, CircleDollarSign, History, Megaphone, Workflow, Zap } from "lucide-react";
-import { InstagramBrandIcon, FacebookBrandIcon, WhatsAppBrandIcon, MessengerBrandIcon } from "@/components/marketing/brand-icons";
+import { Activity, BarChart3, Bell, CircleDollarSign, History, Megaphone, MessagesSquare, Zap } from "lucide-react";
+import { InstagramBrandIcon, WhatsAppBrandIcon, MessengerBrandIcon } from "@/components/marketing/brand-icons";
 import { cn } from "@/lib/utils";
 
 const groups = [
@@ -13,9 +13,8 @@ const groups = [
     { id:"pedidos", label:"Avisos de pedidos", icon:<Bell className="size-4 text-amber-600"/> },
   ]},
   { title:"Instagram e Facebook", items:[
-    { id:"comentarios", label:"Comentários", icon:<><InstagramBrandIcon size={17}/><FacebookBrandIcon size={17}/></> },
-    { id:"respostas", label:"Regras de resposta", icon:<Workflow className="size-4 text-pink-600"/> },
     { id:"direct", label:"Direct e Messenger", icon:<><InstagramBrandIcon size={17}/><MessengerBrandIcon size={17}/></> },
+    { id:"comentarios", label:"Comentários", icon:<MessagesSquare className="size-4 text-cyan-600"/> },
   ]},
   { title:"Acompanhamento", items:[
     { id:"atividade", label:"Atividade ao vivo", icon:<Activity className="size-4 text-emerald-600"/> },
@@ -46,7 +45,7 @@ export function useAutomationMenu(platform: boolean) {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1) ||
     (new URLSearchParams(window.location.search).get("origem") === "plataforma" ? "fluxos" : ""), () => "");
   const sections = groups.filter(group => platform || !("adminOnly" in group && group.adminOnly));
-  const key = hash === "redes-sociais" ? "comentarios" : hash;
+  const key = hash === "redes-sociais" || hash === "respostas" ? "comentarios" : hash;
   const active = sections.flatMap(group => [...group.items]).find(item => item.id === key) ?? groups[0].items[0];
   const menu = <nav aria-label="Seções de automações" className="min-w-0 self-start rounded-2xl border border-slate-200 bg-white p-2 shadow-sm @4xl:sticky @4xl:top-4 @4xl:max-h-[calc(100dvh-7rem)] @4xl:overflow-y-auto">
     <label className="flex items-center gap-2 px-2 @4xl:hidden">

@@ -1,6 +1,7 @@
 import { videoCompatibility } from './video-capabilities';
 import { parseContentOrigin, type ContentReference } from './content-groups-model';
 import { isMoment } from './video-parts';
+import { parsePostComments, type PostComments } from './post-comments-model';
 import { isWhatsapp, parseWhatsappChoice, type WhatsappChoice } from './whatsapp-extra';
 export const targets = [
  'instagram',
@@ -67,6 +68,8 @@ export type SocialDraft = {
  gallery?: string[];
  /** Already published posts with this same content: the new one joins their group when it goes live. */
  origin?: ContentReference[];
+ /** What happens with the comments of this post. Without it, each network follows its own setting. */
+ comments?: PostComments;
 };
 /** Networks that take photos through the publication queue, and how many fit in one post. */
 export const photoLimits = { x: 4, threads: 20, linkedin: 20 } as const;
@@ -157,6 +160,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
  }
  if(b.parts!==undefined&&(!Array.isArray(b.parts)||b.parts.some(t=>!isMoment(t))))throw Error('A divisão em partes vale para Stories e Status.');
  if(b.gallery!==undefined&&(!Array.isArray(b.gallery)||b.gallery.length>19||b.gallery.some(id=>typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))||b.targets.some(t=>!takesQueuedPhotos(t)||b.gallery!.length>=photoLimits[t])))throw Error('Estas fotos não cabem em uma das redes escolhidas.');
+ const comments=parsePostComments(b.comments,b.targets);
  const parts=[...new Set(b.parts??[])].filter(t=>b.targets.includes(t));
  if(b.facebookFormat!==undefined&&!['reel','video'].includes(b.facebookFormat))throw Error('Formato Facebook inválido.');
  return {
@@ -166,6 +170,7 @@ export function parseSocialDraft(raw: unknown): SocialDraft {
   ...(wa?{whatsapp:wa}:{}),
   ...(Object.keys(trims).length?{trims}:{}),
   ...(parts.length?{parts}:{}),
+  ...(comments?{comments}:{}),
   ...(b.gallery?{gallery:b.gallery}:{}),
   ...(b.origin!==undefined?{origin:parseContentOrigin(b.origin)}:{}),
   mediaId:b.mediaId,title:b.title.trim(),caption:b.caption,...(hashtags?{hashtags}:{}),targets:b.targets,captions,mediaIds,titles,timezone:b.timezone,

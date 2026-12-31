@@ -7,6 +7,7 @@ function fixture(
   block?: "pause" | "optout" | "approval" | "foreign",
   automation?: commentAutomations.CommentAutomation,
   saved = automation,
+  automationPart?: string,
 ) {
   const scopes: Array<[string, string, unknown]> = [];
   const client = {
@@ -86,6 +87,7 @@ function fixture(
         conversationId: "conversation",
         channel: automation ? "instagram_comments" : "instagram_direct",
         automation,
+        automationPart,
       }),
     scopes,
   };
@@ -115,6 +117,13 @@ describe("autonomous social send revalidation", () => {
       fixture(undefined, rule, { ...rule, text: "Alterado" }).run(),
     ).rejects.toThrow("Automação alterada");
     await expect(fixture("optout", rule).run()).rejects.toThrow();
+  });
+  it("allows the public part only while the rule still asks for it", async () => {
+    const rule = commentAutomations.normalizeSocialAutomations({ rules: [{ id: "offer", name: "Offer", enabled: true, trigger: "any_comment", action: "private_message", text: "Material", requireApproval: false, publicReply: true }] }).rules[0];
+    expect(await fixture(undefined, rule, rule, "public").run()).toMatchObject({ allowPublicReplies: true, allowPrivateReplies: false });
+    expect(await fixture(undefined, rule).run()).toMatchObject({ allowPublicReplies: false, allowPrivateReplies: true });
+    const without = { ...rule, publicReply: false };
+    await expect(fixture(undefined, without, without, "public").run()).rejects.toThrow();
   });
   it.each(["pause", "optout", "approval", "foreign"] as const)(
     "blocks when %s changes after generation",

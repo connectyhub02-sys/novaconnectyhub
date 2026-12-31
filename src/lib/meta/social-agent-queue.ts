@@ -2,7 +2,9 @@ import { normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior
 import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { createHash } from "node:crypto";
+import { facebookNumbers } from "@/lib/social/content-groups-model";
 import {
+  commentRuleRank,
   matchCommentAutomation,
   storedCommentAutomation,
   normalizeSocialAutomations,
@@ -74,6 +76,7 @@ export type MetaSocialAgentQueueResult =
         | "plan_blocked"
         | "duplicate_comment"
         | "automation_no_match"
+        | "post_off"
         | "automation_ended";
       triggerSource?: MetaSocialAgentEventName;
     };
@@ -122,6 +125,9 @@ export async function enqueueMetaSocialAgentRun(input: {
   );
   if (continuation && !continuation.continueWithAgent)
     return { status: "skipped", reason: "automation_ended" };
+  const postAliases = commentPostAliases(input.snapshot);
+  if (await commentsOffForPost(input.client, input.integration.organization_id, input.snapshot, postAliases))
+    return { status: "skipped", reason: "post_off" };
   const agent = continuation
     ? await loadAgent(
         input.client,
@@ -133,6 +139,7 @@ export async function enqueueMetaSocialAgentRun(input: {
         channel: input.snapshot.channel,
         text: input.snapshot.textContent,
         postId: input.snapshot.sourcePostId,
+        postAliases,
       });
 
   if (!agent) {
@@ -145,6 +152,7 @@ export async function enqueueMetaSocialAgentRun(input: {
       channel: input.snapshot.channel,
       text: input.snapshot.textContent,
       postId: input.snapshot.sourcePostId,
+      postAliases,
     },
   );
   if (
@@ -351,7 +359,8 @@ export async function processMetaSocialAgentRun(input: {
   const config = normalizeAgentChannelConfig(
     readRecord(agent.metadata)?.multichannel_config,
   );
-  const automation = storedCommentAutomation(metadata.comment_automation);
+  const publicPart = metadata.comment_automation_part === "public";
+  const automation = storedCommentAutomation(metadata.comment_automation, metadata.comment_automation_part);
   const followUp = metadata.social_follow_up
     ? normalizeSocialAutomations({ followUp: metadata.social_follow_up })
         .followUp
@@ -420,7 +429,8 @@ export async function processMetaSocialAgentRun(input: {
             ? metadata.conversationId
             : null,
         channel,
-        automation,
+        automation: metadata.comment_automation,
+        automationPart: metadata.comment_automation_part,
         preparing: true,
         followUpMetadata: followUp ? metadata : undefined,
       });
@@ -436,7 +446,7 @@ export async function processMetaSocialAgentRun(input: {
         instruction: followUp
           ? `${runtimeInstruction}\nFaça um único follow-up da conversa, sem inventar fatos ou urgência. ${followUp.instruction}`
           : automation
-            ? `${runtimeInstruction}\nOrientação da automação: ${automation.text}`
+            ? `${runtimeInstruction}${publicPart ? "\nA pessoa acabou de receber no privado o que pediu neste comentário. Responda em público numa frase curta e diferente a cada vez, avisando que a mensagem está no privado dela, sem repetir o conteúdo nem o link." : ""}${automation.text ? `\nOrientação da automação: ${automation.text}` : ""}`
             : runtimeInstruction,
       });
       suggestedReplyText = generated.text;
@@ -571,6 +581,7 @@ async function findOrganizationMultichannelAgent(
     channel: MetaSocialChannel;
     text?: string | null;
     postId?: string | null;
+    postAliases?: string[];
   },
 ) {
   const query = client.from("agent_registry").select("id, status, requires_human_approval, metadata");
@@ -591,18 +602,21 @@ async function findOrganizationMultichannelAgent(
   }
 
   const agents = ((data ?? []) as AgentRow[]).filter(canAttendSocial);
-  const matchingAgent = agents.find(
-    (agent) =>
-      normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[
-        input.channel
-      ].enabled &&
-      matchCommentAutomation(agent.metadata?.social_automations, {
+  // Two agents may have rules for the same comment: the most specific one answers, alone.
+  const [best] = agents
+    .filter((agent) => normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[input.channel].enabled)
+    .map((agent) => ({
+      agent,
+      rule: matchCommentAutomation(agent.metadata?.social_automations, {
         channel: input.channel,
         text: input.text ?? null,
         postId: input.postId ?? null,
+        postAliases: input.postAliases,
       }),
-  );
-  if (matchingAgent) return matchingAgent;
+    }))
+    .filter((item) => item.rule)
+    .sort((a, b) => commentRuleRank(b.rule!) - commentRuleRank(a.rule!));
+  if (best) return best.agent;
   return socialAttendant(agents, input.channel) ?? agents[0] ?? null;
 }
 
@@ -869,7 +883,53 @@ function readNumber(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
-function stableCommentRunId(org: string, messageId: string) {
+/** The numbers a Facebook video also has, from the link that comes with the comment. */
+function commentPostAliases(snapshot: MetaCrmSnapshot) {
+  const post = readRecord(readRecord(snapshot.metadata?.value)?.post);
+  const link = post?.permalink_url;
+  return snapshot.channel === "facebook_comments" && typeof link === "string"
+    ? facebookNumbers(link).filter((id) => id !== snapshot.externalAccountId)
+    : [];
+}
+
+/** The owner chose no automatic answer for this publication. */
+async function commentsOffForPost(client: SupabaseClient, organizationId: string, snapshot: MetaCrmSnapshot, aliases: string[]) {
+  const ids = [snapshot.sourcePostId, ...aliases].filter((id): id is string => Boolean(id));
+  if (!snapshot.channel.endsWith("comments") || !ids.length) return false;
+  const found = await client
+    .from("social_post_comments")
+    .select("post_id,other_id")
+    .eq("organization_id", organizationId)
+    .eq("network", snapshot.channel === "instagram_comments" ? "instagram" : "facebook")
+    .eq("mode", "off")
+    .not("post_id", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (found.error) throw new Error("Não foi possível conferir a escolha desta publicação.");
+  return (found.data as { post_id: string; other_id: string | null }[]).some((row) => ids.includes(row.post_id) || Boolean(row.other_id && ids.includes(row.other_id)));
+}
+
+/** The second answer of a rule: same comment, same agent, in public. The fixed id never lets it go twice. */
+export async function enqueuePublicCommentReply(client: SupabaseClient, run: { agent_id: string; organization_id: string; metadata: JsonRecord | null }) {
+  const from = readRecord(run.metadata) ?? {};
+  const channel = readMetaSocialChannel(from.channel);
+  const messageId = typeof from.providerMessageId === "string" ? from.providerMessageId : "";
+  if (!channel?.endsWith("comments") || !messageId || from.comment_automation_part) return null;
+  const metadata: JsonRecord = {
+    ...Object.fromEntries(["organizationIntegrationId", "integrationEventId", "externalAccountId", "externalUserId", "externalUsername", "providerChatId", "providerMessageId", "sourcePostId", "sourceCommentId", "textContentPreview", "occurredAt", "messageType", "leadId", "conversationId", "messageId", "channel", "comment_automation"].filter((key) => key in from).map((key) => [key, from[key]])),
+    comment_automation_part: "public",
+  };
+  const saved = await client.from("agent_runs").insert({
+    id: stableCommentRunId(run.organization_id, `${messageId}:public`), agent_id: run.agent_id, organization_id: run.organization_id, run_status: "queued",
+    trigger_source: metaSocialCommentReceivedEventName, input_summary: "Resposta pública depois da mensagem privada", cost_credits: 0, metadata,
+  }).select("id").single<{ id: string }>();
+  if (saved.error?.code === "23505") return null;
+  if (saved.error || !saved.data) throw new Error("Não foi possível preparar a resposta pública.");
+  await dispatchMetaSocialAgentRun(client, { runId: saved.data.id, organizationId: run.organization_id, conversationId: String(from.conversationId ?? ""), messageId: String(from.messageId ?? ""), channel, triggerSource: metaSocialCommentReceivedEventName, metadata });
+  return saved.data.id;
+}
+
+export function stableCommentRunId(org: string, messageId: string) {
   const hex = createHash("sha256")
     .update(`meta-comment:${org}:${messageId}`)
     .digest("hex")

@@ -27,6 +27,7 @@ import {
 } from "@/lib/meta/social-agent-policy";
 import { processScheduledMetaOrganicPosts } from "@/lib/meta/organic-publishing";
 import { processSocialDeliveries } from "@/lib/social/publishing";
+import { applyPostComments } from "@/lib/social/post-comments";
 import { maintainSocialConnections } from "@/lib/social/maintenance";
 import { syncSocialInsights } from "@/lib/social/insights-storage";
 import { processScheduledWhatsappOutbounds } from "@/lib/whatsapp/channel-operations";
@@ -416,6 +417,7 @@ export const connectyhubSocialDeliverySweep = inngest.createFunction(
       await step.sleep(`wait-for-provider-${attempt}`, '15s');
       results = await step.run(`confirm-provider-${attempt}`, processSocialDeliveries);
     }
+    await step.run("apply-post-comment-choices", () => applyPostComments(createServiceClient()));
     return results;
   },
 );

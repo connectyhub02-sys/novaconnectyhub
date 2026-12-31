@@ -28,7 +28,7 @@ export function AdAutoReply({ companyId, postId, network, adName }: { companyId?
       if (!live) return;
       const cfg = d.config as SocialAutomationsConfig; setConfig(cfg);
       setRule(cfg.rules.find(x => x.postIds.includes(postId)) ?? { id: ruleId(postId), name: `Anúncio: ${adName}`.slice(0, 80), enabled: true, platform: network, trigger: "any_comment", keywords: [], postIds: [postId],
-        action: "private_message", text: "Oi! Vi seu comentário no nosso anúncio. Te mandei os detalhes por aqui 😊", buttonTitle: "", buttonUrl: "", continueWithAgent: true, requireApproval: false });
+        action: "private_message", text: "Oi! Vi seu comentário no nosso anúncio. Te mandei os detalhes por aqui 😊", buttonTitle: "", buttonUrl: "", continueWithAgent: true, requireApproval: false, publicReply: false, publicText: "" });
       setError("");
     }).catch(e => { if (live) setError(e instanceof Error ? e.message : "Falha ao carregar."); });
     return () => { live = false; };

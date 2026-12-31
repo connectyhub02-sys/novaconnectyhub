@@ -14,7 +14,7 @@ export const googleTools = {
     slug: "contatos",
   },
   meet: {
-    title: "Pós-reunião",
+    title: "Reuniões realizadas",
     parent: "Agenda",
     client: "/dashboard/agenda",
     admin: "/admin/operacao/agenda",

@@ -145,7 +145,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "3b958630f0"
+      "stamp": "3af1451e4d"
     },
     "/admin/conexoes": {
       "removed": false,
@@ -173,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "0d2f547e0a"
+      "stamp": "960b954185"
     },
     "/admin/conexoes/tiktok-empresas": {
       "removed": false,
@@ -395,13 +395,13 @@
     },
     "/admin/operacao/agenda/pos-reuniao": {
       "removed": false,
-      "title": "Pós-reunião",
+      "title": "Reuniões realizadas",
       "apiReferences": [
         "/api/dashboard/integrations/meta/whatsapp/lists",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "871bed12d2"
+      "stamp": "710ea41a17"
     },
     "/admin/operacao/automacoes": {
       "removed": false,
@@ -573,6 +573,7 @@
       "apiReferences": [
         "/api/admin/whatsapp/internal/channels",
         "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/integrations/meta/live-dispatch",
         "/api/dashboard/meta-ad-image",
         "/api/dashboard/meta-ad-preview",
         "/api/dashboard/meta-ads-gallery",
@@ -582,6 +583,8 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
+        "/api/dashboard/meta-social/content",
+        "/api/dashboard/meta-social/reply",
         "/api/dashboard/meta-trends",
         "/api/dashboard/social/comments",
         "/api/dashboard/social/content",
@@ -601,7 +604,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "10b96cc86f"
+      "stamp": "a1954d122f"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -698,7 +701,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "7ed4111ede"
+      "stamp": "e396c0aec0"
     },
     "/admin/trafego": {
       "removed": false,
@@ -757,7 +760,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "6bc87e959c"
+      "stamp": "b3cbd6b0a7"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -793,7 +796,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "fc1c327af7"
+      "stamp": "307bbeb6cf"
     },
     "/dashboard/agenda": {
       "removed": false,
@@ -804,7 +807,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "13f17111bd"
+      "stamp": "baf12e8653"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -852,7 +855,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "76411dbb83"
+      "stamp": "8050208de4"
     },
     "/dashboard/atendimento": {
       "removed": false,
@@ -885,27 +888,14 @@
       "apiReferences": [
         "/api/admin/automations",
         "/api/admin/automations/renewal-policy",
-        "/api/dashboard/attendance/channels",
-        "/api/dashboard/attendance/history",
-        "/api/dashboard/attendance/live",
         "/api/dashboard/automations",
         "/api/dashboard/automations/monitor",
-        "/api/dashboard/conversations/handoff",
-        "/api/dashboard/conversations/reply",
         "/api/dashboard/integrations/meta/live-dispatch",
-        "/api/dashboard/lead-journey",
-        "/api/dashboard/lead-returns",
-        "/api/dashboard/leads/reset",
-        "/api/dashboard/meta-social",
-        "/api/dashboard/meta-social/content",
-        "/api/dashboard/meta-social/reply",
         "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-approvals",
         "/api/dashboard/social-automations",
-        "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "96f0c04646"
+      "stamp": "f199bbb5f7"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -1050,7 +1040,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "fb262eae31"
+      "stamp": "43cd8cf52b"
     },
     "/dashboard/integracoes": {
       "removed": false,
@@ -1078,7 +1068,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "6b3f3bd21e"
+      "stamp": "8f79e0c291"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1094,7 +1084,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voice-pilot/recording"
       ],
-      "stamp": "fe0b832a80"
+      "stamp": "7b4a6bfe64"
     },
     "/dashboard/links": {
       "removed": false,
@@ -1169,7 +1159,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "7036512ab6"
+      "stamp": "9f237cbc26"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1297,6 +1287,7 @@
       "apiReferences": [
         "/api/admin/whatsapp/internal/channels",
         "/api/dashboard/integrations/meta/connect",
+        "/api/dashboard/integrations/meta/live-dispatch",
         "/api/dashboard/meta-ad-image",
         "/api/dashboard/meta-ad-preview",
         "/api/dashboard/meta-ads-gallery",
@@ -1306,6 +1297,8 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic",
         "/api/dashboard/meta-organic/media",
+        "/api/dashboard/meta-social/content",
+        "/api/dashboard/meta-social/reply",
         "/api/dashboard/meta-trends",
         "/api/dashboard/social/comments",
         "/api/dashboard/social/content",
@@ -1325,7 +1318,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "acff1826cd"
+      "stamp": "724545a745"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1403,7 +1396,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "a0eab59650"
+      "stamp": "5cd2d07cd9"
     },
     "/dashboard/voz": {
       "removed": false,

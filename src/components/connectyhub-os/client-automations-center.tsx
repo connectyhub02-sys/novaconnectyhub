@@ -236,7 +236,7 @@ export function ClientAutomationsCenter({
           {section==="status" && <LeadStatusInteractionPanel key={selectedCompanyId} companyId={selectedCompanyId}/>}
           {section==="atividade" && <FollowUpActivity key={selectedCompanyId} companyId={selectedCompanyId}/>}
           {section==="resultados" && <FollowUpResults key={selectedCompanyId} companyId={selectedCompanyId}/>}
-          <div hidden={!["comentarios","respostas","direct"].includes(section)}>
+          <div hidden={!["comentarios","direct"].includes(section)}>
             {socialAgents===null ? <p role="alert">Não foi possível consultar os agentes das redes sociais.</p> :
               <SocialAutomationArea key={selectedCompanyId} section={section} companyId={selectedCompanyId} internal={!!platform} agents={socialAgents ?? agents}/>}
           </div>

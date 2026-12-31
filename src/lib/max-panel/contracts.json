@@ -3795,6 +3795,7 @@
   "GET": {},
   "PUT": {
    "fields": [
+    "followUp",
     "config"
    ],
    "actions": {
@@ -3817,27 +3818,41 @@
     "companyId"
    ],
    "actions": {
+    "post-off": [],
+    "post-on": [
+     "postId",
+     "title"
+    ],
     "suggest": [
      "id",
      "agentId"
     ],
-    "sync": [],
     "settings": [
+     "*",
      "mode",
      "agentId",
      "instruction",
      "consent"
     ],
+    "rule": [
+     "agentId",
+     "rule"
+    ],
+    "rule-delete": [
+     "id"
+    ],
     "reply": [
      "id",
-     "text"
+     "text",
+     "requestId"
     ],
     "skip": [
      "id"
     ],
     "reopen": [
      "id"
-    ]
+    ],
+    "sync": []
    }
   }
  },
@@ -3896,7 +3911,8 @@
     "text",
     "link",
     "whatsapp",
-    "timezone"
+    "timezone",
+    "comments"
    ]
   }
  },

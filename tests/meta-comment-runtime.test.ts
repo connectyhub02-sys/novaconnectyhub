@@ -1,10 +1,11 @@
+import * as crypto from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 import * as automations from "../src/lib/meta/comment-automations";
 import * as channels from "../src/lib/agents/multichannel";
 import * as policy from "../src/lib/meta/social-agent-policy";
 
-function fixture(stale = false) {
+function fixture(stale = false, part?: "public") {
   const rule = automations.normalizeSocialAutomations({
     rules: [
       {
@@ -15,6 +16,8 @@ function fixture(stale = false) {
         action: "private_message",
         text: "Aqui está seu material",
         requireApproval: false,
+        publicReply: true,
+        publicText: "Convide para seguir",
       },
     ],
   }).rules[0];
@@ -23,6 +26,7 @@ function fixture(stale = false) {
     messageId: "message",
     conversationId: "conversation",
     comment_automation: rule,
+    ...(part ? { comment_automation_part: part } : {}),
   };
   const run = {
     id: "run",
@@ -65,7 +69,7 @@ function fixture(stale = false) {
       return q;
     },
   };
-  const generate = vi.fn();
+  const generate = vi.fn(async (input: { metadata: unknown; instruction: string }) => ({ text: "Te mandei no direct!", metadata: input.metadata }));
   const dispatch = vi.fn();
   const guard = vi.fn(async () => {
     if (stale) throw new Error("Rule disabled");
@@ -118,4 +122,30 @@ describe("comment automation runtime", () => {
     expect(f.dispatch).not.toHaveBeenCalled();
     expect(f.generate).not.toHaveBeenCalled();
   });
+  it("writes the public answer that follows the private message, checked as its own part", async () => {
+    const f = fixture(false, "public");
+    expect(await f.process()).toMatchObject({ status: "completed" });
+    expect(f.generate.mock.calls[0][0].instruction).toMatch(/privado[\s\S]*Convide para seguir/);
+    expect(f.guard).toHaveBeenCalledWith(expect.objectContaining({ automationPart: "public" }));
+    expect(f.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_approved_reply_text: "Te mandei no direct!" }) }));
+  });
+});
+
+describe("the public answer after the private message", () => {
+  const from = { channel: "instagram_comments", providerMessageId: "instagram_comments:9", messageId: "m", conversationId: "c", sourceCommentId: "9", meta_dispatch_status: "sent", ready_for_meta_dispatch: true, social_approved_reply_text: "Material", comment_automation: { id: "offer" } };
+  function queue() {
+    const rows = new Map<string, Record<string, unknown>>(), send = vi.fn(async () => undefined);
+    const client = { from: () => ({ insert: (row: Record<string, unknown>) => ({ select: () => ({ single: async () => { const id = String(row.id); if (rows.has(id)) return { data: null, error: { code: "23505" } }; rows.set(id, row); return { data: { id }, error: null }; } }) }) }) };
+    const api = serverModuleHarness<typeof import("../src/lib/meta/social-agent-queue")>("src/lib/meta/social-agent-queue.ts", { "node:crypto": crypto, "../inngest/client": { inngest: { send } }, "./social-agent-policy": policy, "./comment-automations": automations, "../agents/multichannel": channels });
+    return { rows, send, run: (metadata: Record<string, unknown> = from) => api.enqueuePublicCommentReply(client as never, { agent_id: "a", organization_id: "o", metadata }) };
+  }
+  it("starts once, without carrying the private text or its sending state", async () => {
+    const q = queue();
+    expect(await q.run()).toBeTruthy(); expect(await q.run()).toBeNull();
+    expect(q.send).toHaveBeenCalledTimes(1);
+    const [row] = [...q.rows.values()] as { metadata: Record<string, unknown> }[];
+    expect(row.metadata).toMatchObject({ comment_automation_part: "public", sourceCommentId: "9" });
+    for (const key of ["meta_dispatch_status", "ready_for_meta_dispatch", "social_approved_reply_text"]) expect(row.metadata).not.toHaveProperty(key);
+  });
+  it("never answers its own public part", async () => { expect(await queue().run({ ...from, comment_automation_part: "public" })).toBeNull(); });
 });

@@ -1,3 +1,4 @@
+import { automationPlaces, postAutomationIssue } from './post-comments-model';
 import { parseSocialDraft, type CreatorInfo, type SocialDraft } from './publishing-policy';
 
 export type ComposerIssue = { field: string; message: string };
@@ -35,6 +36,8 @@ export function composerIssues(draft: SocialDraft, options: {
     if (draft.tiktok.branded && draft.tiktok.privacy === 'SELF_ONLY') issues.push({ field: 'publication-privacy', message: 'Parceria paga não pode usar a privacidade Somente eu.' });
     if (!draft.tiktok.consent) issues.push({ field: 'publication-consent', message: 'Confirme a autorização de envio deste conteúdo ao TikTok.' });
   }
+  const comments = draft.comments?.mode === 'automation' && automationPlaces(draft.targets).length ? postAutomationIssue(draft.comments) : null;
+  if (comments) issues.push({ field: 'publication-comments', message: comments });
   if (!issues.length) {
     try { parseSocialDraft(draft); }
     catch (error) { issues.push({ field: draft.targets.includes('youtube') ? 'publication-youtube' : 'publication-title', message: error instanceof Error ? error.message : 'Confira os dados da publicação.' }); }

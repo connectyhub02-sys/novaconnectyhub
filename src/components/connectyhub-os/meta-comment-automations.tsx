@@ -96,6 +96,8 @@ export function MetaCommentAutomations({
       buttonUrl: "",
       continueWithAgent: action === "private_message",
       requireApproval: true,
+      publicReply: false,
+      publicText: "",
     };
     setConfig((current) => ({ ...current, rules: [...current.rules, next] }));
     setSelected(id);
@@ -123,7 +125,7 @@ export function MetaCommentAutomations({
       const response = await fetch(endpoint, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ config }),
+        body: JSON.stringify(followUpOnly ? { followUp: config.followUp } : { config }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);

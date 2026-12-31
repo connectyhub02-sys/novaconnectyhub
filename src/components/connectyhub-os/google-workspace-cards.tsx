@@ -54,7 +54,7 @@ const tools = {
     label: "Presença e resumo",
     usage:
       "Consulte a presença nas reuniões encerradas e registre o resumo e o próximo passo na ficha do contato. Para criar links de novas reuniões, configure o Google Agenda.",
-    open: "Abrir Pós-reunião",
+    open: "Abrir Reuniões realizadas",
   },
 } as const;
 

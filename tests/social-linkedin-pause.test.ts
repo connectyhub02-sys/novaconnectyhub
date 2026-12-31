@@ -12,7 +12,7 @@ function fixture(progress: Record<string, unknown> = {}, state = 'approved') {
       single: async () => ({ data: { draft, state, revision: 1, id: 'c', status: 'connected', accounts: [{ id: 'a', name: 'Página' }], selected_account_id: 'a' }, error: null }) }; return q;
   };
   const client = { from, rpc: vi.fn(async () => ({ data: [delivery], error: null })) };
-  const mod = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {
+  const mod = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {'./post-comments': { keepPostComments: async () => undefined },
     '@/lib/supabase/service': { createServiceClient: () => client }, '@/lib/billing/publishing-service-access': { assertPublishingContract: async () => {} },
     './publishing-policy': { ...policy, videoBlocks: () => [], autoAdaptSpec: () => null, canSplit: () => false }, './whatsapp-extra': whatsappExtra,
     './media': { socialMedia: media, checkStoredVideo: vi.fn(), whatsappFiles: vi.fn() },

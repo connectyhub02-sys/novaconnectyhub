@@ -55,6 +55,7 @@ import {
 import { SocialBrandMark } from './social-brand-marks';
 import { SocialVideoFilePicker } from './social-video-file-picker';
 import { DateTimePicker } from './date-time-picker';
+import { PostCommentsChoice } from './post-comments-choice';
 import { SocialVideoPhonePreview } from './social-video-phone-preview';
 
 export type StudioMediaItem = {
@@ -244,6 +245,7 @@ export function SocialVideoStudioComposer({
   const [finalConfirm, setFinalConfirm] = useState(false);
   const [refreshRetryNeeded, setRefreshRetryNeeded] = useState(false);
 
+  const onChangeComments = (comments: SocialDraft['comments']) => onChangeDraft({ comments });
   const uploadsUrl = `/api/dashboard/social/uploads?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
   const publishingUrl = `/api/dashboard/social/publishing?shell=${shell}&companyId=${encodeURIComponent(companyId)}`;
 
@@ -1426,6 +1428,8 @@ export function SocialVideoStudioComposer({
                   </div>
                 )}
               </section>
+
+              {!data?.threadsReview && <div id="publication-comments" tabIndex={-1}><PostCommentsChoice key={companyId} shell={shell} companyId={companyId} targets={draft.targets} value={draft.comments} onChange={onChangeComments}/></div>}
 
               {/* 3. Network-specific settings side-by-side on desktop (ONLY for TikTok, YouTube and Meta; WhatsApp lives inline above) */}
               {draft.targets.length > 0 && (() => {

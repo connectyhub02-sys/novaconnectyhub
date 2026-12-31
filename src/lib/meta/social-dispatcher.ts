@@ -238,6 +238,7 @@ export async function processApprovedMetaSocialDispatch(input: {
               conversationId: readString(metadata.conversationId),
               channel,
               automation: metadata.comment_automation,
+              automationPart: metadata.comment_automation_part,
               followUpMetadata: metadata.social_follow_up ? metadata : undefined,
               preparing: !["comment_automation", "social_follow_up"].includes(String(metadata.social_approval_source)) && Boolean(metadata.comment_automation || metadata.social_follow_up),
             })),
@@ -253,6 +254,7 @@ export async function processApprovedMetaSocialDispatch(input: {
     const fallbackInstagramBusinessId = channel.startsWith("instagram")
       ? fallbackExternalAccountId
       : null;
+    const automation = storedCommentAutomation(metadata.comment_automation, metadata.comment_automation_part);
     const target = resolveMetaSocialDispatchTarget({
       channel,
       pageId: credentials.pageId ?? fallbackPageId,
@@ -261,7 +263,7 @@ export async function processApprovedMetaSocialDispatch(input: {
       externalUserId: readString(metadata.externalUserId),
       sourceCommentId: readString(metadata.sourceCommentId),
       text: approvedText,
-      button: storedCommentAutomation(metadata.comment_automation)?.buttonUrl ? { title: storedCommentAutomation(metadata.comment_automation)!.buttonTitle, url: storedCommentAutomation(metadata.comment_automation)!.buttonUrl } : undefined,
+      button: automation?.buttonUrl ? { title: automation.buttonTitle, url: automation.buttonUrl } : undefined,
       allowPrivateReplies: readBoolean(
         channelConfig.allowPrivateReplies ??
           channelConfig.allow_private_replies,
@@ -434,6 +436,12 @@ export async function processApprovedMetaSocialDispatch(input: {
         ),
       })
       .eq("id", run.id);
+
+    // Only now: the public answer says the message is already in the person's inbox.
+    if (target.kind === "private_comment_reply" && automation?.publicReply)
+      await import("./social-agent-queue")
+        .then(({ enqueuePublicCommentReply }) => enqueuePublicCommentReply(client, { ...run, organization_id: organizationId }))
+        .catch((error: unknown) => console.warn("Public answer after the private message was not queued.", error instanceof Error ? error.message : ""));
 
     return {
       status: "sent",

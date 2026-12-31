@@ -14,7 +14,13 @@ export type CommentAutomation = {
   buttonUrl: string;
   continueWithAgent: boolean;
   requireApproval: boolean;
+  /** Only with private_message: after the Direct goes out, the agent also answers the comment in public. */
+  publicReply: boolean;
+  publicText: string;
 };
+/** One comment may have two answers. The private one is the rule itself; the public one starts after it was sent. */
+export type CommentAutomationPart = "public";
+export const maxCommentRules = 200;
 export type SocialFollowUp = {
   enabled: boolean;
   platform: "instagram" | "facebook" | "both";
@@ -39,7 +45,7 @@ export function normalizeSocialAutomations(
   const raw = record(value);
   const seen = new Set<string>();
   const rules = (Array.isArray(raw.rules) ? raw.rules : [])
-    .slice(0, 20)
+    .slice(0, maxCommentRules)
     .map((value) => {
       const item = record(value);
       const id = text(item.id, 80);
@@ -76,6 +82,8 @@ export function normalizeSocialAutomations(
         buttonUrl,
         continueWithAgent: item.continueWithAgent === true,
         requireApproval: item.requireApproval !== false,
+        publicReply: item.publicReply === true && item.action !== "public_ai",
+        publicText: text(item.publicText, 500),
       };
       if (
         rule.enabled &&
@@ -92,6 +100,7 @@ export function normalizeSocialAutomations(
         rule.buttonTitle = "";
         rule.buttonUrl = "";
         rule.continueWithAgent = false;
+        rule.publicText = "";
       }
       return rule;
     });
@@ -119,16 +128,19 @@ export function matchCommentAutomation(
     channel: MetaSocialChannel;
     text: string | null;
     postId: string | null;
+    /** Facebook knows the same video by more than one number. */
+    postAliases?: string[];
   },
 ) {
   if (!input.channel.endsWith("comments")) return null;
+  const post = [input.postId, ...(input.postAliases ?? [])];
   const normalizedText = fold(input.text || "");
   const matches = normalizeSocialAutomations(config).rules.filter(
     (rule) =>
       rule.enabled &&
       input.channel.startsWith(rule.platform) &&
       (!rule.postIds.length ||
-        Boolean(input.postId && rule.postIds.includes(input.postId))) &&
+        rule.postIds.some((id) => post.includes(id))) &&
       (rule.trigger === "any_comment" ||
         rule.keywords.some((keyword) => {
           const needle = fold(keyword);
@@ -147,13 +159,15 @@ export function matchCommentAutomation(
         })),
   );
   return (
-    matches.sort(
-      (a, b) =>
-        Number(b.trigger === "keyword") - Number(a.trigger === "keyword") ||
-        Number(b.postIds.length > 0) - Number(a.postIds.length > 0),
-    )[0] ?? null
+    matches.sort((a, b) => commentRuleRank(b) - commentRuleRank(a))[0] ?? null
   );
 }
+/** One comment gets one treatment: a word first, then the publication, then what sends something, and the network's normal answer last. */
+export const commentRuleRank = (rule: CommentAutomation) =>
+  Number(rule.trigger === "keyword") * 4 + Number(rule.postIds.length > 0) * 2 + Number(rule.action === "private_message");
+/** The normal answer of a whole network, set in Redes sociais > Comentários > Resposta automática. */
+export const isNetworkRule = (rule: CommentAutomation) =>
+  rule.trigger === "any_comment" && rule.action === "public_ai" && !rule.postIds.length;
 function fold(value: string) {
   return value
     .normalize("NFD")
@@ -193,7 +207,9 @@ export function commentAutomationChannelConfig(rule: CommentAutomation) {
 
 export function storedCommentAutomation(
   value: unknown,
+  part?: unknown,
 ): CommentAutomation | null {
   if (!value) return null;
-  return normalizeSocialAutomations({ rules: [value] }).rules[0] ?? null;
+  const rule = normalizeSocialAutomations({ rules: [value] }).rules[0] ?? null;
+  return rule && part === "public" ? { ...rule, action: "public_ai", text: rule.publicText, buttonTitle: "", buttonUrl: "", continueWithAgent: false } : rule;
 }

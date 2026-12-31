@@ -14,7 +14,7 @@ function fixture(raw: unknown = draft) {
   const inspect = vi.fn(async (_client, _org, id) => id === cut ? { ...check, width: 1080, height: 1920, duration: 30 } : check);
   const media = vi.fn(async (_client, org, id) => { if (org !== 'own' || ![original, cut].includes(id)) throw Error('Arquivo de outra empresa'); return {}; });
   const client = { from, rpc };
-  const mod = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {
+  const mod = serverModuleHarness<typeof import('@/lib/social/publishing')>('src/lib/social/publishing.ts', {'./post-comments': { keepPostComments: async () => undefined },
     '@/lib/billing/publishing-service-access': {assertPublishingContract:async()=>{}},
     './publishing-policy': policy, './whatsapp-extra': whatsappExtra, './media': { checkStoredVideo: inspect, socialMedia: media, whatsappFiles: vi.fn() },
     './publishers': { socialToken: async () => ({ accountId: 'channel', connectionId: 'connection' }) },

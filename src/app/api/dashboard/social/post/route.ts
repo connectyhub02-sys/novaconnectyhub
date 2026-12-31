@@ -9,6 +9,7 @@ import { boundedBytes } from '@/lib/social/media';
 import { parseWhatsappChoice } from '@/lib/social/whatsapp-extra';
 import { photoPlaces, publishNewPost } from '@/lib/social/photo-post';
 import { normalizeOrganicMedia } from '@/lib/meta/organic-publishing-policy';
+import { parsePostComments } from '@/lib/social/post-comments-model';
 import { inngest } from '@/lib/inngest/client';
 
 export const runtime = 'nodejs';
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = JSON.parse((await boundedBytes(request.body!, 32000)).toString()) as {
-      shell?: string; companyId?: string; places?: unknown; media?: unknown; text?: unknown; link?: unknown; whatsapp?: unknown; scheduledFor?: unknown; timezone?: unknown; requestId?: unknown;
+      shell?: string; companyId?: string; places?: unknown; media?: unknown; text?: unknown; link?: unknown; whatsapp?: unknown; scheduledFor?: unknown; timezone?: unknown; requestId?: unknown; comments?: unknown;
     };
     if (body.shell !== 'client' && body.shell !== 'admin') throw Error('Painel inválido.');
     const access = await socialAccess(body.shell, body.companyId ?? null, true);
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     if (when !== null && !(Date.parse(when) > Date.now() + 60000)) throw Error('Escolha um horário futuro.');
     const results = await publishNewPost(access.client, access.organizationId, access.workspace.user.id, body.shell, {
       places, media: normalizeOrganicMedia(body.media ?? []), text: typeof body.text === 'string' ? body.text : '', link: typeof body.link === 'string' && body.link ? body.link : undefined,
-      whatsapp: parseWhatsappChoice(body.whatsapp, []), when, timezone: typeof body.timezone === 'string' ? body.timezone : undefined, requestId: body.requestId,
+      whatsapp: parseWhatsappChoice(body.whatsapp, []), when, timezone: typeof body.timezone === 'string' ? body.timezone : undefined, requestId: body.requestId, comments: parsePostComments(body.comments, places),
     });
     if (!when && results.some(r => r.places.includes('whatsapp') && r.state !== 'failed')) try { await inngest.send({ name: 'connectyhub/social.delivery.requested', data: {} }); } catch { console.warn('Social delivery wake-up unavailable; scheduled recovery remains active.'); }
     return NextResponse.json({ results }, { headers: { 'Cache-Control': 'no-store' } });

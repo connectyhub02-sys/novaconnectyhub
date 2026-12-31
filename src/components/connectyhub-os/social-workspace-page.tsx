@@ -36,8 +36,6 @@ import {
 import { selectCreativeImages } from "@/lib/social/creative-selection";
 import { SocialTabs } from "./social-tabs";
 import { SocialComments } from "./social-comments";
-import { commentNetworks } from "@/lib/social/comments-model";
-import { socialCommentsEnabled } from "@/lib/social/provider-availability";
 import { SocialPerformance } from "./social-performance";
 import { CreativeLibrary } from "./creative-library";
 
@@ -63,7 +61,7 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   }
   if(publishingOnly&&area==="whatsapp")redirect("/dashboard/conhecer?recurso=WhatsApp");
   const company = await requireMetaCompanyAccess({publishing:true, userId: workspace.user.id, companyId: workspace.organization.id });
-  const withComments = !isMetaReview && !isLinkedinReview && commentNetworks.some(network => socialCommentsEnabled(network, company.id));
+  const withComments = !isMetaReview && !isLinkedinReview;
   if (area === "comentarios" && !withComments) redirect(socialPath(shell));
   let content;
   if (area === "contas") {

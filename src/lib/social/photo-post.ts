@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { approveClientMetaOrganicPost, createClientMetaOrganicDraft, publishClientMetaOrganicPost } from '@/lib/meta/organic-publishing';
 import type { MetaOrganicMedia, MetaOrganicSurface } from '@/lib/meta/organic-publishing-policy';
 import type { SocialShell } from './policy';
+import { keepPostComments } from './post-comments';
+import type { PostComments } from './post-comments-model';
 import { idFor, sameRequest } from './republish';
 import { libraryIds, publishWhatsappPost } from './whatsapp-post';
 import type { WhatsappChoice } from './whatsapp-extra';
@@ -10,7 +12,7 @@ import type { WhatsappChoice } from './whatsapp-extra';
 export const photoPlaces = ['instagram', 'facebook', 'instagram_story', 'facebook_story'] as const;
 export type PhotoPlace = typeof photoPlaces[number];
 export type PostResult = { places: string[]; state: 'published' | 'queued' | 'scheduled' | 'failed'; message: string };
-export type NewPost = { places: PhotoPlace[]; media: MetaOrganicMedia[]; text: string; link?: string; whatsapp?: WhatsappChoice; when: string | null; timezone?: string; requestId: string };
+export type NewPost = { places: PhotoPlace[]; media: MetaOrganicMedia[]; text: string; link?: string; whatsapp?: WhatsappChoice; when: string | null; timezone?: string; requestId: string; comments?: PostComments };
 const surface = (p: PhotoPlace): MetaOrganicSurface => p.startsWith('facebook') ? 'facebook_page' : 'instagram_feed';
 
 /** What stops the post before anything is sent, in the order the owner reads the page. */
@@ -33,6 +35,7 @@ export async function publishNewPost(client: SupabaseClient, org: string, user: 
       const before = await sameRequest(client, org, id, false);
       if (before) { results.push({ places, state: before === 'published' ? 'published' : 'queued', message: 'Este pedido já tinha sido recebido. Nada foi repetido.' }); return; }
       const own = { client, organizationId: org, userId: user }, item = await createClientMetaOrganicDraft({ ...own, id, title, caption: text, ...draft, surfaces: places.map(surface), scheduledFor: when });
+      if (!kind.endsWith('_story')) await keepPostComments(client, org, id, title, places, p.comments);
       await approveClientMetaOrganicPost({ ...own, itemId: item.id });
       if (when) { results.push({ places, state: 'scheduled', message: 'Agendada.' }); return; }
       const sent = await publishClientMetaOrganicPost({ ...own, itemId: item.id });

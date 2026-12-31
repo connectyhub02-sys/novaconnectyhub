@@ -23,6 +23,8 @@ export async function assertMetaAutomaticSendAllowed(input: {
   conversationId: string | null;
   channel: MetaSocialChannel;
   automation?: unknown;
+  /** "public": the answer in the comment that follows the private message. */
+  automationPart?: unknown;
   preparing?: boolean;
   followUpMetadata?: Record<string, unknown>;
 }) {
@@ -56,8 +58,9 @@ export async function assertMetaAutomaticSendAllowed(input: {
       agent.data.metadata?.social_automations,
     );
   const automation = storedCommentAutomation(input.automation);
+  const part = storedCommentAutomation(input.automation, input.automationPart);
   const decision = resolveMetaSocialQueueDecision({
-    automation,
+    automation: part,
     followUp: input.followUpMetadata
       ? normalizeSocialAutomations(agent.data.metadata?.social_automations)
           .followUp
@@ -73,6 +76,7 @@ export async function assertMetaAutomaticSendAllowed(input: {
     ).rules.find((rule) => rule.id === automation.id);
     if (
       !current?.enabled ||
+      (input.automationPart === "public" && !current.publicReply) ||
       JSON.stringify(current) !== JSON.stringify(automation) ||
       commentAutomationChannel(current) !== channel ||
       !normalizeAgentChannelConfig(agent.data.metadata?.multichannel_config)
@@ -81,7 +85,7 @@ export async function assertMetaAutomaticSendAllowed(input: {
       throw new Error(
         "Automação alterada, pausada ou canal desativado. Prepare uma nova resposta.",
       );
-    automationConfig = commentAutomationChannelConfig(current);
+    automationConfig = commentAutomationChannelConfig(part!);
   }
   if (
     !decision.shouldQueue ||

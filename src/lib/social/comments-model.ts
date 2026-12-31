@@ -1,5 +1,14 @@
+import type { CommentAutomation } from '@/lib/meta/comment-automations';
+
 export const commentNetworks = ['youtube', 'threads'] as const;
 export type CommentNetwork = typeof commentNetworks[number];
+/** Instagram and Facebook deliver each comment by themselves; YouTube and Threads are read every few minutes. */
+export const metaCommentNetworks = ['instagram', 'facebook'] as const;
+export type MetaCommentNetwork = typeof metaCommentNetworks[number];
+export const allCommentNetworks = [...metaCommentNetworks, ...commentNetworks] as const;
+export type AnyCommentNetwork = typeof allCommentNetworks[number];
+export const isMetaCommentNetwork = (v: unknown): v is MetaCommentNetwork => metaCommentNetworks.some(n => n === v);
+export const commentNetworkNames: Record<AnyCommentNetwork, string> = { instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', threads: 'Threads' };
 export const isCommentNetwork = (v: unknown): v is CommentNetwork => commentNetworks.some(n => n === v);
 export type CommentMode = 'off' | 'approve' | 'auto';
 export type CommentState = 'open' | 'writing' | 'draft' | 'sending' | 'answered' | 'skipped' | 'failed' | 'uncertain';
@@ -10,14 +19,21 @@ export type NetworkComment = {
   permalink: string | null; canReply: boolean; publishedAt: string; ownerReply: { id: string; text: string; at: string } | null;
 };
 export type CommentRow = {
-  network: CommentNetwork; comment_id: string; post_id: string; post_title: string; parent_id: string | null; author_name: string; text_content: string;
+  network: AnyCommentNetwork; comment_id: string; post_id: string; post_title: string; parent_id: string | null; author_name: string; text_content: string;
   permalink: string | null; can_reply: boolean; published_at: string; state: CommentState; reply_text: string | null; reply_by: string | null; replied_at: string | null; note: string | null;
+  /** What went to the person's private inbox because of this comment. private: reply_text itself goes there. */
+  direct_text?: string | null; private?: boolean;
 };
 export type CommentNetworkView = {
-  network: CommentNetwork; status: 'ready' | 'connect' | 'authorize'; account: string | null;
-  mode: CommentMode; agentId: string | null; instruction: string; checkedAt: string | null; error: string | null; sentToday: number; dailyLimit: number;
+  network: AnyCommentNetwork; status: 'ready' | 'connect' | 'authorize'; account: string | null;
+  mode: CommentMode; agentId: string | null; instruction: string; checkedAt: string | null; error: string | null; sentToday: number; dailyLimit: number | null;
+  /** Instagram and Facebook: why the network is not ready, and whether the owner already authorized sending. */
+  reason?: string; canSend?: boolean; privateReady?: boolean;
 };
-export type CommentsOverview = { networks: CommentNetworkView[]; agents: { id: string; name: string }[]; comments: CommentRow[]; canManage: boolean };
+export type CommentRule = CommentAutomation & { agentId: string };
+export type CommentsOff = { network: AnyCommentNetwork; postId: string; title: string };
+export type CommentsOverview = { networks: CommentNetworkView[]; agents: { id: string; name: string }[]; comments: CommentRow[]; canManage: boolean;
+  rules: CommentRule[]; off: CommentsOff[]; /** Choices made when publishing that could not be applied. */ problems: string[] };
 
 /** Both networks: short public answers. Threads refuses more than 500 characters. */
 export const commentReplyLimit = 500;

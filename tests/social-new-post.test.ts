@@ -1,7 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const m = vi.hoisted(() => ({ create: vi.fn(), approve: vi.fn(), publish: vi.fn(), wa: vi.fn(), before: vi.fn() }));
+const m = vi.hoisted(() => ({ create: vi.fn(), approve: vi.fn(), publish: vi.fn(), wa: vi.fn(), before: vi.fn(), keep: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/meta/organic-publishing', () => ({ createClientMetaOrganicDraft: m.create, approveClientMetaOrganicPost: m.approve, publishClientMetaOrganicPost: m.publish }));
+vi.mock('@/lib/social/post-comments', () => ({ keepPostComments: m.keep }));
 vi.mock('@/lib/social/republish', () => ({ idFor: (s: string) => s, sameRequest: m.before }));
 vi.mock('@/lib/social/whatsapp-post', () => ({ libraryIds: async (_c: unknown, _o: string, urls: string[]) => urls, publishWhatsappPost: m.wa }));
 import { newPostIssue, publishNewPost, type NewPost } from '@/lib/social/photo-post';
@@ -26,6 +27,10 @@ it('repeating the same request sends nothing again', async () => {
 });
 it('scheduling never publishes', async () => {
   expect((await send({ when: '2099-01-01T12:00:00Z' })).map(x => x.state)).toEqual(['scheduled', 'scheduled', 'scheduled']); expect(m.publish).not.toHaveBeenCalled();
+});
+it('keeps the choice about comments for each network before publishing', async () => {
+  await send({ comments: { mode: 'off' } });
+  expect(m.keep.mock.calls.some(c => JSON.stringify(c).includes('"mode":"off"'))).toBe(true); expect(m.keep.mock.invocationCallOrder[0]).toBeLessThan(m.publish.mock.invocationCallOrder[0]);
 });
 it('says what is missing before sending', () => {
   expect(newPostIssue({ places: [], media: [], text: 'a' })).toMatch(/onde publicar/);

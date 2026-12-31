@@ -6,13 +6,14 @@ import { commentAgents, writeCommentReply } from './comment-agent';
 import { CommentNetworkError, readNetworkComments, sendCommentReply } from './comment-networks';
 import { agentMayAnswer, cleanReply, commentDailyLimit, commentNetworks, commentPlatformLimit, commentReadMinutes, hasLink, type CommentMode, type CommentNetwork, type CommentNetworkView, type CommentRow, type CommentsOverview, type CommentState } from './comments-model';
 import { missingSocialCommentScopes, socialProviderLabels } from './policy';
+import { postsWithCommentsOff } from './post-comments';
 import { socialCommentsEnabled } from './provider-availability';
 import { socialToken } from './publishers';
 
 /** Comments of YouTube and Threads: read here, answered by a person or, with the owner's authorization, by the agent. */
 type Settings = { organization_id: string; network: CommentNetwork; connection_id: string; account_id: string; mode: CommentMode; agent_id: string | null; instruction: string;
   answer_since: string | null; completed_at: string | null; failures: number; error: string | null };
-type Stored = CommentRow & { account_id: string };
+type Stored = Omit<CommentRow, 'network'> & { network: CommentNetwork; account_id: string };
 type Grant = { token: string; accountId: string; connectionId: string };
 const DAY = 86400000, STUCK = 10 * 60000, perRound = 5;
 const columns = 'network,comment_id,account_id,post_id,post_title,parent_id,author_name,text_content,permalink,can_reply,published_at,state,reply_text,reply_by,replied_at,note';
@@ -116,7 +117,8 @@ async function answerNew(client: SupabaseClient, org: string, network: CommentNe
   let answered = 0, drafts = 0;
   const found = await client.from('social_comments').select(columns).eq('organization_id', org).eq('network', network).eq('account_id', settings.account_id).eq('state', 'open').gte('published_at', settings.answer_since).order('published_at').limit(100);
   if (found.error) throw Error('Não foi possível consultar os comentários novos.');
-  for (const comment of (found.data as unknown as Stored[]).filter(c => agentMayAnswer(c, settings.answer_since)).slice(0, perRound)) {
+  const off = await postsWithCommentsOff(client, org, network);
+  for (const comment of (found.data as unknown as Stored[]).filter(c => !off.has(c.post_id) && agentMayAnswer(c, settings.answer_since)).slice(0, perRound)) {
     const id = comment.comment_id;
     if (settings.mode === 'auto' && (await sentToday(client, network, org) >= commentDailyLimit[network] || await sentToday(client, network) >= commentPlatformLimit[network])) break;
     if (!await take(client, org, network, id, ['open'], 'writing')) continue;
@@ -158,7 +160,7 @@ export async function runDueComments(client: SupabaseClient) {
   return { accounts: results.length, answered: results.reduce((n, r) => n + r.answered, 0), drafts: results.reduce((n, r) => n + r.drafts, 0), failed: results.reduce((n, r) => n + r.failed, 0) };
 }
 
-export async function commentsOverview(client: SupabaseClient, org: string, canManage: boolean): Promise<CommentsOverview> {
+export async function commentsOverview(client: SupabaseClient, org: string, canManage: boolean): Promise<Omit<CommentsOverview, 'rules' | 'off' | 'problems'>> {
   const on = commentNetworks.filter(n => socialCommentsEnabled(n, org));
   const [agents, links, settings, ...lists] = await Promise.all([commentAgents(client, org),
     client.from('social_connections').select('provider,status,scopes,accounts,selected_account_id').eq('organization_id', org),

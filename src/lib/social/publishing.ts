@@ -21,6 +21,7 @@ import { listWhatsappPublishingOverview,loadAuthorizedWhatsappInstance } from '.
 import { autoAdaptSpec } from './video-capabilities';
 import { ensureAdaptedVideoForDelivery, planVideoCuts } from './video-trim';
 import { canSplit } from './video-parts';
+import { keepPostComments } from './post-comments';
 import { joinOriginGroup,type Republished } from './origin-group';
 import {assertContentFree,duplicateMessage,isDuplicateError} from './republish-state';
 
@@ -296,6 +297,7 @@ export async function approveSocialPost(client:SupabaseClient,org:string,user:st
    if(!expected.some(e=>e.target===target&&e.accountId===accountId))throw Error('O ativo Meta mudou durante a revisão.');deliveries.push({target,accountId});
   }
  }
+ await keepPostComments(client,org,id,draft.title,draft.targets,draft.comments);
  const result=await client.rpc('approve_social_post',{p_org:org,p_id:id,p_revision:revision,p_actor:user,p_deliveries:deliveries,p_when:scheduled});
  if(result.error&&isDuplicateError(result.error))throw Error(duplicateMessage);
  if(result.error)throw Error('A publicação mudou ou já foi aprovada. Atualize o histórico.');

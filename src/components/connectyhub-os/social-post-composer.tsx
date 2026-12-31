@@ -10,6 +10,8 @@ import type { CreativeReport } from '@/lib/meta/creative-policy';
 import { routineExtra, type RoutinePost } from '@/lib/whatsapp/routine-post-model';
 import { DateTimePicker } from './date-time-picker';
 import { DriveFileButton } from './drive-file-button';
+import { automationPlaces, postAutomationIssue, type PostComments } from '@/lib/social/post-comments-model';
+import { PostCommentsChoice } from './post-comments-choice';
 import { SocialBrandMark } from './social-brand-marks';
 import { extraIssue, useWhatsappPlaces, WhatsappExtraEditor, WhatsappPlacePicker, WhatsappPreview } from './whatsapp-places';
 
@@ -31,6 +33,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
   const ready = (p: Place) => p === 'whatsapp' || (!metaPaused && accounts?.[p]?.ready === true);
   const [chosen, setChosen] = useState<Place[]>(() => start === 'whatsapp' ? ['whatsapp'] : (['instagram', 'facebook'] as const).filter(ready));
   const [choice, setChoice] = useState<WhatsappChoice>({}), [text, setText] = useState(''), [link, setLink] = useState(''), [files, setFiles] = useState<PostFile[]>(initial);
+  const [comments, setComments] = useState<PostComments>();
   const [later, setLater] = useState(false), [when, setWhen] = useState(''), [busy, setBusy] = useState<'' | 'file' | 'send'>(''), [error, setError] = useState(''), [results, setResults] = useState<PostResult[] | null>(null);
   const [seen, setSeen] = useState<Place | null>(null), request = useRef(''), top = useRef<HTMLDivElement>(null);
   const wa = chosen.includes('whatsapp'), waPlaces = useWhatsappPlaces({ shell, companyId, active: wa, known }), extra = choice.extra;
@@ -43,6 +46,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
     : wa && extraIssue(extra, channels > 0) ? extraIssue(extra, channels > 0)
     : wa && extra && !groups && !channels ? 'Botões, listas e pesquisas vão para grupos. Marque um grupo.'
     : !text.trim() && !files.length && (others.length || !extra || status || channels) ? 'Escreva um texto ou escolha uma foto.'
+    : comments?.mode === 'automation' && automationPlaces(others).length && postAutomationIssue(comments) ? postAutomationIssue(comments)
     : text.length > 2200 ? 'O texto passa de 2.200 caracteres.' : link && !/^https:\/\/\S+\.\S+/.test(link) ? 'O link começa com https://.' : later && !when ? 'Escolha o dia e a hora.' : null;
   const put = (added: PostFile) => { touch(); setFiles(f => added.type === 'video' || f[0]?.type === 'video' ? [added] : f.some(x => x.url === added.url) ? f : [...f, added].slice(0, 10)); };
   async function add(list: File[]) {
@@ -62,7 +66,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
     if (busy || issue) return;
     setBusy('send'); setError('');
     try {
-      const r = await fetch('/api/dashboard/social/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shell, companyId, places: others, media: files.map(({ url, type }) => ({ url, type })), text, ...(link && others.includes('facebook') && !files.length ? { link } : {}), ...(wa ? { whatsapp: choice } : {}), requestId: request.current ||= crypto.randomUUID(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(later ? { scheduledFor: new Date(when).toISOString() } : {}) }) }), b = await r.json().catch(() => ({}));
+      const r = await fetch('/api/dashboard/social/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shell, companyId, places: others, media: files.map(({ url, type }) => ({ url, type })), text, ...(link && others.includes('facebook') && !files.length ? { link } : {}), ...(wa ? { whatsapp: choice } : {}), ...(comments ? { comments } : {}), requestId: request.current ||= crypto.randomUUID(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(later ? { scheduledFor: new Date(when).toISOString() } : {}) }) }), b = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(b.error ?? 'Não foi possível publicar.');
       setResults(b.results); top.current?.scrollIntoView({ block: 'start' });
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível publicar.'); } finally { setBusy(''); }
@@ -91,6 +95,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
       {files.length > 0 && !video && <Review key={files.map(f => f.url).join()} companyId={companyId} files={files} text={text} canManage={canManage} onUse={v => { touch(); setText(v); }}/>}</section>
     {wa && <section className={box}><h2 className={`${heading} mb-2`}>Botões, lista ou pesquisa <span className="font-normal text-slate-500">nos grupos</span></h2><WhatsappExtraEditor value={extra} onChange={v => { touch(); setChoice(c => ({ ...c, extra: v })); }} places={waPlaces} toChannel={channels > 0}/>
       {extra && (status > 0 || others.length > 0) && <p className="mt-2 text-xs text-slate-600">{extraNames[extra.kind]} só no WhatsApp, em grupos. Nos outros lugares sai o texto e a foto.</p>}</section>}
+    <PostCommentsChoice key={`comments:${companyId}`} shell={shell} companyId={companyId} targets={others} value={comments} onChange={v => { touch(); setComments(v); }}/>
     <section className={box}><div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Quando publicar">{([[false, 'Publicar agora'], [true, 'Agendar']] as const).map(([v, name]) => <button key={name} type="button" role="radio" aria-checked={later === v} onClick={() => { touch(); setLater(v); }} className={later === v ? 'min-h-9 rounded-lg px-3 text-sm font-semibold' : plain} style={later === v ? blue : undefined}>{name}</button>)}</div>{later && <div className="mt-2"><DateTimePicker value={when} onChange={v => { touch(); setWhen(v); }}/></div>}</section>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <div className="sticky bottom-0 z-10 flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white p-2.5 shadow-lg"><p role="status" className={`mr-auto min-w-0 text-sm ${issue ? 'text-amber-800' : 'text-slate-600'}`}>{issue ?? summary}</p>

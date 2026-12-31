@@ -7,7 +7,7 @@ it.each([['sending',undefined,'uncertain'],['processing','456','processing']] as
   const query={select:()=>query,eq:()=>query,update:(v:Record<string,unknown>)=>{writes.push(v);return query;},single:async()=>({data:{draft:{facebookFormat:'video'},state:'approved'}}),maybeSingle:async()=>({data:{id:table}})};return query;
  }};
  class PublishError extends Error{}
- const publishing=serverModuleHarness<typeof import('../src/lib/social/publishing')>('src/lib/social/publishing.ts',{
+ const publishing=serverModuleHarness<typeof import('../src/lib/social/publishing')>('src/lib/social/publishing.ts',{'./post-comments': { keepPostComments: async () => undefined },
  '@/lib/supabase/service':{createServiceClient:()=>client},
  '@/lib/meta/organic-publishing-access':{assertOrganicPublishingAccess:async()=>{}},
  '@/lib/billing/contract-access':{assertContractAccess:async()=>{}},
