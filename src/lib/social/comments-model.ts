@@ -1,0 +1,41 @@
+export const commentNetworks = ['youtube', 'threads'] as const;
+export type CommentNetwork = typeof commentNetworks[number];
+export const isCommentNetwork = (v: unknown): v is CommentNetwork => commentNetworks.some(n => n === v);
+export type CommentMode = 'off' | 'approve' | 'auto';
+export type CommentState = 'open' | 'writing' | 'draft' | 'sending' | 'answered' | 'skipped' | 'failed' | 'uncertain';
+
+/** A comment as the network tells it. ownerReply: what the account itself already answered there. */
+export type NetworkComment = {
+  id: string; postId: string; postTitle: string; parentId: string | null; author: string; text: string;
+  permalink: string | null; canReply: boolean; publishedAt: string; ownerReply: { id: string; text: string; at: string } | null;
+};
+export type CommentRow = {
+  network: CommentNetwork; comment_id: string; post_id: string; post_title: string; parent_id: string | null; author_name: string; text_content: string;
+  permalink: string | null; can_reply: boolean; published_at: string; state: CommentState; reply_text: string | null; reply_by: string | null; replied_at: string | null; note: string | null;
+};
+export type CommentNetworkView = {
+  network: CommentNetwork; status: 'ready' | 'connect' | 'authorize'; account: string | null;
+  mode: CommentMode; agentId: string | null; instruction: string; checkedAt: string | null; error: string | null; sentToday: number; dailyLimit: number;
+};
+export type CommentsOverview = { networks: CommentNetworkView[]; agents: { id: string; name: string }[]; comments: CommentRow[]; canManage: boolean };
+
+/** Both networks: short public answers. Threads refuses more than 500 characters. */
+export const commentReplyLimit = 500;
+/** Each YouTube answer costs 50 of the 10,000 daily units that every customer of the app shares. */
+export const commentDailyLimit: Record<CommentNetwork, number> = { youtube: 30, threads: 100 };
+export const commentPlatformLimit: Record<CommentNetwork, number> = { youtube: 100, threads: Infinity };
+export const commentReadMinutes = 15;
+/** The agent never answers alone something older than this, even after a long failure. */
+export const commentFreshMs = 3 * 86400000;
+
+export function cleanReply(value: unknown) {
+  const text = typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim() : '';
+  if (!text) throw Error('Escreva a resposta.');
+  if (text.length > commentReplyLimit) throw Error(`A resposta pode ter até ${commentReplyLimit} caracteres.`);
+  return text;
+}
+/** A link the agent wrote by itself waits for a person. */
+export const hasLink = (text: string) => /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|br|me|link|app|io)\b/i.test(text);
+/** Only what was said to the publication itself, after the agent was turned on. Conversations between people are left alone. */
+export const agentMayAnswer = (c: { state: string; parent_id: string | null; can_reply: boolean; published_at: string; text_content: string }, since: string | null, now = Date.now()) =>
+  c.state === 'open' && !c.parent_id && c.can_reply && Boolean(c.text_content.trim()) && Boolean(since) && Date.parse(c.published_at) >= Date.parse(since!) && Date.parse(c.published_at) > now - commentFreshMs;

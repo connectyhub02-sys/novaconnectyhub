@@ -6,16 +6,17 @@ export type SocialShell = "client" | "admin";
 export function socialNetworkVisible(network: string, shell: SocialShell) {
   return network !== 'x' || shell === 'admin';
 }
-export const socialAreas = ["desempenho", "publicacoes", "whatsapp", "calendario", "biblioteca", "contas"] as const;
+export const socialAreas = ["desempenho", "publicacoes", "comentarios", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
 export const socialLabels: Record<SocialArea, string> = {
-  desempenho: "Desempenho", publicacoes: "Publicações", whatsapp: "Grupos, canais e status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
+  desempenho: "Desempenho", publicacoes: "Publicações", comentarios: "Comentários", whatsapp: "Grupos, canais e status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
 };
 export function socialPath(shell: SocialShell, area: SocialArea = "publicacoes") {
   return `/${shell === "admin" ? "admin" : "dashboard"}/redes-sociais/${area}`;
 }
 export function socialNavigation(shell: SocialShell) {
-  return socialAreas.map(key => ({ key, label: socialLabels[key], href: socialPath(shell, key) }));
+  // Comentários only exists where a network already approved it; the workspace adds the tab for those companies.
+  return socialAreas.filter(key => key !== "comentarios").map(key => ({ key, label: socialLabels[key], href: socialPath(shell, key) }));
 }
 export function isSocialProvider(value: string): value is SocialProvider { return socialProviders.some(p => p === value); }
 export const socialScopes: Record<SocialProvider, string[]> = {
@@ -32,6 +33,14 @@ export const socialInsightScopes: Record<SocialProvider, string[]> = {
   x: [],
   linkedin: ['r_organization_social'],
 };
+/** Reading and answering comments. Asked only where the network approved it (or in the company that records the review). */
+export const socialCommentScopes: Partial<Record<SocialProvider, string[]>> = {
+  youtube: ['https://www.googleapis.com/auth/youtube.force-ssl'],
+  threads: ['threads_read_replies','threads_manage_replies'],
+};
+export function missingSocialCommentScopes(provider: SocialProvider, granted: string[]) {
+  return (socialCommentScopes[provider] ?? []).filter(scope => !granted.includes(scope));
+}
 /** reports.query accepts youtube.readonly for non-monetary reports.
  * Accept existing grants without expanding the scopes requested by OAuth.
  * https://developers.google.com/youtube/reporting/guides/authorization

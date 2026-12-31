@@ -1423,6 +1423,10 @@
     "companyId"
    ],
    "actions": {
+    "remove_resources": [
+     "resourceIds"
+    ],
+    "restart": [],
     "set_enabled": [
      "enabled"
     ],
@@ -3803,6 +3807,39 @@
  },
  "/api/dashboard/social/[provider]": {
   "POST": {}
+ },
+ "/api/dashboard/social/comments": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "shell",
+    "network",
+    "companyId"
+   ],
+   "actions": {
+    "suggest": [
+     "id",
+     "agentId"
+    ],
+    "sync": [],
+    "settings": [
+     "mode",
+     "agentId",
+     "instruction",
+     "consent"
+    ],
+    "reply": [
+     "id",
+     "text"
+    ],
+    "skip": [
+     "id"
+    ],
+    "reopen": [
+     "id"
+    ]
+   }
+  }
  },
  "/api/dashboard/social/content": {
   "GET": {}

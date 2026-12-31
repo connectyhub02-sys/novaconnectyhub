@@ -20,7 +20,7 @@ import { socialAccess } from "@/lib/social/access";
 import { metaReviewPilot, readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 import { socialAccountsOverview } from "@/lib/social/connections";
-import { socialAreas, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
+import { socialAreas, socialLabels, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
 import { getPlatformWhatsappAgentsWorkspace } from "@/lib/admin/platform-whatsapp-agents";
 import { getAdminPlatformProductCatalog } from "@/lib/platform-products";
 import { mapPlatformProductToClientSalesCatalogItem } from "@/lib/platform-products-sales-catalog";
@@ -35,6 +35,9 @@ import {
 
 import { selectCreativeImages } from "@/lib/social/creative-selection";
 import { SocialTabs } from "./social-tabs";
+import { SocialComments } from "./social-comments";
+import { commentNetworks } from "@/lib/social/comments-model";
+import { socialCommentsEnabled } from "@/lib/social/provider-availability";
 import { SocialPerformance } from "./social-performance";
 import { CreativeLibrary } from "./creative-library";
 
@@ -60,6 +63,8 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   }
   if(publishingOnly&&area==="whatsapp")redirect("/dashboard/conhecer?recurso=WhatsApp");
   const company = await requireMetaCompanyAccess({publishing:true, userId: workspace.user.id, companyId: workspace.organization.id });
+  const withComments = !isMetaReview && !isLinkedinReview && commentNetworks.some(network => socialCommentsEnabled(network, company.id));
+  if (area === "comentarios" && !withComments) redirect(socialPath(shell));
   let content;
   if (area === "contas") {
     const access = await socialAccess(shell);
@@ -159,6 +164,7 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
     if (!entitlement) content = <p role="alert">Não foi possível confirmar o acesso a Publicações. Confira seu cadastro e tente novamente.</p>;
     else if (!entitlement.allowed) content = <FeatureUpgradePanel entitlement={entitlement} title="Publicações" description="Disponível nos planos ativos, conforme as permissões da conta."/>;
     else if (area === "desempenho") content = <SocialPerformance key={company.id} companyId={company.id} shell={shell}/>;
+    else if (area === "comentarios") content = <SocialComments key={company.id} companyId={company.id} shell={shell}/>;
     else {
       const overview = await getClientMetaOrganicOverview({ userId: workspace.user.id, organizationId: company.id }).catch(() => null);
       const regular = !isLinkedinReview && !isMetaReview && !publishingOnly;
@@ -184,12 +190,13 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   }
   // Contas conectadas fica no menu lateral; a aba só aparece para quem não tem esse menu.
   const keepAccountsTab = isLinkedinReview || publishingOnly;
-  const navItems = socialNavigation(shell).filter((item) => (item.key !== "desempenho" || !(isMetaReview||isLinkedinReview)) && (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview) && (item.key !== "biblioteca" || isMetaReview || isLinkedinReview || area === "biblioteca"));
+  const navItems: { key: SocialArea; label: string; href: string }[] = socialNavigation(shell).filter((item) => (item.key !== "desempenho" || !(isMetaReview||isLinkedinReview)) && (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview) && (item.key !== "biblioteca" || isMetaReview || isLinkedinReview || area === "biblioteca"));
+  if (withComments) navItems.splice(navItems.findIndex(item => item.key === "publicacoes") + 1, 0, { key: "comentarios", label: socialLabels.comentarios, href: socialPath(shell, "comentarios") });
   // O calendário é uma forma de ver Publicações (Lista | Calendário); a aba Publicações fica marcada.
   const activeTab = area === "calendario" && !isMetaReview ? "publicacoes" : area;
   const body = <>
     <SocialTabs items={navItems} active={activeTab}/>
-    {shell === "admin" && !["desempenho","publicacoes","calendario"].includes(area) && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
+    {shell === "admin" && !["desempenho","publicacoes","comentarios","calendario"].includes(area) && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {gallery}
     {content}
   </>;

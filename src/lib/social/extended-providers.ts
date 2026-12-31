@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash, createHmac } from 'node:crypto';
 import type { SocialConfig, SocialTokens } from './providers';
-import { hasSocialScopes, socialScopes, socialInsightScopes, type SocialAccount } from './policy';
+import { hasSocialScopes, socialScopes, socialInsightScopes, socialCommentScopes, type SocialAccount } from './policy';
 
 export const extendedProviders = ['threads', 'x', 'linkedin'] as const;
 export type ExtendedProvider = typeof extendedProviders[number];
@@ -14,11 +14,11 @@ export function socialPkceVerifier(state: string) {
   if (!key || !state) throw Error('Configuração OAuth incompleta.');
   return createHmac('sha256', key).update(`social-pkce-v1:${state}`).digest('base64url');
 }
-export function extendedAuthorizationUrl(config: SocialConfig, state: string, insights: boolean) {
+export function extendedAuthorizationUrl(config: SocialConfig, state: string, insights: boolean, comments = false) {
   const hosts = { threads: 'https://threads.com/oauth/authorize', x: 'https://x.com/i/oauth2/authorize', linkedin: 'https://www.linkedin.com/oauth/v2/authorization' };
   if (!isExtendedProvider(config.provider)) throw Error('Rede inválida.');
   const url = new URL(hosts[config.provider]);
-  const scopes = [...socialScopes[config.provider], ...(insights ? socialInsightScopes[config.provider] : [])];
+  const scopes = [...socialScopes[config.provider], ...(insights ? socialInsightScopes[config.provider] : []), ...(comments ? socialCommentScopes[config.provider] ?? [] : [])];
   for (const [key,value] of Object.entries({ client_id: config.clientId, redirect_uri: config.redirectUri, response_type: 'code', state, scope: [...new Set(scopes)].join(config.provider === 'threads' ? ',' : ' ') })) url.searchParams.set(key,value);
   if (config.provider === 'x') {
     url.searchParams.set('code_challenge', createHash('sha256').update(socialPkceVerifier(state)).digest('base64url'));

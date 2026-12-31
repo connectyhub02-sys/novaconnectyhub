@@ -1,5 +1,5 @@
 import 'server-only';
-import type { SocialProvider } from './policy';
+import { socialCommentScopes, type SocialProvider } from './policy';
 
 /** Provider approval and paid API activation are separate from possessing credentials. */
 export function socialProviderAvailability(provider: SocialProvider, organizationId: string) {
@@ -13,6 +13,15 @@ export function socialProviderAvailability(provider: SocialProvider, organizatio
   const enabled=process.env[`${prefix}_OAUTH_ENABLED`]==='true'||pilot;
   const funded=provider!=='x'||process.env.X_API_CONSUMPTION_ENABLED==='true';
   return {...(provider==='tiktok' && enabled && process.env.TIKTOK_DIRECT_POST_AUDITED!=='true' ? {privateOnlyUntilAudit:true} : {}),enabled:enabled&&funded,reason:!funded?'X aguarda saldo e autorização de consumo da API.':!enabled?'Em breve: aguardando aprovação da rede para conectar e publicar por esta empresa.':null};
+}
+
+/** Comments need a permission of their own. *_COMMENTS_ENABLED=true after the network approves it;
+ * *_COMMENTS_ORGANIZATIONS names the company that records the demonstration before that. */
+export function socialCommentsEnabled(provider: SocialProvider, organizationId?: string) {
+  if (!socialCommentScopes[provider]) return false;
+  const prefix = provider.toUpperCase();
+  return process.env[`${prefix}_COMMENTS_ENABLED`] === 'true'
+    || Boolean(organizationId && (process.env[`${prefix}_COMMENTS_ORGANIZATIONS`] ?? '').split(',').map(v => v.trim()).includes(organizationId));
 }
 
 /** TikTok refuses every post of an app it has not audited unless the whole account is private (28/12/2026). LinkedIn gives an app under review so few daily calls that publishing stops halfway (HTTP 429, 27/12/2026). Until the

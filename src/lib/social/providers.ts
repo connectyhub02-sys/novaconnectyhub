@@ -1,9 +1,10 @@
 import "server-only";
 import {isExtendedProvider, extendedAuthorizationUrl, exchangeExtendedTokens, extendedAccounts, revokeExtendedTokens} from "./extended-providers";
+import { socialCommentsEnabled } from "./provider-availability";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCredentialValue } from "@/lib/security/credentials-crypto";
 import { getAppBaseUrl } from "@/lib/client-os/guided-oauth";
-import { hasSocialScopes, socialScopes, socialInsightScopes, type SocialProvider, type SocialAccount } from "./policy";
+import { hasSocialScopes, socialScopes, socialInsightScopes, socialCommentScopes, type SocialProvider, type SocialAccount } from "./policy";
 
 export type SocialConfig = { provider: SocialProvider; clientId: string; clientSecret: string; redirectUri: string };
 export type SocialTokens = { accessToken: string; refreshToken: string; expiresAt: number; refreshExpiresAt: number | null; scopes: string[]; subject: string | null };
@@ -33,14 +34,14 @@ export function socialInsightConsentEnabled(provider: SocialProvider, organizati
     || Boolean(organizationId && (process.env[`${provider.toUpperCase()}_INSIGHTS_OAUTH_ORGANIZATIONS`] ?? '').split(',').map(v=>v.trim()).filter(Boolean).includes(organizationId));
 }
 export function socialAuthorizationUrl(config: SocialConfig, state: string, organizationId?: string) {
-  if (isExtendedProvider(config.provider)) return extendedAuthorizationUrl(config,state,socialInsightConsentEnabled(config.provider,organizationId));
+  if (isExtendedProvider(config.provider)) return extendedAuthorizationUrl(config,state,socialInsightConsentEnabled(config.provider,organizationId),socialCommentsEnabled(config.provider,organizationId));
   const youtube = config.provider === "youtube";
   const url = new URL(youtube ? "https://accounts.google.com/o/oauth2/v2/auth" : "https://www.tiktok.com/v2/auth/authorize/");
   url.searchParams.set(youtube ? "client_id" : "client_key", config.clientId);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("redirect_uri", config.redirectUri);
   url.searchParams.set("state", state);
-  const requested = [...socialScopes[config.provider], ...(socialInsightConsentEnabled(config.provider, organizationId) ? socialInsightScopes[config.provider] : [])];
+  const requested = [...socialScopes[config.provider], ...(socialInsightConsentEnabled(config.provider, organizationId) ? socialInsightScopes[config.provider] : []), ...(socialCommentsEnabled(config.provider, organizationId) ? socialCommentScopes[config.provider] ?? [] : [])];
   url.searchParams.set("scope", requested.join(youtube ? " " : ","));
   if (youtube) { url.searchParams.set("access_type", "offline"); url.searchParams.set("prompt", "consent select_account"); }
   return url.toString();

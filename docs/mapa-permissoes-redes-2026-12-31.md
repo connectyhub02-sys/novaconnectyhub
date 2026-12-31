@@ -40,3 +40,16 @@ Direct do Threads, mensagem privada do YouTube e caixa de entrada de Página do 
 ## Regra das revisões
 
 Meta, Google e TikTok recusam permissão que o app não usa ou não demonstra. Construir a função, gravar e só então pedir. Nada enviado sem autorização do titular.
+
+## Comentários do YouTube e do Threads (construído em 31/12, não publicado)
+
+- Tela em Redes sociais › Comentários; tabelas na migração `0387_social_comments.sql`; rotina `connectyhub-social-comments`; Max usa `/api/dashboard/social/comments`.
+- Modos: desligado (padrão), com aprovação e automático. O automático exige autorização expressa, guardada com data e pessoa. Trocar de canal ou desconectar apaga a autorização e os comentários.
+- O agente responde só comentários novos feitos direto na publicação. Texto com link espera conferência. Envio sem confirmação da rede nunca é repetido.
+- Limites: YouTube 30 respostas por empresa e 100 na plataforma por dia (cada uma custa 50 das 10.000 unidades diárias, somadas entre todos os clientes); Threads 100 por empresa. Pedir aumento de cota ao Google antes de abrir para muitos clientes.
+- Chaves: `YOUTUBE_COMMENTS_ENABLED`, `THREADS_COMMENTS_ENABLED` (todos) e `..._COMMENTS_ORGANIZATIONS` (só a empresa que grava a demonstração). Desligadas, a aba não aparece.
+- Falta: publicar; incluir `youtube.force-ssl` no projeto do Google; ligar para a ConnectyHub, reconectar, testar com comentários reais e gravar os vídeos; citar comentários na privacidade pública (com ok do titular). Nada foi testado com as redes nem com a IA reais.
+
+## TikTok for Business
+
+Conta criada pelo titular em 31/12. Portal pede o registro de desenvolvedor (nome, e-mail com código, tipo Technology Company, termos) antes do app; ainda não concluído.
