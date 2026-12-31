@@ -5,6 +5,8 @@
 - A Meta aprovou `threads_basic`, `threads_content_publish` e `threads_manage_insights` (envio de 31/12, 04h32; tela do portal enviada pelo titular). São as mesmas três permissões que o painel pede.
 - Ligados `THREADS_OAUTH_ENABLED` e `THREADS_INSIGHTS_OAUTH_ENABLED` em production.env. Cópia anterior: `config/production.env.before-threads-20261231`. Sem código novo nem migração.
 - No ar: slot b, mesma versão `c256343f`. O slot a continua com a mesma versão e o Threads fechado; serve de volta.
+- Portal da Meta lido em 31/12 com a sessão do titular: empresa verificada, app publicado, nenhuma ação exigida e nada em análise. As 23 permissões do último envio estão aprovadas ou renovadas. `catalog_management` e `whatsapp_business_manage_events` não estão entre elas; catálogo da Meta e medição de conversas do WhatsApp seguem só para teste.
+- Regra nova do Threads: a partir de 22/03/2027 só perfis públicos de maiores de 18 anos usam a API. A Meta revoga o acesso dos demais.
 - **Não provado:** conexão e publicação por um perfil de cliente fora da equipe do aplicativo. Nenhuma empresa cliente tem Threads conectado.
 - Continuam fechados: publicação no TikTok (auditoria de publicação direta) e LinkedIn (nível Standard). Google Agenda e Data Manager seguem com a análise enviada em 24/12. Esses portais não foram abertos nesta data.
 
