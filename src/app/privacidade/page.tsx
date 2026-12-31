@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Política de Privacidade"
       description="Esta política explica como a ConnectyHub coleta, usa, protege e permite a exclusão de dados em seus painéis, automações, integrações e agentes de atendimento."
-      updatedAt="23 de dezembro de 2026"
+      updatedAt="31 de dezembro de 2026"
       sections={[
         {
           title: "Estatísticas das páginas públicas",
@@ -72,6 +72,7 @@ export default function PrivacyPage() {
           paragraphs: [
             "A ConnectyHub utiliza os Serviços de API do YouTube e as APIs oficiais do TikTok. A conexão é opcional e ocorre na tela de autorização de cada plataforma. Não solicitamos a senha do Google, do YouTube ou do TikTok e não exigimos que o usuário forneça chaves de desenvolvedor.",
             "No YouTube, acessamos a identificação e o nome do canal autorizado, as permissões concedidas e informações necessárias para enviar o vídeo aprovado e acompanhar seu processamento. No TikTok, acessamos a identificação, o nome e informações do perfil autorizado, as opções e os limites atuais de publicação e o resultado dos envios. Os tokens de acesso e renovação são armazenados criptografados no servidor e vinculados à empresa que realizou a conexão.",
+            "Se você ativar os comentários, acessamos os comentários públicos dos seus vídeos no YouTube, com o nome público de quem comentou, para mostrar no painel e publicar as suas respostas. O texto do comentário pode ser enviado ao provedor de IA para sugerir a resposta. Por padrão, você aprova cada resposta; o modo automático só funciona se você o ativar. Também lemos as estatísticas do seu canal para mostrar o seu desempenho.",
             "Threads, X e LinkedIn são integrações opcionais cuja disponibilidade depende da aprovação dos aplicativos, da configuração e das permissões concedidas por cada titular. Quando habilitadas, usamos identificação do perfil ou Página autorizada, publicações e métricas disponibilizadas pela rede para mostrar conteúdo, enviar vídeos expressamente aprovados e apresentar seus resultados. No LinkedIn, esta integração atende Páginas administradas. Tokens dessas redes também são criptografados com AES-256-GCM e vinculados à empresa autorizada. Não solicitamos senhas dessas contas.",
             "A biblioteca guarda os vídeos enviados pelo próprio usuário e seus dados técnicos. Os rascunhos registram título, legenda, destinos, privacidade, declarações, aprovação e agendamento. A ConnectyHub envia à rede escolhida o arquivo e as configurações aprovadas pelo usuário; cada rede processa e modera o conteúdo de forma independente. A autorização de uma conta, por si só, não inicia uma publicação.",
             "Quando o usuário solicita uma análise de vídeo com IA, o arquivo que ele enviou e o contexto necessário são processados pelos provedores de IA usados pela ConnectyHub, conforme o recurso e o consumo apresentados no painel. A avaliação editorial não é uma métrica fornecida pelo YouTube ou TikTok. Os tokens de acesso das redes sociais não são enviados ao modelo de IA.",
