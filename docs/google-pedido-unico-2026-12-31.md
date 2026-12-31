@@ -50,3 +50,13 @@ O Google recusa pedido baseado em função futura. Por isso não entram Gmail, D
    > Se você ativar os comentários, acessamos os comentários públicos dos seus vídeos no YouTube, com o nome público de quem comentou, para mostrar no painel e publicar as suas respostas. O texto do comentário pode ser enviado ao provedor de IA para sugerir a resposta. Por padrão, você aprova cada resposta; o modo automático só funciona se você o ativar. Também lemos as estatísticas do seu canal para mostrar o seu desempenho.
 2. Fazer login no Google e clicar em Permitir durante a gravação.
 3. Deixar um comentário de outra conta em um vídeo da ConnectyHub; a resposta ficará pública.
+
+## Gravação de 31/12, 18h42 às 18h57 (nada enviado ao Google)
+
+Bruto local em `output/google-video/raw1.mkv` (fora do Git), com ok do titular para gravar e autorizar em seu nome.
+
+- **YouTube:** consentimento em inglês com as quatro permissões; resposta pública ao comentário de teste publicada pelo painel e conferida no YouTube; estatísticas e retenção.
+- **Agenda:** consentimento em inglês; compromisso de teste criado, remarcado e cancelado no painel, com as três mudanças conferidas no Google Agenda. A sincronização leva até 2 minutos.
+- **Google Ads:** lista fictícia de 6 contatos enviada para "Demo customers (test data)". Falta gravar o consentimento.
+- **Impedimento:** o consentimento do Google Ads usa `include_granted_scopes=true` e reúne tudo que a conta já concedeu, inclusive `drive.file` e `meetings.space.readonly`, que não estão no cadastro do Google. O vídeo precisa mostrar exatamente as permissões pedidas. Decidir: declarar as duas ou separar o consentimento.
+- **Não usar "Desconectar" do YouTube no vídeo:** o painel revoga o token no Google e isso pode derrubar também Agenda e Google Ads da mesma conta. Risco lido no código, ainda não testado; vale para clientes.
