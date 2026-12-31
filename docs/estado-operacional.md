@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## Privacidade: comentários e estatísticas do YouTube — 31/12/2026 (no ar)
+
+- Publicado em `9c99fc79`, slot a. Sem migração. A seção de privacidade explica o acesso a comentários e estatísticas do YouTube; texto aprovado pelo titular.
+- Conferido depois da troca: versão no `/api/health`, texto novo em `/privacidade`, Inngest registrado, início e login 200, painel sem login 307.
+- Retorno: slot b, `a632dc15`.
+
 ## TikTok para empresas em Contas conectadas — 31/12/2026 (no ar, só no administrativo)
 
 - Publicado em `a632dc15`, slot b. Sem migração. `/admin/conexoes/tiktok-empresas` traz quatro telas de **protótipo com dados de exemplo**; não chama o TikTok, não conecta e não publica. Clientes não veem o cartão.

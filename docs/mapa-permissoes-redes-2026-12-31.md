@@ -61,3 +61,13 @@ Em 31/12, com autorização do titular, foram enviados o cadastro de desenvolved
 - **Fora por não haver uso no produto:** App management, Reach & frequency, TikTok One, TikTok Creator, Brand Safety, Partner insights, Payment portfolio, Minis, Business verification e Incentive. O portal avisa que pedir permissão desnecessária leva à rejeição do pedido.
 - **Retorno cadastrado:** `/api/dashboard/social/tiktok-business/callback`. Esse provedor ainda não existe no código.
 - A partir de 01/01/2027 os endpoints antigos de criação de campanha deixam de aceitar vários objetivos; desenvolver direto nas Upgraded Smart+ APIs.
+
+## TikTok Shop e Partner Center (pesquisado em 31/12/2026, nada pedido ainda)
+
+- **O que é:** portal separado do TikTok for Business, em `partner.tiktokshop.com`. É por ele que um sistema ganha acesso às lojas do TikTok Shop de quem autorizar.
+- **Tipo certo para a ConnectyHub:** App developer (ISV), aplicativo público, região Brasil e mercado Brasil. Usar um e-mail que **não** esteja ligado a uma loja do TikTok Shop, senão o portal só permite cadastro de vendedor. Exige documento da empresa.
+- **Categoria do aplicativo não pode ser trocada depois.** Candidata: eCommerce Management > Multi-Channel Management (produtos, estoque, pedidos, envio, financeiro). Atendimento (Customer Support) e afiliados (Creator collaborations) são categorias próprias, possivelmente outros aplicativos. As categorias abertas para o Brasil só aparecem dentro do cadastro.
+- **Parceiro de afiliados (TAP):** categoria listada para o Brasil, liga lojas a criadores. É serviço de agência, com operação humana; não é o primeiro passo.
+- **Dropshipping, regra oficial do Brasil** ([Política de Envio](https://seller-br.tiktok.com/university/essay?knowledge_id=1442971111884545&lang=pt-BR)): proibido usar fornecedor ou logística internacional; proibido listar produto comprado, organizado ou enviado por outro varejista ou marketplace; estoque nos depósitos brasileiros cadastrados pelo vendedor. Existe categoria de aplicativo "Dropshipping" no portal global, mas ela não muda essa regra.
+- **Em aberto:** se o depósito de um fornecedor brasileiro parceiro pode ser cadastrado como depósito do vendedor. Perguntar ao TikTok por escrito antes de construir.
+- **Caminho sem estoque:** afiliado do TikTok Shop, com comissão por venda; loja vende, envia e emite nota.
