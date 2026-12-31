@@ -1,5 +1,7 @@
 # Google: pedido único de permissões — preparado em 31/12/2026, nada enviado
 
+> **31/12, 18h40.** As duas permissões foram testadas na tela, mas **não salvas**: o Google avisa que salvar já atualiza o pedido em análise, e o link do vídeo ainda é o recusado (`youtu.be/GJtS2QEZfrg`). Salvar permissões, justificativa e vídeo novo de uma vez. `yt-analytics.readonly` aparece como não confidencial; só `youtube.force-ssl` entra na análise. Única pendência no progresso da verificação: vídeo sem o fluxo de consentimento. O YouTube foi reconectado e a leitura de comentários reais funcionou em produção (13 a responder); responder ainda não foi testado.
+
 Projeto `gen-lang-client-0089240657`, um só cliente OAuth ("ConnectyHub YouTube"). Marca verificada; acesso a dados "em análise", parado desde 27/12 porque o vídeo não mostrava o consentimento.
 
 ## O que entra
