@@ -8,7 +8,11 @@
 - Portal da Meta lido em 31/12 com a sessão do titular: empresa verificada, app publicado, nenhuma ação exigida e nada em análise. As 23 permissões do último envio estão aprovadas ou renovadas. `catalog_management` e `whatsapp_business_manage_events` não estão entre elas; catálogo da Meta e medição de conversas do WhatsApp seguem só para teste.
 - Regra nova do Threads: a partir de 22/03/2027 só perfis públicos de maiores de 18 anos usam a API. A Meta revoga o acesso dos demais.
 - **Não provado:** conexão e publicação por um perfil de cliente fora da equipe do aplicativo. Nenhuma empresa cliente tem Threads conectado.
-- Continuam fechados: publicação no TikTok (auditoria de publicação direta) e LinkedIn (nível Standard). Google Agenda e Data Manager seguem com a análise enviada em 24/12. Esses portais não foram abertos nesta data.
+- Portais lidos em 31/12 pelo Chrome do titular, sem alteração:
+  - **TikTok:** aplicativo aprovado e no ar desde 22/12. A auditoria de publicação direta continua **Under review**; publicação segue fechada.
+  - **LinkedIn:** Community Management API no nível Development, **Review in progress**; segue fechado.
+  - **Google (Agenda e Data Manager): parado do nosso lado.** Em 27/12 o Google apontou que o vídeo de demonstração não mostra o fluxo de consentimento OAuth. É preciso regravar e responder ao e-mail da Equipe de Confiabilidade e Segurança.
+  - **Google Cloud, risco aberto:** aviso de "possível violação da nossa política de uso aceitável" em vários projetos da conta. O console não detalha qual projeto nem o motivo; nada foi dispensado. Falta ler o e-mail do Google.
 
 ## Agenda: excluir atendimento, recomeçar do zero e conferir antes de ativar — 31/12/2026 (no ar)
 
