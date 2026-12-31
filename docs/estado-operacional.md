@@ -12,7 +12,9 @@
   - **TikTok:** aplicativo aprovado e no ar desde 22/12. A auditoria de publicação direta continua **Under review**; publicação segue fechada.
   - **LinkedIn:** Community Management API no nível Development, **Review in progress**; segue fechado.
   - **Google (Agenda e Data Manager): parado do nosso lado.** Em 27/12 o Google apontou que o vídeo de demonstração não mostra o fluxo de consentimento OAuth. É preciso regravar e responder ao e-mail da Equipe de Confiabilidade e Segurança.
-  - **Google Cloud, risco aberto:** aviso de "possível violação da nossa política de uso aceitável" em vários projetos da conta. O console não detalha qual projeto nem o motivo; nada foi dispensado. Falta ler o e-mail do Google.
+  - **Google Cloud:** o aviso de violação bate com quatro e-mails de 01/08/2026: HoraSpace, Protasio Motos, HUBLYWORK e My First Project suspensos por problema na conta de faturamento. Os dois últimos foram restaurados em 02/08. Nenhum e-mail aponta mau uso nos projetos atuais.
+  - A conta de faturamento `01AB5B-34E578-1FF12B` está vencida (e-mail de 09/12, sem valor informado) e paga só `gen-lang-client-0470418689`. O projeto do login e da verificação (`gen-lang-client-0089240657`) está sem faturamento. O projeto da chave do Gemini não foi identificado nessa conta; a consulta automática da chave é o sinal de funcionamento.
+  - **E-mail de 27/12 da verificação** pede: vídeo com a tela de consentimento e todas as permissões visíveis; as mudanças refletidas na conta Google; credenciais de teste; passo a passo; e resposta no mesmo e-mail.
 
 ## Agenda: excluir atendimento, recomeçar do zero e conferir antes de ativar — 31/12/2026 (no ar)
 
