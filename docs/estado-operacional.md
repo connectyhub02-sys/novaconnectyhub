@@ -1,8 +1,16 @@
 # Estado operacional da ConnectyHub
 
+## Threads liberado para todos os clientes — 31/12/2026 (no ar)
+
+- A Meta aprovou `threads_basic`, `threads_content_publish` e `threads_manage_insights` (envio de 31/12, 04h32; tela do portal enviada pelo titular). São as mesmas três permissões que o painel pede.
+- Ligados `THREADS_OAUTH_ENABLED` e `THREADS_INSIGHTS_OAUTH_ENABLED` em production.env. Cópia anterior: `config/production.env.before-threads-20261231`. Sem código novo nem migração.
+- No ar: slot b, mesma versão `c256343f`. O slot a continua com a mesma versão e o Threads fechado; serve de volta.
+- **Não provado:** conexão e publicação por um perfil de cliente fora da equipe do aplicativo. Nenhuma empresa cliente tem Threads conectado.
+- Continuam fechados: publicação no TikTok (auditoria de publicação direta) e LinkedIn (nível Standard). Google Agenda e Data Manager seguem com a análise enviada em 24/12. Esses portais não foram abertos nesta data.
+
 ## Agenda: excluir atendimento, recomeçar do zero e conferir antes de ativar — 31/12/2026 (no ar)
 
-- No ar: `c256343f` no slot a. Volta: slot b (`b864de38`). Migração 0386 aplicada no banco, com ensaio antes. Contagens iguais antes e depois: 4 configurações (3 ativas), 4 recursos, 5 reservas e 21 eventos.
+- Publicado em `c256343f`. Migração 0386 aplicada no banco, com ensaio antes. Contagens iguais antes e depois: 4 configurações (3 ativas), 4 recursos, 5 reservas e 21 eventos.
 - Cada atendimento tem **Excluir**, e cada mesa ou pessoa tem um X quando há mais de uma. Com reserva futura, horário fixo, cobrança pendente ou vaga oferecida, nada é apagado e o painel pede para cancelar ou remarcar antes.
 - **Ativar agenda** abre a configuração primeiro. **Desativar agenda** pergunta entre guardar tudo e apagar para começar do zero. Ao recomeçar, as reservas antigas saem do calendário, mas o registro continua no banco.
 - O fundo das janelas do painel voltou a ser translúcido. A correção é geral, em `globals.css`.
