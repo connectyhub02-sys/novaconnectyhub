@@ -4280,13 +4280,18 @@ html {
 [data-connecty-mode] :is(input, textarea, select) { border-radius: 10px; }
 [data-connecty-mode] button:disabled { cursor: not-allowed; }
 [data-connecty-mode] :is(main, section, article, aside, form) { min-width: 0; }
+/* As regras de cor do painel claro trocam bg-slate-950/40 e parecidos por um tom quase branco. O fundo de uma janela não é
+   superfície: escurece o painel e deixa ver o que está atrás. O :not(#_) só dá prioridade sobre aquelas regras. */
+[data-connecty-mode] .fixed.inset-0:is([class*="bg-slate-950/"], [class*="bg-slate-900/"], [class*="bg-black/"]):not([class*="hover:bg-"]):not(#_) {
+  background-color: rgba(15,23,42,.45) !important;
+}
+.ch-dialog-frame:not(#_) { background-color: rgba(15,23,42,.45) !important; }
 .ch-dialog-frame {
   overflow-y: auto !important;
   overscroll-behavior: contain;
   padding-top: max(16px, env(safe-area-inset-top)) !important;
   padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
-  background: rgba(15,23,42,.55) !important;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(2px);
 }
 .ch-dialog-frame > :not(.pointer-events-none) {
   max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));

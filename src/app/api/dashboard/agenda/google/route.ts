@@ -20,7 +20,7 @@ export async function POST(request:NextRequest){
     if(body.action==="connections"){
       const [settings,resources,connections]=await Promise.all([
         readAgendaActivation(client,org),
-        client.from("customer_agenda_resources").select("id,name,service_name,kind,capacity,enabled,google_connected").eq("organization_id",org).order("service_name"),
+        client.from("customer_agenda_resources").select("id,name,service_name,kind,capacity,enabled,google_connected").eq("organization_id",org).is("removed_at",null).order("service_name"),
         client.from("customer_agenda_google_connections").select("resource_id,account,meet,invite_email").eq("organization_id",org),
       ]);
       if(resources.error || connections.error) return reject("Não foi possível consultar os calendários.",503);

@@ -1,12 +1,13 @@
 # Estado operacional da ConnectyHub
 
-## 30/12/2026: histórico do Inngest da ConnectyHub limpo de hora em hora
+## Histórico do Inngest limpo de hora em hora — 30 e 31/12/2026 (no ar)
 
-- Autorizado pelo titular. Apagados 3,6 milhões de registros com mais de 6 horas em `connectyhub-inngest-postgres-1` (9.427 MB para 7.420 MB). As execuções abertas foram preservadas e o Redis não foi tocado.
-- `/etc/cron.d/connectyhub-inngest-retention` passou de uma vez por dia com 3 dias para o minuto 20 de cada hora com 6 horas. Script anterior em `/opt/connectyhub/ops/inngest-retention.before-20261230.sh`.
-- Devolução do espaço ao disco (`VACUUM FULL`) agendada para 31/12 às 02h35 de Brasília, timer `connectyhub-inngest-compact-20261231`, registro em `/opt/connectyhub/logs/inngest-compact-20261231.log`. O timer não sobrevive a uma reinicialização do servidor. Pendente conferir o resultado.
-- O monitor do servidor já informa a última limpeza. O aviso na tela de Infraestrutura está no código e **ainda não foi publicado**.
-- **Vision não alterada.** `vision-demo-inngest-postgres-1` tem 94 GB. A limpeza dela existe (`connectyhub-retention.timer`, 01h15): guarda 3 dias de `spans`, `traces` e `history` e envia cópia criptografada ao R2, sem prazo para apagar (cerca de 57 GB enviados desde outubro pelos dois projetos, conforme o registro local). Eventos e resumos nunca são apagados. Mudar isso depende de decisão do titular.
+- No ar: `b864de38` no slot b (31/12). Volta: slot a (`e769a657`). Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.
+- Autorizado pelo titular para os dois projetos: apagar o que tem mais de 6 horas, sem guardar cópia. ConnectyHub no minuto 20 e Vision no minuto 40 (`/etc/cron.d/connectyhub-inngest-retention`). Execuções abertas e Redis preservados. O envio do Vision ao R2 foi desligado; as cópias antigas (cerca de 57 GB) continuam lá até decisão do titular.
+- Medido: Vision de 94 GB para 60 GB; ConnectyHub de 9,4 GB para 341 MB depois da compactação de 31/12. Disco de 86% para 70%.
+- **Pendente:** a compactação do Vision em 31/12 não rodou, porque coincidiu com a limpeza de hora em hora. Remarcada para 01/01/2027 às 03h00 de Brasília (timer `vision-inngest-compact-20270101`, registro `/opt/connectyhub/logs/inngest-compact-vision-20270101.log`). O timer não sobrevive a uma reinicialização do servidor.
+- O monitor informa a última limpeza, e a Infraestrutura avisa se ela parar por mais de 3 horas. O caso de limpeza parada foi provado só em teste.
+- Carga do servidor em 31/12 às 11h50: ainda entre 13 e 14 para 8 núcleos, com o processador em 50% no painel e o login em 0,6 s. A limpeza não reduziu a carga; a origem principal ainda precisa ser investigada.
 
 ## Atendimento com mais de um agente — 30/12/2026 (no ar)
 

@@ -113,7 +113,7 @@ export async function applyAgendaSetup(client: SupabaseClient, organizationId: s
     client.from("customer_agenda_resources").select("*").eq("organization_id", organizationId),
   ]);
   if (settings.error || saved.error) throw new CompanyProfileError("Não foi possível consultar a agenda.");
-  const rows = (saved.data ?? []) as AgendaResource[], ours = profile.setup.resources ?? {};
+  const all = (saved.data ?? []) as AgendaResource[], rows = all.filter(row => !row.removed_at), ours = profile.setup.resources ?? {};
   const untouched = (row: AgendaResource) => ours[row.id] === fingerprint(row);
   const byHand = rows.filter(row => row.enabled && !untouched(row));
   const wantedKeys = new Map(plan.resources.map(row => [same(row), row]));
@@ -138,7 +138,10 @@ export async function applyAgendaSetup(client: SupabaseClient, organizationId: s
 
   // A company that already organised tables or services by hand keeps its own.
   const kinds = new Set(byHand.map(row => row.kind));
-  const wanted = plan.resources.filter(row => !kinds.has(row.kind));
+  // What the company removed by hand stays away while the answer behind it is the same.
+  const refused = new Set(all.filter(row => row.removed_at && ours[row.id]).map(row => `${same(row)}#${ours[row.id]}`));
+  const wanted = plan.resources.filter(row => !kinds.has(row.kind) && !refused.has(`${same(row)}#${fingerprint(row)}`));
+  if (!wanted.length && !rows.some(row => row.enabled)) return { state: "kept", message: "Os atendimentos que você excluiu não voltam sozinhos. Para usar a agenda, cadastre em Agenda." };
   const existing = new Map(rows.map(row => [same(row), row]));
   const create: PlannedResource[] = [];
   for (const row of wanted) {

@@ -10,8 +10,8 @@ const control = "inline-flex h-10 items-center justify-center rounded-lg border 
 const colors: Record<string, string> = { blocked: "border-rose-200 bg-rose-50 text-rose-800", booked: "border-blue-200 bg-blue-50 text-blue-800", completed: "border-emerald-200 bg-emerald-50 text-emerald-800", cancelled: "border-slate-200 bg-slate-100 text-slate-500 line-through", no_show: "border-amber-200 bg-amber-50 text-amber-800" };
 const statuses: Record<string, string> = { blocked: "Bloqueado", booked: "Reservado", completed: "Realizado", cancelled: "Cancelado", no_show: "Não compareceu" };
 
-export function AgendaCalendar({ companyId, timezone, resources, revision, onSelect }: {
-  companyId: string; timezone: string; resources: AgendaResource[]; revision: number; onSelect: (booking: AgendaBooking) => void;
+export function AgendaCalendar({ companyId, timezone, resources, past = [], revision, onSelect }: {
+  companyId: string; timezone: string; resources: AgendaResource[]; past?: Array<{ id: string; name: string }>; revision: number; onSelect: (booking: AgendaBooking) => void;
 }) {
   const today = calendarDate(new Date(), timezone);
   const [date, setDate] = useState(today);
@@ -42,7 +42,7 @@ export function AgendaCalendar({ companyId, timezone, resources, revision, onSel
   const dateLabel = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("pt-BR", { ...options, timeZone: "UTC" });
   const timeLabel = (value: string) => new Date(value).toLocaleTimeString("pt-BR", { timeZone: timezone, hour: "2-digit", minute: "2-digit" });
   const eventsFor = (day: string) => bookings.filter((booking) => calendarDate(booking.starts_at, timezone) <= day && calendarDate(new Date(Date.parse(booking.ends_at) - 1), timezone) >= day);
-  const eventLabel = (booking: AgendaBooking) => `${timeLabel(booking.starts_at)} · ${booking.lead?.display_name ?? "Contato cadastrado"} · ${booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], resources) || "Atendimento"} · ${statuses[booking.status] ?? booking.status}`;
+  const eventLabel = (booking: AgendaBooking) => `${timeLabel(booking.starts_at)} · ${booking.lead?.display_name ?? "Contato cadastrado"} · ${booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], [...resources, ...past]) || "Atendimento"} · ${statuses[booking.status] ?? booking.status}`;
 
   return <section aria-label="Calendário de compromissos" className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white">
     <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 sm:p-4">

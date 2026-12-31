@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Settings2, X } from "lucide-react";
+import { Plus, Settings2, Trash2, X } from "lucide-react";
 import type { AgendaResource } from "@/lib/automations/agenda";
 import { sizesLabel, tableNames } from "@/lib/automations/agenda-pool";
 import { periodLabel, week } from "./agenda-hours-editor";
@@ -69,8 +69,8 @@ export function AnyoneFree({ checked, onChange }: { checked: boolean; onChange: 
     <span><b>Quem estiver livre pode atender</b><span className="block text-slate-600">Na loja, o cliente escolhe só o horário e o sistema escolhe a pessoa. No WhatsApp, ele pode pedir alguém pelo nome.</span></span></label>;
 }
 
-export function ServiceCard({ group, defaultId, onRules, onAdd, onMember }: {
-  group: AgendaResource[]; defaultId?: string | null; onRules: () => void; onAdd: () => void; onMember: (r: AgendaResource) => void;
+export function ServiceCard({ group, defaultId, onRules, onAdd, onMember, onRemove }: {
+  group: AgendaResource[]; defaultId?: string | null; onRules: () => void; onAdd: () => void; onMember: (r: AgendaResource) => void; onRemove: (rows: AgendaResource[]) => void;
 }) {
   const [first] = group, table = first.kind === "table", rules = (r: AgendaResource) => JSON.stringify([r.duration_minutes, r.weekly_hours, r.blocked_dates, r.closed_on_holidays, r.open_holidays]);
   const mixed = group.some(r => rules(r) !== rules(first)), paused = group.filter(r => !r.enabled).length;
@@ -78,7 +78,7 @@ export function ServiceCard({ group, defaultId, onRules, onAdd, onMember }: {
   return <section className="space-y-3 rounded-xl border border-slate-200 p-3 sm:p-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 break-words"><h4 className="font-semibold">{first.service_name}</h4>
-        <p className="text-slate-600">{table ? `${group.length} ${group.length === 1 ? "mesa" : "mesas"} · ${sizesLabel(group)}` : `${group.length} ${group.length === 1 ? "pessoa ou recurso" : "pessoas ou recursos"}`}{paused === group.length ? " · Pausado" : paused ? ` · ${paused} pausado${paused > 1 ? "s" : ""}` : ""}</p>
+        <p className="text-slate-600">{table ? `${group.length} ${group.length === 1 ? "mesa" : "mesas"} · ${new Set(group.map(r => r.capacity)).size > 1 ? sizesLabel(group) : `${first.capacity} ${first.capacity === 1 ? "lugar" : "lugares"}${group.length > 1 ? " cada" : ""}`}` : `${group.length} ${group.length === 1 ? "pessoa ou recurso" : "pessoas ou recursos"}`}{paused === group.length ? " · Pausado" : paused ? ` · ${paused} pausado${paused > 1 ? "s" : ""}` : ""}</p>
         {mixed ? <p className="text-xs text-slate-600">Horários diferentes. Toque em um nome para ver.</p> : <>
           <p className="text-slate-600">{first.duration_minutes} min{first.buffer_minutes ? ` · ${first.buffer_minutes} min de intervalo` : ""}</p>
           {first.weekly_hours.map((h, i) => <p key={i} className="text-xs text-slate-600">{periodLabel(h)} · {h.days.length === 7 ? "Todos os dias" : h.days.map(d => week[d - 1]).join(", ")} · {h.start} às {h.end}{h.end < h.start ? " do dia seguinte" : ""}</p>)}</>}
@@ -86,10 +86,12 @@ export function ServiceCard({ group, defaultId, onRules, onAdd, onMember }: {
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button + " bg-blue-700 text-white hover:bg-blue-800"} onClick={onRules}><Settings2 className="size-4"/>Horários e regras</button>
         <button type="button" className={button + " bg-emerald-700 text-white hover:bg-emerald-800"} onClick={onAdd}><Plus className="size-4"/>{table ? "Mais mesas" : "Mais pessoas"}</button>
+        <button type="button" className={button + " border border-rose-200 bg-white text-rose-700 hover:bg-rose-50"} onClick={() => onRemove(group)}><Trash2 className="size-4"/>Excluir</button>
       </div>
     </div>
-    <div className="flex flex-wrap gap-1.5">{group.map(r => <button key={r.id} type="button" onClick={() => onMember(r)} aria-label={`Editar ${r.name}`}
-      className={`min-h-9 rounded-lg border px-2.5 text-xs font-medium ${r.enabled ? "border-slate-300 bg-white text-slate-800 hover:border-blue-500" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
-      {r.name}{table ? ` · ${r.capacity}` : r.capacity > 1 ? ` · ${r.capacity} vagas` : ""}{!r.enabled ? " · pausado" : ""}{r.id === defaultId ? " · padrão" : ""}</button>)}</div>
+    <div className="flex flex-wrap gap-1.5">{group.map(r => <span key={r.id} className={`inline-flex min-h-9 items-stretch overflow-hidden rounded-lg border text-xs font-medium ${r.enabled ? "border-slate-300 bg-white text-slate-800 hover:border-blue-500" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
+      <button type="button" onClick={() => onMember(r)} aria-label={`Editar ${r.name}`} className="px-2.5">
+      {r.name}{table ? ` · ${r.capacity}` : r.capacity > 1 ? ` · ${r.capacity} vagas` : ""}{!r.enabled ? " · pausado" : ""}{r.id === defaultId ? " · padrão" : ""}</button>
+      {group.length > 1 && <button type="button" onClick={() => onRemove([r])} aria-label={`Excluir ${r.name}`} title="Excluir" className="grid w-9 place-items-center border-l border-slate-200 text-rose-700 hover:bg-rose-50"><X className="size-4" aria-hidden="true"/></button>}</span>)}</div>
   </section>;
 }

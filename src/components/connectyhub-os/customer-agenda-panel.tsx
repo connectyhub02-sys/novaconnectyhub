@@ -27,6 +27,8 @@ type Agenda = {
   charges?: AgendaCharge[];
   charging?: AgendaCharging;
   resources: AgendaResource[];
+  /** Removed ones, only to name what was booked with them. */
+  past?: Array<{ id: string; name: string; service_name: string }>;
   bookings: AgendaBooking[];
   notices?: Array<{
     id: string;
@@ -60,7 +62,7 @@ export function CustomerAgendaPanel({
   const [view, setView] = useState<"calendar" | "series" | "waitlist" | "payments">("calendar");
   const [weeks, setWeeks] = useState(0), [lastDay, setLastDay] = useState(""), [plan, setPlan] = useState<{ made: string[]; skipped: SkippedDay[]; startsAt: string } | null>(null);
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false), [setupKey, setSetupKey] = useState(0);
   const [googleResult,setGoogleResult]=useState("");
   useEffect(()=>{
     const url=new URL(window.location.href);
@@ -159,8 +161,7 @@ export function CustomerAgendaPanel({
       if (!response.ok) throw new Error(data.error);
       if (data.settings) {
         setAgenda(current => ({...data,team:current?.team,waitlist:current?.waitlist,series:current?.series,charges:current?.charges,charging:current?.charging,google:current?.google,notices:current?.notices}));
-        if (payload.action === "set_enabled" && data.settings.enabled && !data.resources.length) setSettingsOpen(true);
-        if (!data.settings.enabled) { setSettingsOpen(false); setBookingOpen(false); setSlots(null); }
+        if (!data.settings.enabled && ["set_enabled", "restart"].includes(String(payload.action))) { setSettingsOpen(false); setBookingOpen(false); setSlots(null); }
         setSelectedBooking(null);
         setRevision((value) => value + 1);
       }
@@ -213,19 +214,24 @@ export function CustomerAgendaPanel({
       minute: "2-digit",
     });
   if (!agenda && loading) return <Panel title="Agenda" tone="green"><p role="status" className="py-10 text-center text-sm text-slate-600">Carregando agenda…</p></Panel>;
-  if (!agenda?.settings.enabled) return (
-    <Panel title="Agenda" tone="green">
+  // Outside both screens, so turning the agenda on in the middle of the setup does not restart it.
+  const setup = settingsOpen && agenda?.team && <AgendaSetup key={`setup-${setupKey}`} charging={agenda.charging} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
+    saving={saving} error={error} action={action} onRestarted={()=>{setSetupKey(key=>key+1);setSettingsOpen(true);}} onClose={()=>{setSettingsOpen(false);setGoogleResult("");setError("");}}/>;
+  if (!agenda?.settings.enabled) return <>
+    <Panel key="off" title="Agenda" tone="green">
       <div className="mx-auto max-w-xl py-10 text-center">
         <h2 className="text-xl font-semibold text-slate-800">{agenda?.resources.length ? "Agenda desativada" : "Ative a agenda da sua empresa"}</h2>
-        <p className="mt-3 text-sm leading-6 text-slate-600">{agenda?.resources.length ? "Seus atendimentos e horários estão salvos. Ative a agenda para voltar a aceitar reservas." : "Vamos configurar seu primeiro atendimento passo a passo. Você escolhe a duração, os dias e como receber reservas."}</p>
-        <button type="button" className="mt-6 rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50" disabled={loading || saving || !agenda} onClick={() => action({ action: "set_enabled", enabled: true })}>{loading ? "Carregando…" : saving ? "Ativando…" : "Ativar agenda"}</button>
-        {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
+        <p className="mt-3 text-sm leading-6 text-slate-600">{agenda?.resources.length ? "Seus atendimentos e horários estão guardados. Ao ativar, você confere tudo antes de voltar a aceitar reservas." : "Vamos configurar seu primeiro atendimento passo a passo. Você escolhe a duração, os dias e como receber reservas."}</p>
+        <button type="button" className="mt-6 rounded-xl bg-blue-700 px-6 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50" disabled={loading || saving || !agenda?.team} onClick={() => { setError(""); setSettingsOpen(true); }}>{loading ? "Carregando…" : "Ativar agenda"}</button>
+        {error && !settingsOpen ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
         {error && !agenda ? <button className={`${button} mt-3`} onClick={refresh}>Tentar novamente</button> : null}
       </div>
     </Panel>
-  );
-  return (
+    {setup}
+  </>;
+  return <>
     <Panel
+      key="on"
       title="Seu calendário"
       tone="green"
       action={
@@ -253,8 +259,6 @@ export function CustomerAgendaPanel({
           <DeactivateAgenda saving={saving || loading} action={action} error={error}/>
           <button type="button" aria-label="Atualizar agenda" className={`${button} ml-auto`} disabled={loading || saving} onClick={refresh}><RefreshCw className="size-4" /></button>
         </div>
-        {settingsOpen && agenda.team && <AgendaSetup charging={agenda.charging} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} googleResult={googleResult} google={agenda.google} googleAction={googleAction} settings={agenda.settings} resources={agenda.resources} team={agenda.team}
-          saving={saving} error={error} action={action} onClose={()=>{setSettingsOpen(false);setGoogleResult("");setError("");}}/>}
         {!settingsOpen && error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         {blockOpen && <DialogFrame aria-label="Bloquear período" onClose={() => setBlockOpen(false)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
           <div className="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-auto rounded-2xl bg-white text-slate-900 p-5">
@@ -332,7 +336,7 @@ export function CustomerAgendaPanel({
         {view === "waitlist" && <AgendaWaitlist entries={agenda.waitlist ?? []} resources={agenda.resources} timezone={timezone} today={calendarDate(new Date(checkedAt).toISOString(), timezone)} minutes={agenda.settings.waitlist_minutes ?? 0}
           choices={choices} leads={leads} search={search} onSearch={setSearch} saving={saving} error={error} action={action}/>}
         {view === "payments" && <AgendaPayments charges={agenda.charges ?? []} bookings={agenda.bookings} resources={agenda.resources} timezone={timezone} saving={saving} action={action}/>}
-        {view === "calendar" && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} revision={revision} onSelect={setSelectedBooking} />}
+        {view === "calendar" && <AgendaCalendar companyId={companyId} timezone={timezone} resources={agenda.resources} past={agenda.past} revision={revision} onSelect={setSelectedBooking} />}
         {selectedBooking && <DialogFrame aria-label="Detalhes do compromisso" onClose={() => setSelectedBooking(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4">
         <div className="grid max-h-[85dvh] w-full max-w-xl gap-2 overflow-auto rounded-2xl bg-white text-slate-900 p-4">
           {agenda && selectedBooking && [agenda.bookings.find(b=>b.id===selectedBooking.id) ?? selectedBooking].map((booking) => (
@@ -344,7 +348,7 @@ export function CustomerAgendaPanel({
                 <button type="button" className="mb-2 text-xs text-blue-700 underline" onClick={() => setSelectedBooking(null)}>Fechar detalhes</button>
                 <p className="font-medium">
                   {when(booking.starts_at)} ·{" "}
-                  {booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], agenda.resources)}
+                  {booking.block_group ? "Tudo fechado" : resourceNames([booking.resource_id, ...(booking.joined_resources ?? [])], [...agenda.resources, ...(agenda.past ?? [])])}
                   {booking.party_size > 1 ? ` · ${booking.party_size} pessoas` : ""}
                 </p>
                 {booking.series_id && <p className="my-1 inline-flex items-center gap-1.5 rounded-md bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-800"><Repeat className="size-3.5 shrink-0"/>{agenda.series?.find(s => s.id === booking.series_id) ? `Horário fixo: ${seriesRhythm(agenda.series.find(s => s.id === booking.series_id)!)}` : "Horário fixo encerrado"}</p>}
@@ -509,5 +513,6 @@ export function CustomerAgendaPanel({
         </div>
       </div>
     </Panel>
-  );
+    {setup}
+  </>;
 }

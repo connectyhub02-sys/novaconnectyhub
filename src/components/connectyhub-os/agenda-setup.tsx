@@ -28,6 +28,8 @@ type Props = {
   charging?: AgendaCharging;
   settings: AgendaSettings; resources: AgendaResource[]; team: AgendaTeam;
   saving: boolean; error: string; onClose: () => void;
+  /** Asks the panel to open a fresh setup after everything was erased. */
+  onRestarted?: () => void;
   action: (payload: Record<string,unknown>) => Promise<unknown>;
 };
 type Draft = Omit<AgendaResource,"id"|"duration_minutes"|"capacity"|"return_days"|"buffer_minutes"> & {
@@ -133,8 +135,28 @@ function StoreBookingSettings({settings, resources, team, saving, action, onSave
   </form>;
 }
 
+const danger="rounded-lg bg-rose-700 px-4 py-2 font-semibold text-white hover:bg-rose-800 disabled:opacity-50";
+type Question = { title: string; text: string[]; label: string; run: () => Promise<unknown> };
+/** A last look before something is erased. Stays open with the reason when the server refuses. */
+function ConfirmErase({ question, saving, error, onClose }: { question: Question; saving: boolean; error: string; onClose: () => void }) {
+  const [attempted, setAttempted] = useState(false);
+  const close = () => { if (!saving) onClose(); };
+  return <DialogFrame aria-label={question.title} onClose={close} className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+    <div className="w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 text-left text-sm leading-6 text-slate-700 shadow-xl sm:p-6">
+      <h2 className="text-lg font-semibold text-slate-900">{question.title}</h2>
+      {question.text.map(line => <p key={line}>{line}</p>)}
+      {attempted && error && <p role="alert" className="font-medium text-rose-700">{error}</p>}
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" className={button} disabled={saving} onClick={close}>Cancelar</button>
+        <button type="button" className={danger} disabled={saving} onClick={async () => { setAttempted(true); if (await question.run()) onClose(); }}>{saving ? "Apagando…" : question.label}</button>
+      </div>
+    </div>
+  </DialogFrame>;
+}
+
 export function DeactivateAgenda({ action, saving, error }: Pick<Props,"action"|"saving"|"error">) {
   const [open, setOpen] = useState(false);
+  const [erase, setErase] = useState(false);
   const [attempted, setAttempted] = useState(false);
   function close() {
     if (!saving) setOpen(false);
@@ -142,31 +164,40 @@ export function DeactivateAgenda({ action, saving, error }: Pick<Props,"action"|
   return <>
     <button type="button" disabled={saving} aria-haspopup="dialog"
       className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
-      onClick={() => { setAttempted(false); setOpen(true); }}>
+      onClick={() => { setAttempted(false); setErase(false); setOpen(true); }}>
       <Power aria-hidden="true" className="size-4" />Desativar agenda
     </button>
     {open && <DialogFrame aria-label="Desativar agenda" onClose={close}
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/40 p-4">
-      <div className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 text-left text-sm leading-6 text-slate-700 shadow-xl sm:p-6">
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+      <div className="max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-5 text-left text-sm leading-6 text-slate-700 shadow-xl sm:p-6">
         <h2 className="text-lg font-semibold text-slate-900">Desativar a agenda desta empresa?</h2>
-        <p>O painel, a loja e o WhatsApp deixarão de aceitar novas reservas. Os lembretes da agenda pelo WhatsApp também vão parar.</p>
-        <p>Os compromissos já marcados continuam valendo. Seus horários e configurações ficam salvos para quando você reativar a agenda.</p>
-        {attempted && error && <p role="alert" className="text-rose-700">{error}</p>}
+        <p>O painel, a loja e o WhatsApp deixam de aceitar reservas, e os lembretes param.</p>
+        <fieldset disabled={saving} className="space-y-2">
+          <legend className="mb-1 font-semibold text-slate-900">E o que você já configurou?</legend>
+          {([[false,"Guardar tudo","Para uma pausa. Atendimentos, horários e compromissos marcados continuam salvos."],
+            [true,"Apagar e começar do zero","Apaga atendimentos, mesas, horários, bloqueios e lista de espera. Na próxima ativação, você configura tudo de novo."]] as const).map(([value,label,text])=>
+            <label key={label} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${erase===value?value?"border-rose-600 bg-rose-50":"border-blue-600 bg-blue-50":"border-slate-200"}`}>
+              <input type="radio" name="agenda-keep" className={"mt-1 "+(value?"accent-rose-700":"accent-blue-700")} checked={erase===value} onChange={()=>{setErase(value);setAttempted(false);}}/>
+              <span><strong className="block text-slate-900">{label}</strong>{text}</span></label>)}
+        </fieldset>
+        {attempted && error && <p role="alert" className="font-medium text-rose-700">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className={button} disabled={saving} onClick={close}>Cancelar</button>
-          <button type="button" disabled={saving}
-            className="rounded-lg bg-rose-700 px-4 py-2 font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+          <button type="button" disabled={saving} className={danger}
             onClick={async () => {
               setAttempted(true);
-              if (await action({action:"set_enabled", enabled:false})) setOpen(false);
-            }}>{saving ? "Desativando…" : "Confirmar desativação"}</button>
+              if (await action(erase ? {action:"restart"} : {action:"set_enabled", enabled:false})) setOpen(false);
+            }}>{saving ? "Desativando…" : erase ? "Desativar e apagar" : "Desativar e guardar"}</button>
         </div>
       </div>
     </DialogFrame>}
   </>;
 }
 
-export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult,today,charging}:Props) {
+export function AgendaSetup({settings,resources,team,error,saving,onClose,action,google,googleAction,googleResult,today,charging,onRestarted}:Props) {
+  // Opened from "Ativar agenda": the setup comes first and nothing is offered to customers until it is confirmed.
+  const activating=!settings.enabled;
+  const [question,setQuestion]=useState<Question|null>(null);
   const first=!resources.length;
   const [view,setView]=useState<View>(first?"edit":googleResult?"google":"list");
   const [step,setStep]=useState(0);
@@ -254,7 +285,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
     const saved=await action(members.length?{action:"update_resources",resourceIds:members.map(r=>r.id),resource:base,...(table?{joinTables:join}:{})}
       :draft.id?{action:"update_resource",resourceId:draft.id,resource:base}
       :{action:"create_resources",resources:plan.map((name,i)=>({...base,name,pooled:!table && draft.pooled && (plan.length>1||sameService.length>0),...(table?{capacity:seats[i]}:{})})),
-        ...(table?{joinTables:join}:{}),...(first && choice!==originalChoice ? {initialChoice:choice} : {})});
+        ...(table?{joinTables:join}:{}),...(first && choice!==originalChoice ? {initialChoice:choice} : {}),...(first && activating ? {activate:true} : {})});
     if(saved){
       const now=(saved as {resources?:AgendaResource[]}).resources??[];
       setSavedIds(members.length?members.map(r=>r.id):draft.id?[draft.id]:now.filter(r=>r.kind===draft.kind && same(r.service_name,draft.service_name) && plan.some(n=>same(n,r.name))).map(r=>r.id));
@@ -262,6 +293,18 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
       go("edit",4);
       setNotice(draft.enabled?"Horários salvos. Agora escolha como receber reservas pela loja.":"Cadastro salvo como pausado.");
     }
+  }
+  function remove(rows:AgendaResource[]) {
+    const [r]=rows, one=rows.length===1, mesa=r.kind==="table", group=resources.filter(x=>x.kind===r.kind && same(x.service_name,r.service_name)), whole=group.length===rows.length;
+    setNotice("");
+    setQuestion({title:whole?`Excluir “${r.service_name}”?`:`Excluir ${r.name}?`,
+      text:[whole?`${one?`${r.name} sai`:`${mesa?"As":"Os"} ${rows.length} ${mesa?"mesas saem":"cadastros saem"}`} da agenda, com horários e regras. O cliente não consegue mais reservar.`:`${mesa?"As outras mesas":"Os outros cadastros"} de ${r.service_name} continuam como estão.`,
+        "O que já aconteceu continua no calendário. Para parar só por um tempo, abra Horários e regras e desmarque “Aceitar novas reservas”."],
+      label:"Excluir",run:async()=>{
+        const done=await action({action:"remove_resources",resourceIds:rows.map(x=>x.id)});
+        if(done)setNotice(whole?"Atendimento excluído.":`${r.name} ${mesa?"foi excluída":"saiu da agenda"}.`);
+        return done;
+      }});
   }
   const agentSelect=<div className="space-y-2">
     <label className="block font-medium"><WhatsAppBrandIcon className="mr-1.5 inline-block" size={19}/>Quem cuida da agenda da empresa?
@@ -276,7 +319,7 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
     {agent && !agent.matches && <p className="text-xs text-amber-800">O ramo do agente difere do cadastro ou não foi informado.</p>}
     {agent && !agent.notices && <p className="text-xs text-amber-800">Cadastre um responsável para avisos operacionais neste agente.</p>}
   </div>;
-  return <DialogFrame aria-label="Configurar agenda" onClose={()=>{if(!saving)onClose();}} className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 sm:p-5">
+  return <><DialogFrame aria-label="Configurar agenda" onClose={()=>{if(!saving)onClose();}} className="fixed inset-0 z-[100] flex items-center justify-center sm:p-5">
     <div className="flex h-full sm:h-auto w-full max-w-2xl flex-col overflow-hidden sm:max-h-[94dvh] sm:rounded-2xl bg-white text-sm text-slate-900 shadow-xl">
       <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-4 sm:px-7">
         <div><p className="text-xs font-semibold tracking-wide text-blue-700">{team.label??"Atendimento geral"}</p>
@@ -285,15 +328,18 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
       </div>
       {guided ? <div className="flex shrink-0 gap-1 px-4 sm:px-7" aria-hidden="true">
         {titles.slice(0,steps).map((label,i)=><span key={label} className={"h-1 flex-1 rounded-full "+(i<=step?"bg-blue-600":"bg-slate-100")}/>)}
-      </div> : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
+      </div> : activating ? null : <PanelTabs<View> label="Configurações da agenda" className="shrink-0 px-4 sm:px-7" value={view} onChange={v=>go(v)}
         items={[{id:"list",label:"Atendimentos",icon:CalendarDays},{id:"charges",label:"Reserva paga",shortLabel:"Cobrança",icon:CircleDollarSign,iconColor:"#047857",hidden:!charging?.allowed && !charging?.canRelease},{id:"store",label:"Loja",icon:Store},google?{id:"google",label:"Google e avisos",shortLabel:"Google",mark:<GoogleCalendarIcon size={17}/>}:{id:"google",label:"Avisos",icon:BellRing},{id:"general",label:"Ajustes gerais",shortLabel:"Ajustes",icon:Settings2}]}/>}
       <div key={view+step} ref={body} className="min-h-0 flex-1 overflow-y-auto sm:flex-auto overscroll-contain px-4 py-5 sm:px-7">
         {notice && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-emerald-800">{notice}</p>}
         {view==="list" && <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3"><h3 className={heading}>Serviços e horários</h3><button type="button" className={primary} onClick={()=>edit()}>Adicionar atendimento</button></div>
-          {!resources.length && <p>A agenda está ativa. Cadastre o primeiro atendimento para liberar horários.</p>}
+          {activating && !!resources.length && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-blue-950">
+            <p className="min-w-0 flex-1 basis-56">Isto ficou guardado da última vez. Confira, ajuste se precisar e toque em <b>Ativar agenda</b>.</p>
+            <button type="button" className={button} disabled={saving} onClick={()=>setQuestion({title:"Começar a agenda do zero?",text:["Apaga atendimentos, mesas, horários, bloqueios e lista de espera guardados. Depois, você configura tudo de novo."],label:"Apagar e recomeçar",run:async()=>{const done=await action({action:"restart"});if(done)onRestarted?.();return done;}})}>Começar do zero</button></div>}
+          {!resources.length && <p>{activating?"Cadastre o primeiro atendimento para poder ativar a agenda.":"A agenda está ativa. Cadastre o primeiro atendimento para liberar horários."}</p>}
           {groups.map(group=><ServiceCard key={group[0].kind+group[0].service_name} group={group} defaultId={settings.default_resource_id}
-            onRules={()=>group.length>1?edit(group[0],"rules"):edit(group[0])} onAdd={()=>edit(group[0],"more")} onMember={r=>edit(r)}/>)}
+            onRules={()=>group.length>1?edit(group[0],"rules"):edit(group[0])} onAdd={()=>edit(group[0],"more")} onMember={r=>edit(r)} onRemove={remove}/>)}
           <p className="text-xs text-slate-600">Para oferecer um serviço na loja, vincule o item do catálogo à agenda correspondente. Confira o calendário padrão em Ajustes gerais.</p>
         </div>}
         {view==="charges" && charging && <ChargeSettings charging={charging} resources={resources} hold={settings.charge_hold_minutes??30} saving={saving} action={action} onSaved={setNotice}/>}
@@ -405,19 +451,19 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
               {first && originalChoice==="auto" && agentSelect}
             {!first && <p className="text-sm text-slate-600">{settings.whatsapp_enabled===false?"Equipe pelo painel, sem avisos pelo WhatsApp.":"WhatsApp · "+(team.options.find(a=>a.id===settings.booking_agent_id)?.name??"Atendentes dos canais atuais")}</p>}
 
-              <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4" checked={draft.enabled} onChange={e=>update({enabled:e.target.checked})}/>Aceitar novas reservas ao salvar</label>
+              {!(first && activating) && <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-4" checked={draft.enabled} onChange={e=>update({enabled:e.target.checked})}/>Aceitar novas reservas ao salvar</label>}
               <p className="text-xs text-slate-600">Compromissos existentes não serão remarcados automaticamente.</p>
 
-            {first && <p className="text-xs text-slate-600">Depois de salvar, escolha as opções da loja e dos avisos.</p>}
+            {first && <p className="text-xs text-slate-600">{activating?"Ao salvar, a agenda é ativada. Em seguida, escolha as opções da loja e dos avisos.":"Depois de salvar, escolha as opções da loja e dos avisos."}</p>}
           </>}
         </div>}
       </div>
       <div className="shrink-0 border-t border-slate-200 px-4 py-3 sm:px-7">
-        {(warning||error) && <p role="alert" className="mb-2 text-sm text-rose-700">{warning||error}</p>}
+        {!question && (warning||error) && <p role="alert" className="mb-2 text-sm text-rose-700">{warning||error}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {guided && step<4 ? <>
             <button type="button" className={button} disabled={saving} onClick={()=>step?go("edit",step-1):first?onClose():go("list")}>{step?"Voltar":"Cancelar"}</button>
-            <button type="button" className={primary} disabled={saving} onClick={next}>{saving?"Salvando…":step<3?"Continuar":draft.enabled?"Salvar horários":"Salvar pausado"}</button>
+            <button type="button" className={primary} disabled={saving} onClick={next}>{saving?"Salvando…":step<3?"Continuar":first && activating?"Salvar e ativar":draft.enabled?"Salvar horários":"Salvar pausado"}</button>
           </> : guided && step===4 ? <>
             <button type="button" className={button} disabled={saving} onClick={()=>{
               go("list");
@@ -425,10 +471,14 @@ export function AgendaSetup({settings,resources,team,error,saving,onClose,action
             <button key="save-store" className={primary} type="submit" form="agenda-store-options" disabled={saving}>{saving?"Salvando…":"Salvar e continuar"}</button>
           </> : <>
               {guided?<button type="button" className={button} disabled={saving} onClick={()=>go("edit",4)}>Voltar à loja</button>:<span className="text-xs text-slate-600">{agendaTimezoneLabel(settings.timezone)}</span>}
-              <button type="button" className={primary} disabled={saving} onClick={onClose}>Concluir</button>
+              {activating ? <div className="flex gap-2"><button type="button" className={button} disabled={saving} onClick={onClose}>Agora não</button>
+                <button type="button" className={primary} disabled={saving || !resources.some(r=>r.enabled && r.weekly_hours.length)} onClick={async()=>{if(await action({action:"set_enabled",enabled:true}))onClose();}}>{saving?"Ativando…":"Ativar agenda"}</button></div>
+              : <button type="button" className={primary} disabled={saving} onClick={onClose}>Concluir</button>}
             </>}
         </div>
       </div>
     </div>
-  </DialogFrame>;
+  </DialogFrame>
+  {question && <ConfirmErase question={question} saving={saving} error={error} onClose={()=>setQuestion(null)}/>}
+  </>;
 }

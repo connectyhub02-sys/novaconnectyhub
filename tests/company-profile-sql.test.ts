@@ -64,6 +64,18 @@ it("follows a changed answer and turns the agenda off when it is no longer used"
   expect(await tables(org)).toHaveLength(30);
 });
 
+it("does not bring back what the company deleted, until the answer changes", async () => {
+  const org = await company("pizzaria_delivery");
+  await answer(org, { ...pizzeria, tables_count: 2 }); await applyAgendaSetup(client, org);
+  const first = (await tables(org)).map(row => row.id);
+  await db.query("select remove_agenda_resources($1,$2)", [org, first]);
+  expect((await applyAgendaSetup(client, org)).state).toBe("kept");
+  expect((await tables(org)).filter(row => row.enabled)).toHaveLength(0);
+  await answer(org, { tables_seats: 6 });
+  expect((await applyAgendaSetup(client, org)).state).toBe("ready");
+  expect((await tables(org)).filter(row => row.enabled)).toHaveLength(2);
+});
+
 it("never touches what the owner registered or edited", async () => {
   const org = await company("pizzaria_delivery");
   await db.query("insert into customer_agenda_settings(organization_id,enabled) values($1,true)", [org]);

@@ -18,6 +18,8 @@ export type AgendaResource = ChargeRules & {
   blocked_dates: string[];
   return_days: number | null;
   enabled: boolean;
+  /** Set when the company removed it. The row stays only for past bookings and payments. */
+  removed_at?: string | null;
   google_connected?: boolean;
   owner_key?: string;
   shared_space?: string | null;
@@ -169,7 +171,7 @@ export async function getAgenda(
   const [settings, resources, bookings, blocks] = await Promise.all([
     client
       .from("customer_agenda_settings")
-      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes,series_by_agent,charges_allowed,charge_hold_minutes")
+      .select("enabled,timezone,default_resource_id,booking_agent_id,whatsapp_enabled,store_booking_channel,store_table_button,join_tables,presence_hours,waitlist_minutes,series_by_agent,charges_allowed,charge_hold_minutes,restarted_at")
       .eq("organization_id", organizationId)
       .maybeSingle(),
     client
@@ -200,6 +202,9 @@ export async function getAgenda(
   ]);
   if (settings.error || resources.error || bookings.error || blocks.error)
     throw new Error("Não foi possível consultar a agenda.");
+  const rows = resources.data as AgendaResource[], restarted = Date.parse(settings.data?.restarted_at ?? "");
+  // The attendant still remembers what this contact did; the panel starts from the last fresh start.
+  const shown = (booking: { ends_at: string }) => Boolean(leadId) || !(Date.parse(booking.ends_at) <= restarted);
   return {
     settings: settings.data ?? {
       booking_agent_id: null, whatsapp_enabled: true, store_booking_channel: "whatsapp", store_table_button: false, join_tables: false, presence_hours: 24, waitlist_minutes: 60, series_by_agent: true, charges_allowed: false, charge_hold_minutes: 30,
@@ -207,9 +212,11 @@ export async function getAgenda(
       enabled: false,
       timezone: "America/Sao_Paulo",
     },
-    resources: resources.data as AgendaResource[],
+    resources: leadId ? rows : rows.filter(row => !row.removed_at),
+    /** Names for what was booked with someone or something already removed. */
+    past: leadId ? [] : rows.filter(row => row.removed_at).map(({ id, name, service_name }) => ({ id, name, service_name })),
     bookings: [
-      ...(bookings.data??[]).map(booking=>({...booking,lead:Array.isArray(booking.lead)?booking.lead[0]??null:booking.lead})),
+      ...(bookings.data??[]).filter(shown).map(booking=>({...booking,lead:Array.isArray(booking.lead)?booking.lead[0]??null:booking.lead})),
       ...(!leadId ? (blocks.data ?? []).map(({ request_key, ...block }) => ({ ...block, block_group: blockGroup(request_key), lead_id: "", status: "blocked", party_size: 0, confirmed_at: null, version: 1, lead: { display_name: block.title } })) : []),
     ] as AgendaBooking[],
   };
@@ -452,6 +459,7 @@ export function agendaErrorMessage(message: string) {
     RESCHEDULE_LATE: "O prazo para remarcar esta reserva paga já passou. Fale com a empresa.",
     PAYMENT_REQUIRED: "Este atendimento é reservado com pagamento, pelo WhatsApp da empresa.",
     TOO_SOON: "Esse horário está muito próximo. A empresa pede mais antecedência.",
+    STALE_AGENDA_SETUP: "A agenda mudou em outra tela. Atualize e tente de novo.",
     STALE_BOOKING:
       "Esse agendamento foi atualizado. Recarregue antes de continuar.",
     AGENDA_UNAVAILABLE: "Ative a agenda e confira o recurso selecionado.",

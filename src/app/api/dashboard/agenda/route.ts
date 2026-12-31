@@ -139,7 +139,14 @@ export async function POST(request: NextRequest) {
         { error: "Somente responsáveis pela empresa podem alterar a agenda." },
         { status: 403 },
       );
-    if (body.action === "set_enabled") {
+    if (body.action === "remove_resources" || body.action === "restart") {
+      const removing = body.action === "remove_resources";
+      if (removing && (!Array.isArray(body.resourceIds) || !body.resourceIds.length || body.resourceIds.length > 300 || body.resourceIds.some((id: unknown) => typeof id !== "string" || !uuid.test(id)))) throw new Error("Escolha o que excluir.");
+      const done = await client.rpc(removing ? "remove_agenda_resources" : "restart_agenda", { p_org: org, ...(removing && { p_ids: body.resourceIds }) });
+      const busy = /AGENDA_IN_USE:(\d+)/.exec(done.error?.message ?? "")?.[1];
+      if (busy) return NextResponse.json({ error: `Há ${busy === "1" ? "1 reserva, horário fixo ou vaga guardada" : `${busy} reservas, horários fixos ou vagas guardadas`} pela frente. ${(await readAgendaActivation(client, org)).enabled ? "Cancele ou remarque antes." : "Ative a agenda para ver e cancelar ou remarcar antes."} Nada foi apagado.` }, { status: 409 });
+      if (done.error) throw new Error(agendaErrorMessage(done.error.message));
+    } else if (body.action === "set_enabled") {
       if (typeof body.enabled !== "boolean")
         throw new Error("Informe o estado da agenda.");
       const result = await client.from("customer_agenda_settings").upsert(
@@ -223,7 +230,7 @@ export async function POST(request: NextRequest) {
         if (!Number.isInteger(body.refundHours) || body.refundHours < 0 || body.refundHours > 720) throw new Error("Escolha até quando o dinheiro é devolvido.");
       }
       const saved = await client.from("customer_agenda_resources").update(free ? { charge_mode: "free", charge_amount: null, charge_per_person: false }
-        : { charge_mode: body.mode, charge_amount: amount, charge_per_person: body.perPerson, charge_audience: body.audience, charge_refund_hours: body.refundHours }).eq("organization_id", org).in("id", body.resourceIds).select("id");
+        : { charge_mode: body.mode, charge_amount: amount, charge_per_person: body.perPerson, charge_audience: body.audience, charge_refund_hours: body.refundHours }).eq("organization_id", org).is("removed_at", null).in("id", body.resourceIds).select("id");
       if (saved.error || saved.data?.length !== new Set(body.resourceIds).size) throw new Error("Falha ao salvar a cobrança. Atualize a página e confira.");
     } else if (body.action === "refund_charge") {
       if (!uuid.test(body.chargeId ?? "")) throw new Error("Pagamento inválido.");
@@ -304,11 +311,18 @@ export async function POST(request: NextRequest) {
         if (!team.options.some(a => a.id === body.initialChoice && a.connected && a.enabled))
           throw new Error("O atendente precisa estar habilitado e conectado nesta empresa.");
       }
+      // The first setup is filled in with the agenda still off: it only opens once there is something to book.
+      const ready = await client.from("customer_agenda_settings").upsert({ organization_id: org }, { onConflict: "organization_id", ignoreDuplicates: true });
+      if (ready.error) throw new Error("Falha ao preparar a agenda.");
       const saved = await client.rpc("create_agenda_resources", { p_org: org, p_rows: rows, p_choice: body.initialChoice ?? null, p_join: typeof body.joinTables === "boolean" ? body.joinTables : null });
       const problem = saved.error?.message ?? "";
       if (problem) throw new Error(problem.includes("STALE_AGENDA_SETUP") ? "A agenda mudou. Feche e atualize antes de continuar."
         : problem.includes("DUPLICATE_RESOURCE") ? "Já existe um cadastro com um desses nomes para este serviço."
         : problem.includes("AGENDA_LIMIT") ? "O limite é de 300 mesas e profissionais por empresa." : "Falha ao salvar os cadastros.");
+      if (body.activate === true) {
+        const on = await client.from("customer_agenda_settings").update({ enabled: true, updated_at: new Date().toISOString() }).eq("organization_id", org);
+        if (on.error) throw new Error("O atendimento foi salvo, mas a agenda não foi ativada. Feche esta janela e toque em Ativar agenda.");
+      }
     } else if (body.action === "update_resources") {
       // Shared rules of one service. Each table or person keeps its own name and size.
       if (!Array.isArray(body.resourceIds) || !body.resourceIds.length || body.resourceIds.length > 300 || body.resourceIds.some((id: unknown) => typeof id !== "string" || !uuid.test(id)))
@@ -316,7 +330,7 @@ export async function POST(request: NextRequest) {
       const { service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled, closed_on_holidays, open_holidays } = validateResource({ ...(body.resource ?? {}), name: "x", capacity: 1 });
       const saved = await client.from("customer_agenda_resources")
         .update({ service_name, duration_minutes, return_days, weekly_hours, blocked_dates, location_address, location_url, buffer_minutes, min_notice_minutes, pooled, enabled, closed_on_holidays, open_holidays })
-        .eq("organization_id", org).in("id", body.resourceIds).select("id");
+        .eq("organization_id", org).is("removed_at", null).in("id", body.resourceIds).select("id");
       if (saved.error || saved.data?.length !== new Set(body.resourceIds).size) throw new Error("Falha ao salvar o serviço. Atualize a página e confira.");
       if (typeof body.joinTables === "boolean") {
         const joined = await client.from("customer_agenda_settings").update({ join_tables: body.joinTables, updated_at: new Date().toISOString() }).eq("organization_id", org);
@@ -349,6 +363,7 @@ export async function POST(request: NextRequest) {
               .update({ ...resource, enabled: body.resource.enabled !== false })
               .eq("organization_id", org)
               .eq("id", body.resourceId)
+              .is("removed_at", null)
               .select("id")
               .single();
       if (result.error?.message.includes("STALE_AGENDA_SETUP")) throw new Error("A agenda mudou. Feche e atualize antes de continuar.");
