@@ -1,8 +1,18 @@
 # Estado operacional da ConnectyHub
 
+## Agenda: excluir atendimento, recomeçar do zero e conferir antes de ativar — 31/12/2026 (no ar)
+
+- No ar: `c256343f` no slot a. Volta: slot b (`b864de38`). Migração 0386 aplicada no banco, com ensaio antes. Contagens iguais antes e depois: 4 configurações (3 ativas), 4 recursos, 5 reservas e 21 eventos.
+- Cada atendimento tem **Excluir**, e cada mesa ou pessoa tem um X quando há mais de uma. Com reserva futura, horário fixo, cobrança pendente ou vaga oferecida, nada é apagado e o painel pede para cancelar ou remarcar antes.
+- **Ativar agenda** abre a configuração primeiro. **Desativar agenda** pergunta entre guardar tudo e apagar para começar do zero. Ao recomeçar, as reservas antigas saem do calendário, mas o registro continua no banco.
+- O fundo das janelas do painel voltou a ser translúcido. A correção é geral, em `globals.css`.
+- Conferido no ar: saúde, página inicial, login, bloqueio sem sessão, registro do Inngest e, no painel do administrador, a janela com o fundo e os botões de excluir. Bateria completa: 7.513 testes passaram e 13 falharam, o mesmo número de falhas já conhecido.
+- **Não provado em produção:** excluir, desativar apagando e reativar foram vistos só na prévia com dados fictícios e nos testes de banco. Nada foi apagado em conta real.
+- A primeira preparação falhou ao carregar a imagem (`no active session`, comunicação do Docker). A repetição usou o cache e concluiu.
+
 ## Histórico do Inngest limpo de hora em hora — 30 e 31/12/2026 (no ar)
 
-- No ar: `b864de38` no slot b (31/12). Volta: slot a (`e769a657`). Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.
+- Publicado em `b864de38` (31/12) e mantido na versão atual. Sem migração. Inngest registrado. Saúde, página inicial, login e bloqueio sem sessão conferidos.
 - Autorizado pelo titular para os dois projetos: apagar o que tem mais de 6 horas, sem guardar cópia. ConnectyHub no minuto 20 e Vision no minuto 40 (`/etc/cron.d/connectyhub-inngest-retention`). Execuções abertas e Redis preservados. O envio do Vision ao R2 foi desligado; as cópias antigas (cerca de 57 GB) continuam lá até decisão do titular.
 - Medido: Vision de 94 GB para 60 GB; ConnectyHub de 9,4 GB para 341 MB depois da compactação de 31/12. Disco de 86% para 70%.
 - **Pendente:** a compactação do Vision em 31/12 não rodou, porque coincidiu com a limpeza de hora em hora. Remarcada para 01/01/2027 às 03h00 de Brasília (timer `vision-inngest-compact-20270101`, registro `/opt/connectyhub/logs/inngest-compact-vision-20270101.log`). O timer não sobrevive a uma reinicialização do servidor.
