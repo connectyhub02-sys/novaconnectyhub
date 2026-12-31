@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## TikTok para empresas em Contas conectadas — 31/12/2026 (no ar, só no administrativo)
+
+- Publicado em `a632dc15`, slot b. Sem migração. `/admin/conexoes/tiktok-empresas` traz quatro telas de **protótipo com dados de exemplo**; não chama o TikTok, não conecta e não publica. Clientes não veem o cartão.
+- `YOUTUBE_INSIGHTS_OAUTH_ORGANIZATIONS` libera o pedido da permissão de estatísticas só para o ConnectyHub Interno. Cópia anterior: `config/production.env.before-google-20261231`.
+- Formulário Accounts API enviado ao TikTok em 31/12, sem resposta ainda. Detalhes no [mapa de permissões](mapa-permissoes-redes-2026-12-31.md).
+- Bateria completa: 7.524 testes passaram e 13 falharam, as mesmas falhas já conhecidas.
+- **Google:** pedido único preparado e nada enviado. Ver [google-pedido-unico-2026-12-31.md](google-pedido-unico-2026-12-31.md).
+
 ## Comentários do YouTube e do Threads — 31/12/2026 (no ar, só para a ConnectyHub)
 
 - Publicado em `1730a014`, slot a. O slot b ficou com `c256343f` para voltar atrás. Migração 0387 aplicada (`social_comments` e `social_comment_settings`).
