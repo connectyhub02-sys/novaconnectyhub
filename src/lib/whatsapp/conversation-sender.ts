@@ -7,6 +7,8 @@ type SenderInput = {
   conversationId?: string | null;
   agentId?: string | null;
   defaultWhatsappInstanceId?: string | null;
+  /** A conversation with no connected line of its own (official WhatsApp, for example) does not stop the given agent from writing first. */
+  startWhenUnowned?: boolean;
 };
 
 /** Existing customer conversations own their sender. Defaults only start new contacts. */
@@ -37,6 +39,7 @@ export async function resolveConversationSender(
       throw new Error("Não foi possível verificar a origem do atendimento.");
     conversation = result.data;
     if (input.conversationId && !conversation) return null;
+    if (input.startWhenUnowned && conversation && !conversation.whatsapp_instance_id) conversation = null;
   }
   let instanceId = conversation
     ? conversation.whatsapp_instance_id

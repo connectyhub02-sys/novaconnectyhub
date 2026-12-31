@@ -21,6 +21,14 @@ import { getContractAccess } from "@/lib/billing/contract-access";
 import { inngest } from "@/lib/inngest/client";
 import { resolveConversationSender } from "@/lib/whatsapp/conversation-sender";
 
+/** A conversation belongs to the line that serves it. Without a line, nobody owns it yet. */
+async function conversationOwned(client: SupabaseClient, org: string, id: string | null) {
+  if (!id) return false;
+  const found = await client.from("conversations").select("whatsapp_instance_id").eq("organization_id", org).eq("id", id).maybeSingle();
+  if (found.error) throw new Error("context_missing");
+  return !found.data || Boolean(found.data.whatsapp_instance_id);
+}
+
 async function bookingContext(client: SupabaseClient, org: string, id: string) {
   const booking = await client
     .from("customer_agenda_bookings")
@@ -37,9 +45,9 @@ async function bookingContext(client: SupabaseClient, org: string, id: string) {
     if (routing.error) throw new Error("context_missing");
     if (routing.data.whatsapp_enabled !== false) {
       const original=await resolveConversationSender(client,{organizationId:org,leadId:b.lead_id,conversationId:b.conversation_id,
-        agentId:routing.data.booking_agent_id ?? undefined});
+        agentId:routing.data.booking_agent_id ?? undefined,startWhenUnowned:true});
       if (original) b.agent_id=original.agentId;
-      else if (!b.conversation_id && !routing.data.booking_agent_id) {
+      else if (!routing.data.booking_agent_id && !(await conversationOwned(client,org,b.conversation_id))) {
         const candidates=await client.from("whatsapp_instances").select("metadata").eq("organization_id",org).eq("status","connected").limit(2);
         if(candidates.data?.length===1) b.agent_id=candidates.data[0].metadata?.agent_id;
       }
@@ -385,6 +393,7 @@ export async function dispatchAgendaNotifications(
         leadId: c.b.lead_id,
         conversationId: c.b.conversation_id,
         agentId: c.b.agent_id,
+        startWhenUnowned: true,
       });
       if (!sender) throw new Error("original_attendance_unavailable");
       const instance = await client

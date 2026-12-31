@@ -192,3 +192,24 @@ describe("payment notices enforce the attendance route", () => {
     );
   });
 });
+
+describe("a conversation without a line of its own", () => {
+  const official = () => {
+    const db = fixture();
+    db.tables.conversations[0].whatsapp_instance_id = null;
+    db.tables.agent_runs.length = 0;
+    return db;
+  };
+  const booking = { organizationId: "org", leadId: "lead", conversationId: "luna-chat", agentId: "gustavo" };
+  it("lets the chosen agent write first only when asked to", async () => {
+    expect(await routing.resolveConversationSender(official().client, booking)).toBeNull();
+    expect(await routing.resolveConversationSender(official().client, { ...booking, startWhenUnowned: true }))
+      .toMatchObject({ whatsappInstanceId: "gustavo-phone", agentId: "gustavo" });
+  });
+  it("never takes over a conversation another agent serves", async () => {
+    expect(await routing.resolveConversationSender(fixture().client, { ...booking, startWhenUnowned: true })).toBeNull();
+  });
+  it("does not choose an agent by itself", async () => {
+    expect(await routing.resolveConversationSender(official().client, { ...booking, agentId: null, startWhenUnowned: true })).toBeNull();
+  });
+});
