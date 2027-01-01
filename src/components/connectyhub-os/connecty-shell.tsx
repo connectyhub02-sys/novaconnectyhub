@@ -403,7 +403,7 @@ function ConnectyShellRoot({
     const href = item.href.split("#")[0];
     return isAllowedHref(href) || (item.icon === "visitors" && isAllowedHref(href.replace(/\/visitantes$/, "")));
   }) ?? [];
-  const showContacts=googleTools.contacts[mode]===pathname;
+  const showContacts=contextLinks.some(item=>item.href.split("#")[0]===googleTools.contacts[mode])||googleTools.contacts[mode]===pathname;
   const logoTone  = "blue";
   const isAccountPage = active === "/dashboard/minha-conta" || active.startsWith("/dashboard/minha-conta/");
   const isAttendancePage = ["/dashboard/atendimento", "/admin/whatsapp/atendimento", "/dashboard/atendimento/grupos", "/admin/whatsapp/atendimento/grupos"].includes(active);

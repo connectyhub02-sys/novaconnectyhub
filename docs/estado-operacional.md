@@ -6807,11 +6807,15 @@ Produção em `906e4650e7e2d1276f882c5a931addd8ea59c7b7`, slot a; retorno em `00
 - Pendente: caminho completo com cliente real (entrar na fila, alguém cancelar, aceitar pelo botão); painel visto em sessão de cliente. Não incluídos: lista na página pública da loja e nas ligações. Horário fixo recorrente e sinal não iniciados.
 - Observado fora do escopo: em simulação, o Gemini devolveu uma vez o próprio raciocínio como texto comum; nenhuma ocorrência encontrada por busca de frases em 16.636 mensagens enviadas em 90 dias. O atendimento só descarta o que o provedor marca como raciocínio.
 
-## Automações em grupos, canais e Status dentro do Atendimento — pronto para revisão, não publicado, 01/01/2027
+## Automações em grupos, canais e Status dentro do Atendimento — publicado em 01/01/2027, teste real pendente
 
 - **Atendimento › Grupos, canais e Status** (cliente `/dashboard/atendimento/grupos`, administrador `/admin/whatsapp/atendimento/grupos`): conversa ao vivo, automações do grupo, envio manual, Assumir, Ficha e a mesma Sacola do lead. Nada do Atendimento existente foi removido.
-- **Atendimento › Desempenho**: leads captados, atendidos pela IA e pela equipe, mensagens e resultado só das rotinas. Depende da migração `0390_attendance_performance.sql` (testada em transação desfeita, **não aplicada**).
+- **Atendimento › Desempenho**: leads captados, atendidos pela IA e pela equipe, mensagens e resultado só das rotinas. Depende da migração `0390_attendance_performance.sql` (**aplicada** em 01/01/2027).
 - **Redes sociais**: saiu só a aba de automação (o endereço antigo leva ao novo). Desempenho › "Publicações em grupos, canais e Status" mostra só publicações.
 - **Regras:** agente desligado continua postando e abrindo a sala; responder, comentar e chamar no privado param. "Chamar no privado" ganhou chave por grupo.
 - **Correções juntas:** webhook passa a pedir `status_posts`; o filtro de dados de cartão não apaga mais identificadores de grupos do WhatsApp; a sede usa os Produtos ConnectyHub nas rotinas.
-- **Pendências:** teste real num grupo; depois de publicar, registrar de novo os webhooks dos números; as chaves de Status dos leads da Eliane e do Carlos já estão ligadas e passam a agir; o WhatsApp não informa quem viu o Status próprio.
+- **No ar:** `523bd182` no slot b; volta rápida no slot a (`d6e18910`). Inclui Next 16.5.3 e sharp 0.35.6. Conferido logado no administrador: grupos, canais, Status, Atendimento e os dois Desempenhos com dados reais.
+- **Webhooks:** os seis números conectados já têm `status_posts` (consulta ao provedor em 01/01/2027, 16h).
+- **Status dos leads (ver, reagir, responder):** desligado para Eliane e Carlos com o ok do responsável, até o teste. Antes estavam os três ligados nos dois.
+- **Ajustes prontos, ainda não publicados:** "Outros" somado numa linha, filtros sem corte, foto com altura fixa (a conversa não sai do fim) e aba Google Contatos também nas telas novas.
+- **Pendências:** teste real num grupo (postagem, sala, resposta da IA, convite no privado, enquete, canal e Status); painel de cliente não aberto logado. O WhatsApp não informa quem viu o Status próprio.
