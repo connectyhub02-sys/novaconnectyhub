@@ -6,6 +6,7 @@ import {
   callWhatsappProvider,
   fetchRecentStatusMessages,
   generateWhatsappShortText,
+  isOperationalAgentEnabled,
   resolveClientWhatsappOperationalContext,
 } from "@/lib/whatsapp/channel-operations";
 
@@ -20,12 +21,12 @@ export type StatusRecord = { messageId: string; phone: string; type: string | nu
 
 const hourMs = 3600_000;
 /**
- * UAZAPI 3.1.2 delivers the status posts the number receives through the `status_posts` webhook event, which
- * captureStatusFromWebhook stores. Acting on them (view, react, comment) follows each number's routine and is
- * on unless LEAD_STATUS_INTERACTION=false. The message search never returned statuses (checked 27/09/2026), so
- * the polling fallback stays off unless LEAD_STATUS_PROVIDER_AVAILABLE=true.
+ * The Status a number receives come by the `status_posts` webhook event (captureStatusFromWebhook) and, since
+ * the event depends on a registration that can be lost, by the message search of the last 24 hours, which
+ * returns them (checked on the real numbers on 01/01/2027). LEAD_STATUS_PROVIDER_AVAILABLE=false stops the
+ * search. Acting on them follows each number's routine and is on unless LEAD_STATUS_INTERACTION=false.
  */
-const leadStatusProviderAvailable = () => process.env.LEAD_STATUS_PROVIDER_AVAILABLE === "true";
+const leadStatusProviderAvailable = () => process.env.LEAD_STATUS_PROVIDER_AVAILABLE !== "false";
 const leadStatusInteractionEnabled = () => process.env.LEAD_STATUS_INTERACTION !== "false";
 const statusLifetimeMs = 24 * hourMs;
 /** Daily ceilings per number and per run: enough to be present, far from what looks like a robot. */
@@ -152,7 +153,7 @@ export async function actOnLeadStatuses(client: SupabaseClient, now = new Date()
       const budget = {
         view: routine.lead_status_view ? Math.min(statusLimits.viewsPerRun, statusLimits.viewsPerDay - await countToday(client, context.instance.id, "viewed_at", now)) : 0,
         react: routine.lead_status_react ? Math.min(statusLimits.reactionsPerRun, statusLimits.reactionsPerDay - await countToday(client, context.instance.id, "reacted_at", now)) : 0,
-        comment: routine.lead_status_comment ? Math.min(statusLimits.commentsPerRun, statusLimits.commentsPerDay - await countToday(client, context.instance.id, "commented_at", now)) : 0,
+        comment: routine.lead_status_comment && isOperationalAgentEnabled(context) ? Math.min(statusLimits.commentsPerRun, statusLimits.commentsPerDay - await countToday(client, context.instance.id, "commented_at", now)) : 0,
       };
       const done = { views: 0, reactions: 0, comments: 0 };
       for (const status of statuses) {

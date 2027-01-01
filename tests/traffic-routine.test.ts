@@ -48,8 +48,6 @@ function setup(options: { connected?: boolean; responder?: { groupName: string; 
     listWhatsappCarouselProductIds: async (_c: unknown, _ctx: unknown, ids: string[]) => ids.filter(id => db.tables.intelligence_memory.some(row => row.id === id && row.organization_id === "org" && (row.metadata as Record<string, unknown>).status === "active" && (row.metadata as Record<string, unknown>).hasMedia !== false)),
     resolveClientWhatsappOperationalContext: async () => ({ instance: { id: "inst", status: options.connected === false ? "disconnected" : "connected" },
       behavior: { agentEnabled: options.agentEnabled !== false, statusBroadcasts: true, campaignBroadcasts: true, newsletterBroadcasts: false, interactiveMessages: true, allowGroupChats: true } }),
-    isOperationalAgentEnabled: (context: { behavior: { agentEnabled?: boolean } }) => context.behavior.agentEnabled !== false,
-    agentDisabledMessage: "Agente desativado: ative o agente para as campanhas e a sala de dúvidas voltarem a funcionar.",
     enableWhatsappAutomationCapability: vi.fn(async () => ({})),
     findOtherGroupResponder: vi.fn(async () => options.responder ?? null),
     groupResponderConflictMessage: (conflict: { groupName: string; agentName: string }) => `O grupo ${conflict.groupName} já é atendido por ${conflict.agentName}.`,
@@ -380,21 +378,17 @@ describe("permissions switched on while planning", () => {
   });
 });
 
-describe("a switched-off agent does nothing", () => {
-  it("does not plan, post or switch permissions on, and says why", async () => {
-    const { db, traffic, plans, direct, channel, campaign } = setup({ agentEnabled: false });
+describe("a switched-off agent stops talking, not posting", () => {
+  it("keeps planning the posts: they have their own switch", async () => {
+    const { db, traffic, campaign } = setup({ agentEnabled: false });
     const result = await traffic.runTrafficCampaign(db.client as never, campaignRow() as never, new Date("2026-09-27T10:00:00Z"));
-    expect(result).toEqual({ skipped: "agent_disabled" });
-    expect(plans).toHaveLength(0);
-    expect(direct).toHaveLength(0);
-    expect(channel.enableWhatsappAutomationCapability).not.toHaveBeenCalled();
-    expect(campaign().last_error).toContain("Agente desativado");
+    expect(result).toHaveProperty("scheduled");
+    expect(campaign().last_error ?? null).toBeNull();
   });
 
-  it("refuses to create or resume a campaign and to turn the question room on", async () => {
+  it("lets the owner create a routine and turn the question room on", async () => {
     const { db, traffic } = setup({ agentEnabled: false });
-    await expect(traffic.saveTrafficCampaign(db.client as never, { organizationId: "org", agentId: "agent", userId: "u", changes: { name: "x", post_status: true } })).rejects.toThrow("Agente desativado");
-    await expect(traffic.setTrafficCampaignStatus(db.client as never, { organizationId: "org", agentId: "agent", campaignId: "c1", action: "resume", userId: "u" })).rejects.toThrow("Agente desativado");
-    await expect(traffic.saveTrafficRoutine(db.client as never, { organizationId: "org", agentId: "agent", userId: "u", changes: { room_enabled: true, room_target_ids: ["g1"] } })).rejects.toThrow("Agente desativado");
+    await expect(traffic.saveTrafficCampaign(db.client as never, { organizationId: "org", agentId: "agent", userId: "u", changes: { name: "x", post_status: true } })).resolves.toMatchObject({ status: "active" });
+    await expect(traffic.saveTrafficRoutine(db.client as never, { organizationId: "org", agentId: "agent", userId: "u", changes: { room_enabled: true, room_target_ids: ["g1"] } })).resolves.toMatchObject({ room_enabled: true });
   });
 });

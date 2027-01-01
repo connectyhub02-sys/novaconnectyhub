@@ -5,14 +5,12 @@ import { serverModuleHarness } from "./helpers/server-module-harness";
 type Watch = typeof import("../src/lib/whatsapp/lead-status-watch");
 
 const now = new Date("2026-09-27T18:00:00Z");
-// The provider does not deliver contacts' statuses yet; the logic is tested with the switch on.
-process.env.LEAD_STATUS_PROVIDER_AVAILABLE = "true";
 const providerStatus = (extra: Record<string, unknown> = {}) => ({
   messageid: "3EB0STATUS1", chatid: "status@broadcast", sender: "123@lid", sender_pn: "554799990000@s.whatsapp.net",
   fromMe: false, messageType: "ImageMessage", text: "Treino pago hoje 💪", messageTimestamp: now.getTime() - 3600_000, ...extra,
 });
 
-function setup(options: { statuses?: Array<Record<string, unknown>>; leadMetadata?: Record<string, unknown>; recentOutbound?: boolean } = {}) {
+function setup(options: { statuses?: Array<Record<string, unknown>>; leadMetadata?: Record<string, unknown>; recentOutbound?: boolean; agentOff?: boolean } = {}) {
   const db = commerceDatabase({
     whatsapp_traffic_routines: [{ id: "r1", organization_id: "org", agent_id: "agent", lead_status_view: true, lead_status_react: true, lead_status_comment: true }],
     leads: [{ id: "lead", organization_id: "org", phone_number: "554799990000", display_name: "Rodrigo Silva", metadata: options.leadMetadata ?? {} }],
@@ -27,6 +25,7 @@ function setup(options: { statuses?: Array<Record<string, unknown>>; leadMetadat
   const watch = serverModuleHarness<Watch>("src/lib/whatsapp/lead-status-watch.ts", {
     "@/lib/whatsapp/channel-operations": {
       resolveClientWhatsappOperationalContext: async () => ({ instance: { id: "inst", status: "connected" } }),
+      isOperationalAgentEnabled: () => !options.agentOff,
       fetchRecentStatusMessages: async () => options.statuses ?? [providerStatus()],
       callWhatsappProvider: async (_ctx: unknown, path: string, body: Record<string, unknown>) => { calls.push({ path, body }); return { messageid: "OUT1" }; },
       generateWhatsappShortText: async () => ({ text: "\"Que foco, Rodrigo! Treino de hoje foi pesado?\"", modelId: "gemini", responseData: {} }),
@@ -100,14 +99,24 @@ describe("interacting with the leads' statuses", () => {
   });
 });
 
-describe("while the provider does not deliver statuses", () => {
-  it("stays off by default: nothing is fetched and nothing is done", async () => {
+describe("switched off on the server", () => {
+  it("fetches nothing and does nothing", async () => {
     const { db, watch, calls } = setup();
-    process.env.LEAD_STATUS_PROVIDER_AVAILABLE = "";
+    process.env.LEAD_STATUS_PROVIDER_AVAILABLE = "false";
     try {
       expect(await watch.pollLeadStatuses(db.client as never, now)).toEqual([]);
       expect(await watch.actOnLeadStatuses(db.client as never, now)).toEqual([]);
       expect(calls).toHaveLength(0);
     } finally { process.env.LEAD_STATUS_PROVIDER_AVAILABLE = "true"; }
+  });
+});
+
+describe("agent switched off", () => {
+  it("still sees and reacts, but never writes a comment", async () => {
+    const { db, watch, calls, later } = setup({ agentOff: true });
+    await watch.pollLeadStatuses(db.client as never, now);
+    db.tables.whatsapp_lead_statuses[0].created_at = now.toISOString();
+    for (const minutes of [15, 20, 25, 30]) await watch.actOnLeadStatuses(db.client as never, later(minutes));
+    expect(calls.map(call => call.path)).toEqual(["/message/markread", "/message/react"]);
   });
 });

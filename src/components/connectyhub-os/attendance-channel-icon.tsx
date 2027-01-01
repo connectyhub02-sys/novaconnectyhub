@@ -1,4 +1,4 @@
-import { Settings2 } from "lucide-react";
+import { BarChart3, Settings2, Zap } from "lucide-react";
 import { MetaLogo } from "@/components/brand/meta-logo";
 import {
   InstagramBrandIcon,
@@ -25,6 +25,9 @@ export function AttendanceChannelIconMark({ icon }: { icon?: AttendanceChannelIc
         <MessengerBrandIcon size={20} />
       </span>
     );
+  if (icon === "automations")
+    return <span className="inline-flex items-center gap-0.5" aria-hidden="true"><Zap size={17} color="#d97706" fill="#fbbf24" strokeWidth={1.8} /><WhatsAppBrandIcon size={17} /></span>;
+  if (icon === "performance") return <BarChart3 size={17} color="#2563eb" aria-hidden="true" />;
   if (icon === "settings") return <Settings2 size={16} aria-hidden="true" />;
   if (icon === "visitors")
     return (

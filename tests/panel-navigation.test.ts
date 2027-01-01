@@ -16,7 +16,7 @@ describe("panel navigation", () => {
     const group = groupPanelNavigation([{label:"Meta",items:[{href:"/dashboard/chat-meta",label:"Chat Meta oficial"},{href:"/dashboard/meta/atendimento",label:"Direct"}]}], "client");
     expect(group).toHaveLength(1); expect(group[0].label).toBe("Atendimento");
     expect(matchesMenuSearch("Vendas", {href:"/dashboard/produtos",label:"Afiliados"},"afiliados")).toBe(true);
-    expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(4);
+    expect(panelContextLinks("/dashboard/chat-meta", "client")?.items).toHaveLength(6);
   });
   it("keeps WhatsApp Business as a tab of Atendimento, out of the sidebar", () => {
     const href = "/dashboard/whatsapp-business";
@@ -47,7 +47,7 @@ describe("panel navigation", () => {
     expect(sidebarActiveHref("/admin/meta/publicacoes","admin")).toBe("/admin/meta/publicacoes");
     // ConnectyHub is a client of its own platform: same Atendimento channels and same Site e buscas tabs.
     expect(panelContextLinks("/admin/whatsapp/atendimento","admin")?.items.map(i=>i.label)).toEqual(panelContextLinks("/dashboard/atendimento","client")?.items.map(i=>i.label));
-    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento","/admin/meta","/admin/whatsapp/atendimento/visitantes","/admin/whatsapp-business"]);
+    expect(panelContextLinks("/admin/meta","admin")?.items.map(i=>i.href)).toEqual(["/admin/whatsapp/atendimento","/admin/meta","/admin/whatsapp/atendimento/visitantes","/admin/whatsapp-business","/admin/whatsapp/atendimento/grupos","/admin/whatsapp/atendimento/desempenho"]);
     // Central Google lives once, in Site e buscas, on both panels.
     expect(panelContextLinks("/admin/conexoes","admin")).toBeNull();
     expect(panelContextLinks("/admin/google","admin")).toMatchObject({label:"Site e buscas"});
@@ -65,7 +65,7 @@ describe("panel navigation", () => {
     expect(panelContextLinks("/admin/presenca-ias","admin")?.items.map(i=>i.href)).toEqual(["/admin/analytics","/admin/seo","/admin/google","/admin/presenca-ias"]);
     expect(sidebarActiveHref("/admin/presenca-ias","admin")).toBe("/admin/analytics");
     expect(panelContextLinks("/dashboard/seo","client")?.items.map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/seo","/dashboard/google"]);
-    const growth=[{label:"Anúncios e resultados",items:["/dashboard/google","/dashboard/analytics","/dashboard/seo","/dashboard/redes-sociais/publicacoes","/dashboard/redes-sociais/whatsapp"].map(href=>({href,label:href}))}];
+    const growth=[{label:"Anúncios e resultados",items:["/dashboard/google","/dashboard/analytics","/dashboard/seo","/dashboard/redes-sociais/publicacoes"].map(href=>({href,label:href}))}];
     expect(sidebarNavigation(growth,"client").flatMap(s=>s.items).map(i=>i.href)).toEqual(["/dashboard/analytics","/dashboard/redes-sociais/publicacoes"]);
     expect(sidebarNavigation([{label:"Conta",items:[{href:"/dashboard/meus-produtos",label:"Compras"}]}],"admin")).toEqual([]);
   });

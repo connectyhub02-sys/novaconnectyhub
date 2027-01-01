@@ -370,7 +370,7 @@
         "/api/dashboard/meta-pixel",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "8691ff3486"
+      "stamp": "3d923e6e6f"
     },
     "/admin/meta/publicacoes": {
       "removed": false,
@@ -571,7 +571,6 @@
       "removed": false,
       "title": "Redes sociais",
       "apiReferences": [
-        "/api/admin/whatsapp/internal/channels",
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/integrations/meta/live-dispatch",
         "/api/dashboard/meta-ad-image",
@@ -602,10 +601,9 @@
         "/api/dashboard/social/whatsapp-results",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
-        "/api/dashboard/voice-pilot",
-        "/api/dashboard/whatsapp/channels"
+        "/api/dashboard/voice-pilot"
       ],
-      "stamp": "5390a4d614"
+      "stamp": "ce1bcc8434"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -751,7 +749,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "0f1b497f04"
+      "stamp": "2ec46207f7"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -762,6 +760,52 @@
         "/api/dashboard/voice-pilot/recording"
       ],
       "stamp": "b3cbd6b0a7"
+    },
+    "/admin/whatsapp/atendimento/desempenho": {
+      "removed": false,
+      "title": "Desempenho do atendimento",
+      "apiReferences": [
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/groups",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/attendance/performance",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/social/performance",
+        "/api/dashboard/whatsapp-business",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "12c17e9c70"
+    },
+    "/admin/whatsapp/atendimento/grupos": {
+      "removed": false,
+      "title": "Automações em grupos, canais e Status",
+      "apiReferences": [
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/groups",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/attendance/performance",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/social/performance",
+        "/api/dashboard/whatsapp-business",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "27419b5267"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -781,7 +825,7 @@
         "/api/dashboard/social-approvals",
         "/api/dashboard/whatsapp-business"
       ],
-      "stamp": "aec2138cbd"
+      "stamp": "0dd0de9604"
     },
     "/admin/whatsapp/atendimento/visitantes": {
       "removed": false,
@@ -808,7 +852,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "cc2c110961"
+      "stamp": "910ac1d66a"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -858,6 +902,52 @@
       ],
       "stamp": "8050208de4"
     },
+    "/dashboard/atendimento/desempenho": {
+      "removed": false,
+      "title": "Desempenho do atendimento",
+      "apiReferences": [
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/groups",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/attendance/performance",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/social/performance",
+        "/api/dashboard/whatsapp-business",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "8fe409562d"
+    },
+    "/dashboard/atendimento/grupos": {
+      "removed": false,
+      "title": "Automações em grupos, canais e Status",
+      "apiReferences": [
+        "/api/dashboard/attendance/channels",
+        "/api/dashboard/attendance/groups",
+        "/api/dashboard/attendance/history",
+        "/api/dashboard/attendance/live",
+        "/api/dashboard/attendance/performance",
+        "/api/dashboard/conversations/handoff",
+        "/api/dashboard/conversations/reply",
+        "/api/dashboard/lead-journey",
+        "/api/dashboard/lead-returns",
+        "/api/dashboard/leads/reset",
+        "/api/dashboard/meta-social/reply",
+        "/api/dashboard/sales-catalog",
+        "/api/dashboard/social-approvals",
+        "/api/dashboard/social/performance",
+        "/api/dashboard/whatsapp-business",
+        "/api/dashboard/whatsapp/channels"
+      ],
+      "stamp": "a978e5e421"
+    },
     "/dashboard/atendimento": {
       "removed": false,
       "title": "Atendimento",
@@ -875,7 +965,7 @@
         "/api/dashboard/social-approvals",
         "/api/dashboard/whatsapp-business"
       ],
-      "stamp": "bdbf2ab421"
+      "stamp": "ca56caa266"
     },
     "/dashboard/atendimento/visitantes": {
       "removed": false,
@@ -894,7 +984,7 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "32e444f831"
+      "stamp": "0f4e936ab0"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -924,7 +1014,7 @@
         "/api/dashboard/meta-pixel",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "f5464e29e5"
+      "stamp": "ef5ec308e0"
     },
     "/dashboard/comecar": {
       "removed": false,
@@ -1158,7 +1248,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "259fc45e89"
+      "stamp": "c2bf22652a"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1284,7 +1374,6 @@
       "removed": false,
       "title": "Redes sociais",
       "apiReferences": [
-        "/api/admin/whatsapp/internal/channels",
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/integrations/meta/live-dispatch",
         "/api/dashboard/meta-ad-image",
@@ -1315,10 +1404,9 @@
         "/api/dashboard/social/whatsapp-results",
         "/api/dashboard/social/whatsapp-share",
         "/api/dashboard/social/whatsapp-targets",
-        "/api/dashboard/voice-pilot",
-        "/api/dashboard/whatsapp/channels"
+        "/api/dashboard/voice-pilot"
       ],
-      "stamp": "1b4e169f01"
+      "stamp": "e145b5a120"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1439,7 +1527,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "773d1be236"
+      "stamp": "355b3ecf0b"
     }
   },
   "routes": {
@@ -1793,6 +1881,10 @@
     "/api/dashboard/attendance/channels": [
       "POST"
     ],
+    "/api/dashboard/attendance/groups": [
+      "GET",
+      "POST"
+    ],
     "/api/dashboard/attendance/history": [
       "GET"
     ],
@@ -1800,6 +1892,9 @@
       "GET"
     ],
     "/api/dashboard/attendance/media/[messageId]": [
+      "GET"
+    ],
+    "/api/dashboard/attendance/performance": [
       "GET"
     ],
     "/api/dashboard/automations/monitor": [

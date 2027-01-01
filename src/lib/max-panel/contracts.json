@@ -1637,6 +1637,30 @@
    }
   }
  },
+ "/api/dashboard/attendance/groups": {
+  "GET": {
+   "params": [
+    "chat",
+    "before",
+    "agentId"
+   ]
+  },
+  "POST": {
+   "actions": {
+    "send": [],
+    "open_room": [],
+    "close_room": [
+     "id"
+    ]
+   },
+   "form": {
+    "files": [
+     "file"
+    ],
+    "fields": []
+   }
+  }
+ },
  "/api/dashboard/attendance/history": {
   "GET": {
    "params": [
@@ -1658,6 +1682,13 @@
   "GET": {
    "params": [
     "part"
+   ]
+  }
+ },
+ "/api/dashboard/attendance/performance": {
+  "GET": {
+   "params": [
+    "days"
    ]
   }
  },
@@ -4231,7 +4262,8 @@
    "params": [
     "companyId",
     "agentId",
-    "statusInteraction"
+    "statusInteraction",
+    "shell"
    ]
   },
   "POST": {
@@ -4241,6 +4273,7 @@
    ],
    "actions": {
     "save_lead_status": [
+     "shell",
      "agentId",
      "routine"
     ],
@@ -4391,6 +4424,7 @@
      "mentionMode",
      "requireApproval",
      "maxRepliesPerHour",
+     "privateInvites",
      "muteUntil"
     ]
    }

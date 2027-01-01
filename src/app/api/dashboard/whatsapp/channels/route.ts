@@ -114,12 +114,14 @@ type ChannelActionBody = {
   requireApproval?: unknown;
   maxRepliesPerHour?: unknown;
   muteUntil?: unknown;
+  privateInvites?: unknown;
   routine?: unknown;
   itemId?: unknown;
   fromAgentId?: unknown;
   campaign?: unknown;
   campaignId?: unknown;
   campaignAction?: unknown;
+  shell?: unknown;
 };
 
 export async function GET(request: NextRequest) {
@@ -127,7 +129,7 @@ export async function GET(request: NextRequest) {
     request.nextUrl.searchParams.get("companyId"),
     request.nextUrl.searchParams.get("agentId"),
     true,
-    request.nextUrl.searchParams.get("statusInteraction") === "1",
+    request.nextUrl.searchParams.get("statusInteraction") === "1" || request.nextUrl.searchParams.get("shell") === "admin",
   );
 
   if (context instanceof NextResponse) {
@@ -276,7 +278,7 @@ function readCampaignChanges(value: unknown): TrafficCampaignInput {
 
 export async function POST(request: NextRequest) {
   const body = await readJson<ChannelActionBody>(request);
-  const context = await requireWorkspaceContext(asString(body?.companyId), asString(body?.agentId), false, body?.action === "save_lead_status");
+  const context = await requireWorkspaceContext(asString(body?.companyId), asString(body?.agentId), false, body?.action === "save_lead_status" || body?.shell === "admin");
 
   if (context instanceof NextResponse) {
     return context;
@@ -604,6 +606,7 @@ export async function POST(request: NextRequest) {
           mentionMode: readOptionalString(body?.mentionMode),
           requireApproval: readOptionalBoolean(body?.requireApproval),
           maxRepliesPerHour: asNumber(body?.maxRepliesPerHour) ?? null,
+          privateInvites: readOptionalBoolean(body?.privateInvites),
           muteUntil: Object.prototype.hasOwnProperty.call(body ?? {}, "muteUntil") ? asString(body?.muteUntil) : undefined,
         }),
       };
@@ -646,9 +649,10 @@ async function requireWorkspaceContext(
   requestedCompanyId: string | null,
   requestedAgentId: string | null,
   allowMissingCompany: boolean,
-  leadStatus = false,
+  /** The head office's own operation; for everyone else it is the same company as always. */
+  operation = false,
 ): Promise<WorkspaceContext | NextResponse | null> {
-  const workspace = leadStatus ? await getOperationWorkspace() : await getCurrentWorkspace();
+  const workspace = operation ? await getOperationWorkspace() : await getCurrentWorkspace();
 
   if (!workspace) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });

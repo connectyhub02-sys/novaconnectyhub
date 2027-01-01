@@ -1614,6 +1614,12 @@ function readWhatsappInstanceAvatarUrl(instance: WhatsappInstanceQueueRow | null
   return readWhatsappInstanceProfileImageUrl(instance?.metadata);
 }
 
+/** The same reading of a stored message for other screens of Atendimento (groups). */
+export function mapConversationMessages(rows: unknown[]) {
+  const messages = rows as MessageRow[];
+  return messages.map(row => mapMessage(row, messages));
+}
+
 function mapMessage(row: MessageRow, conversationMessages: MessageRow[] = [], channel?: string): ClientLeadMessage {
   const payload = readRecord(row.payload) ?? {};
   const author = resolveMessageAuthor(row, payload);

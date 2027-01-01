@@ -67,6 +67,16 @@ describe("group participants are called in private after the room closes", () =>
     expect(sent).toHaveLength(0);
   });
 
+  it("calls nobody in a group where the owner switched private calls off", async () => {
+    const { db, sent, invite } = setup({});
+    await invite.noteGroupParticipant(db.client as never, { organizationId: "org", agentId: "agent", whatsappInstanceId: "inst",
+      groupJid: "grupo@g.us", senderJid: "554788577996@s.whatsapp.net", senderName: "Rodrigo", question: "qual produto para emagrecer?", now });
+    Object.assign(db.tables.whatsapp_channel_targets[0], { reply_mode: "off", metadata: { private_invites: false } });
+    await invite.sendPendingGroupInvites(db.client as never, new Date(now.getTime() + 5 * 60_000));
+    expect(sent).toHaveLength(0);
+    expect(db.tables.whatsapp_group_invites[0]).toMatchObject({ status: "skipped", result: "switched_off" });
+  });
+
   it("calls them once the room closes, mentioning their question", async () => {
     const { db, sent, invite } = setup({});
     await invite.noteGroupParticipant(db.client as never, { organizationId: "org", agentId: "agent", whatsappInstanceId: "inst",

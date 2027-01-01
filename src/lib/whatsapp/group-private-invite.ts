@@ -51,7 +51,12 @@ export async function sendPendingGroupInvites(client: SupabaseClient, now = new 
   const perInstance = new Map<string, number>();
   const results = [];
   for (const invite of invites) {
-    const { data: target } = await client.from("whatsapp_channel_targets").select("reply_mode").eq("whatsapp_instance_id", invite.whatsapp_instance_id).eq("provider_jid", invite.group_jid).maybeSingle();
+    const { data: target } = await client.from("whatsapp_channel_targets").select("reply_mode, metadata").eq("whatsapp_instance_id", invite.whatsapp_instance_id).eq("provider_jid", invite.group_jid).maybeSingle();
+    // The owner switched private calls off for this group.
+    if ((target?.metadata as Row | null)?.private_invites === false) {
+      await client.from("whatsapp_group_invites").update({ status: "skipped", result: "switched_off" }).eq("id", invite.id);
+      continue;
+    }
     const roomOpen = target?.reply_mode === "all";
     const sinceLast = now.getTime() - new Date(invite.last_message_at).getTime();
     const quiet = sinceLast >= quietMinutesWithoutRoom * 60_000;

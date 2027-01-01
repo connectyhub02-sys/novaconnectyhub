@@ -133,20 +133,24 @@ export async function recordOwnStatus(client: SupabaseClient, instance: { id: st
   await client.from('social_stories').upsert({ organization_id: instance.organization_id, target: 'whatsapp_status', account_id: instance.id, story_id: id, title: text(message.text).slice(0, 200), media_type: type.slice(0, 40) || null, published_at: new Date(at).toISOString(), expires_at: new Date(at + storyLifetimeMs).toISOString() }, { onConflict: 'organization_id,target,account_id,story_id', ignoreDuplicates: true });
 }
 
-const read = async (client: SupabaseClient, org: string, since: string, column: 'published_at' | 'expires_at') => {
+/** Sent by an automation, or everything else: publications and what was posted by phone. */
+export type StoryOrigin = 'routine' | 'publication';
+const read = async (client: SupabaseClient, org: string, since: string, column: 'published_at' | 'expires_at', origin?: StoryOrigin) => {
   const all: StoryRow[] = [];
   for (;;) {
-    const found = await client.from('social_stories').select(columns).eq('organization_id', org).gte(column, since).order('published_at').order('story_id').range(all.length, all.length + 999);
+    const base = client.from('social_stories').select(columns).eq('organization_id', org).gte(column, since), mine = origin === 'routine' ? base.not('routine_id', 'is', null) : origin ? base.is('routine_id', null) : base;
+    const found = await mine.order('published_at').order('story_id').range(all.length, all.length + 999);
     if (found.error) throw Error('Não foi possível consultar os Stories.');
     all.push(...found.data as StoryRow[]); if (found.data.length < 1000 || all.length >= 20000) return all;
   }
 };
 export const storiesOnAir = (client: SupabaseClient, org: string) => read(client, org, new Date().toISOString(), 'expires_at');
 /** The numbers of the period, today included: a story is read while it is on the air. */
-export async function storyPerformance(client: SupabaseClient, org: string, days: number, all: boolean, now = Date.now()): Promise<StorySummary> {
+export async function storyPerformance(client: SupabaseClient, org: string, days: number, all: boolean, now = Date.now(), origin?: StoryOrigin): Promise<StorySummary> {
   const today = networkDay(now), instant = (day: string) => new Date(`${day}T00:00:00-03:00`).toISOString();
   const from = all ? '2000-01-01T00:00:00.000Z' : instant(shiftDay(today, -days)), before = all ? null : instant(shiftDay(today, -days * 2));
-  const [rows, first] = await Promise.all([read(client, org, before ?? from, 'published_at'), client.from('social_stories').select('published_at').eq('organization_id', org).order('published_at').limit(1).maybeSingle()]);
+  const oldest = client.from('social_stories').select('published_at').eq('organization_id', org), kept = origin === 'routine' ? oldest.not('routine_id', 'is', null) : origin ? oldest.is('routine_id', null) : oldest;
+  const [rows, first] = await Promise.all([read(client, org, before ?? from, 'published_at', origin), kept.order('published_at').limit(1).maybeSingle()]);
   if (first.error) throw Error('Não foi possível consultar os Stories.');
   return summarizeStories(rows, from, before && first.data && first.data.published_at <= before ? before : null, first.data?.published_at ?? null);
 }

@@ -185,7 +185,7 @@ const adminSections: NavSection[] = [
   },
   {
     label: "Redes sociais",
-    items: socialNavigation("admin").filter(item => item.key !== "contas" && item.key !== "calendario").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" })),
+    items: socialNavigation("admin").filter(item => item.key !== "contas" && item.key !== "calendario").map(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : Globe2, tone: "blue" })),
   },
   {
     label: "Meta e tráfego",
@@ -256,6 +256,8 @@ const clientSections: NavSection[] = [
       { label: "Estúdio de criativos", href: "/dashboard/criativos", icon: Camera, tone: "violet" },
       { label: "Agentes",      href: "/dashboard/whatsapp",       icon: Bot, tone: "violet" },
       { label: "Atendimento",  href: "/dashboard/atendimento",    icon: MessageCircle, tone: "blue" },
+      { label: "Automações em grupos, canais e Status", href: "/dashboard/atendimento/grupos", icon: Zap, tone: "emerald" },
+      { label: "Desempenho do atendimento", href: "/dashboard/atendimento/desempenho", icon: BarChart3, tone: "blue" },
       { label: "WhatsApp Business", href: "/dashboard/whatsapp-business", icon: BadgeCheck, tone: "teal" },
       { label: "Ligações",     href: "/dashboard/ligacoes",       icon: PhoneCall, tone: "emerald" },
       { label: "Agenda",       href: "/dashboard/agenda",         icon: CalendarDays, tone: "emerald" },
@@ -264,7 +266,7 @@ const clientSections: NavSection[] = [
   {
     label: "Redes sociais",
     // Connected accounts live in Conexões; this group only keeps publishing areas.
-    items: [...socialNavigation("client").filter(item => item.key !== "contas" && item.key !== "calendario").map<NavItem>(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "whatsapp" ? MessageCircle : item.key === "contas" ? PlugZap : Globe2, tone: item.key === "whatsapp" ? "emerald" : "blue" }))],
+    items: [...socialNavigation("client").filter(item => item.key !== "contas" && item.key !== "calendario").map<NavItem>(item => ({ label: item.label, href: item.href, icon: item.key === "calendario" ? CalendarDays : item.key === "contas" ? PlugZap : Globe2, tone: "blue" }))],
   },
   {
     label: "Meta",
@@ -404,7 +406,7 @@ function ConnectyShellRoot({
   const showContacts=googleTools.contacts[mode]===pathname;
   const logoTone  = "blue";
   const isAccountPage = active === "/dashboard/minha-conta" || active.startsWith("/dashboard/minha-conta/");
-  const isAttendancePage = active === "/dashboard/atendimento" || active === "/admin/whatsapp/atendimento";
+  const isAttendancePage = ["/dashboard/atendimento", "/admin/whatsapp/atendimento", "/dashboard/atendimento/grupos", "/admin/whatsapp/atendimento/grupos"].includes(active);
   const isBillingRecoveryPage = (publishingService && /^\/dashboard\/redes-sociais(?:\/(?:publicacoes|calendario|biblioteca|contas))?$/.test(active)) || isClientBillingRecoveryPage(active) || (workspaceRequired && active === "/dashboard/empresa");
   const [avatarUrl, setAvatarUrl] = useState(userAvatarUrl ?? null);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -1189,7 +1191,7 @@ function ConnectyShellRoot({
                 : "pt-5 lg:py-8",
             )}
           >
-            {contextLinks.length > 1 && <nav aria-label={contextNavigation?.label} data-panel-context-nav className="ch-context-tabs">
+            {contextLinks.length > 1 && <nav aria-label={contextNavigation?.label} data-panel-context-nav className="ch-context-tabs" ref={centerCurrentTab}>
               {showContacts && isAllowedHref(active) && <Link href={googlePath("contacts",mode==="admin")} className="ch-context-tab"><GoogleContactsIcon size={17}/>Google Contatos</Link>}
               {contextLinks.map(item => <Link key={item.href} href={item.href} aria-current={active === item.href ? "page" : undefined} className="ch-context-tab"><AttendanceChannelIconMark icon={item.icon} />{item.label}</Link>)}
             </nav>}
@@ -1897,6 +1899,12 @@ function AccountAvatar({
   }
 
   return <>{name.slice(0, 2).toUpperCase()}</>;
+}
+
+/** On the phone the tabs scroll sideways: the open one is never left out of sight. */
+function centerCurrentTab(nav: HTMLElement | null) {
+  const tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (nav && tab) nav.scrollLeft = tab.offsetLeft - nav.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
 }
 
 /** Um ícone próprio por destino, para nenhum item do menu repetir o desenho do vizinho. */

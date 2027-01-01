@@ -5,6 +5,8 @@ export const operationRoutes: Readonly<Record<string, string>> = {
   "/dashboard/ligacoes": "/admin/whatsapp/ligacoes",
   "/dashboard/atendimento": "/admin/whatsapp/atendimento",
   "/dashboard/atendimento/visitantes": "/admin/whatsapp/atendimento/visitantes",
+  "/dashboard/atendimento/grupos": "/admin/whatsapp/atendimento/grupos",
+  "/dashboard/atendimento/desempenho": "/admin/whatsapp/atendimento/desempenho",
   "/dashboard/chat-meta": "/admin/meta",
   "/dashboard/integracoes": "/admin/conexoes",
   "/dashboard/whatsapp-business": "/admin/whatsapp-business",
@@ -15,7 +17,7 @@ export const operationRoutes: Readonly<Record<string, string>> = {
   "/dashboard/seo": "/admin/seo",
   "/dashboard/google": "/admin/google",
   "/dashboard/campanhas-comerciais": "/admin/operacao/campanhas-comerciais",
-  ...Object.fromEntries(["desempenho", "publicacoes", "biblioteca", "calendario", "whatsapp", "contas"].map(area =>
+  ...Object.fromEntries(["desempenho", "publicacoes", "biblioteca", "calendario", "contas"].map(area =>
     ["/dashboard/redes-sociais/" + area, "/admin/redes-sociais/" + area])),
   ...Object.fromEntries(["agenda", "links", "loja", "loja-editor", "automacoes",
     "voz", "consultas", "infraestrutura", "meus-produtos", "minha-conta", "creditos", "planos"].map(area =>

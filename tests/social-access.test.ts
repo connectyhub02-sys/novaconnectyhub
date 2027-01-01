@@ -50,7 +50,7 @@ it("requires billable access for mutations and rejects Meta-only review accounts
 });
 it("exposes matching social navigation without widening the Meta review grant", () => {
   expect(socialNavigation("client").map(i => i.label)).toEqual(socialNavigation("admin").map(i => i.label));
-  expect(socialNavigation("client").some(i => i.key === "whatsapp")).toBe(true);
+  expect(socialNavigation("client").map(i => i.key)).not.toContain("whatsapp");
   expect(isMetaReviewPath("/dashboard/redes-sociais/publicacoes")).toBe(true);
   expect(isMetaReviewPath("/dashboard/redes-sociais/contas")).toBe(true);
   expect(isMetaReviewPath("/dashboard/redes-sociais/whatsapp")).toBe(false);

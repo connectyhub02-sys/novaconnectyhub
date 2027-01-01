@@ -250,8 +250,10 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
     "label": "Calendário de posts",
     "aliases": "Calendário de posts Redes sociais"
   },
-  "/dashboard/redes-sociais/whatsapp": { group: "Redes sociais", label: "Grupos, canais e status", aliases: "WhatsApp grupos canais status rotinas tráfego publicações" },
-  "/admin/redes-sociais/whatsapp": { group: "Redes sociais", label: "Grupos, canais e status", aliases: "WhatsApp grupos canais status rotinas" },
+  "/dashboard/atendimento/grupos": { group: "Atendimento", label: "Automações em grupos, canais e Status", aliases: "WhatsApp rotinas postagens enquete sala de dúvidas automação tráfego ao vivo" },
+  "/dashboard/atendimento/desempenho": { group: "Atendimento", label: "Desempenho do atendimento", aliases: "resultados métricas leads captados atendimentos mensagens enviadas rotinas análise dashboard" },
+  "/admin/whatsapp/atendimento/grupos": { group: "Atendimento", label: "Automações em grupos, canais e Status", aliases: "WhatsApp rotinas postagens enquete sala de dúvidas automação tráfego ao vivo" },
+  "/admin/whatsapp/atendimento/desempenho": { group: "Atendimento", label: "Desempenho do atendimento", aliases: "resultados métricas leads captados atendimentos mensagens enviadas rotinas análise dashboard" },
   "/dashboard/redes-sociais/biblioteca": {
     "group": "Redes sociais",
     "label": "Biblioteca de mídias",
@@ -416,7 +418,7 @@ export function panelDockHrefs(mode: PanelMode) {
   return mode === "admin" ? ["/admin", "/admin/clientes", "/admin/whatsapp/atendimento", "/admin/infrastructure"] : ["/dashboard", "/dashboard/atendimento", "/dashboard/links", "/dashboard/whatsapp"];
 }
 
-export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct" | "visitors" | "settings";
+export type AttendanceChannelIcon = "whatsapp" | "whatsapp-official" | "meta-direct" | "visitors" | "settings" | "automations" | "performance";
 export type PanelContextLink = { href: string; label: string; icon?: AttendanceChannelIcon };
 /** Attendance channels live as tabs inside Atendimento; the first one is the sidebar entry. */
 /** ConnectyHub is a client of its own platform: the head office gets the same channels, at its own routes. */
@@ -426,6 +428,8 @@ export function attendanceChannels(mode: PanelMode): PanelContextLink[] {
     { href: "/dashboard/chat-meta", label: "WhatsApp oficial", icon: "whatsapp-official" },
     { href: "/dashboard/atendimento/visitantes", label: "Visitantes da loja", icon: "visitors" },
     { href: "/dashboard/whatsapp-business", label: "WhatsApp Business", icon: "settings" },
+    { href: "/dashboard/atendimento/grupos", label: "Grupos, canais e Status", icon: "automations" },
+    { href: "/dashboard/atendimento/desempenho", label: "Desempenho", icon: "performance" },
   ];
   return mode === "admin" ? channels.map(channel => ({ ...channel, href: operationHref(channel.href) })) : channels;
 }
@@ -446,7 +450,7 @@ export const adminSidebarHidden = ["/admin", "/admin/agentes", "/dashboard/meus-
 /** Social areas live as tabs inside Publicações; the first one is the sidebar entry. */
 export function socialAreaHrefs(mode: PanelMode) {
   const base = mode === "admin" ? "/admin/redes-sociais" : "/dashboard/redes-sociais";
-  return ["desempenho", "publicacoes", "whatsapp", "calendario", "biblioteca", "contas"].map(area => `${base}/${area}`);
+  return ["desempenho", "publicacoes", "calendario", "biblioteca", "contas"].map(area => `${base}/${area}`);
 }
 /** Sidebar shows one Atendimento and one Redes sociais entry; the other areas stay reachable by tabs and by search. */
 export function sidebarNavigation<T extends { href: string }>(sections: { label: string; items: T[] }[], mode: PanelMode) {

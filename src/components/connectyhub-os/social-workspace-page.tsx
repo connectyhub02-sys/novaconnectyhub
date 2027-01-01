@@ -9,8 +9,6 @@ import { MetaOrganicConsole } from "./meta-organic-console";
 import { SocialAccountsConsole } from "./social-accounts-console";
 import { FeatureUpgradePanel } from "./feature-upgrade-panel";
 import { SocialPublishingConsole } from "./social-publishing-console";
-import { AdminWhatsappCampaignsConsole, type AdminWhatsappCampaignsWorkspace } from "./admin-whatsapp-campaigns-console";
-import { ClientWhatsappAutomationStudio } from "./client-whatsapp-automation-studio";
 import { getCurrentWorkspace } from "@/lib/supabase/profile";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getMetaWorkspace, requireMetaCompanyAccess } from "@/lib/meta/company-access";
@@ -20,17 +18,7 @@ import { socialAccess } from "@/lib/social/access";
 import { metaReviewPilot, readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 import { socialAccountsOverview } from "@/lib/social/connections";
-import { socialAreas, socialLabels, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
-import { getPlatformWhatsappAgentsWorkspace } from "@/lib/admin/platform-whatsapp-agents";
-import { getAdminPlatformProductCatalog } from "@/lib/platform-products";
-import { mapPlatformProductToClientSalesCatalogItem } from "@/lib/platform-products-sales-catalog";
-import { getClientAgentsWorkspace } from "@/lib/client-os/agents";
-import { currentOrganizationToClientCompany } from "@/lib/client-os/current-company";
-import {
-  listClientSalesCatalog,
-  listClientSalesCatalogSettings,
-  listClientSalesCatalogWhatsappInstances,
-} from "@/lib/client-os/sales-catalog";
+import { groupAutomationsPath, socialAreas, socialLabels, socialNavigation, socialPath, type SocialArea, type SocialShell } from "@/lib/social/policy";
 
 
 import { selectCreativeImages } from "@/lib/social/creative-selection";
@@ -62,6 +50,7 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
     redirect(`/dashboard/integracoes${outcome ? `?connection=${encodeURIComponent(outcome)}` : ""}#redes-sociais`);
   }
   if(publishingOnly&&area==="whatsapp")redirect("/dashboard/conhecer?recurso=WhatsApp");
+  if (area === "whatsapp") redirect(groupAutomationsPath(shell));
   const company = await requireMetaCompanyAccess({publishing:true, userId: workspace.user.id, companyId: workspace.organization.id });
   const withComments = !isMetaReview && !isLinkedinReview;
   if (area === "comentarios" && !withComments) redirect(socialPath(shell));
@@ -72,91 +61,6 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
     content = overview
       ? <SocialAccountsConsole overview={overview} companyId={company.id} shell={shell} outcome={outcome}/>
       : <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-900">Não foi possível consultar as conexões. Atualize a página para tentar novamente.</p>;
-  } else if (area === "whatsapp") {
-    if (shell === "admin") {
-      const [agentsWorkspace, productCatalog] = await Promise.all([
-        getPlatformWhatsappAgentsWorkspace().catch(() => ({ sectors: [], agents: [] })),
-        getAdminPlatformProductCatalog().catch(() => ({ products: [] })),
-      ]);
-      const sectorByCode = new Map(agentsWorkspace.sectors.map((sector) => [sector.sectorCode, sector.id]));
-      const fallbackSectorId = agentsWorkspace.sectors[0]?.id ?? "";
-      const whatsappWorkspace: AdminWhatsappCampaignsWorkspace = {
-        sectors: agentsWorkspace.sectors.map((sector) => ({
-          id: sector.id,
-          name: sector.name,
-          description: sector.description,
-          status: sector.status,
-        })),
-        agents: agentsWorkspace.agents.map((agent) => ({
-          id: agent.id,
-          companyId: agent.sectorId ?? sectorByCode.get(agent.sectorCode) ?? fallbackSectorId,
-          name: agent.name,
-          personaName: agent.personaName,
-          roleTitle: agent.roleTitle,
-          status: agent.status,
-        })),
-        products: productCatalog.products
-          .filter((product) => product.status === "active")
-          .map((product) => mapPlatformProductToClientSalesCatalogItem(product, fallbackSectorId || "connectyhub-platform")),
-      };
-      content = (
-        <div className="space-y-4">
-          <header>
-            <p className="text-xs font-semibold text-[#2F5BEA]">Redes sociais · WhatsApp</p>
-            <h1 className="mt-1 text-xl font-semibold text-[#101828] sm:text-2xl">Grupos, canais e status</h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Gerencie grupos e canais habilitados, publique no Status e crie automações exclusivas para o WhatsApp da plataforma.
-            </p>
-          </header>
-          <AdminWhatsappCampaignsConsole workspace={whatsappWorkspace} />
-        </div>
-      );
-    } else {
-      const client = createServiceClient();
-      const [agentWorkspace, settings, products, whatsappInstances] = await Promise.all([
-        getClientAgentsWorkspace({
-          userId: workspace.user.id,
-          organizationId: workspace.organization.id,
-          company: currentOrganizationToClientCompany(workspace.organization),
-        }).catch(() => null),
-        listClientSalesCatalogSettings({ userId: workspace.user.id, client }).catch(() => []),
-        listClientSalesCatalog({ userId: workspace.user.id, client }).catch(() => []),
-        listClientSalesCatalogWhatsappInstances({ userId: workspace.user.id, client }).catch(() => []),
-      ]);
-      const companyProducts = products.filter((product) => product.companyId === company.id && product.status === "active");
-      const companyInstances = whatsappInstances.filter((instance) => instance.companyId === company.id);
-      const companySettings = settings.find((item) => item.companyId === company.id) ?? null;
-      const selectedWhatsapp = companyInstances.find((instance) => instance.id === companySettings?.automationSettings.defaultWhatsappInstanceId) ?? null;
-      const agents = agentWorkspace?.agents ?? [];
-      content = (
-        <div className="space-y-4">
-          <header>
-            <p className="text-xs font-semibold text-[#2F5BEA]">Redes sociais · WhatsApp</p>
-            <h1 className="mt-1 text-xl font-semibold text-[#101828] sm:text-2xl">Grupos, canais e status</h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Sincronize seus grupos e canais, publique no Status e crie automações exclusivas para o WhatsApp da sua empresa.
-            </p>
-          </header>
-          <ClientWhatsappAutomationStudio
-            key={`${company.id}:${companySettings?.automationSettings.defaultAgentId ?? "whatsapp"}`}
-            agents={agents}
-            companyId={company.id}
-            companyName={company.name}
-            products={companyProducts}
-            selectedAutomationAgentId={companySettings?.automationSettings.defaultAgentId ?? selectedWhatsapp?.agentId ?? null}
-            selectedAutomationWhatsappLabel={selectedWhatsapp?.label ?? null}
-            whatsappOptions={companyInstances
-              .filter((instance) => instance.agentId && instance.status !== "archived")
-              .map((instance) => ({
-                agentId: instance.agentId as string,
-                label: instance.label,
-                status: instance.status,
-                avatarUrl: agents.find((agent) => agent.id === instance.agentId)?.avatarUrl ?? null,
-              }))}
-          />
-        </div>
-      );
-    }
   } else {
     const entitlement = await assertOrganicPublishingAccess(createServiceClient(),company.id)
       .then(r => r.entitlement)
@@ -190,7 +94,7 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   }
   // Contas conectadas fica no menu lateral; a aba só aparece para quem não tem esse menu.
   const keepAccountsTab = isLinkedinReview || publishingOnly;
-  const navItems: { key: SocialArea; label: string; href: string }[] = socialNavigation(shell).filter((item) => (item.key !== "desempenho" || !(isMetaReview||isLinkedinReview)) && (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview) && (item.key !== "biblioteca" || isMetaReview || isLinkedinReview || area === "biblioteca"));
+  const navItems: { key: SocialArea; label: string; href: string }[] = socialNavigation(shell).filter((item) => (item.key !== "desempenho" || !(isMetaReview||isLinkedinReview)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview) && (item.key !== "biblioteca" || isMetaReview || isLinkedinReview || area === "biblioteca"));
   if (withComments) navItems.splice(navItems.findIndex(item => item.key === "publicacoes") + 1, 0, { key: "comentarios", label: socialLabels.comentarios, href: socialPath(shell, "comentarios") });
   const body = <>
     <SocialTabs items={navItems} active={area}/>

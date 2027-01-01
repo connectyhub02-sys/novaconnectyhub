@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { socialPath } from "@/lib/social/policy";
 import { BarChart3, Loader2, MessagesSquare, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import type { ClientSalesCatalogItem } from "@/lib/sales-catalog/shared";
 import { CampaignEditor, RoutinePostThumb, campaignDestination, campaignFormatValue, destinationLabels, postFormats, trafficToday } from "./whatsapp-traffic-campaign-editor";
@@ -43,11 +42,11 @@ export type TrafficPayload = {
 export type TrafficTarget = { id: string; type: "group" | "newsletter"; name: string; participantCount: number | null; isAnnouncement: boolean | null; isAdmin: boolean | null };
 export type CampaignDraft = Omit<TrafficCampaignView, "id" | "status" | "endsAt" | "plannedUntil" | "lastError" | "sent" | "scheduled"> & { id: string | null; destination?: keyof typeof destinationLabels; startDate?: string };
 
-const numberDefaults: TrafficNumberSettings = {
+export const numberDefaults: TrafficNumberSettings = {
   leadStatusView: false, leadStatusReact: false, leadStatusComment: false, roomEnabled: false, roomTargetIds: [], roomOpenHour: 19, roomCloseHour: 20,
   roomDays: [0, 1, 2, 3, 4, 5, 6], roomReplies: true, roomPlannedUntil: null, lastError: null,
 };
-const newCampaign: CampaignDraft = {
+export const newCampaign: CampaignDraft = {
   id: null, name: "", postStatus: true, targetIds: [], productMode: "featured", catalogItemIds: [], idea: "", manualText: "",
   postFormat: "auto", dailyTimes: ["09:00"], intensity: "normal", startHour: 9, scheduleMode: "week", statusAudience: "all", statusStyle: "single", statusColor: 13, carouselSize: 4, includeAudio: false,
 };
@@ -98,7 +97,7 @@ export function WhatsappTrafficRoutineCard(props: {
     return result;
   }
 
-  const agentOff = props.traffic?.agentEnabled === false, loaded = Boolean(props.traffic) && !agentOff && show("rotinas");
+  const agentOff = props.traffic?.agentEnabled === false, loaded = Boolean(props.traffic) && show("rotinas");
   // "Criar rotina com esta postagem" leaves the post here: the owner only chooses where it repeats.
   const [post, setPost] = useState<{ name: string; post: RoutinePost } | null>(null);
   useEffect(() => {
@@ -114,11 +113,11 @@ export function WhatsappTrafficRoutineCard(props: {
   return (
     <section className="grid grid-cols-1 gap-4">
       {agentOff ? (
-        <p className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700">
-          Este agente está desativado. Ative o agente para usar campanhas e a sala de dúvidas: enquanto ele estiver desligado, nada é postado nem respondido.
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Agente desligado: as postagens, enquetes, Status e a sala continuam. Responder, comentar e chamar no privado ficam parados até ligar o agente.
         </p>
       ) : null}
-      <div className={cn("grid grid-cols-1 gap-4", agentOff && "pointer-events-none select-none opacity-50 grayscale")} aria-disabled={agentOff || undefined}>
+      <div className="grid grid-cols-1 gap-4">
       {show("rotinas") ? <>
       {post && !editor ? (
         <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
@@ -163,7 +162,7 @@ export function WhatsappTrafficRoutineCard(props: {
 
       {campaigns.length ? (
         <div className="grid grid-cols-1 gap-2">
-          <Link href={socialPath(shell, "desempenho") + "#rotinas"} className="inline-flex min-h-9 items-center gap-2 justify-self-end rounded-lg px-3 text-sm font-semibold" style={{ backgroundColor: "#2F5BEA", color: "#FFFFFF" }}><BarChart3 className="h-4 w-4" />Ver resultados das rotinas</Link>
+          <Link href={`${shell === "admin" ? "/admin/whatsapp" : "/dashboard"}/atendimento/desempenho#automacoes`} className="inline-flex min-h-9 items-center gap-2 justify-self-end rounded-lg px-3 text-sm font-semibold" style={{ backgroundColor: "#2F5BEA", color: "#FFFFFF" }}><BarChart3 className="h-4 w-4" />Ver resultados das rotinas</Link>
           {campaigns.map(campaign => {
             const [statusText, statusClass] = statusStyle[campaign.status];
             const statusLabel = campaign.postStatus
@@ -229,7 +228,7 @@ export function WhatsappTrafficRoutineCard(props: {
   );
 }
 
-function NumberSettings(props: { section?: "rotinas" | "leads" | "sala"; saved: TrafficNumberSettings; groups: TrafficTarget[]; holders: Record<string, GroupHolder>; disabled: boolean; busy: string | null; onSave: (settings: TrafficNumberSettings, key: string) => Promise<unknown> }) {
+export function NumberSettings(props: { compact?: boolean; section?: "rotinas" | "leads" | "sala"; saved: TrafficNumberSettings; groups: TrafficTarget[]; holders: Record<string, GroupHolder>; disabled: boolean; busy: string | null; onSave: (settings: TrafficNumberSettings, key: string) => Promise<unknown> }) {
   const [draft, setDraft] = useState(props.saved);
   const set = <K extends keyof TrafficNumberSettings>(key: K, value: TrafficNumberSettings[K]) => setDraft(current => ({ ...current, [key]: value }));
   const comparable = (value: TrafficNumberSettings) => JSON.stringify({ ...value, roomPlannedUntil: null, lastError: null, leadStatusView: false, leadStatusReact: false, leadStatusComment: false });
@@ -254,7 +253,7 @@ function NumberSettings(props: { section?: "rotinas" | "leads" | "sala"; saved: 
           <Switch checked={props.saved.roomEnabled} label="Sala de dúvidas nos grupos" disabled={props.disabled || busy || (!props.saved.roomEnabled && draft.roomTargetIds.length === 0)} onChange={() => void props.onSave({ ...draft, roomEnabled: !props.saved.roomEnabled }, "room")} />
         </div>
         {!props.saved.roomEnabled && draft.roomTargetIds.length === 0 ? <p className="mt-2 text-xs text-slate-500">Escolha pelo menos um grupo abaixo para ligar a sala.</p> : null}
-        <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 md:grid-cols-3">
+        <div className={cn("mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4", !props.compact && "md:grid-cols-3")}>
           <div>
             <p className="text-xs font-semibold text-slate-600">Quais grupos</p>
             <div className="mt-1 grid max-h-44 gap-1 overflow-y-auto">

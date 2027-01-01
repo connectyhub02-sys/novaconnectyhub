@@ -1,3 +1,4 @@
+import { panelWebhookEvents } from "@/lib/whatsapp/webhook-events";
 import { applyCloneMemoryOperation, type CloneMemoryOperation } from "@/lib/whatsapp/clone-lessons-server";
 import { validateAgentChannelSelection } from "@/lib/agents/channel-availability-server";
 import { internalAgentBehavior, internalAgentResponsiblePatch } from "@/lib/agents/internal-agent-settings";
@@ -2390,7 +2391,7 @@ async function configurePlatformWebhook(credentials: UazapiCredentials, token: s
     token,
     body: {
       url: webhookUrl.toString(),
-      events: ["messages", "messages_update", "connection", "history", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call"],
+      events: panelWebhookEvents,
       excludeMessages: ["wasSentByApi"],
       enabled: true,
       addUrlEvents: false,

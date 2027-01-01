@@ -8,14 +8,17 @@ export const networkGone = 'O X saiu da plataforma.';
 export const socialAreas = ["desempenho", "publicacoes", "comentarios", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
 export const socialLabels: Record<SocialArea, string> = {
-  desempenho: "Desempenho", publicacoes: "Publicações", comentarios: "Comentários", whatsapp: "Grupos, canais e status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
+  desempenho: "Desempenho", publicacoes: "Publicações", comentarios: "Comentários", whatsapp: "Automações em grupos, canais e Status", calendario: "Calendário de posts", biblioteca: "Biblioteca de mídias", contas: "Contas conectadas",
 };
 export function socialPath(shell: SocialShell, area: SocialArea = "publicacoes") {
   return `/${shell === "admin" ? "admin" : "dashboard"}/redes-sociais/${area}`;
 }
+/** The automations in groups, channels and Status live in Atendimento. */
+export const groupAutomationsPath = (shell: SocialShell) => shell === "admin" ? "/admin/whatsapp/atendimento/grupos" : "/dashboard/atendimento/grupos";
 export function socialNavigation(shell: SocialShell) {
   // The accounts of the network reviewers do not have Comentários; the workspace adds the tab for everyone else.
-  return socialAreas.filter(key => key !== "comentarios").map(key => ({ key, label: socialLabels[key], href: socialPath(shell, key) }));
+  // "whatsapp" is an old address: the automations moved to Atendimento.
+  return socialAreas.filter(key => key !== "comentarios" && key !== "whatsapp").map(key => ({ key, label: socialLabels[key], href: socialPath(shell, key) }));
 }
 export function isSocialProvider(value: string): value is SocialProvider { return socialProviders.some(p => p === value); }
 export const socialScopes: Record<SocialProvider, string[]> = {

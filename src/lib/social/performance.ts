@@ -88,6 +88,6 @@ export async function socialPerformance(client:SupabaseClient,org:string,period:
       averageWatchSeconds:watched.length?Math.round(watched.reduce((a,v)=>a+v,0)/watched.length*10)/10:null};
   };
   // The other results stay on the screen when only these cannot be read.
-  const [results,stories,whatsapp,comments]=await Promise.all([Promise.all(networks.map(read)),storyPerformance(client,org,days,all,now).catch(()=>undefined),whatsappPostPerformance(client,org,days,all,now).catch(()=>undefined),commentPerformance(client,org,days,all,now).catch(()=>undefined)]);
+  const [results,stories,whatsapp,comments]=await Promise.all([Promise.all(networks.map(read)),storyPerformance(client,org,days,all,now,'publication').catch(()=>undefined),whatsappPostPerformance(client,org,days,all,now).catch(()=>undefined),commentPerformance(client,org,days,all,now).catch(()=>undefined)]);
   return {days,...(all?{all}:{}),from,to,networks:results,...(stories?{stories}:{}),...(whatsapp?{whatsapp}:{}),...(comments?{comments}:{})};
 }

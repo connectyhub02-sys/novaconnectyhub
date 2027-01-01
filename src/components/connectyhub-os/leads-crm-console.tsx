@@ -2382,12 +2382,13 @@ function AttendanceSalesBagPanel({
   cartItems: AttendanceCartItem[];
   checkoutBusy: boolean;
   checkoutRecords: LeadCheckoutRecord[];
-  lead: ClientLeadRecord;
+  lead: Pick<ClientLeadRecord, "name">;
   onAddManualItem: (input: { name: string; priceCents: number; quantity: number }) => void;
   onAddQuickItem: (product: AttendanceQuickProduct) => void;
   onClearCart: () => void;
   onCreateCheckout: () => void;
-  onDeleteQuickItem: (product: AttendanceQuickProduct) => void | Promise<void>;
+  /** Without it, products cannot be removed from the catalog here. */
+  onDeleteQuickItem?: (product: AttendanceQuickProduct) => void | Promise<void>;
   onRemoveItem: (itemId: string) => void;
   onUpdateQuantity: (itemId: string, quantity: number) => void;
   onUseSummary: () => void;
@@ -2445,7 +2446,7 @@ function AttendanceSalesBagPanel({
     }
 
     setConfirmDeleteProductId(null);
-    void onDeleteQuickItem(product);
+    void onDeleteQuickItem?.(product);
   }
 
   function toggleProductDescription(productId: string) {
@@ -2569,7 +2570,7 @@ function AttendanceSalesBagPanel({
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
-                    <button
+                    {onDeleteQuickItem ? <button
                       aria-label={confirmingDelete ? `Confirmar exclusao de ${product.name}` : `Excluir ${product.name}`}
                       className={cn(
                         "inline-grid h-8 w-8 place-items-center rounded-xl border text-slate-500 transition",
@@ -2583,7 +2584,7 @@ function AttendanceSalesBagPanel({
                       type="button"
                     >
                       {deletingProduct ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                    </button>
+                    </button> : null}
                   </div>
                   {productExpanded && productDescription ? (
                     <p className="col-span-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] leading-4 text-slate-600">
@@ -2774,6 +2775,76 @@ function AttendanceSalesBagPanel({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The same "Sacola do lead" for someone who wrote in a group. Everything goes to the person's private
+ * conversation with the same number; the group never sees the order or the payment link.
+ */
+export function ParticipantBag({ companyId, orders, paymentSessions, person, products }: {
+  companyId: string; orders: ClientSalesCatalogOrder[]; paymentSessions: ClientSalesCatalogPaymentSession[]; products: ClientSalesCatalogItem[];
+  person: { leadId: string; name: string; phone: string; conversationId: string };
+}) {
+  const [cart, setCart] = useState<AttendanceCartItem[]>([]), [draft, setDraft] = useState(""), [busy, setBusy] = useState<"checkout" | "reply" | null>(null);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
+  const quickProducts = useMemo(() => buildAttendanceCatalogProducts(products, companyId), [products, companyId]);
+  const records = useMemo(() => buildLeadCheckoutRecordMap([{ id: person.leadId, phone: person.phone, leadFile: { conversations: [{ id: person.conversationId }] } }], orders, paymentSessions).get(person.leadId) ?? [], [orders, paymentSessions, person]);
+  const total = cart.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0);
+
+  async function post<T>(url: string, body: Record<string, unknown>) {
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({})) as T & { error?: string };
+    if (!response.ok) throw new Error(data.error ?? "Não foi possível concluir.");
+    return data;
+  }
+  async function run(kind: "checkout" | "reply", work: () => Promise<string>) {
+    setBusy(kind); setNotice(null);
+    try { setNotice({ tone: "success", message: await work() }); }
+    catch (error) { setNotice({ tone: "error", message: error instanceof Error ? error.message : "Não foi possível concluir." }); }
+    finally { setBusy(null); }
+  }
+  const reply = (text: string) => post("/api/dashboard/conversations/reply", { conversationId: person.conversationId, text });
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {notice ? <p role={notice.tone === "error" ? "alert" : "status"} className={cn("shrink-0 px-4 py-2 text-xs", notice.tone === "error" ? "bg-amber-50 text-amber-900" : "bg-emerald-50 text-emerald-900")}>{notice.message}</p> : null}
+      <div className="min-h-0 flex-1">
+        <AttendanceSalesBagPanel
+          cartItems={cart}
+          checkoutBusy={busy === "checkout"}
+          checkoutRecords={records}
+          lead={person}
+          onAddManualItem={(input) => setCart((items) => [...items, { id: `manual-${Date.now()}-${items.length}`, name: input.name, quantity: input.quantity, source: "manual", unitPriceCents: input.priceCents }])}
+          onAddQuickItem={(product) => setCart((items) => items.some((item) => item.id === product.id)
+            ? items.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+            : [...items, { id: product.id, name: product.name, note: product.category, quantity: 1, source: "catalog", unitPriceCents: product.priceCents }])}
+          onClearCart={() => setCart([])}
+          onCreateCheckout={() => void run("checkout", async () => {
+            const made = await post<{ checkoutUrl?: string; trackingUrl?: string }>("/api/dashboard/sales-catalog", {
+              action: "create_cart_checkout", companyId, conversationId: person.conversationId, customerName: person.name, customerPhone: person.phone, leadId: person.leadId, totalCents: total,
+              items: cart.map((item) => ({ catalogItemId: item.source === "catalog" ? item.id : null, name: item.name, note: item.note, quantity: item.quantity, source: item.source, totalCents: item.unitPriceCents * item.quantity, unitPriceCents: item.unitPriceCents })),
+            });
+            const url = made.trackingUrl ?? made.checkoutUrl;
+            if (!url) throw new Error("Não foi possível gerar o pagamento deste pedido.");
+            await reply(buildLeadCheckoutMessage(person, cart, url));
+            setCart([]);
+            return `Pagamento enviado no privado de ${person.name}.`;
+          })}
+          onRemoveItem={(id) => setCart((items) => items.filter((item) => item.id !== id))}
+          onUpdateQuantity={(id, quantity) => setCart((items) => quantity <= 0 ? items.filter((item) => item.id !== id) : items.map((item) => item.id === id ? { ...item, quantity } : item))}
+          onUseSummary={() => setDraft(buildLeadCartSummary(person, cart))}
+          productDeleteBusyId={null}
+          quickProducts={quickProducts}
+          totalCents={total}
+        />
+      </div>
+      {draft ? <div className="shrink-0 border-t border-slate-200 p-3">
+        <label className="text-xs font-medium text-slate-600">Mensagem no privado de {person.name}
+          <textarea className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm text-slate-900" rows={5} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} />
+        </label>
+        <div className="mt-2 flex justify-end gap-2"><button type="button" className="ch-mini" onClick={() => setDraft("")}>Cancelar</button><button type="button" className="ch-mini ch-mini-primary" disabled={!draft.trim() || Boolean(busy)} onClick={() => void run("reply", async () => { await reply(draft); setDraft(""); return `Mensagem enviada no privado de ${person.name}.`; })}>{busy === "reply" ? "Enviando…" : "Enviar no privado"}</button></div>
+      </div> : null}
     </div>
   );
 }
@@ -5247,7 +5318,7 @@ function LeadQualificationSnapshot({ lead }: { lead: ClientLeadRecord }) {
 }
 
 function buildLeadCheckoutRecordMap(
-  leads: ClientLeadRecord[],
+  leads: (Pick<ClientLeadRecord, "id" | "phone"> & { leadFile: { conversations: { id: string | null }[] } })[],
   orders: ClientSalesCatalogOrder[],
   paymentSessions: ClientSalesCatalogPaymentSession[],
 ) {
@@ -5555,7 +5626,7 @@ function getSalesCatalogItemPriceCents(item: ClientSalesCatalogItem) {
   return 0;
 }
 
-function buildLeadCartSummary(lead: ClientLeadRecord, items: AttendanceCartItem[]) {
+function buildLeadCartSummary(lead: Pick<ClientLeadRecord, "name">, items: AttendanceCartItem[]) {
   const totalCents = items.reduce((total, item) => total + (item.unitPriceCents * item.quantity), 0);
   const lines = [
     `${lead.name}, deixei seu pedido montado aqui:`,
@@ -5572,7 +5643,7 @@ function buildLeadCartSummary(lead: ClientLeadRecord, items: AttendanceCartItem[
   return lines.join("\n");
 }
 
-function buildLeadCheckoutMessage(lead: ClientLeadRecord, items: AttendanceCartItem[], checkoutUrl: string) {
+function buildLeadCheckoutMessage(lead: Pick<ClientLeadRecord, "name">, items: AttendanceCartItem[], checkoutUrl: string) {
   const totalCents = items.reduce((total, item) => total + (item.unitPriceCents * item.quantity), 0);
   const lines = [
     `${lead.name}, gerei o pagamento seguro do seu pedido:`,

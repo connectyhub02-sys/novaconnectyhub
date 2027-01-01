@@ -1,5 +1,7 @@
 import "server-only";
 
+import { panelWebhookEvents } from "@/lib/whatsapp/webhook-events";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decryptCredentialValue, encryptCredentialValue, previewCredentialValue } from "@/lib/security/credentials-crypto";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -437,7 +439,7 @@ async function configureInstanceWebhook(credentials: UazapiCredentials, token: s
     },
     body: JSON.stringify({
       url: buildProviderWebhookUrl(credentials, providerInstanceId),
-      events: ["messages", "messages_update", "connection", "history", "presence", "chats", "contacts", "groups", "labels", "chat_labels", "newsletter_messages", "call"],
+      events: panelWebhookEvents,
       excludeMessages: ["wasSentByApi"],
       enabled: true,
       addUrlEvents: false,

@@ -6,10 +6,11 @@ import {bestSlots,blocks,compact,performanceChart,performanceLabels,performanceM
 import {commentTotals,type CommentPerformance} from '@/lib/social/comment-performance-model';
 import {commentNetworkNames} from '@/lib/social/comments-model';
 import {storyNames,type StorySummary} from '@/lib/social/stories-model';
-import type {RoutineResult,WhatsappPerformance} from '@/lib/social/whatsapp-posts-model';
+import type {RoutineResult,WhatsappPostsSummary} from '@/lib/social/whatsapp-posts-model';
 import type {MomentTarget} from '@/lib/social/video-parts';
 import {socialProviderLabels,type SocialShell} from '@/lib/social/policy';
 import {syncAge,type SyncNetwork} from '@/lib/social/sync-model';
+import {WhatsAppBrandIcon} from '@/components/marketing/brand-icons';
 import {SocialBrandMark} from './social-brand-marks';
 
 const names:Record<SyncNetwork,string>={...socialProviderLabels,instagram:'Instagram',facebook:'Facebook'};
@@ -24,27 +25,27 @@ const list=(n:SyncNetwork[])=>n.map(x=>names[x]).join(', ');
 const places=(()=>{try{const f=new Intl.DisplayNames('pt-BR',{type:'region'});return (code:string)=>{try{return f.of(code)??code}catch{return code}}}catch{return (code:string)=>code}})();
 const genders:Record<string,string>={F:'Mulheres',M:'Homens',U:'Não informado',female:'Mulheres',male:'Homens',userSpecified:'Outro'};
 
-function Change({value,unit='%'}:{value:number|null;unit?:'%'|''}){
+export function Change({value,unit='%'}:{value:number|null;unit?:'%'|''}){
   if(value===null)return null;
   const Icon=value>0?ArrowUp:value<0?ArrowDown:Minus,tone=value>0?'#047857':value<0?'#b91c1c':'#64748b';
   return <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold tabular-nums" style={{color:tone}}><Icon size={12} aria-hidden/><span className="sr-only">{value>0?'subiu':value<0?'caiu':'igual'}</span>{unit&&value>=1000?`${(Math.round(value/100)+1).toLocaleString('pt-BR')}×`:`${Math.abs(value).toLocaleString('pt-BR')}${unit}`}</span>;
 }
-function Panel({title,icon:[Icon,color],hint,children,className=''}:{title:string;icon:[LucideIcon,string];hint?:ReactNode;children:ReactNode;className?:string}){
+export function Panel({title,icon:[Icon,color],hint,children,className=''}:{title:string;icon:[LucideIcon,string];hint?:ReactNode;children:ReactNode;className?:string}){
   return <section aria-label={title} className={`min-w-0 rounded-xl border border-slate-200 bg-white p-3 ${className}`}><div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3"><h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900"><Icon size={16} strokeWidth={2.25} aria-hidden style={{color}}/>{title}</h2>{hint&&<p className="text-xs text-slate-500">{hint}</p>}</div>{children}</section>;
 }
-const Empty=({children}:{children:ReactNode})=><p className="py-4 text-center text-sm text-slate-500">{children}</p>;
+export const Empty=({children}:{children:ReactNode})=><p className="py-4 text-center text-sm text-slate-500">{children}</p>;
 function Bars({rows,label=(s:string)=>s}:{rows:Share[];label?:(s:string)=>string}){
   const max=Math.max(...rows.map(r=>r.value),1);
   return <ul className="space-y-1">{rows.slice(0,6).map(r=><li key={r.label} className="grid grid-cols-[minmax(0,1fr)_5rem_2.75rem] items-center gap-2 text-xs"><span className="truncate text-slate-700">{label(r.label)}</span><span className="h-2 overflow-hidden rounded-sm" style={{background:'#eef2f7'}}><span className="block h-full rounded-sm" style={{width:`${r.value/max*100}%`,background:nowColor}}/></span><span className="text-right tabular-nums text-slate-600">{Math.round(r.value)}%</span></li>)}</ul>;
 }
-function Tip({active,payload,names:titles}:{active?:boolean;payload?:readonly {dataKey?:unknown;value?:unknown;color?:string;payload?:{title?:string}}[];names:Record<string,string>}){
+export function Tip({active,payload,names:titles}:{active?:boolean;payload?:readonly {dataKey?:unknown;value?:unknown;color?:string;payload?:{title?:string}}[];names:Record<string,string>}){
   if(!active||!payload?.length)return null;
   return <div className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs shadow-lg" style={{background:'#fff'}}><p className="mb-0.5 text-slate-500">{payload[0].payload?.title}</p>{payload.filter(p=>titles[String(p.dataKey)]).map(p=><p key={String(p.dataKey)} className="flex items-center gap-1.5 text-slate-800"><span className="h-0.5 w-3" style={{background:p.color}}/>{titles[String(p.dataKey)]}: <b className="tabular-nums">{typeof p.value==='number'?p.value.toLocaleString('pt-BR'):'não informado'}</b></p>)}</div>;
 }
 
 const momentColors:Record<MomentTarget,string>={instagram_story:'#c026d3',facebook_story:'#2563eb',whatsapp_status:'#059669'};
 /** Stories and Status have their own place: they last a day and each part has its own public. */
-function StoriesPanel({data,all,wanted}:{data:StorySummary;all:boolean;wanted:SyncNetwork|''}){
+export function StoriesPanel({data,all,wanted}:{data:StorySummary;all:boolean;wanted:SyncNetwork|''}){
   const networks=data.networks.filter(n=>!wanted||n.target===`${wanted}_story`),views=networks.reduce((a,n)=>a+(n.views??0),0),count=networks.reduce((a,n)=>a+n.stories,0),top=Math.max(1,...networks.map(n=>n.views??0));
   const parts=networks.filter(n=>data.parts[n.target].length),best=data.top.filter(t=>networks.some(n=>n.target===t.target)).slice(0,4);
   // Few days, one bar per day; many, one per month.
@@ -63,23 +64,22 @@ function StoriesPanel({data,all,wanted}:{data:StorySummary;all:boolean;wanted:Sy
     <p className="mt-2 text-xs text-slate-500">O Instagram só informa a partir de 5 pessoas. No Status, o WhatsApp só conta quem deixa a confirmação de leitura ligada.</p></>}</Panel>;
 }
 
-/** Posts in WhatsApp groups and channels, one-off and from the routines. */
-function WhatsappPanel({data:whole,all}:{data:WhatsappPerformance;all:boolean}){
-  const [origin,setOrigin]=useState<'all'|'publication'|'routine'>('all'),data=origin==='all'?whole:whole.byOrigin[origin];
+/** Posts in WhatsApp groups and channels: the publications in Redes sociais, the routines in Atendimento. */
+export function WhatsappPanel({data,all}:{data:WhatsappPostsSummary;all:boolean}){
   const totals=([['Postagens',data.posts],['Viram',data.seen],['Cliques',data.clicks],['Pessoas que clicaram',data.clickers],['Voltaram depois',data.returned],['Já são contatos',data.identified],['Responderam',data.answers],['Reações',data.reactions]] as const),top=Math.max(1,...data.places.map(p=>p.seen??0));
   const [page,setPage]=useState(0),pages=Math.ceil(data.places.length/10),shown=data.places.slice(page*10,page*10+10);
   const facts=(p:{seen:number|null;clicks:number|null;answers:number|null})=>[p.seen!==null&&`${compact(p.seen)} viram`,p.clicks!==null&&`${compact(p.clicks)} ${p.clicks===1?'clique':'cliques'}`,p.answers!==null&&`${compact(p.answers)} ${p.answers===1?'resposta':'respostas'}`].filter(Boolean).join(' · ');
-  return <Panel icon={[Users,'#059669']} title="Grupos e canais do WhatsApp" hint={whole.since?`contando desde ${longDay(whole.since)}`:undefined}>{whole.publications>0&&whole.routines>0&&<div role="group" aria-label="Origem das postagens" className="mb-3 flex flex-wrap gap-1.5">{([['all','Tudo'],['publication','Publicações'],['routine','Rotinas']] as const).map(([v,name])=><button key={v} type="button" aria-pressed={origin===v} className="ch-mini" onClick={()=>{setOrigin(v);setPage(0);}}>{name}</button>)}</div>}{!data.posts?<Empty>Nenhuma postagem em grupos ou canais{all?'':' neste período'}. As próximas entram aqui sozinhas.</Empty>:<>
+  return <Panel icon={[Users,'#059669']} title="Grupos e canais do WhatsApp" hint={data.since?`contando desde ${longDay(data.since)}`:undefined}>{!data.posts?<Empty>Nenhuma postagem em grupos ou canais{all?'':' neste período'}. As próximas entram aqui sozinhas.</Empty>:<>
     <dl className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-8">{totals.map(([name,v])=><div key={name} className="min-w-0"><dt className="truncate text-xs text-slate-500" title={name}>{name}</dt><dd className="text-lg font-semibold tabular-nums text-slate-900">{compact(v)}</dd></div>)}</dl>
     <div className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
       <div><h3 className="mb-1 text-xs font-medium text-slate-500">Por grupo e canal</h3><ul className="space-y-2">{shown.map(p=><li key={p.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-2 text-xs"><SocialBrandMark brand={p.kind==='channel'?'whatsapp_channel':'whatsapp_groups'} size={18}/><span className="min-w-0"><span className="block truncate text-slate-700">{p.name}<span className="text-slate-500"> · {p.posts} {p.posts===1?'postagem':'postagens'}{p.audience?` · ${full(p.audience)} pessoas`:''}</span></span><span className="mt-1 block h-1.5 overflow-hidden rounded-sm" style={{background:'#eef2f7'}}><span className="block h-full rounded-sm" style={{width:`${(p.seen??0)/top*100}%`,background:'#059669'}}/></span></span><span className="text-right tabular-nums text-slate-800">{facts(p)||'—'}</span></li>)}</ul>
         {pages>1&&<div className="mt-2 flex items-center gap-2 text-xs text-slate-600"><button type="button" className="ch-mini" disabled={!page} onClick={()=>setPage(page-1)}>Anterior</button>{page+1} de {pages}<button type="button" className="ch-mini" disabled={page>=pages-1} onClick={()=>setPage(page+1)}>Próxima</button></div>}</div>
       <div><h3 className="mb-1 text-xs font-medium text-slate-500">Melhores postagens</h3>{data.top.length?<ol className="space-y-1.5">{data.top.map(t=><li key={t.key} className="flex items-center gap-2 text-xs"><span className="min-w-0 flex-1"><span className="block truncate text-slate-700">{t.title}</span><span className="text-slate-500">{day(t.date.slice(0,10))} · {t.places} {t.places===1?'lugar':'lugares'}</span></span><span className="text-right tabular-nums text-slate-900">{facts(t)}</span></li>)}</ol>:<p className="text-xs text-slate-500">Ainda sem cliques, respostas ou leituras.</p>}
-        <p className="mt-2 text-xs text-slate-500">{data.publications} {data.publications===1?'publicação avulsa':'publicações avulsas'} e {data.routines} de rotinas.</p></div>
+        </div>
     </div><p className="mt-2 text-xs text-slate-500">O traço quer dizer que o WhatsApp não informou. Só conta quem deixa a confirmação de leitura ligada. Voltaram depois: quem clicou e apareceu de novo quatro horas ou mais depois.</p></>}</Panel>;
 }
 /** What each automation brings back, so the owner knows which ones to keep. */
-function RoutinesPanel({rows,all}:{rows:RoutineResult[];all:boolean}){
+export function RoutinesPanel({rows,all}:{rows:RoutineResult[];all:boolean}){
   const [page,setPage]=useState(0),pages=Math.ceil(rows.length/10),top=Math.max(1,...rows.map(r=>(r.clicks??0)+(r.answers??0)));
   const cells=(r:RoutineResult)=>[['Viram',r.seen],['Cliques',r.clicks],['Clicaram',r.clickers],['Voltaram',r.returned],['Respostas',r.answers],['Stories',r.storyViews]] as const;
   return <Panel icon={[Repeat,'#7c3aed']} title="Rotinas" hint="o que cada automação trouxe">{!rows.length?<Empty>Nenhuma rotina postou{all?' ainda':' neste período'}.</Empty>:<>
@@ -111,10 +111,9 @@ function CommentsPanels({data,wanted,all}:{data:CommentPerformance;wanted:string
     <p className="text-xs text-slate-500">{private_&&'Os cliques no botão contam a partir de 01/01/2027. '}YouTube e Threads guardam os comentários dos últimos 30 dias.</p></div>;
 }
 
-const views=[['redes','Redes','Redes'],['comentarios','Comentários e direct','Comentários'],['whatsapp','Grupos, canais e status','WhatsApp']] as const;
+const views=[['redes','Redes','Redes'],['comentarios','Comentários e direct','Comentários'],['whatsapp','Publicações em grupos, canais e Status','WhatsApp']] as const;
 type PerformanceView=typeof views[number][0];
-/** The routines card links straight to its results. */
-const firstView=():PerformanceView=>{const hash=typeof window==='undefined'?'':window.location.hash.slice(1);return hash==='rotinas'?'whatsapp':views.find(v=>v[0]===hash)?.[0]??'redes';};
+const firstView=():PerformanceView=>{const hash=typeof window==='undefined'?'':window.location.hash.slice(1);return views.find(v=>v[0]===hash)?.[0]??'redes';};
 export function SocialPerformanceView({data,shell,busy=false,onPeriod,now}:{data:Performance;shell:SocialShell;busy?:boolean;onPeriod:(days:number)=>void;now:number}){
   const [view,setView]=useState<PerformanceView>(firstView),[wanted,setWanted]=useState<SyncNetwork|''>(''),[metric,setMetric]=useState<PerformanceMetric>('views');
   const network=data.networks.some(n=>n.network===wanted)?wanted:'',shown=network?data.networks.filter(n=>n.network===network):data.networks;
@@ -131,13 +130,13 @@ export function SocialPerformanceView({data,shell,busy=false,onPeriod,now}:{data
     ...(['likes','comments','shares','published'] as const).map(key=>({key,label:performanceLabels[key],...totals[key]}))];
   return <div className={`space-y-3 ${busy?'opacity-60':''}`} aria-busy={busy}>
     <h1 className="sr-only">Desempenho das redes sociais</h1>
-    <div role="tablist" aria-label="Desempenho" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid">{views.map(([id,name,short])=><button key={id} type="button" role="tab" aria-selected={view===id} onClick={()=>{setView(id);setWanted('');}} className={`min-h-9 rounded-lg px-2 text-[13px] font-medium sm:px-4 ${view===id?'bg-white text-blue-700 shadow-sm':'text-slate-600'}`}><span className="sm:hidden">{short}</span><span className="hidden sm:inline">{name}</span></button>)}</div>
+    <div role="tablist" aria-label="Desempenho" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid">{views.map(([id,name,short])=><button key={id} type="button" role="tab" aria-selected={view===id} onClick={()=>{setView(id);setWanted('');}} className={`min-h-9 rounded-lg px-2 text-[13px] font-medium sm:px-4 ${view===id?'bg-white text-blue-700 shadow-sm':'text-slate-600'}`}>{id==='whatsapp'&&<WhatsAppBrandIcon size={15} className="mr-1 inline-block align-text-bottom"/>}<span className="sm:hidden">{short}</span><span className="hidden sm:inline">{name}</span></button>)}</div>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {view!=='whatsapp'&&<div role="group" aria-label="Rede" className="flex flex-wrap gap-1.5"><button type="button" aria-pressed={!network} onClick={()=>setWanted('')} className="ch-mini">Todas</button>{data.networks.filter(n=>view==='redes'||data.comments?.networks.some(c=>c.network===n.network)).map(n=><button key={n.network} type="button" aria-label={names[n.network]} title={names[n.network]} aria-pressed={network===n.network} onClick={()=>setWanted(n.network)} className="ch-mini ch-mini-icon"><SocialBrandMark brand={n.network} size={18}/></button>)}</div>}
       <div role="group" aria-label="Período" className="flex flex-wrap gap-1 sm:ml-auto sm:gap-1.5">{performancePeriods.map(p=><button key={p.days} type="button" aria-pressed={(data.all?0:data.days)===p.days} onClick={()=>onPeriod(p.days)} aria-label={p.label} className="ch-mini max-sm:!px-2.5">{p.days?p.label:<><span className="sm:hidden">Tudo</span><span className="max-sm:hidden">{p.label}</span></>}</button>)}</div>
     </div>
     {view==='comentarios'&&(data.comments?<CommentsPanels key={network} data={data.comments} wanted={network} all={Boolean(data.all)}/>:<Empty>Não foi possível ler os comentários agora.</Empty>)}
-    {view==='whatsapp'&&<div className="space-y-3">{data.whatsapp?<><WhatsappPanel data={data.whatsapp} all={Boolean(data.all)}/><div id="rotinas" className="scroll-mt-4"><RoutinesPanel rows={data.whatsapp.byRoutine} all={Boolean(data.all)}/></div></>:<Empty>Não foi possível ler os grupos e canais agora.</Empty>}{data.stories&&<StoriesPanel data={{...data.stories,networks:data.stories.networks.filter(n=>n.target==='whatsapp_status'),parts:{...data.stories.parts,instagram_story:[],facebook_story:[]},days:data.stories.days.map(d=>({...d,views:{whatsapp_status:d.views.whatsapp_status}})),top:data.stories.top.filter(t=>t.target==='whatsapp_status'),pace:[]}} all={Boolean(data.all)} wanted=""/>}</div>}
+    {view==='whatsapp'&&<div className="space-y-3">{data.whatsapp?<><WhatsappPanel data={data.whatsapp.byOrigin.publication} all={Boolean(data.all)}/><p className="text-xs text-slate-500">Só o que você publicou. O resultado das automações fica em <a className="font-medium text-blue-700 underline" href={shell==='admin'?'/admin/whatsapp/atendimento/desempenho#automacoes':'/dashboard/atendimento/desempenho#automacoes'}>Atendimento, Desempenho</a>.</p></>:<Empty>Não foi possível ler os grupos e canais agora.</Empty>}{data.stories&&<StoriesPanel data={{...data.stories,networks:data.stories.networks.filter(n=>n.target==='whatsapp_status'),parts:{...data.stories.parts,instagram_story:[],facebook_story:[]},days:data.stories.days.map(d=>({...d,views:{whatsapp_status:d.views.whatsapp_status}})),top:data.stories.top.filter(t=>t.target==='whatsapp_status'),pace:[]}} all={Boolean(data.all)} wanted=""/>}</div>}
     {view==='redes'&&!data.networks.length&&<ConnectFirst shell={shell}/>}
     {view==='redes'&&data.networks.length>0&&<><p className="text-xs text-slate-500">{network?names[network]:'Todas as redes'} · {data.all?`todo o período, de ${longDay(data.from)} a ${longDay(data.to)}`:<>{day(data.from)} a {day(data.to)}, comparado aos {data.days===365?'12 meses':`${data.days} dias`} anteriores</>}{updated&&` · atualizado ${syncAge(updated,now)}`}{reading.length>0&&<b className="font-medium text-blue-700"> · buscando histórico: {list(reading)}</b>}{failed.length>0&&<b className="font-medium text-amber-800"> · tentando de novo: {list(failed)}</b>}</p>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{cards.map(c=>{

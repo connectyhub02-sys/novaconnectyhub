@@ -17,7 +17,7 @@ import { loadGeminiCredentials, type GeminiCredentials } from "@/lib/gemini/cred
 import { createServiceClient } from "@/lib/supabase/service";
 import { generateConnectyVoiceAudio } from "@/lib/voice/tts";
 import { normalizeOutboundLanguageText } from "./outbound-language";
-import { normalizeWhatsappBehaviorConfig, normalizeWhatsappBehaviorSettings, type WhatsappBehaviorConfig } from "./agent-behavior";
+import { normalizeWhatsappBehaviorSettings, type WhatsappBehaviorConfig } from "./agent-behavior";
 import { loadUazapiCredentials, type UazapiCredentials } from "./uazapi-credentials";
 
 type JsonRecord = Record<string, unknown>;
@@ -839,6 +839,7 @@ export async function queueWhatsappSimpleCampaign(
 ) {
   assertWhatsappConnected(context);
 
+  if (!isOperationalAgentEnabled(context)) throw new Error(agentDisabledMessage);
   if (!context.behavior.campaignBroadcasts) {
     throw new Error("Ative Campanhas no comportamento do agente antes de criar disparos.");
   }
@@ -1786,6 +1787,18 @@ export async function callWhatsappProvider(context: WhatsappOperationalContext, 
   return (await callUazapi(context, path, { method: "POST", body, timeoutMs: 20_000 })).data;
 }
 
+/** One message typed by a person, exactly as written, to a group or channel of this number. */
+export async function sendWhatsappChatMessage(context: WhatsappOperationalContext, input: {
+  to: string; text: string; attachment?: { kind: "image" | "video" | "audio" | "document"; data: string; name: string } | null; trackSource: string; trackId: string;
+}) {
+  assertWhatsappConnected(context);
+  const common = { number: input.to, track_source: input.trackSource, track_id: input.trackId }, file = input.attachment;
+  if (!file) return (await callUazapi(context, "/send/text", { method: "POST", body: { ...common, text: input.text, linkPreview: true }, timeoutMs: 30_000 })).data;
+  return (await callUazapi(context, "/send/media", { method: "POST", timeoutMs: 90_000, body: cleanPayload({
+    ...common, type: file.kind === "audio" ? "ptt" : file.kind, file: file.data, text: input.text || undefined, docName: file.kind === "document" ? file.name : undefined,
+  }) })).data;
+}
+
 /** Short AI text (e.g. a comment on a lead's status), with what billing needs. */
 export async function generateWhatsappShortText(client: SupabaseClient, systemInstruction: string, prompt: string, options: { maxOutputTokens?: number } = {}) {
   const credentials = await loadGeminiCredentials(client);
@@ -2012,6 +2025,8 @@ export async function updateWhatsappChannelTargetSettings(
     requireApproval?: boolean;
     maxRepliesPerHour?: number | null;
     muteUntil?: string | null;
+    /** Calling in private who asked or voted in this group. */
+    privateInvites?: boolean;
   },
 ) {
   const targetId = input.targetId.trim();
@@ -2024,6 +2039,7 @@ export async function updateWhatsappChannelTargetSettings(
     metadata: {
       ...(current.metadata ?? {}),
       settings_updated_at: new Date().toISOString(),
+      ...(typeof input.privateInvites === "boolean" ? { private_invites: input.privateInvites } : {}),
     },
   };
 
@@ -2032,6 +2048,9 @@ export async function updateWhatsappChannelTargetSettings(
   if (current.target_type === "group" && context.organizationId && nextEnabled && nextReplyMode !== "off") {
     const conflict = await findOtherGroupResponder(client, { organizationId: context.organizationId, instanceId: context.instance.id, groupJids: [current.provider_jid] });
     if (conflict) throw new Error(groupResponderConflictMessage(conflict));
+    // One switch for the owner: answering in this group also turns on what the number needs to answer in groups.
+    const turnedOn = (input.enabled === true || input.replyMode !== undefined) && !context.behavior.allowGroupChats;
+    if (turnedOn) await enableWhatsappAutomationCapability(client, context, { capability: "groups", enabled: true });
   }
 
   if (typeof input.enabled === "boolean") patch.enabled = input.enabled;
@@ -2097,9 +2116,12 @@ export async function processScheduledWhatsappOutbounds(input: {
   };
 }
 
-export const agentDisabledMessage = "Agente desativado: ative o agente para as campanhas e a sala de dúvidas voltarem a funcionar.";
+export const agentDisabledMessage = "Agente desativado: ative o agente para ele voltar a conversar com as pessoas.";
 
-/** An agent switched off does nothing at all: no attendance, no posts, no campaigns, no question room. */
+/**
+ * An agent switched off talks to nobody: no answers, no comments, no private calls or campaigns. What only
+ * publishes (posts, polls, Status, opening and closing a group) has its own switch and keeps running.
+ */
 export function isOperationalAgentEnabled(context: WhatsappOperationalContext) {
   return context.scope !== "organization" || context.behavior.agentEnabled !== false;
 }
@@ -2122,8 +2144,8 @@ async function processWhatsappOutboundItem(client: SupabaseClient, item: Content
 
     const operation = asString(metadata.operation) as WhatsappOutboundOperation | null;
     const context = await resolveContextByOutboundItem(client, claimed);
-    // Switched-off agent: the post is not sent now nor all at once later; it is archived with the reason.
-    if (!isOperationalAgentEnabled(context)) {
+    // Switched-off agent: nobody is called in private, now nor all at once later; posts keep their own switch.
+    if (!isOperationalAgentEnabled(context) && operation === "campaign_simple" && !readCampaignTargetRecipients(readRecord(metadata.payload) ?? {})) {
       await client.from("content_pipeline_items").update({ status: "archived", updated_at: new Date().toISOString(),
         metadata: { ...metadata, skipped_reason: "agent_disabled", skipped_at: new Date().toISOString() } }).eq("id", claimed.id);
       return { id: claimed.id, status: "skipped", reason: "agent_disabled" };
@@ -2707,7 +2729,7 @@ async function resolveOperationalBehaviorConfig(
   const instanceConfig = readRecord(input.instanceMetadata?.behavior_config);
 
   if (instanceConfig) {
-    return normalizeWhatsappBehaviorConfig(instanceConfig);
+    return normalizeWhatsappBehaviorSettings(instanceConfig);
   }
 
   if (input.scope === "organization" && input.organizationId) {
@@ -2717,15 +2739,15 @@ async function resolveOperationalBehaviorConfig(
       loadOrganizationGlobalBehaviorConfig(client, input.organizationId),
     ]);
 
-    return normalizeWhatsappBehaviorConfig(agentConfig ?? globalConfig);
+    return normalizeWhatsappBehaviorSettings(agentConfig ?? globalConfig);
   }
 
   if (input.scope === "platform" && input.sectorId) {
     const platformConfig = await loadPlatformSectorBehaviorConfig(client, input.sectorId);
-    return normalizeWhatsappBehaviorConfig(platformConfig);
+    return normalizeWhatsappBehaviorSettings(platformConfig);
   }
 
-  return normalizeWhatsappBehaviorConfig(null);
+  return normalizeWhatsappBehaviorSettings(null);
 }
 
 async function loadOrganizationGlobalBehaviorConfig(client: SupabaseClient, organizationId: string) {
@@ -3023,6 +3045,9 @@ async function listSalesCatalogCampaignItems(
     .filter(row => readRecord(row.metadata)?.whatsapp_visible !== false)
     .map((row) => mapSalesCatalogItem(row as SalesCatalogItemMapperInput))
     .filter((item) => item.status === "active");
+  // The head office sells its own platform products, kept in another catalog.
+  const missing = uniqueIds.filter(id => !items.some(item => item.id === id));
+  if (missing.length && readRecord(context.instance.metadata)?.admin_whatsapp === true) items.push(...await listPlatformProductCampaignItems(client, context, missing));
   const byId = new Map(items.map(item => [item.id, item]));
   return uniqueIds.flatMap(id => byId.has(id) ? [byId.get(id)!] : []);
 }

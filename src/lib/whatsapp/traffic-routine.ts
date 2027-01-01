@@ -8,9 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { meterGeminiGenerationUsage } from "@/lib/billing/gemini-metering";
 import { assertBillableAccess } from "@/lib/billing/trial";
 import {
-  agentDisabledMessage,
   enableWhatsappAutomationCapability,
-  isOperationalAgentEnabled,
   findOtherGroupResponder,
   generateWhatsappGrowthCampaignPlan,
   generateWhatsappShortText,
@@ -123,10 +121,16 @@ export function pickRoutineProducts(ids: string[], dayStart: Date, count = 4) {
 async function loadFeaturedProductIds(client: SupabaseClient, organizationId: string) {
   const { data } = await client.from("intelligence_memory").select("id, metadata, updated_at").eq("scope", "organization")
     .eq("memory_type", "sales_catalog_item").eq("organization_id", organizationId).order("updated_at", { ascending: false }).limit(60);
-  return ((data ?? []) as Array<{ id: string; metadata: Record<string, unknown> | null }>)
+  const own = ((data ?? []) as Array<{ id: string; metadata: Record<string, unknown> | null }>)
     .filter(row => (row.metadata?.status ?? "active") === "active" && row.metadata?.whatsapp_visible !== false)
     .sort((a, b) => Number(b.metadata?.store_featured === true) - Number(a.metadata?.store_featured === true))
     .map(row => row.id);
+  if (own.length) return own;
+  // The head office sells its own platform products, kept in another catalog.
+  const office = await client.from("organizations").select("plan_code").eq("id", organizationId).maybeSingle();
+  if (office.data?.plan_code !== "internal") return own;
+  const products = await client.from("platform_products").select("id").eq("status", "active").order("updated_at", { ascending: false }).limit(60);
+  return (products.data ?? []).map(row => row.id as string);
 }
 
 const storyPlaces = (campaign: Partial<TrafficCampaign>) => ({ instagram: campaign.instagram_story === true, facebook: campaign.facebook_story === true });
@@ -149,7 +153,6 @@ export async function loadTrafficRoutine(client: SupabaseClient, organizationId:
 export async function saveTrafficRoutine(client: SupabaseClient, input: { organizationId: string; agentId: string; userId: string; changes: TrafficRoutineInput }) {
   const changes = input.changes;
   const before = await loadTrafficRoutine(client, input.organizationId, input.agentId);
-  if (changes.room_enabled === true) await assertAgentEnabled(client, input.organizationId, input.agentId);
   const roomChanged = before?.room_enabled && ["room_target_ids", "room_open_hour", "room_close_hour", "room_days", "room_replies"]
     .some(key => key in changes && JSON.stringify(changes[key as keyof TrafficRoutineInput]) !== JSON.stringify(before[key as keyof TrafficRoutine]));
   if (changes.room_close_hour !== undefined || changes.room_open_hour !== undefined) {
@@ -212,7 +215,7 @@ export async function saveTrafficCampaign(client: SupabaseClient, input: { organ
     ? ((await client.from("whatsapp_traffic_campaigns").select("*").eq("id", input.campaignId).eq("organization_id", input.organizationId).eq("agent_id", input.agentId).maybeSingle()).data as TrafficCampaign | null)
     : null;
   if (input.campaignId && !current) throw new Error("Campanha não encontrada.");
-  const agentContext = await assertAgentEnabled(client, input.organizationId, input.agentId);
+  const agentContext = await resolveClientWhatsappOperationalContext(client, input.organizationId, input.agentId);
   const merged = { ...(current ?? {}), ...changes } as Partial<TrafficCampaign>;
   if (!merged.post_status && !hasStories(merged) && !(merged.target_ids ?? []).length) throw new Error("Escolha onde divulgar: Status, Stories, grupos ou canais.");
   if (hasStories(merged)) await assertStoryAccounts(client, input.organizationId, storyPlaces(merged));
@@ -263,7 +266,6 @@ export async function setTrafficCampaignStatus(client: SupabaseClient, input: { 
   const campaign = data as TrafficCampaign | null;
   if (!campaign) throw new Error("Campanha não encontrada.");
   if (input.action === "resume" && campaign.ends_at && new Date(campaign.ends_at).getTime() < Date.now()) throw new Error("O período desta campanha já terminou: edite o período para reativar.");
-  if (input.action === "resume") await assertAgentEnabled(client, input.organizationId, input.agentId);
   if (input.action !== "resume") await archiveUpcoming(client, campaign.organization_id, campaignTag(campaign.id));
   if (input.action === "delete") {
     await client.from("whatsapp_traffic_campaigns").delete().eq("id", campaign.id);
@@ -276,16 +278,8 @@ export async function setTrafficCampaignStatus(client: SupabaseClient, input: { 
   return updated as TrafficCampaign;
 }
 
-/** Nothing is turned on for a switched-off agent. */
-async function assertAgentEnabled(client: SupabaseClient, organizationId: string, agentId: string) {
-  const context = await resolveClientWhatsappOperationalContext(client, organizationId, agentId);
-  if (!isOperationalAgentEnabled(context)) throw new Error(agentDisabledMessage);
-  return context;
-}
-
 async function enableCapabilities(client: SupabaseClient, organizationId: string, agentId: string, needs: { status?: boolean; groups?: boolean; campaigns?: boolean; newsletters?: boolean; interactive?: boolean }, userId: string | null) {
   const context = await resolveClientWhatsappOperationalContext(client, organizationId, agentId);
-  if (!isOperationalAgentEnabled(context)) throw new Error(agentDisabledMessage);
   if (context.instance.status !== "connected") return context;
   const list = [
     needs.status && !context.behavior.statusBroadcasts ? "status" : null,
@@ -357,11 +351,6 @@ export async function runTrafficCampaign(client: SupabaseClient, campaign: Traff
   if (!await claim(client, "whatsapp_traffic_campaigns", campaign.id, now)) return { skipped: "busy" as const };
   try {
     await assertBillableAccess({ organizationId: campaign.organization_id, client });
-    const agentContext = await resolveClientWhatsappOperationalContext(client, campaign.organization_id, campaign.agent_id);
-    if (!isOperationalAgentEnabled(agentContext)) {
-      await client.from("whatsapp_traffic_campaigns").update({ last_error: agentDisabledMessage }).eq("id", campaign.id);
-      return { skipped: "agent_disabled" as const };
-    }
     await prepareCampaignCapabilities(client, campaign, null);
     const context = await resolveClientWhatsappOperationalContext(client, campaign.organization_id, campaign.agent_id);
     if (usesWhatsapp(campaign) && context.instance.status !== "connected") throw new Error("WhatsApp desconectado: reconecte para a campanha voltar a postar.");
