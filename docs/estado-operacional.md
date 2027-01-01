@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## TikTok Ads, só para a ConnectyHub — 01/01/2027 (tela no ar; conta ainda não conectada)
+
+- Publicado em `3de0f168`, slot b; volta: slot a, `78769f3c` (sem o item no menu do admin). Migração 0393 aplicada. Liberado por `TIKTOK_ADS_ORGANIZATIONS`.
+- Conferido no ar: página do admin, item no menu, botão em Contas conectadas, campos em Manutenção, rota fechada sem login.
+- **Não comprovado:** nenhuma chamada à conta real. Campanhas, resultados, comentários, leads e publicação só foram testados com respostas simuladas.
+- Pendente: o dono salvar o Secret em Manutenção, conectar a conta de anúncios, vincular um perfil do TikTok a ela; depois, prova real e liberação aos clientes.
+- Detalhes em [tiktok-ads-2027-01-01.md](tiktok-ads-2027-01-01.md).
+
 ## Grupos, canais e Status: número, fotos e automação em três passos — 01/01/2027 (no ar)
 
 - **Número:** a escolha do WhatsApp fica sempre visível, com a quantidade de grupos; antes estava só no ícone do robô. Os grupos sempre foram separados por número.
