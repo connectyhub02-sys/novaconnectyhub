@@ -1,5 +1,12 @@
 # Estado operacional da ConnectyHub
 
+## Conferência de segurança para o TikTok Shop — 01/01/2027 (só leitura, nada corrigido)
+
+- **Urgente, em aberto:** `backup_0172_conversation_messages` (34 registros) responde sem login pela API pública; `backup_0174_whatsapp_group_invites` e `_backup_agent_metadata_20260930` têm a mesma falha, vazias.
+- **Urgente, em aberto:** Next.js 16.3.2 e sharp 0.35.3 no ar têm avisos críticos ou altos; correção em 16.5.3 e 0.35.6.
+- Lista completa, políticas e respostas em `docs/seguranca/` (rascunhos, não aprovados nem enviados). Aplicativo do TikTok Shop em rascunho, com 23 permissões.
+- Compactação do Inngest da Vision em 01/01 concluída às 06:09 UTC (2.299 MB depois). Disco em 49%.
+
 ## Convite nos grupos, comentários entendidos pela IA, Desempenho único e saída do X — 01/01/2027 (no ar)
 
 - No ar: slot a, `d6e18910` (o slot b, `8e4a70fe`, é o retorno). Sem migração nova.
