@@ -46,6 +46,8 @@ async function inParts<T>(ids: string[], read: (part: string[]) => PromiseLike<{
   for (let i = 0; i < ids.length; i += 80) { const r = await read(ids.slice(i, i + 80)); if (r.error) throw Error('Não foi possível abrir os comentários do Instagram e do Facebook.'); rows.push(...(r.data as T[])); }
   return rows;
 }
+/** Likes on a Page post arrive in the same feed and are kept with the comments. */
+const onlyComments = 'payload->value->>item.is.null,payload->value->>item.eq.comment';
 const messageColumns = 'id,conversation_id,text_content,occurred_at,provider_message_id,payload';
 
 async function build(client: SupabaseClient, org: string, messages: Message[]): Promise<CommentRow[]> {
@@ -69,7 +71,7 @@ async function build(client: SupabaseClient, org: string, messages: Message[]): 
 function postOf(m: Message) { const v = obj(obj(m.payload).value); return str(v.post_id) ?? str(v.media_id) ?? str(obj(v.media).id); }
 
 export async function metaCommentRows(client: SupabaseClient, org: string) {
-  const lists = await Promise.all(metaCommentNetworks.map(n => client.from('conversation_messages').select(messageColumns).eq('organization_id', org).eq('provider', 'meta').eq('message_type', 'comment').eq('direction', 'inbound').like('provider_message_id', `${channel(n)}:%`)
+  const lists = await Promise.all(metaCommentNetworks.map(n => client.from('conversation_messages').select(messageColumns).eq('organization_id', org).eq('provider', 'meta').eq('message_type', 'comment').eq('direction', 'inbound').or(onlyComments).like('provider_message_id', `${channel(n)}:%`)
     .gte('occurred_at', new Date(Date.now() - 30 * DAY).toISOString()).order('occurred_at', { ascending: false }).limit(200)));
   if (lists.some(l => l.error)) throw Error('Não foi possível abrir os comentários do Instagram e do Facebook.');
   return build(client, org, lists.flatMap(l => l.data as Message[]));

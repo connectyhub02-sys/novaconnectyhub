@@ -149,3 +149,16 @@ describe("the public answer after the private message", () => {
   });
   it("never answers its own public part", async () => { expect(await queue().run({ ...from, comment_automation_part: "public" })).toBeNull(); });
 });
+
+describe("what the Page feed sends besides comments", () => {
+  const snapshot = (value: object, sourceCommentId: string | null = "1_2") => ({ direction: "inbound", channel: "facebook_comments", sourceCommentId, sourcePostId: "1_9", textContent: "", externalAccountId: "1", metadata: { value } });
+  const entitlement = vi.fn(() => ({ allowed: false }));
+  const api = serverModuleHarness<typeof import("../src/lib/meta/social-agent-queue")>("src/lib/meta/social-agent-queue.ts", { "node:crypto": crypto, "../inngest/client": { inngest: {} }, "./social-agent-policy": policy, "./comment-automations": automations, "../agents/multichannel": channels, "@/lib/billing/trial": { getOrganizationBillingAccess: async () => ({}) }, "@/lib/billing/plan-entitlements": { resolveMetaSocialChannelsEntitlement: entitlement } });
+  const run = (s: object) => api.enqueueMetaSocialAgentRun({ client: {}, integration: { organization_id: "o" }, snapshot: s } as never);
+  it("never wakes the agent for a like, an edit or a removal", async () => {
+    for (const s of [snapshot({ item: "reaction", verb: "add" }, null), snapshot({ item: "comment", verb: "edited" }), snapshot({ item: "comment", verb: "remove" })]) expect(await run(s)).toMatchObject({ reason: "not_a_comment" });
+    expect(entitlement).not.toHaveBeenCalled();
+    expect(await run(snapshot({ item: "comment", verb: "add" }))).toMatchObject({ reason: "plan_blocked" });
+    expect(await run({ ...snapshot({}), channel: "instagram_comments" })).toMatchObject({ reason: "plan_blocked" });
+  });
+});

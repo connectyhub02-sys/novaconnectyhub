@@ -67,3 +67,7 @@ Bruto local em `output/google-video/raw1.mkv` (fora do Git), com ok do titular p
 - Consentimento do Google Ads gravado em inglês com as 20 permissões. O titular autorizou incluir `drive.file` e `meetings.space.readonly` no pedido.
 - **`drive.file`:** não sensível segundo a documentação do Google. "Escolher no Drive" **não funciona em produção**: faltam `GOOGLE_PICKER_API_KEY` e `GOOGLE_PICKER_PROJECT_NUMBER`.
 - **`meetings.space.readonly`:** sensível, precisa aparecer em uso. Falta gravar: não existe reunião encerrada com Meet no painel. "Reunião desenvolvimento" atende de segunda a sexta, 9h às 18h, 60 min, já com Meet ativo. Só depois do horário final a presença pode ser consultada em Pós-reunião.
+
+## Atualização de 31/12, noite
+
+Vídeo final pronto com a presença do Meet em uso (Google Meet API ativada no projeto). Falta o ok do titular para: publicar o texto de privacidade sobre Meet e Drive, subir o vídeo como não listado, salvar as quatro permissões com justificativa e link, e responder ao e-mail. A seleção de arquivos do Drive segue indisponível e não aparece em uso.

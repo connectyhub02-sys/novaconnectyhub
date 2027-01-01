@@ -99,6 +99,8 @@ export async function enqueueMetaSocialAgentRun(input: {
   if (input.snapshot.direction !== "inbound") {
     return { status: "skipped", reason: "non_inbound" };
   }
+  if (!isNewComment(input.snapshot))
+    return { status: "skipped", reason: "not_a_comment" };
 
   const entitlement = await loadMetaSocialChannelsEntitlement(
     input.client,
@@ -884,6 +886,16 @@ function readNumber(value: unknown) {
 }
 
 /** The numbers a Facebook video also has, from the link that comes with the comment. */
+/** The Page's feed also tells about likes, edits and removals. Only a new comment can be answered. */
+function isNewComment(snapshot: MetaCrmSnapshot) {
+  if (!snapshot.channel.endsWith("comments")) return true;
+  const value = readRecord(snapshot.metadata?.value);
+  return (
+    Boolean(snapshot.sourceCommentId) &&
+    (!value?.item || value.item === "comment") &&
+    (!value?.verb || value.verb === "add")
+  );
+}
 function commentPostAliases(snapshot: MetaCrmSnapshot) {
   const post = readRecord(readRecord(snapshot.metadata?.value)?.post);
   const link = post?.permalink_url;

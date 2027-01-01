@@ -1,5 +1,23 @@
 # Estado operacional da ConnectyHub
 
+## Comentários de todas as redes numa tela só — 01/01/2027 (no ar)
+
+- No ar: slot a, `7596937b` (o slot b, `ad9d86da`, é o retorno). Migração 0388 aplicada (`social_post_comments`, só `service_role`).
+- **Redes sociais › Comentários**: caixa de entrada, resposta automática por rede e comentário com automação. Ao publicar foto ou vídeo: Normal, Com automação ou Desligado. Automações ficou só com um atalho. "Pós-reunião" virou "Reuniões realizadas".
+- YouTube e Threads continuam liberados só para o ConnectyHub Interno. Mensagem privada a partir de comentário só existe no Instagram e no Facebook.
+- Conferido no ar: saúde, início e login 200, APIs sem sessão 401, Inngest registrado, as três abas com dados reais do ConnectyHub Interno. Todas as redes estavam em Desligado.
+- O primeiro preparo (`71f27aa2`) falhou na conferência de tipos por uma assinatura antiga em `api/dashboard/companies`; corrigida em `7596937b`. O site não foi afetado.
+- **Defeito achado com dados reais:** curtidas da Página chegam pelo mesmo canal e apareciam como "Comentário sem texto"; com a resposta automática ligada também acordariam o agente. Nenhuma execução foi gerada por curtida. Correção feita no commit seguinte a este registro, **ainda não publicada**.
+- **Não provado:** automação com comentários reais do Instagram e do Facebook (direct, resposta pública e continuação) e a escolha feita ao publicar.
+
+## Aviso da agenda sem linha de WhatsApp, Google Meet e testes reais — 31/12/2026
+
+- Publicado em `ad9d86da`: avisos da agenda saem mesmo quando a conversa não tem linha de WhatsApp definida. O ConnectyHub tem dois WhatsApps e nenhum agente escolhido: falta escolher em Agenda › Configurar agenda.
+- Google Meet API ativada no projeto `gen-lang-client-0089240657` com ok do titular; presença de uma reunião real lida no painel.
+- Provado em produção: resposta pública a um comentário do YouTube; criar, remarcar e cancelar compromisso com o Google Agenda; lista de contas do Google Ads.
+- "Escolher no Drive" continua indisponível: faltam `GOOGLE_PICKER_API_KEY` e `GOOGLE_PICKER_PROJECT_NUMBER`.
+- Vídeo da verificação do Google completo (485 s, com Meet). **Nada enviado**; aguarda ok do titular.
+
 ## Privacidade: comentários e estatísticas do YouTube — 31/12/2026 (no ar)
 
 - Publicado em `9c99fc79`, slot a. Sem migração. A seção de privacidade explica o acesso a comentários e estatísticas do YouTube; texto aprovado pelo titular.
