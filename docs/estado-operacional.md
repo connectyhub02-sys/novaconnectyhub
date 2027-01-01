@@ -3,7 +3,7 @@
 ## Conferência de segurança para o TikTok Shop — 01/01/2027 (acesso às cópias fechado; restante em aberto)
 
 - **Fechado em 01/01/2027 (migração 0389):** `backup_0172_conversation_messages` (34 registros com texto e telefone), `backup_0174_whatsapp_group_invites` e `_backup_agent_metadata_20260930` (vazias) respondiam sem login pela API pública. Agora 401; das 374 tabelas e visões públicas, nenhuma mostrou registros sem login (6 deram erro 500, não investigado). Nada foi apagado. Não há registro de acesso suficiente para garantir que ninguém leu antes.
-- **Urgente, em aberto:** Next.js 16.3.2 e sharp 0.35.3 no ar têm avisos críticos ou altos; correção em 16.5.3 e 0.35.6.
+- **Pronto no código, ainda não no ar:** Next.js 16.5.3 e sharp 0.35.6, no lugar de 16.3.2 e 0.35.3 (avisos críticos ou altos). Em cópia isolada: tipos limpos, só as 13 falhas conhecidas, montagem concluída com banco simulado e páginas públicas iguais às do ar. Painel com login não foi testado. Restam avisos em outras bibliotecas, entre eles proxy-addr e cross-spawn (este só em Windows).
 - Lista completa, políticas e respostas em `docs/seguranca/` (rascunhos, não aprovados nem enviados). Aplicativo do TikTok Shop em rascunho, com 23 permissões.
 - Compactação do Inngest da Vision em 01/01 concluída às 06:09 UTC (2.299 MB depois). Disco em 49%.
 
