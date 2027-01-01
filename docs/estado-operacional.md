@@ -1,11 +1,13 @@
 # Estado operacional da ConnectyHub
 
-## TikTok Ads, só para a ConnectyHub — 01/01/2027 (tela no ar; conta ainda não conectada)
+## TikTok Ads, só para a ConnectyHub — 01/01/2027 (conta conectada; nenhum anúncio publicado ainda)
 
-- Publicado em `3de0f168`, slot b; volta: slot a, `78769f3c` (sem o item no menu do admin). Migração 0393 aplicada. Liberado por `TIKTOK_ADS_ORGANIZATIONS`.
-- Conferido no ar: página do admin, item no menu, botão em Contas conectadas, campos em Manutenção, rota fechada sem login.
-- **Não comprovado:** nenhuma chamada à conta real. Campanhas, resultados, comentários, leads e publicação só foram testados com respostas simuladas.
-- Pendente: o dono salvar o Secret em Manutenção, conectar a conta de anúncios, vincular um perfil do TikTok a ela; depois, prova real e liberação aos clientes.
+- Publicado em `77ba970d`, slot a; volta: slot b, `3de0f168`. Migração 0393 aplicada. Liberado por `TIKTOK_ADS_ORGANIZATIONS`.
+- Conta de anúncios da ConnectyHub conectada: aprovada, em real, saldo zero, sem campanhas. Perfil @connectyhub.ia ligado.
+- Conferido com a conta real: todas as leituras responderam; vídeos do perfil aparecem para escolha; a conferência de uma campanha para WhatsApp passou sem criar nada.
+- Corrigido após o teste real: vídeos públicos apareciam como indisponíveis e o perfil vinha repetido.
+- **Não comprovado:** publicar, ligar, pausar, mudar verba, responder comentário e importar lead na conta real. Comentários, leads e números vieram vazios porque não há anúncio.
+- Pendente: saldo no TikTok (feito pelo dono), primeiro anúncio com valor confirmado e, depois, liberação aos clientes.
 - Detalhes em [tiktok-ads-2027-01-01.md](tiktok-ads-2027-01-01.md).
 
 ## Grupos, canais e Status: número, fotos e automação em três passos — 01/01/2027 (no ar)

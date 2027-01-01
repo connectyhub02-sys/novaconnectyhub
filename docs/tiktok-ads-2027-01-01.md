@@ -1,6 +1,6 @@
 # TikTok Ads no painel
 
-Estado em 01/01/2027: código pronto e testado com respostas simuladas. **Nenhuma chamada foi feita à conta real.** Só chamar de operacional depois de conectar a conta da ConnectyHub e conferir resultado, criação e pausa de verdade.
+Estado em 01/01/2027: conta real conectada e leituras conferidas. **Nenhuma campanha foi publicada, ligada ou alterada na conta real**; essa parte só foi testada com respostas simuladas.
 
 ## O que existe
 
