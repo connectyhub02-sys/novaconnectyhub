@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { loadInboxContext, readInboxPost } from '@/lib/meta/inbox-content';
 import { safeSocialUrl, type InboxMedia } from '@/lib/meta/inbox-model';
 import { uploadClientMetaOrganicMedia } from '@/lib/meta/organic-publishing';
+import { socialNetworkVisible } from './policy';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
 import { contentText } from './content-match';
 import { readExtendedPost, readThreadsPost } from './extended-content';
@@ -192,7 +193,7 @@ async function search(client: SupabaseClient, org: string, user: string, input: 
   // Proven files with a stamp wait here while a clean one is looked for.
   let stamped: Pick | Extract<RepublishSource, { kind: 'video' }> | null = null;
   report({ step: 'library', text: 'Procurando o original nos arquivos recentes' });
-  const state = await contentState(client, org, origin), refs = [...new Map([...origin, ...state.refs.filter(r => isReadableNetwork(r.network))].map(r => [key(r), r])).values()];
+  const state = await contentState(client, org, origin), refs = [...new Map([...origin, ...state.refs.filter(r => isReadableNetwork(r.network) && socialNetworkVisible(r.network))].map(r => [key(r), r])).values()];
 
   // 1. The file ConnectyHub itself sent, whole, before any cut made for one network.
   const receipts = await client.from('social_deliveries').select('target,provider_id,account_id,post_id').eq('organization_id', org).eq('status', 'published').in('provider_id', refs.map(o => o.id));

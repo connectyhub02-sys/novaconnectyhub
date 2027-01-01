@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { socialNetworkVisible } from './policy';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
 import { type SocialDraft, type Target } from './publishing-policy';
 import { contentText } from './content-match';
@@ -71,7 +72,7 @@ export async function republishDestinations(client: SupabaseClient, org: string,
   const open = networks.filter(n => !result[n]);
   if (!open.length) return { destinations: result };
 
-  const refs = [...new Map([...origin, ...state.refs.filter(r => isReadableNetwork(r.network))].map(r => [key(r), r])).values()], own: OriginFacts = { texts: [], times: [] };
+  const refs = [...new Map([...origin, ...state.refs.filter(r => isReadableNetwork(r.network) && socialNetworkVisible(r.network))].map(r => [key(r), r])).values()], own: OriginFacts = { texts: [], times: [] };
   await Promise.all(refs.map(async (ref: ContentReference) => { try { const f = await postFacts(client, org, ref); own.texts.push(f.title, f.caption); const t = Date.parse(f.timestamp); if (Number.isFinite(t)) own.times.push(t); } catch { /* another reference may answer */ } }));
   own.texts = await ownTexts(client, org, refs, own.texts);
   const local = await client.from('social_posts').select('id,state,draft,created_at,scheduled_for').eq('organization_id', org).in('state', ['draft', 'approved']).order('created_at', { ascending: false }).limit(500);

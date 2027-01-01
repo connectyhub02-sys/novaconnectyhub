@@ -9,6 +9,8 @@
 - **Telas:** Direct e Messenger em Comentários; análises em Desempenho (Redes, Comentários e direct, Grupos/canais/status); calendário removido, com "Agendado" no lugar; caixa do Instagram e Facebook com 90 dias.
 - **X:** fora do produto; o código fica desligado. Conta da ConnectyHub desconectada e autorização revogada. Como a trava nova também recusa o pedido pelo painel, a desconexão usou a mesma função (`changeSocialConnection`) no servidor. Antes, o X saiu dos `members` de 24 grupos (28 grupos antes e depois). Os 11 registros só do X foram arquivados (`archived_at`), sem exclusão.
 - Bateria: 7.568 passaram e 13 falharam, as 13 já conhecidas. Desempenho, Publicações e Comentários abertos no navegador com dados reais.
+- **Para a próxima versão (corrigido no código, ainda não no ar):** ao republicar, a busca do arquivo ainda consultava o X ("Consultando a publicação no X"). Não atrapalha o resultado.
+- `tests/social-performance` ("traz o passado em pedaços") falhou às 07:41 UTC de 01/01 também sem essa correção (70 em vez de 71 dias); passou na bateria horas antes. Causa provável: virada do dia entre fusos, não investigada.
 - **Pendente:** envio real do convite em um grupo (e se o botão abre o aplicativo da rede), comentário real de outra conta no Instagram e no Facebook, e retirar o X do texto de privacidade junto com o texto do Google, com aprovação.
 
 ## Comentários de todas as redes numa tela só — 01/01/2027 (no ar)
