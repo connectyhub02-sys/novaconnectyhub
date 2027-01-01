@@ -1,7 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { Activity, BarChart3, Bell, CircleDollarSign, History, Megaphone, MessagesSquare, Zap } from "lucide-react";
+import { useEffect, useSyncExternalStore } from "react";
+import { socialPath } from "@/lib/social/policy";
+import { Activity, BarChart3, Bell, CircleDollarSign, History, Megaphone, Zap } from "lucide-react";
 import { InstagramBrandIcon, WhatsAppBrandIcon, MessengerBrandIcon } from "@/components/marketing/brand-icons";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,6 @@ const groups = [
   ]},
   { title:"Instagram e Facebook", items:[
     { id:"direct", label:"Direct e Messenger", icon:<><InstagramBrandIcon size={17}/><MessengerBrandIcon size={17}/></> },
-    { id:"comentarios", label:"Comentários", icon:<MessagesSquare className="size-4 text-cyan-600"/> },
   ]},
   { title:"Acompanhamento", items:[
     { id:"atividade", label:"Atividade ao vivo", icon:<Activity className="size-4 text-emerald-600"/> },
@@ -45,7 +45,10 @@ export function useAutomationMenu(platform: boolean) {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash.slice(1) ||
     (new URLSearchParams(window.location.search).get("origem") === "plataforma" ? "fluxos" : ""), () => "");
   const sections = groups.filter(group => platform || !("adminOnly" in group && group.adminOnly));
-  const key = hash === "redes-sociais" || hash === "respostas" ? "comentarios" : hash;
+  // Comments moved to Redes sociais; saved links to the old sections follow them there.
+  const moved = ["comentarios", "respostas", "redes-sociais"].includes(hash);
+  useEffect(() => { if (moved) window.location.replace(socialPath(platform ? "admin" : "client", "comentarios")); }, [moved, platform]);
+  const key = hash;
   const active = sections.flatMap(group => [...group.items]).find(item => item.id === key) ?? groups[0].items[0];
   const menu = <nav aria-label="Seções de automações" className="min-w-0 self-start rounded-2xl border border-slate-200 bg-white p-2 shadow-sm @4xl:sticky @4xl:top-4 @4xl:max-h-[calc(100dvh-7rem)] @4xl:overflow-y-auto">
     <label className="flex items-center gap-2 px-2 @4xl:hidden">

@@ -268,10 +268,13 @@ type ClientWhatsappAgent = {
   createdAt: string | null;
 };
 
+/** In the head office each sector brings its agent's card. */
+type ConsoleEntity = ClientCompany & { agent?: { id: string; name: string; avatarUrl: string | null; avatarAlt: string | null; whatsappStatus: string | null } | null };
+
 type WhatsappState = {
   voiceOrganizationId?: string;
   defaultResponsible?: { name: string; phone: string };
-  companies: ClientCompany[];
+  companies: ConsoleEntity[];
   agents?: ClientWhatsappAgent[];
   selectedCompanyId: string | null;
   selectedAgentId: string | null;
@@ -1606,16 +1609,15 @@ export function WhatsAppConsole({
     }
   }
 
-  async function switchWhatsappEntity(nextEntityId: string) {
-    if (running || knowledgeUploading || !nextEntityId || nextEntityId === selectedCompanyId) {
-      return;
-    }
+  async function switchWhatsappEntity(nextEntityId: string): Promise<WhatsappState | null> {
+    if (running || knowledgeUploading || !nextEntityId) return null;
+    if (nextEntityId === selectedCompanyId) return state;
 
     if (settingsChanged) {
       const confirmed = window.confirm("Existem alterações não salvas neste agente. Trocar mesmo assim?");
 
       if (!confirmed) {
-        return;
+        return null;
       }
     }
 
@@ -1630,8 +1632,10 @@ export function WhatsAppConsole({
       setQrCode(null);
       setPairCode(null);
       setShowInternalAgentEdit(false);
+      return nextState;
     } catch (error) {
       setNotice({ tone: "error", message: error instanceof Error ? error.message : `Não foi possível abrir ${entityWith(variant, "este", "esta")}.` });
+      return null;
     } finally {
       setRunning(null);
     }
@@ -1766,19 +1770,21 @@ export function WhatsAppConsole({
     }
   }
 
-  async function archiveInternalWhatsappAgent() {
-    if (!selectedCompanyId || !state?.agent) {
+  async function archiveInternalWhatsappAgent(sectorId: string) {
+    const target = await switchWhatsappEntity(sectorId);
+    if (!target) return;
+    if (!target.agent) {
       setNotice({ tone: "warning", message: "Escolha um agente interno antes de arquivar." });
       return;
     }
 
-    if (state.instance?.status === "connected") {
+    if (target.instance?.status === "connected") {
       setNotice({ tone: "warning", message: "Desconecte o WhatsApp interno antes de arquivar este agente." });
       return;
     }
 
     const confirmed = window.confirm(
-      `Arquivar o agente "${state.agent.name}"?\n\nEle saira da lista de agentes internos, mas o histórico e os registros continuam preservados.`,
+      `Arquivar o agente "${target.agent.name}"?\n\nEle saira da lista de agentes internos, mas o histórico e os registros continuam preservados.`,
     );
 
     if (!confirmed) {
@@ -1794,7 +1800,7 @@ export function WhatsAppConsole({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "archive_agent",
-          [variant.entityIdKey]: selectedCompanyId,
+          [variant.entityIdKey]: sectorId,
         }),
       });
       const data = (await response.json().catch(() => null)) as ActionResponse | null;
@@ -1877,6 +1883,14 @@ export function WhatsAppConsole({
               />
   ) : null;
 
+  const agentPower: AgentPowerState | null = state?.agent ? {
+    agentId: state.agent.id,
+    enabled: state.behavior.agentEnabled,
+    busy: running === "toggle_agent",
+    disabled: Boolean(running) || !state.capability.schemaReady,
+    onToggle: (next: boolean) => void toggleAgentPower(next),
+  } : null;
+
   // Guia de configuração: faixa fina ao lado do título "Agentes", só enquanto falta algo.
   const setupSteps = !loading && !canManageInternalAgents && !(state?.agent && isConnected) ? (
     <SetupStepsStrip
@@ -1911,13 +1925,7 @@ export function WhatsAppConsole({
         {!canManageInternalAgents ? (
           <ClientAgentsManager
             setupSteps={setupSteps}
-            agentPower={state?.agent ? {
-              agentId: state.agent.id,
-              enabled: state.behavior.agentEnabled,
-              busy: running === "toggle_agent",
-              disabled: Boolean(running) || !state.capability.schemaReady,
-              onToggle: (next: boolean) => void toggleAgentPower(next),
-            } : null}
+            agentPower={agentPower}
             newChannels={<AgentChannelSelector companyId={newAgentCompanyId || selectedCompanyId} config={newAgentChannels} onChange={setNewAgentChannels} disabled={creatingAgent} />}
             editChannels={<AgentChannelSelector companyId={selectedCompanyId} config={channelConfigDraft} onChange={setChannelConfigDraft} whatsappConnected={isConnected} disabled={Boolean(updatingClientAgentId)} />}
             agentName={agentName}
@@ -1987,10 +1995,8 @@ export function WhatsAppConsole({
             editName={internalEditName}
             editPersonaName={internalEditPersonaName}
             editRoleTitle={internalEditRoleTitle}
-            instance={state?.instance ?? null}
             sectorDescription={internalSectorDescription}
             sectorName={internalSectorName}
-            selectedCompany={selectedCompany}
             selectedCompanyId={selectedCompanyId}
             showEdit={showInternalAgentEdit}
             showForm={showInternalAgentForm}
@@ -2005,7 +2011,10 @@ export function WhatsAppConsole({
             onEditPersonaNameChange={setInternalEditPersonaName}
             onEditRoleTitleChange={setInternalEditRoleTitle}
             onEditSave={saveInternalAgentProfile}
-            onEditStart={() => openInternalAgentEdit()}
+            agentPower={agentPower}
+            onEditStart={async sectorId => { const target = await switchWhatsappEntity(sectorId); if (target?.agent) openInternalAgentEdit(target.agent); }}
+            onTest={async sectorId => { if (await switchWhatsappEntity(sectorId)) await runAction("send_handoff_test", { [variant.entityIdKey]: sectorId }); }}
+            testing={running === "send_handoff_test"}
             onSectorDescriptionChange={setInternalSectorDescription}
             onSectorNameChange={setInternalSectorName}
             onSelectCompany={switchWhatsappEntity}
@@ -2014,7 +2023,6 @@ export function WhatsAppConsole({
               if (settingsChanged && !window.confirm("Existem alterações não salvas. Continuar com o cadastro de outro agente?")) return;
               setShowInternalAgentEdit(false); setNotice(null); setShowInternalAgentForm(true);
             }}
-            variant={variant}
           />
         ) : null}
 
@@ -2732,6 +2740,49 @@ function getAgentConnectionIndicator(status: string | null | undefined) {
   return { label: "Offline", className: "bg-rose-500/10 text-rose-700" };
 }
 
+/** One agent in the list, the same in the client's panel and in the head office. */
+function AgentCard({ name, place, title, avatarUrl, avatarAlt, status, active, disabled, power, three = false, onSelect, children }: {
+  name: string; place: string; title?: string; avatarUrl: string | null; avatarAlt: string | null; status: string | null;
+  active: boolean; disabled: boolean; power: AgentPowerState | null; /** Three actions instead of four. */ three?: boolean; onSelect: () => void; children: ReactNode;
+}) {
+  const connectionIndicator = getAgentConnectionIndicator(status);
+  return (
+    <div
+      className="relative min-w-0 overflow-hidden rounded-xl border p-2.5 transition"
+      style={{
+        background: active ? "rgba(var(--ch-accent-rgb),0.12)" : "var(--ch-panel-2)",
+        borderColor: active ? "rgba(var(--ch-accent-rgb),0.58)" : "var(--ch-border)",
+        boxShadow: active ? "0 0 24px rgba(var(--ch-accent-rgb),0.12)" : "none",
+      }}
+    >
+      <button
+        type="button"
+        aria-label={`Selecionar agente ${name}`}
+        title={title ?? name}
+        aria-pressed={active}
+        disabled={disabled}
+        onClick={onSelect}
+        className="absolute inset-0 rounded-xl outline-none hover:bg-blue-500/5 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed"
+      />
+      <div className="pointer-events-none relative flex items-center gap-2">
+        <Avatar className="size-9">
+          {avatarUrl ? <AvatarImage src={avatarUrl} alt={avatarAlt || `Foto de ${name}`} /> : null}
+          <AvatarFallback>{getInitials(name)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>{name}</p>
+          <p className="truncate text-xs text-slate-500" title={place}>{place}</p>
+        </div>
+        <span aria-label={`WhatsApp ${connectionIndicator.label}`} className={cn("inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[9px]", connectionIndicator.className)}>
+          <span className="size-1.5 rounded-full bg-current" />{connectionIndicator.label}
+        </span>
+        {power ? <span className="pointer-events-auto relative"><AgentPowerButton power={power} agentName={name} /></span> : null}
+      </div>
+      <div className={cn("relative mt-2 grid min-w-0 gap-1", three ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4")}>{children}</div>
+    </div>
+  );
+}
+
 type AgentPowerState = { agentId: string; enabled: boolean; busy: boolean; disabled: boolean; onToggle: (next: boolean) => void };
 
 /** Botão redondo de ligar/desligar: verde ligado, vermelho desligado. Desligar pede confirmação na própria tela. */
@@ -2956,89 +3007,20 @@ function ClientAgentsManager({
         <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] items-start gap-3">
           {agents.length > 0 ? agents.map((agent) => {
             const active = agent.id === selectedAgentId;
-            const connectionIndicator = getAgentConnectionIndicator(agent.whatsappStatus);
             const deleting = deletingAgentId === agent.id;
             const testing = testingAgentId === agent.id;
             const updating = updatingAgentId === agent.id;
 
             return (
-              <div key={agent.id} className="grid min-w-0 gap-2">
-                <div
-                  className="relative min-w-0 overflow-hidden rounded-xl border p-2.5 transition"
-                  style={{
-                    background: active ? "rgba(var(--ch-accent-rgb),0.12)" : "var(--ch-panel-2)",
-                    borderColor: active ? "rgba(var(--ch-accent-rgb),0.58)" : "var(--ch-border)",
-                    boxShadow: active ? "0 0 24px rgba(var(--ch-accent-rgb),0.12)" : "none",
-                  }}
-                >
-                  <button
-                    type="button"
-                    aria-label={`Selecionar agente ${agent.name}`}
-                    title={`${agent.name} · ${summarizeResponsibleHumans(agent.responsibleHumans, agent.responsibleHuman)}`}
-                    aria-pressed={active}
-                    disabled={busy || creating || deleting || updating}
-                    onClick={() => onSelectAgent(agent.id)}
-                    className="absolute inset-0 rounded-xl outline-none hover:bg-blue-500/5 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed"
-                  />
-                  <div className="pointer-events-none relative flex items-center gap-2">
-                    <Avatar className="size-9">
-                      {agent.avatarUrl ? <AvatarImage src={agent.avatarUrl} alt={agent.avatarAlt || `Foto de ${agent.name}`} /> : null}
-                      <AvatarFallback>{getInitials(agent.name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold" style={{ color: "var(--ch-text)" }}>
-                        {agent.name}
-                      </p>
-                      <p className="truncate text-xs text-slate-500" title={`${agent.companyName} / ${agent.sectorName}`}>
-                        {agent.companyName} / {agent.sectorName}
-                      </p>
-                    </div>
-                    <span aria-label={`WhatsApp ${connectionIndicator.label}`} className={cn("inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[9px]", connectionIndicator.className)}>
-                      <span className="size-1.5 rounded-full bg-current" />{connectionIndicator.label}
-                    </span>
-                    {agentPower && agentPower.agentId === agent.id ? (
-                      <span className="pointer-events-auto relative">
-                        <AgentPowerButton power={agentPower} agentName={agent.name} />
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="relative mt-2 grid min-w-0 grid-cols-2 gap-1 sm:grid-cols-4">
-                    <SecondaryAction
-                      compact
-                      icon={PenLine}
-                      label="Editar"
-                      disabled={busy || creating || deleting || updating}
-                      loading={updating}
-                      onClick={() => onEdit(agent)}
-                    />
-                    <SecondaryAction
-                      compact
-                      icon={UserRound}
-                      label="Testar"
-                      disabled={busy || creating || deleting || testing}
-                      loading={testing}
-                      onClick={() => onTestResponsibles(agent)}
-                    />
-                    <SecondaryAction
-                      compact
-                      icon={Copy}
-                      label="Clonar"
-                      disabled={busy || creating || deleting || updating}
-                      onClick={() => openClone(agent)}
-                    />
-                    <SecondaryAction
-                      compact
-                      icon={Trash2}
-                      label="Excluir"
-                      loading={deleting}
-                      disabled={busy || creating || updating}
-                      tone="danger"
-                      onClick={() => onDelete(agent)}
-                    />
-                  </div>
-                </div>
-
-              </div>
+              <AgentCard key={agent.id} name={agent.name} place={`${agent.companyName} / ${agent.sectorName}`} avatarUrl={agent.avatarUrl} avatarAlt={agent.avatarAlt}
+                title={`${agent.name} · ${summarizeResponsibleHumans(agent.responsibleHumans, agent.responsibleHuman)}`}
+                status={agent.whatsappStatus} active={active} disabled={busy || creating || deleting || updating}
+                power={agentPower && agentPower.agentId === agent.id ? agentPower : null} onSelect={() => onSelectAgent(agent.id)}>
+                <SecondaryAction compact icon={PenLine} label="Editar" disabled={busy || creating || deleting || updating} loading={updating} onClick={() => onEdit(agent)} />
+                <SecondaryAction compact icon={UserRound} label="Testar" disabled={busy || creating || deleting || testing} loading={testing} onClick={() => onTestResponsibles(agent)} />
+                <SecondaryAction compact icon={Copy} label="Clonar" disabled={busy || creating || deleting || updating} onClick={() => openClone(agent)} />
+                <SecondaryAction compact icon={Trash2} label="Excluir" loading={deleting} disabled={busy || creating || updating} tone="danger" onClick={() => onDelete(agent)} />
+              </AgentCard>
             );
           }) : (
             <div className="rounded-xl border p-4 text-sm text-slate-500" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
@@ -3400,10 +3382,8 @@ function InternalAgentsManager({
   editName,
   editPersonaName,
   editRoleTitle,
-  instance,
   sectorDescription,
   sectorName,
-  selectedCompany,
   selectedCompanyId,
   showEdit,
   showForm,
@@ -3419,11 +3399,13 @@ function InternalAgentsManager({
   onEditRoleTitleChange,
   onEditSave,
   onEditStart,
+  onTest,
+  testing,
+  agentPower,
   onSectorDescriptionChange,
   onSectorNameChange,
   onSelectCompany,
   onStart,
-  variant,
 }: {
   templateId: string;
   onTemplateChange: (value: string) => void;
@@ -3440,7 +3422,7 @@ function InternalAgentsManager({
   notice: Notice | null;
   busy: boolean;
   archiving: boolean;
-  companies: ClientCompany[];
+  companies: ConsoleEntity[];
   creating: boolean;
   editing: boolean;
   editAutomationRoles: AgentAutomationRoles;
@@ -3448,15 +3430,13 @@ function InternalAgentsManager({
   editName: string;
   editPersonaName: string;
   editRoleTitle: string;
-  instance: WhatsappState["instance"];
   sectorDescription: string;
   sectorName: string;
-  selectedCompany: ClientCompany | null;
   selectedCompanyId: string;
   showEdit: boolean;
   showForm: boolean;
   onAgentNameChange: (value: string) => void;
-  onArchive: () => void;
+  onArchive: (sectorId: string) => void;
   onCancel: () => void;
   onCreate: () => void;
   onEditAutomationRoleChange: (role: AgentAutomationRoleKey, enabled: boolean) => void;
@@ -3466,101 +3446,57 @@ function InternalAgentsManager({
   onEditPersonaNameChange: (value: string) => void;
   onEditRoleTitleChange: (value: string) => void;
   onEditSave: () => void;
-  onEditStart: () => void;
+  onEditStart: (sectorId: string) => void;
+  onTest: (sectorId: string) => void;
+  testing: boolean;
+  agentPower: AgentPowerState | null;
   onSectorDescriptionChange: (value: string) => void;
   onSectorNameChange: (value: string) => void;
   onSelectCompany: (value: string) => void;
   onStart: () => void;
-  variant: WhatsappConsoleVariant;
 }) {
-  const connectionIndicator = getAgentConnectionIndicator(instance?.status ?? "draft");
-  const connectionLabel = connectionIndicator.label;
-  const currentAutomationRoles = normalizeAgentAutomationRoles(agent?.automationRoles);
-  const activeAutomationLabels = [
-    currentAutomationRoles.signup_whatsapp_verification ? "Validacao cadastro" : null,
-    currentAutomationRoles.trial_welcome ? "Boas-vindas trial" : null,
-    currentAutomationRoles.trial_conversion ? "Conversao trial" : null,
-  ].filter((label): label is string => Boolean(label));
+  const locked = busy || creating || editing || archiving;
 
   return (
     <Panel
-      title="Agentes internos"
-      eyebrow="criar / alternar"
+      title="Agentes"
+      eyebrow="escolher / criar"
       action={<NeonBadge tone="cyan">{companies.length === 1 ? "1 agente" : `${companies.length.toLocaleString("pt-BR")} agentes`}</NeonBadge>}
       className="mb-3 sm:mb-4"
     >
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,auto)]">
-          <label className="block">
-            <span className="mb-1.5 block text-sm text-slate-500">Agente / setor ativo</span>
-            <select
-              className="h-11 w-full rounded-xl border px-3 text-sm outline-none border-slate-200 bg-white text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              disabled={busy || companies.length === 0}
-              value={selectedCompanyId}
-              onChange={(event) => onSelectCompany(event.target.value)}
-            >
-              {companies.length === 0 ? (
-                <option value="">Nenhum agente interno</option>
-              ) : null}
-              {companies.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="grid gap-2 sm:grid-cols-2">
-            <InfoTile label={variant.agentGateSelectedLabel} value={selectedCompany?.name ?? "Nenhum"} />
-            <InfoTile label="WhatsApp" value={connectionLabel} />
-          </div>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] items-start gap-3">
+          {companies.length > 0 ? companies.map((sector) => {
+            const active = sector.id === selectedCompanyId;
+            const status = sector.agent ? sector.agent.whatsappStatus : null;
+            return (
+              <AgentCard key={sector.id} name={sector.agent?.name ?? "Sem agente"} place={`ConnectyHub / ${sector.name}`}
+                avatarUrl={sector.agent?.avatarUrl ?? null} avatarAlt={sector.agent?.avatarAlt ?? null}
+                three status={status} active={active} disabled={locked}
+                power={active && agentPower && agentPower.agentId === sector.agent?.id ? agentPower : null} onSelect={() => onSelectCompany(sector.id)}>
+                {sector.agent ? <>
+                  <SecondaryAction compact icon={PenLine} label="Editar" disabled={locked} onClick={() => onEditStart(sector.id)} />
+                  <SecondaryAction compact icon={UserRound} label="Testar" disabled={locked} loading={active && testing} onClick={() => onTest(sector.id)} />
+                  <SecondaryAction compact icon={Trash2} label="Arquivar" tone="danger" disabled={locked || status === "connected"} loading={active && archiving}
+                    description={status === "connected" ? "Desconecte antes de arquivar." : undefined} onClick={() => onArchive(sector.id)} />
+                </> : null}
+              </AgentCard>
+            );
+          }) : (
+            <div className="rounded-xl border p-4 text-sm text-slate-500" style={{ background: "var(--ch-panel-2)", borderColor: "var(--ch-border)" }}>
+              Nenhum agente criado ainda. Crie o primeiro agente para liberar conexão, prompt e comportamento.
+            </div>
+          )}
         </div>
 
         <ActionButton
           icon={Plus}
           label={showForm ? "Formulário aberto" : "Novo agente"}
-          disabled={showForm || busy || creating || editing}
+          disabled={showForm || locked}
+          tone="ai"
           onClick={onStart}
         />
       </div>
-
-      {agent ? (
-        <div
-          className="mt-4 grid gap-3 rounded-xl p-4 lg:grid-cols-[minmax(0,1fr)_auto]"
-          style={{ background: "var(--ch-surface-2)", border: "1px solid var(--ch-border)" }}
-        >
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="break-words text-base font-semibold" style={{ color: "var(--ch-text)" }}>
-                {agent.name}
-              </h3>
-              <span aria-label={`WhatsApp ${connectionLabel}`} className={cn("inline-flex items-center gap-1 rounded-xl px-2 py-1 text-xs", connectionIndicator.className)}>
-                <span className="size-1.5 rounded-full bg-current" />{connectionLabel}
-              </span>
-              {activeAutomationLabels.map((label) => (
-                <NeonBadge key={label} tone="violet">{label}</NeonBadge>
-              ))}
-            </div>
-            <p className="mt-2 text-sm leading-5 text-slate-500">
-              {agent.roleTitle ?? variant.agentRoleTitle}
-              {agent.description ? ` / ${agent.description}` : ""}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-            <SecondaryAction icon={PenLine} label="Editar agente" disabled={busy || editing || archiving} onClick={onEditStart} />
-            <SecondaryAction
-              icon={Trash2}
-              label="Arquivar"
-              tone="danger"
-              disabled={editing || archiving || instance?.status === "connected"}
-              loading={archiving}
-              description={instance?.status === "connected" ? "Desconecte antes de arquivar." : undefined}
-              onClick={onArchive}
-            />
-          </div>
-        </div>
-      ) : null}
 
       {showEdit && agent ? (
         <AgentSetupDialog title="Editar agente interno" busy={busy || editing} notice={notice} onClose={onEditCancel}>

@@ -15,7 +15,7 @@ import { LeadStatusInteractionPanel } from "./lead-status-interaction";
 import { FollowUpActivity, FollowUpResults } from "./follow-up-monitor";
 import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
-import { SocialAutomationArea } from "./social-automation-area";
+import { MetaCommentAutomations } from "./meta-comment-automations";
 import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
 import { PageHeader } from "./panel-primitives";
 import type { ClientCompany } from "@/lib/client-os/companies";
@@ -236,9 +236,9 @@ export function ClientAutomationsCenter({
           {section==="status" && <LeadStatusInteractionPanel key={selectedCompanyId} companyId={selectedCompanyId}/>}
           {section==="atividade" && <FollowUpActivity key={selectedCompanyId} companyId={selectedCompanyId}/>}
           {section==="resultados" && <FollowUpResults key={selectedCompanyId} companyId={selectedCompanyId}/>}
-          <div hidden={!["comentarios","direct"].includes(section)}>
+          <div hidden={section!=="direct"}>
             {socialAgents===null ? <p role="alert">Não foi possível consultar os agentes das redes sociais.</p> :
-              <SocialAutomationArea key={selectedCompanyId} section={section} companyId={selectedCompanyId} internal={!!platform} agents={socialAgents ?? agents}/>}
+              <MetaCommentAutomations key={selectedCompanyId} companyId={selectedCompanyId} internal={!!platform} agents={socialAgents ?? agents} followUpOnly/>}
           </div>
           {platform && <div hidden={!["fluxos","financeiro","historico"].includes(section)}>
             <PlatformAutomationsCenter catalog={platform} section={section}/>

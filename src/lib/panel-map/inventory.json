@@ -750,7 +750,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "16280fa94d"
+      "stamp": "0f1b497f04"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -895,7 +895,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "f199bbb5f7"
+      "stamp": "4c508a8952"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -1439,7 +1439,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "808b3ecaa2"
+      "stamp": "773d1be236"
     }
   },
   "routes": {

@@ -95,6 +95,8 @@ export type PlatformWhatsappConsoleEntity = {
   status: string;
   role: string;
   createdAt: string | null;
+  /** What the agents list shows; a sector without an agent has none. */
+  agent: { id: string; name: string; avatarUrl: string | null; avatarAlt: string | null; whatsappStatus: string | null } | null;
 };
 
 export type PlatformWhatsappConsoleState = ClientWhatsappState & {
@@ -197,7 +199,8 @@ export async function getPlatformWhatsappConsoleState(input: {
     return buildUnavailableState();
   }
 
-  const [agent, rawInstance, knowledgeFiles, linkButtons] = await Promise.all([
+  const [cards, agent, rawInstance, knowledgeFiles, linkButtons] = await Promise.all([
+    listSectorAgentCards(client),
     getSectorWhatsappAgent(client, selectedSector.id),
     getSectorWhatsappInstance(client, selectedSector.id),
     listSectorKnowledge(client, selectedSector.id),
@@ -222,7 +225,11 @@ export async function getPlatformWhatsappConsoleState(input: {
   return {
     ...buildState(instance, agent, getBehaviorConfig(agent, instance), audio, knowledgeFiles, linkButtons, cloneTest, runtimeAlerts),
     voiceOrganizationId: instance?.organization_id ?? undefined,
-    companies: sectors.map(mapSectorEntity),
+    companies: sectors.map(sector => {
+      const card = cards.get(sector.id) ?? null;
+      // The open agent was just checked with the provider.
+      return { ...mapSectorEntity(sector), agent: card && sector.id === selectedSector.id ? { ...card, whatsappStatus: instance?.status ?? card.whatsappStatus } : card };
+    }),
     selectedCompanyId: selectedSector.id,
   };
 }
@@ -1586,6 +1593,28 @@ async function getSectorWhatsappAgent(client: SupabaseClient, sectorId: string):
   return data ?? null;
 }
 
+/** The newest agent and connection of each sector, the same ones opened when the sector is chosen. */
+async function listSectorAgentCards(client: SupabaseClient) {
+  const [agents, instances] = await Promise.all([
+    client.from("agent_registry").select("id, persona_name, name, avatar_url, avatar_alt, metadata").eq("scope", "platform").is("organization_id", null)
+      .contains("metadata", { admin_whatsapp: true, agent_kind: "whatsapp" }).neq("status", "archived").order("updated_at", { ascending: false }),
+    client.from("whatsapp_instances").select("status, metadata").eq("provider", "uazapi")
+      .contains("metadata", { admin_whatsapp: true }).neq("status", "archived").order("updated_at", { ascending: false }),
+  ]);
+  if (agents.error || instances.error) throw new Error("Nao foi possivel carregar a lista de agentes internos.");
+  const sectorOf = (row: { metadata: JsonRecord | null }) => readString(row.metadata?.sector_id);
+  const connectionOf = new Map<string, { status: string; metadata: JsonRecord | null }>(), cards = new Map<string, PlatformWhatsappConsoleEntity["agent"]>();
+  for (const row of (instances.data ?? []) as Array<{ status: string; metadata: JsonRecord | null }>) {
+    const sector = sectorOf(row);
+    if (sector && !connectionOf.has(sector)) connectionOf.set(sector, row);
+  }
+  for (const row of (agents.data ?? []) as Array<Pick<AgentRow, "id" | "persona_name" | "name" | "avatar_url" | "avatar_alt" | "metadata">>) {
+    const sector = sectorOf(row);
+    if (sector && !cards.has(sector)) cards.set(sector, { id: row.id, name: row.persona_name?.trim() || row.name, avatarUrl: row.avatar_url || readProfileImageUrl(connectionOf.get(sector) ?? null), avatarAlt: row.avatar_alt, whatsappStatus: connectionOf.get(sector)?.status ?? "draft" });
+  }
+  return cards;
+}
+
 async function requireSectorWhatsappAgent(client: SupabaseClient, sectorId: string) {
   const agent = await getSectorWhatsappAgent(client, sectorId);
 
@@ -2243,7 +2272,7 @@ async function listPlatformCloneRealTests(
   return buildCloneRealTestSummary((data ?? []) as CloneRealTestEventRow[]);
 }
 
-function mapSectorEntity(row: SectorRow): PlatformWhatsappConsoleEntity {
+function mapSectorEntity(row: SectorRow): Omit<PlatformWhatsappConsoleEntity, "agent"> {
   return {
     id: row.id,
     name: row.name,
@@ -2729,7 +2758,7 @@ function safeJsonStringify(value: unknown) {
   }
 }
 
-function readProfileImageUrl(instance: WhatsappInstanceRow | null) {
+function readProfileImageUrl(instance: Pick<WhatsappInstanceRow, "metadata"> | null) {
   const metadata = readRecord(instance?.metadata);
 
   return (
