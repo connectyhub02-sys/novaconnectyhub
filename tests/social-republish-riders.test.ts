@@ -40,6 +40,6 @@ it('keeps the photo Stories of a republished content inside its row, days later 
   expect(r.riders.get('host')!.map(x => [x.target, x.state])).toEqual([['instagram_story', 'published'], ['facebook_story', 'published']]);
   const read = { target: 'instagram_story', post_id: 's1', part: 1, parts: 1, expires_at: '2026-12-27T23:00:00Z', state: 'ready', metrics: { views: 13 } } as never;
   expect(liveMoments(host as never, posts, deliveries, [read], now).map(m => [m.target, m.views])).toEqual([['instagram_story', 13], ['facebook_story', null]]);
-  // Without the original on screen it stays visible, never lost.
-  expect(ridersByRow(shown as never, deliveries, now).hidden.size).toBe(0);
+  // Without the original on screen they stay visible, never lost: together, in one line.
+  expect([...ridersByRow(shown as never, deliveries, now).into]).toEqual([['meta:s2', 'meta:s1']]);
 });

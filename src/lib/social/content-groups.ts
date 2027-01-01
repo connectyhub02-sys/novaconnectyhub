@@ -39,3 +39,12 @@ export async function confirmContentGroup(client: SupabaseClient, org: string, u
   if (r.error) throw Error('Não foi possível salvar: o grupo ou a conexão mudou, ou uma publicação já pertence a outro grupo. O grupo anterior foi preservado. Atualize a lista.');
   return r.data as string;
 }
+
+/** Several groups of one go. Each one is checked by itself: one that cannot be saved never stops the others. */
+export async function confirmManyGroups(client: SupabaseClient, org: string, user: string, items: { members: unknown; edit?: { id: string; expected: unknown } }[]) {
+  let saved = 0, failed = 0;
+  for (const item of items) {
+    try { await confirmContentGroup(client, org, user, item.members, item.edit); saved++; } catch { failed++; }
+  }
+  return { saved, failed };
+}

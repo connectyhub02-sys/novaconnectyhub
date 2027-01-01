@@ -88,8 +88,8 @@ function readMetaAccountLabels(metaData: { status?: string | null; external_acco
 const deliveryFields='id,post_id,target,status,account_id,provider_id,result_url,error_message,updated_at,next_attempt_at,api_data_deleted_at,parts:progress->parts';
 export async function publishingOverview(client:SupabaseClient,org:string,shell:SocialShell='client'){
  const [posts,deliveries,media,analyses,tariffs,retention,connections,metaIntegration,whatsappOverview]=await Promise.all([
-  client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).is('archived_at',null).order('created_at',{ascending:false}).limit(100),
-  client.from('social_deliveries').select(deliveryFields).eq('organization_id',org).order('created_at',{ascending:false}).limit(400),
+  client.from('social_posts').select('id,revision,draft,state,scheduled_for,timezone,approved_at,created_at').eq('organization_id',org).is('archived_at',null).order('created_at',{ascending:false}).limit(400),
+  client.from('social_deliveries').select(deliveryFields).eq('organization_id',org).order('created_at',{ascending:false}).limit(1000),
   client.from('content_pipeline_items').select('id,title,metadata,created_at').eq('organization_id',org).eq('scope','organization').eq('content_type','meta_organic_media').contains('metadata',{content_type:'video/mp4'}).order('created_at',{ascending:false}).limit(100),
   client.from('meta_creative_jobs').select('id,status,result,charge_credits,error_message,brief').eq('organization_id',org).eq('mode','analysis').order('created_at',{ascending:false}).limit(100),
   creativeTariffs(client,org).catch(()=>null),

@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## Publicações refeita: repetidos, exclusão e carregamento único — 01/01/2027 (pronto, NÃO publicado)
+
+- **Carregamento:** a lista só aparece quando publicações, histórico guardado e grupos chegaram; antes, os grupos se formavam na frente da pessoa. As consultas começam junto com a página.
+- **Causa de linhas soltas:** com a saída do X, Stories e Status feitos a partir de posts do X perderam a origem na tela. Agora acompanham as outras cópias da mesma origem.
+- **Lista:** 10 por página, páginas e botões de agrupar em cima e embaixo; a barra de cima acompanha a rolagem; agrupar não muda de página. O que não saiu fica só em "Com erro". Limite de leitura subiu de 100 para 400 publicações do painel.
+- **Repetidos:** compara texto e duração. Nos dados reais de 01/01: 39 conteúdos separados entre redes (33 certos) e 7 repetidos na mesma rede. Nada é agrupado nem apagado sozinho.
+- **Exclusão:** "Tirar da lista" (reversível) e "Apagar da rede" (confirmação em dois passos). Autorização atual da ConnectyHub cobre Facebook, Instagram, YouTube e LinkedIn; falta `threads_delete`; TikTok não oferece. **Nenhuma exclusão real foi feita: o caminho só foi testado simulado.**
+- **Antes de publicar:** aplicar a migração `0391_social_list_choices.sql`.
+
 ## Conferência de segurança para o TikTok Shop — 01/01/2027 (acesso às cópias fechado; restante em aberto)
 
 - **Fechado em 01/01/2027 (migração 0389):** `backup_0172_conversation_messages` (34 registros com texto e telefone), `backup_0174_whatsapp_group_invites` e `_backup_agent_metadata_20260930` (vazias) respondiam sem login pela API pública. Agora 401; das 374 tabelas e visões públicas, nenhuma mostrou registros sem login (6 deram erro 500, não investigado). Nada foi apagado. Não há registro de acesso suficiente para garantir que ninguém leu antes.

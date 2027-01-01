@@ -3,19 +3,29 @@ import type {ClientMetaOrganicPost} from '@/lib/meta/organic-publishing';
 import type {InboxPost} from '@/lib/meta/inbox-model';
 export type ContentPost = {id:string;revision:number;draft:SocialDraft;state:string;scheduled_for:string|null;created_at:string;legacy?:ClientMetaOrganicPost};
 export type ContentDelivery = {id:string;post_id:string;target:Target;status:string;result_url:string|null;error_message:string|null;provider_id:string|null;api_data_deleted_at:string|null;account_id?:string;updated_at?:string;parts?:{index:number;total:number}|null};
-export type ContentTab = 'all'|'published'|'processing'|'scheduled'|'drafts'|'attention'|'removed';
+export type ContentTab = 'all'|'published'|'processing'|'scheduled'|'drafts'|'attention'|'removed'|'repeated'|'hidden';
+export const wentWrong=(d:Pick<ContentDelivery,'status'>)=>d.status==='failed'||d.status==='uncertain';
 export const contentTabs: {key:ContentTab;label:string}[] = [{key:'all',label:'Todas'},{key:'published',label:'Publicado'},{key:'processing',label:'Em processamento'},{key:'scheduled',label:'Agendado'},{key:'drafts',label:'Rascunhos'},{key:'attention',label:'Com erro'}];
 export function contentMatches(post:ContentPost, deliveries:ContentDelivery[], tab:ContentTab, now:number) {
-  if(tab==='all')return true;
-  if(tab==='removed')return false;
+  // What did not go out anywhere waits in its own tab, out of the list of contents.
+  if(tab==='all')return post.state==='draft'||!deliveries.some(wentWrong)||deliveries.some(d=>['published','processing','queued'].includes(d.status));
+  if(tab==='removed'||tab==='repeated'||tab==='hidden')return false;
   if(tab==='drafts')return post.state==='draft';
   if(tab==='published')return deliveries.some(d=>d.status==='published');
-  if(tab==='attention')return deliveries.some(d=>['failed','uncertain'].includes(d.status));
+  if(tab==='attention')return deliveries.some(wentWrong);
   if(tab==='processing')return post.state!=='draft'&&post.state!=='cancelled'&&deliveries.some(d=>d.status==='processing'||(d.status==='queued'&&(!post.scheduled_for||Date.parse(post.scheduled_for)<=now)));
   return post.state!=='draft'&&post.state!=='cancelled'&&Boolean(post.scheduled_for)&&Date.parse(post.scheduled_for!)>now&&deliveries.some(d=>d.status==='queued');
 }
 export function contentStatus(post:ContentPost, deliveries:ContentDelivery[], now:number) {
   return contentMatches(post,deliveries,'scheduled',now)?'Agendada':postStatus(deliveries,post.state);
+}
+/** What went wrong, in words the person can act on. The full answer of the network stays in the details. */
+export function plainError(message:string|null|undefined) {
+  if(!message)return 'A rede não confirmou o envio. Confira lá antes de repetir.';
+  if(/unaudited_client/.test(message))return 'O TikTok ainda não liberou nosso aplicativo para postar em público.';
+  if(/outbound_delivery_uncertain/.test(message))return 'O WhatsApp não confirmou o envio. Confira no celular antes de repetir.';
+  if(/HTTP 429|rate_limit/.test(message))return 'A rede recusou por excesso de envios. Tente mais tarde.';
+  return message;
 }
 export function localDay(date:Date) {return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
 export function monthDays(month:Date) {

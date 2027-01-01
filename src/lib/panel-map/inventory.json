@@ -595,6 +595,7 @@
         "/api/dashboard/social/phone-upload",
         "/api/dashboard/social/post",
         "/api/dashboard/social/publishing",
+        "/api/dashboard/social/remove",
         "/api/dashboard/social/stories",
         "/api/dashboard/social/sync",
         "/api/dashboard/social/uploads",
@@ -603,7 +604,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "ce1bcc8434"
+      "stamp": "1a2800c5e3"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -782,7 +783,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "12c17e9c70"
+      "stamp": "362e39d7cb"
     },
     "/admin/whatsapp/atendimento/grupos": {
       "removed": false,
@@ -805,7 +806,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "27419b5267"
+      "stamp": "62a566edc4"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -852,7 +853,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "910ac1d66a"
+      "stamp": "1d7ffc4359"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -923,7 +924,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "8fe409562d"
+      "stamp": "7cc10d7368"
     },
     "/dashboard/atendimento/grupos": {
       "removed": false,
@@ -946,7 +947,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "a978e5e421"
+      "stamp": "7010f48e08"
     },
     "/dashboard/atendimento": {
       "removed": false,
@@ -984,7 +985,7 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "0f4e936ab0"
+      "stamp": "feb7b6dc41"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -1248,7 +1249,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "c2bf22652a"
+      "stamp": "2b80de497a"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1398,6 +1399,7 @@
         "/api/dashboard/social/phone-upload",
         "/api/dashboard/social/post",
         "/api/dashboard/social/publishing",
+        "/api/dashboard/social/remove",
         "/api/dashboard/social/stories",
         "/api/dashboard/social/sync",
         "/api/dashboard/social/uploads",
@@ -1406,7 +1408,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "e145b5a120"
+      "stamp": "b92b4f4e75"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -2364,6 +2366,9 @@
     ],
     "/api/dashboard/social/publishing": [
       "GET",
+      "POST"
+    ],
+    "/api/dashboard/social/remove": [
       "POST"
     ],
     "/api/dashboard/social/stories": [

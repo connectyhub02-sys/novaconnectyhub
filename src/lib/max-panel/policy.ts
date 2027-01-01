@@ -83,7 +83,9 @@ const rules: Record<string, Rule> = {
   "/api/dashboard/social/phone-upload": { free: [""] },
   // Looking for the groups of a number sends nothing.
   "/api/dashboard/social/whatsapp-targets": { free: [""] },
-  "/api/dashboard/social/groups": { free: ["group", "edit"] },
+  "/api/dashboard/social/groups": { free: ["group", "edit", "group-many", "hide", "show", "different"] },
+  // Deleting on the networks has no way back: it always asks.
+  "/api/dashboard/social/remove": { read: ["check"] },
   // A draft is seen by nobody. Changing a product that exists, or putting one on sale, is said first.
   "/api/dashboard/sales-catalog": { read: ["calculate_shipping_quote"], when: (a, b) => !a && b.status === "draft" && !b.itemId ? "free" : null },
   "/api/admin/platform-products": { when: (a, b, m) => m === "POST" && !a && b.status === "draft" && b.marketplaceStatus === "hidden" ? "free" : null },

@@ -24,6 +24,8 @@ export async function socialToken(client:SupabaseClient,org:string,provider:Soci
  const availability=socialProviderAvailability(provider,org);
  if(!availability.enabled)throw new PublishError(availability.reason!);
  let row=await client.from('social_connections').select('*').eq('organization_id',org).eq('provider',provider).single();
+ // Another request of the same screen is renewing the access: it takes a moment.
+ for(let wait=0;wait<5&&row.data?.status==='checking';wait++){await new Promise(r=>setTimeout(r,1500));row=await client.from('social_connections').select('*').eq('organization_id',org).eq('provider',provider).single();}
  if(row.data?.status==='checking')throw new PublishError('A conta está sendo verificada. O envio aguardará a conclusão.',true);
  const valid=()=>!row.error&&row.data?.status==='connected'&&row.data.selected_account_id&&(!connectionId||row.data.id===connectionId)&&(!accountId||row.data.selected_account_id===accountId);
  if(!valid())throw new PublishError('Conecte e selecione novamente a conta original em Contas conectadas.');

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { contentReferenceKey as key, parseContentOrigin, type ContentReference } from './content-groups-model';
 import { validSocialId } from './insights-model';
 import { confirmContentGroup, readContentGroups } from './content-groups';
+import { socialNetworkVisible } from './policy';
 import { listedFacebookPost } from './facebook-identity';
 
 export type Republished = { organizationId: string; userId: string | null; origin: unknown; published: ContentReference };
@@ -36,7 +37,9 @@ export async function joinOriginGroup(client: SupabaseClient, input: Republished
       const origin = parseContentOrigin(input.origin), from = new Set(origin.map(key));
       const groups = (await readContentGroups(client, org)).filter(g => g.members.some(m => from.has(key(m))));
       if (groups.length > 1) return false;
-      const members = groups[0]?.members ?? origin;
+      // A network that left the platform cannot be confirmed any more: the copy joins what is still here.
+      const members = groups[0]?.members ?? origin.filter(m => socialNetworkVisible(m.network));
+      if (!members.length) return false;
       if (members.some(m => m.network === published.network)) return false;
       await confirmContentGroup(client, org, userId, [...members, published], groups[0] ? { id: groups[0].id, expected: groups[0].members } : undefined);
       return true;

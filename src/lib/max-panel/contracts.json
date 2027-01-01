@@ -3906,6 +3906,14 @@
      "expected",
      "id"
     ],
+    "hide": [],
+    "show": [],
+    "different": [
+     "keys"
+    ],
+    "group-many": [
+     "items"
+    ],
     "ungroup": [
      "id"
     ]
@@ -4013,6 +4021,22 @@
      "shell",
      "id",
      "target"
+    ]
+   }
+  }
+ },
+ "/api/dashboard/social/remove": {
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId",
+    "posts",
+    "network"
+   ],
+   "actions": {
+    "check": [
+     "network",
+     "confirmed"
     ]
    }
   }

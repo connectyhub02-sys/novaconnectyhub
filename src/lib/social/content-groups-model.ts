@@ -67,9 +67,11 @@ export function confirmedRemoteGroups(posts: SocialRemotePost[], groups: Confirm
  * A multi-destination post keeps its own identity; never hide its other deliveries.
  */
 export function groupedPublicationHistory(remote: SocialRemotePost[], groups: ConfirmedContentGroup[], posts: ContentPost[], deliveries: ContentDelivery[], media: { id: string; url: string }[], options: {selectableReceipts?: boolean; expandedGroupId?: string} = {}) {
+  const sent = new Map<string, ContentDelivery[]>();
+  for (const d of deliveries) { const list = sent.get(d.post_id); if (list) list.push(d); else sent.set(d.post_id, [d]); }
   const projected = new Map<string, { postId: string; remote: SocialRemotePost }>();
   for (const post of posts) {
-    const ds = deliveries.filter(d => d.post_id === post.id);
+    const ds = sent.get(post.id) ?? [];
     if (post.draft.targets.length !== 1 || ds.length !== 1) continue;
     const d = ds[0];
     if (d.status !== 'published' || !d.provider_id || d.api_data_deleted_at || d.target !== post.draft.targets[0]) continue;

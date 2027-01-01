@@ -151,6 +151,11 @@ main section[id] {
   overflow-x: clip;
 }
 
+/* A page whose own bars follow the scroll: the scrolling box is the window, never this one. */
+[data-connecty-shell-scroll="true"]:has([data-free-sticky]) {
+  overflow-y: visible;
+}
+
 [data-mobile-data-card] {
   overflow-wrap: anywhere;
 }
