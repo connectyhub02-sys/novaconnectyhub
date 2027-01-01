@@ -2,13 +2,14 @@
 
 ## Comentários de todas as redes numa tela só — 01/01/2027 (no ar)
 
-- No ar: slot a, `7596937b` (o slot b, `ad9d86da`, é o retorno). Migração 0388 aplicada (`social_post_comments`, só `service_role`).
-- **Redes sociais › Comentários**: caixa de entrada, resposta automática por rede e comentário com automação. Ao publicar foto ou vídeo: Normal, Com automação ou Desligado. Automações ainda mostra um atalho em `7596937b`; o titular pediu para tirar e a remoção está pronta, sem publicar (links antigos levam à aba nova). "Pós-reunião" virou "Reuniões realizadas".
+- No ar: slot b, `8e4a70fe` (o slot a, `7596937b`, é o retorno). Migração 0388 aplicada (`social_post_comments`, só `service_role`).
+- **Redes sociais › Comentários**: caixa de entrada, resposta automática por rede e comentário com automação. Ao publicar foto ou vídeo: Normal, Com automação ou Desligado. Automações não tem mais item de comentários; links antigos levam à aba nova. "Pós-reunião" virou "Reuniões realizadas".
 - YouTube e Threads continuam liberados só para o ConnectyHub Interno. Mensagem privada a partir de comentário só existe no Instagram e no Facebook.
 - Conferido no ar: saúde, início e login 200, APIs sem sessão 401, Inngest registrado, as três abas com dados reais do ConnectyHub Interno. Todas as redes estavam em Desligado.
 - O primeiro preparo (`71f27aa2`) falhou na conferência de tipos por uma assinatura antiga em `api/dashboard/companies`; corrigida em `7596937b`. O site não foi afetado.
-- **Defeito achado com dados reais:** curtidas da Página chegam pelo mesmo canal e apareciam como "Comentário sem texto"; com a resposta automática ligada também acordariam o agente. Nenhuma execução foi gerada por curtida. Correção feita no commit seguinte a este registro, **ainda não publicada**.
-- **Pronto, sem publicar:** agentes do administrativo em cartões lado a lado, com o mesmo componente do painel do cliente (Editar, Testar, ligar/desligar e Arquivar; Clonar não existe para agentes internos).
+- **Defeito achado com dados reais:** curtidas da Página chegam pelo mesmo canal e apareciam como "Comentário sem texto"; com a resposta automática ligada também acordariam o agente. Nenhuma execução foi gerada por curtida. Corrigido em `8e4a70fe`: curtidas não aparecem na caixa nem acordam o agente.
+- Agentes do administrativo em cartões lado a lado, com o mesmo componente do painel do cliente (Editar, Testar, ligar/desligar e Arquivar; Clonar não existe para agentes internos).
+- Bateria de `8e4a70fe`: 7.552 passaram, 14 falharam: 13 já conhecidas e uma só de calendário (`custom-contracts-topups-meetings`, recua 2 horas e cruza o mês na madrugada do dia 1º).
 - **Não provado:** automação com comentários reais do Instagram e do Facebook (direct, resposta pública e continuação) e a escolha feita ao publicar.
 
 ## Aviso da agenda sem linha de WhatsApp, Google Meet e testes reais — 31/12/2026
