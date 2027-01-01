@@ -1,13 +1,17 @@
 # Estado operacional da ConnectyHub
 
-## Grupos, canais e Status: número, fotos e automação em três passos — 01/01/2027 (pronto, NÃO publicado)
+## Grupos, canais e Status: número, fotos e automação em três passos — 01/01/2027 (no ar)
 
 - **Número:** a escolha do WhatsApp fica sempre visível, com a quantidade de grupos; antes estava só no ícone do robô. Os grupos sempre foram separados por número.
 - **Fotos:** copiadas para o nosso armazenamento (`organizations/<empresa>/whatsapp-chats/`), porque os links do WhatsApp vencem. Conferidas a cada 7 dias, 8 por vez. Canais usam o caminho que já vem na lista: `/chat/details` trava 45 s com canal.
 - **Administrador:** nunca era descoberto (vazio em todos os grupos). Agora vem dos participantes da lista; telefones dos participantes não são guardados.
 - **Nova automação:** Onde, O quê, Quando, com prévia em formato de WhatsApp. Corrigido "R$ R$".
 - **Espaço preto no Atendimento:** textos para leitor de tela escapavam da lista e esticavam a página (5.584 px numa janela de 905). Correção medida na página real: 914 px.
-- **Antes de publicar:** aplicar a migração `0392_whatsapp_chat_photos.sql`. Nada foi testado com envio real em grupo.
+- Publicado em `e0e36cdd`, slot b; volta: slot a, `1be9cf25`. Migração 0392 aplicada.
+- Conferido no painel às 20:48 UTC: fotos de 29 dos 34 grupos e dos 2 canais, escolha do número, abas e página sem o espaço preto. Em 5 grupos o WhatsApp não devolveu foto (sem foto ou sem resposta, não investigado).
+- **Pendente:** nada foi testado com envio real em grupo.
+- **Corrigido no código, ainda não no ar:** o seletor Empresa aparecia no menu do painel administrativo por causa da empresa de demonstração do Google Agenda.
+- **TikTok para empresas:** aplicativo de anúncios aprovado em 01/01/2027, com 20 permissões. Ainda não há código de TikTok Ads no ar.
 
 ## Publicações refeita: repetidos, exclusão e carregamento único — 01/01/2027 (no ar)
 
