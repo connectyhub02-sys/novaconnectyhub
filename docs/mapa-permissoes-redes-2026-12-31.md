@@ -62,7 +62,10 @@ Em 31/12, com autorização do titular, foram enviados o cadastro de desenvolved
 - **Retorno cadastrado:** `/api/dashboard/social/tiktok-business/callback`. Esse provedor ainda não existe no código.
 - A partir de 01/01/2027 os endpoints antigos de criação de campanha deixam de aceitar vários objetivos; desenvolver direto nas Upgraded Smart+ APIs.
 
-## TikTok Shop e Partner Center (pesquisado em 31/12/2026, nada pedido ainda)
+## TikTok Shop e Partner Center (pesquisado em 31/12/2026)
+
+- **Situação em 01/01/2027:** parceiro aprovado. As quatro categorias constam como "Aprovado" em Minha conta, notificadas em 31/12/2026 às 18:10, mercado Brasil: Colaborações do criador, Conteúdo com produtos à venda, Gerenciamento multicanal e Suporte ao cliente.
+- **Falta:** criar o aplicativo (nenhum criado) e programar a integração (não há código do TikTok Shop). Cada aplicativo aceita uma única categoria, que não muda depois. Tipo público para atender vários clientes.
 
 - **O que é:** portal separado do TikTok for Business, em `partner.tiktokshop.com`. É por ele que um sistema ganha acesso às lojas do TikTok Shop de quem autorizar.
 - **Tipo certo para a ConnectyHub:** App developer (ISV), aplicativo público, região Brasil e mercado Brasil. Usar um e-mail que **não** esteja ligado a uma loja do TikTok Shop, senão o portal só permite cadastro de vendedor. Exige documento da empresa.
