@@ -77,6 +77,7 @@ export type MetaSocialAgentQueueResult =
         | "duplicate_comment"
         | "automation_no_match"
         | "post_off"
+        | "not_a_comment"
         | "automation_ended";
       triggerSource?: MetaSocialAgentEventName;
     };
