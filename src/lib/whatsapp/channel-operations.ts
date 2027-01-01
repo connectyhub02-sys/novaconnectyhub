@@ -1,4 +1,5 @@
 import { geminiLowThinkingConfig } from "@/lib/gemini/models";
+import { managesGroup } from "@/lib/whatsapp/chat-photo-model";
 import { groupHolderConflictMessage, holderConflicts, type GroupHolder, type RoomSchedule } from "@/lib/whatsapp/group-schedule";
 import { fetchWhatsappOutbound } from "@/lib/whatsapp/outbound-delivery";
 import "server-only";
@@ -486,16 +487,29 @@ export async function fetchWhatsappGroups(context: WhatsappOperationalContext) {
 
   const result = await callUazapi(context, "/group/list", {
     method: "GET",
-    query: { noparticipants: true },
+    query: { noparticipants: false },
   });
-  const targets = await syncWhatsappChannelTargets(createServiceClient(), context, "group", result.data);
+  // Who is in the group only tells whether this number manages it: nobody's phone is kept.
+  const data = extractProviderItems(result.data, ["groups", "data", "items", "response"]).map((item) => {
+    const group = readRecord(item);
+    if (!group) return item;
+    const { Participants: participants, ...rest } = group;
+    return { ...rest, IsAdmin: managesGroup(participants, context.instance.phone_number) };
+  });
+  const targets = await syncWhatsappChannelTargets(createServiceClient(), context, "group", data);
 
   return {
     fetchedAt: new Date().toISOString(),
     count: targets.length,
     targets,
-    data: sanitizeProviderData(result.data),
+    data: sanitizeProviderData(data),
   };
+}
+
+/** WhatsApp's link to the group's photo, good for a few days. */
+export async function fetchWhatsappGroupPhotoUrl(context: WhatsappOperationalContext, jid: string) {
+  const details = readRecord((await callUazapi(context, "/chat/details", { method: "POST", body: { number: jid, preview: false }, timeoutMs: 12_000 })).data);
+  return asString(details?.image) ?? asString(details?.imagePreview);
 }
 
 export async function fetchWhatsappNewsletters(context: WhatsappOperationalContext) {
@@ -3103,7 +3117,7 @@ async function syncWhatsappChannelTargets(
   const now = new Date().toISOString();
   const items = extractProviderTargetItems(providerData, type);
   if (items.length === 0) return [];
-  const existingMetadata = await listExistingChannelTargetMetadata(client, context, type, items.map((item) => item.jid));
+  const existingMetadata = await listExistingChannelTargetMetadata(client, context, type);
 
   const rows = items.map((item) => ({
     scope: context.scope,
@@ -3148,18 +3162,15 @@ async function listExistingChannelTargetMetadata(
   client: SupabaseClient,
   context: WhatsappOperationalContext,
   type: WhatsappTargetType,
-  jids: string[],
 ) {
-  const uniqueJids = Array.from(new Set(jids)).slice(0, 250);
   const metadata = new Map<string, JsonRecord>();
-  if (uniqueJids.length === 0) return metadata;
 
   const { data, error } = await client
     .from("whatsapp_channel_targets")
     .select("provider_jid, metadata")
     .eq("whatsapp_instance_id", context.instance.id)
     .eq("target_type", type)
-    .in("provider_jid", uniqueJids);
+    .limit(5000);
 
   if (error) {
     if (isMissingWhatsappChannelTargetsTable(error)) {
@@ -4834,7 +4845,7 @@ function normalizeProviderTargetItem(value: unknown, type: WhatsappTargetType) {
     name: threadText("name") ?? findString(record, ["name", "subject", "title", "displayName", "display_name"]) ?? normalizedJid,
     description: threadText("description") ?? findString(record, ["description", "desc", "about"]),
     participantCount: readCount(thread?.subscribers_count) ?? readCount(participants),
-    isAdmin: viewerRole ? ["owner", "admin"].includes(viewerRole) : findBoolean(record, ["isAdmin", "is_admin", "IsAdmin", "isSenderAdmin", "isOwner"]),
+    isAdmin: viewerRole ? ["owner", "admin"].includes(viewerRole) : typeof record.IsAdmin === "boolean" ? record.IsAdmin : findBoolean(record, ["isAdmin", "is_admin", "IsAdmin", "isSenderAdmin", "isOwner"]),
     isAnnouncement: findBoolean(record, ["announce", "isAnnounce", "is_announcement", "IsAnnounce", "isReadOnly", "readOnly"]),
     raw: record,
   };

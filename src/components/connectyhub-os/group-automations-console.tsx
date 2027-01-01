@@ -14,11 +14,12 @@ import { aiAnswers, filterChats, isLive, roomScore, weekDays, type ChatFilter, t
 import { AgentPhoto } from "./agent-photo";
 import { ParticipantBag } from "./leads-crm-console";
 import { WhatsAppFormatted } from "./meta-whatsapp-message";
+import { Face, shade } from "./chat-face";
+import { AutomationPreview, GroupAutomationWizard, NumberCard, type GroupNumber } from "./group-automation-wizard";
 import { Switch } from "./ui-kit";
-import { CampaignEditor, trafficToday } from "./whatsapp-traffic-campaign-editor";
+import { campaignDestination, trafficToday } from "./whatsapp-traffic-campaign-editor";
 import { NumberSettings, newCampaign, numberDefaults, type CampaignDraft, type TrafficCampaignView, type TrafficNumberSettings, type TrafficPayload, type TrafficTarget } from "./whatsapp-traffic-routine-card";
 
-export type GroupNumber = { agentId: string; name: string; phone: string | null; avatarUrl: string | null; connected: boolean };
 type Kind = "group" | "channel" | "status";
 type Pane = "auto" | "info" | "order" | "edit" | "room" | "poll" | null;
 type Behavior = { campaignBroadcasts: boolean; interactiveMessages: boolean };
@@ -30,17 +31,10 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 const dayLabel = (iso: string, now: number) => dayOf(iso) === dayOf(new Date(now).toISOString()) ? "Hoje" : dayOf(iso) === dayOf(new Date(now - 86_400_000).toISOString()) ? "Ontem" : new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 const shortTime = (iso: string, now: number) => dayLabel(iso, now) === "Hoje" ? clock(iso) : dayLabel(iso, now);
 const moment = (iso: string, now: number) => dayLabel(iso, now) === "Hoje" ? `às ${clock(iso)}` : `${dayLabel(iso, now).toLowerCase()} às ${clock(iso)}`;
-const initials = (name: string) => name.replace(/[^\p{L}\p{N} ]/gu, "").trim().split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "G";
-const shades = [["#dcefe9", "#0f6b57"], ["#e9e3f6", "#5b3c9c"], ["#dfe8fb", "#1f4fb0"], ["#f3e9db", "#85551a"], ["#f8e1e8", "#9c2f58"], ["#dff0f5", "#0c6075"]] as const;
-const shade = (name: string) => shades[[...name].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) >>> 0, 7) % shades.length];
 const count = (value: number, one: string, many: string) => `${value.toLocaleString("pt-BR")} ${value === 1 ? one : many}`;
 const eventIcons: Record<GroupEvent["kind"], LucideIcon> = { open: DoorOpen, close: DoorOpen, warn: DoorOpen, invite: UserPlus, invited: UserPlus, post: Repeat, reply: Bot };
 const origins: Record<GroupBubble["by"], [string, LucideIcon]> = { person: ["", Users], ai: ["IA", Bot], automation: ["Postagem automática", Repeat], publication: ["Publicação", Send], human: ["Pelo painel", MessageCircle], phone: ["Pelo celular", MessageCircle] };
 
-function Face({ name, size = 40 }: { name: string; size?: number }) {
-  const [background, color] = shade(name);
-  return <span aria-hidden className="grid shrink-0 place-items-center rounded-full text-xs font-semibold" style={{ width: size, height: size, background, color }}>{initials(name)}</span>;
-}
 function Tag({ tone, children }: { tone: "amber" | "blue" | "green" | "violet" | "gray"; children: ReactNode }) {
   return <span className={`ch-ga-tag ch-ga-tag-${tone}`}>{children}</span>;
 }
@@ -77,12 +71,13 @@ export function GroupAutomationsConsole({ shell, companyId, numbers, products, o
 }) {
   const [agentId, setAgentId] = useState((numbers.find(number => number.connected) ?? numbers[0])?.agentId ?? "");
   const number = numbers.find(item => item.agentId === agentId) ?? null;
-  const [kind, setKind] = useState<Kind>("group"), [filter, setFilter] = useState<ChatFilter>("all"), [onlyAutomated, setOnlyAutomated] = useState(false), [search, setSearch] = useState(""), [pickAgent, setPickAgent] = useState(false);
+  const [kind, setKind] = useState<Kind>("group"), [filter, setFilter] = useState<ChatFilter>("all"), [onlyAutomated, setOnlyAutomated] = useState(false), [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string | null>(null), [pane, setPane] = useState<Pane>("auto"), [mobile, setMobile] = useState<"list" | "chat" | "side">("list");
   const [draft, setDraft] = useState<CampaignDraft | null>(null), [person, setPerson] = useState<Person | null>(null);
   const [traffic, setTraffic] = useState<TrafficPayload | null>(null), [operations, setOperations] = useState<Operations | null>(null);
   const [busy, setBusy] = useState<string | null>(null), [notice, setNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
   const [kept, setKept] = useState<{ name: string; post: RoutinePost } | null>(null);
+  const [syncing, setSyncing] = useState<string | null>(null), synced = useRef(new Set<string>()), current = useRef(agentId);
   const frame = useAvailablePaneHeight(mobile);
 
   const center = useLive(agentId ? `/api/dashboard/attendance/groups?agentId=${agentId}` : null, 15_000, body => body.center as GroupCenter);
@@ -158,8 +153,38 @@ export function GroupAutomationsConsole({ shell, companyId, numbers, products, o
     setDraft({ ...newCampaign, destination, postStatus: kind === "status", targetIds: chat?.targetId ? [chat.targetId] : [], postFormat: format, startDate: trafficToday(), ...(kept ? { name: kept.name, sourcePost: kept.post, postFormat: "text" as const } : {}) });
     openPane("edit");
   };
-  const editRoutine = (campaign: TrafficCampaignView) => { setDraft({ ...campaign }); openPane("edit"); };
-  const discover = async () => { if (await act("discover", "refresh_groups")) await act("discover", "refresh_newsletters"); await loadOperations().catch(() => undefined); };
+  const editRoutine = (campaign: TrafficCampaignView) => { setDraft({ ...campaign, destination: campaignDestination(campaign, operations?.targets ?? []) }); openPane("edit"); };
+  const photos = useMemo(() => new Map((data?.chats ?? []).flatMap(item => item.targetId ? [[item.targetId, item.photo] as const] : [])), [data]);
+  const refreshCenter = center.refresh;
+  /** The list and, a few at a time, the photos. Stops by itself when the person goes to another number. */
+  const sync = useCallback(async (id: string, force: boolean) => {
+    setSyncing(id);
+    try {
+      for (let round = 0; round < 40 && current.current === id; round += 1) {
+        const form = new FormData(); form.set("agentId", id); form.set("action", "sync"); if (force && !round) form.set("force", "1");
+        const response = await fetch("/api/dashboard/attendance/groups", { method: "POST", body: form }), body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || "Não foi possível atualizar os grupos agora.");
+        if (current.current !== id) return;
+        refreshCenter(); if (!round) void loadOperations().catch(() => undefined);
+        if (!body.pending) break;
+      }
+      if (force && current.current === id) setNotice({ tone: "success", message: "Grupos, canais e fotos atualizados." });
+    } catch (error) { if (force && current.current === id) setNotice({ tone: "error", message: error instanceof Error ? error.message : "Não foi possível atualizar os grupos agora." }); }
+    finally { setSyncing(old => old === id ? null : old); }
+  }, [refreshCenter, loadOperations]);
+  const outdated = Boolean(data?.outdated && data.number.connected);
+  useEffect(() => {
+    if (!outdated || synced.current.has(agentId)) return;
+    synced.current.add(agentId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- starts a request to WhatsApp once for each number
+    void sync(agentId, false);
+  }, [outdated, agentId, sync]);
+  const discover = () => void sync(agentId, true);
+  /** Another number: its own groups, automations and Status. A draft goes along, without the places of the other one. */
+  const chooseNumber = (id: string, keep = false) => {
+    current.current = id; setAgentId(id); setPicked(null); setTraffic(null); setOperations(null); setPerson(null); setNotice(null);
+    if (keep) setDraft(old => old && { ...old, targetIds: [] }); else { setDraft(null); setPane("auto"); }
+  };
   const targets = operations?.targets ?? [];
 
   if (!numbers.length) return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><Users className="mx-auto h-6 w-6 text-slate-400" /><h1 className="mt-2 text-base font-semibold text-slate-900">Conecte um WhatsApp para ver seus grupos</h1><p className="mt-1 text-sm text-slate-600">Os grupos, canais e Status do número aparecem aqui, com as automações funcionando ao vivo.</p><Link href={shell === "admin" ? "/admin/whatsapp/agentes" : "/dashboard/whatsapp"} className="ch-mini ch-mini-primary mt-4">Conectar WhatsApp</Link></div>;
@@ -173,13 +198,12 @@ export function GroupAutomationsConsole({ shell, companyId, numbers, products, o
           <aside className="ch-ga-list" aria-label={title}>
             <div className="ch-inbox-toolbar">
               <div className="ch-inbox-title">
-                <div><h1>{title}</h1><span>{kind === "status" ? count(people.length, "contato", "contatos") : count(mine.length, kind === "channel" ? "canal" : "grupo", kind === "channel" ? "canais" : "grupos")}{number ? ` · ${number.name}` : ""}</span></div>
-                <button type="button" aria-label="Buscar grupos e canais no WhatsApp" title="Buscar grupos e canais no WhatsApp" disabled={Boolean(busy)} onClick={() => void discover()}><RefreshCcw className={`h-4 w-4 ${busy === "discover" ? "animate-spin" : ""}`} /></button>
+                <div><h1>{title}</h1><span>{kind === "status" ? count(people.length, "contato", "contatos") : count(mine.length, kind === "channel" ? "canal" : "grupo", kind === "channel" ? "canais" : "grupos")}</span></div>
+                <button type="button" aria-label="Buscar grupos e canais no WhatsApp" title="Buscar grupos e canais no WhatsApp" disabled={Boolean(busy || syncing)} onClick={discover}><RefreshCcw className={`h-4 w-4 ${syncing === agentId ? "animate-spin" : ""}`} /></button>
                 {kind !== "status" && <button type="button" aria-label="Só com automação ligada" title="Só com automação ligada" aria-pressed={onlyAutomated} onClick={() => setOnlyAutomated(value => !value)} style={onlyAutomated ? { color: "#2563eb", background: "#eff6ff" } : undefined}><Filter className="h-4 w-4" /></button>}
-                {numbers.length > 1 && <button type="button" aria-label="Escolher o agente" title="Escolher o agente" aria-expanded={pickAgent} onClick={() => setPickAgent(value => !value)}><Bot className="h-4 w-4" /></button>}
                 <Link href={performanceHref} aria-label="Ver o desempenho" title="Ver o desempenho"><BarChart3 className="h-4 w-4" /></Link>
               </div>
-              {pickAgent && <div className="ch-inbox-agents mb-2"><div>{numbers.map(item => <button key={item.agentId} type="button" aria-pressed={item.agentId === agentId} onClick={() => { setAgentId(item.agentId); setPickAgent(false); setPicked(null); setTraffic(null); setOperations(null); setDraft(null); setPerson(null); setPane("auto"); setNotice(null); }}><AgentPhoto src={item.avatarUrl} name={item.name} size="sm" /><span><strong>{item.name}</strong><small>{item.connected ? item.phone ? `final ${item.phone.slice(-4)}` : "Conectado" : "Desconectado"}</small></span></button>)}</div></div>}
+              <div className="ch-inbox-agents mb-2.5" role="group" aria-label="De qual WhatsApp"><p><span>{numbers.length > 1 ? "Grupos de qual WhatsApp" : "WhatsApp"}</span></p><div>{numbers.map(item => <button key={item.agentId} type="button" aria-pressed={item.agentId === agentId} onClick={() => item.agentId !== agentId && chooseNumber(item.agentId)}><NumberCard short number={item} counts={data?.places ?? []} /></button>)}</div></div>
               <div role="tablist" aria-label="O que ver" className="ch-ga-seg">
                 {([["group", "Grupos", groups.reduce((sum, item) => sum + item.questions, 0)], ["channel", "Canais", 0], ["status", "Status", data?.leadStatuses.filter(item => Date.parse(item.until) > now).length ?? 0]] as const).map(([id, name, n]) => <button key={id} type="button" role="tab" aria-selected={kind === id} onClick={() => changeKind(id)}>{name}{n > 0 && <b>{n}</b>}</button>)}
               </div>
@@ -194,25 +218,25 @@ export function GroupAutomationsConsole({ shell, companyId, numbers, products, o
                   {!people.length && <p className="p-6 text-center text-sm text-slate-500">Nenhum contato postou Status nos últimos dois dias.</p>}
                 </>
                 : listed.length ? listed.map(item => <ChatRow key={item.jid} chat={item} active={chat?.jid === item.jid} agentOn={data.agentOn} now={now} onClick={() => choose(item.jid)} />)
-                : <div className="p-6 text-center text-sm text-slate-500"><p>{mine.length ? "Nada com este filtro." : kind === "channel" ? "Nenhum canal encontrado neste número." : "Nenhum grupo encontrado neste número."}</p>{!mine.length && <button type="button" className="ch-mini mt-3" disabled={Boolean(busy)} onClick={() => void discover()}>{busy === "discover" ? "Buscando…" : "Buscar no WhatsApp"}</button>}</div>}
+                : <div className="p-6 text-center text-sm text-slate-500"><p>{mine.length ? "Nada com este filtro." : syncing === agentId ? "Buscando no WhatsApp…" : kind === "channel" ? "Nenhum canal encontrado neste número." : "Nenhum grupo encontrado neste número."}</p>{!mine.length && <button type="button" className="ch-mini mt-3" disabled={Boolean(busy || syncing)} onClick={discover}>{syncing === agentId ? "Buscando…" : "Buscar no WhatsApp"}</button>}</div>}
             </div>
           </aside>
 
           <main className="ch-chat-main ch-ga-chat">
-            {kind === "status" ? <StatusView key={statusPicked?.id ?? "own"} now={now} person={statusPicked} own={data?.ownStatuses ?? []} numberName={number?.name ?? ""} attendanceHref={attendanceHref} paneOpen={pane === "auto"} onBack={() => setMobile("list")} onAutomations={() => openPane(pane === "auto" && mobile !== "chat" ? null : "auto")} notice={notice} agentOn={data?.agentOn ?? true} preview={pane === "edit" ? draft : null} products={products} />
+            {pane === "edit" && draft ? <AutomationPreview draft={draft} products={products} number={number} targets={targets} photos={photos} onBack={() => setMobile("side")} />
+              : kind === "status" ? <StatusView key={statusPicked?.id ?? "own"} now={now} person={statusPicked} own={data?.ownStatuses ?? []} numberName={number?.name ?? ""} attendanceHref={attendanceHref} paneOpen={pane === "auto"} onBack={() => setMobile("list")} onAutomations={() => openPane(pane === "auto" && mobile !== "chat" ? null : "auto")} notice={notice} agentOn={data?.agentOn ?? true} />
               : chat && data ? <ChatView key={`${agentId}:${chat.jid}`} center={data} chat={chat} view={live.data} error={live.error} now={now} number={number} agentId={agentId} busy={busy} notice={notice} commerce={commerce} pane={pane}
                   onBack={() => setMobile("list")} onPane={next => openPane(pane === next && mobile !== "chat" ? null : next)} onSend={send} onPerson={item => { setPerson(item); openPane("order"); }}
                   onMute={() => void act("mute", "update_target_settings", { targetId: chat.targetId, muteUntil: chat.mutedUntil && Date.parse(chat.mutedUntil) > now ? null : new Date(Date.now() + 3600_000).toISOString() })}
-                  preview={pane === "edit" ? draft : null} products={products} />
+                />
               : <div className="grid h-full place-items-center p-6 text-center text-sm text-slate-500">{data ? "Escolha um grupo ou canal na lista." : center.error ? <span>{center.error}<br /><button type="button" className="ch-mini mt-3" onClick={center.refresh}>Tentar de novo</button></span> : <Loader2 className="h-5 w-5 animate-spin" />}</div>}
           </main>
 
           {pane && <aside className="ch-ga-side" aria-label={pane === "order" ? "Pedido" : pane === "info" ? "Ficha" : "Automações"}>
-            {pane === "edit" && draft ? <>
-              <SideHeader title={draft.id ? "Editar automação" : "Nova automação"} hint="A prévia aparece no meio da tela" onClose={() => { setDraft(null); openPane("auto"); }} />
-              <div className="ch-ga-side-body"><CampaignEditor compact draft={draft} setDraft={next => { setDraft(next); if (!next) openPane("auto"); }} groups={targets.filter(item => item.type === "group")} channels={targets.filter(item => item.type === "newsletter")} products={products} busy={busy === "save"} discovering={busy === "discover"} onDiscover={() => void discover()}
-                onSave={async () => { const { id, ...campaign } = draft; if (await act("save", "save_traffic_campaign", { campaignId: id, campaign: { ...campaign, ...(campaign.postFormat === "carousel" ? { carouselSize: campaign.carouselSize ?? 4, productMode: campaign.productMode === "single" ? "selected" : campaign.productMode } : {}) } })) { setDraft(null); setKept(null); openPane("auto"); } }} /></div>
-            </> : pane === "room" ? <>
+            {pane === "edit" && draft ? <GroupAutomationWizard key={draft.id ?? "new"} draft={draft} setDraft={setDraft} numbers={numbers} agentId={agentId} counts={data?.places ?? []} onNumber={id => chooseNumber(id, true)} groups={targets.filter(item => item.type === "group")} channels={targets.filter(item => item.type === "newsletter")} photos={photos} products={products} loading={!operations || syncing === agentId} busy={busy === "save"} notice={notice?.tone === "error" ? notice.message : ""}
+                onClose={() => { setDraft(null); openPane("auto"); }} onPreview={() => setMobile("chat")}
+                onSave={async () => { const { id, ...campaign } = draft; if (await act("save", "save_traffic_campaign", { campaignId: id, campaign: { ...campaign, ...(campaign.postFormat === "carousel" ? { carouselSize: campaign.carouselSize ?? 4, productMode: campaign.productMode === "single" ? "selected" : campaign.productMode } : {}) } })) { setDraft(null); setKept(null); openPane("auto"); } }} />
+            : pane === "room" ? <>
               <SideHeader title="Sala de dúvidas" hint="Grupos, dias e horário" onClose={() => openPane("auto")} />
               <div className="ch-ga-side-body"><NumberSettings compact section="sala" key={JSON.stringify(routine)} saved={routine} groups={targets.filter(item => item.type === "group")} holders={traffic?.groupHolders ?? {}} disabled={!traffic} busy={busy} onSave={(settings, key) => act(key, "save_traffic_routine", { routine: settings })} /></div>
             </> : pane === "poll" && chat ? <PollPane key={chat.jid} busy={busy === "poll"} onClose={() => openPane("auto")} onSend={async (question, choices) => {
@@ -235,21 +259,21 @@ function SideHeader({ title, hint, onClose }: { title: string; hint?: string; on
 }
 
 function ChatRow({ chat, active, agentOn, now, onClick }: { chat: GroupChatRow; active: boolean; agentOn: boolean; now: number; onClick: () => void }) {
-  return <button type="button" className="ch-ga-row" aria-current={active} onClick={onClick}><Face name={chat.name} /><span>
+  return <button type="button" className="ch-ga-row" aria-current={active} onClick={onClick}><Face name={chat.name} photo={chat.photo} /><span>
     <span className="ch-ga-row-top"><b>{chat.name}</b>{chat.last && <time>{shortTime(chat.last.at, now)}</time>}</span>
     <span className="ch-ga-row-text">{chat.last ? `${chat.last.who ? `${chat.last.who}: ` : ""}${chat.last.text.replace(/\s+/g, " ")}` : chat.kind === "channel" ? "Canal do WhatsApp" : "Sem mensagens guardadas"}{chat.questions > 0 && <em aria-label={count(chat.questions, "pergunta sem resposta", "perguntas sem resposta")}>{chat.questions}</em>}</span>
     <span className="ch-ga-tags">{chat.room.open && <Tag tone="amber"><i />Sala aberta</Tag>}{chat.pollOnAir && <Tag tone="violet"><i />Enquete no ar</Tag>}{!chat.room.open && aiAnswers(chat, agentOn, now) && <Tag tone="green">{chat.reply === "all" ? "IA responde" : "IA responde se marcarem"}</Tag>}{chat.automations > 0 ? <Tag tone="blue">{count(chat.automations, "automação", "automações")}</Tag> : <Tag tone="gray">Sem automação</Tag>}</span>
   </span></button>;
 }
 
-function ChatView({ center, chat, view, error, now, number, agentId, busy, notice, commerce, pane, onBack, onPane, onSend, onPerson, onMute, preview, products }: {
+function ChatView({ center, chat, view, error, now, number, agentId, busy, notice, commerce, pane, onBack, onPane, onSend, onPerson, onMute }: {
   center: GroupCenter; chat: GroupChatRow; view: GroupChatView | null; error: string; now: number; number: GroupNumber | null; agentId: string; busy: string | null; notice: { tone: "success" | "error"; message: string } | null; commerce: boolean; pane: Pane;
-  onBack: () => void; onPane: (pane: Pane) => void; onSend: (key: string, fields: Record<string, string | File | null>) => Promise<boolean>; onPerson: (person: Person | null) => void; onMute: () => void; preview: CampaignDraft | null; products: ClientSalesCatalogItem[];
+  onBack: () => void; onPane: (pane: Pane) => void; onSend: (key: string, fields: Record<string, string | File | null>) => Promise<boolean>; onPerson: (person: Person | null) => void; onMute: () => void;
 }) {
   const muted = Boolean(chat.mutedUntil && Date.parse(chat.mutedUntil) > now), openedAt = view?.events.filter(event => event.kind === "open").at(-1)?.at ?? null, score = roomScore(view?.messages ?? [], openedAt);
   const [older, setOlder] = useState<{ messages: GroupBubble[]; events: GroupEvent[]; next: string | null } | null>(null), [loadingOlder, setLoadingOlder] = useState(false);
   const scroller = useRef<HTMLDivElement>(null), stuck = useRef(true), newest = view?.messages.at(-1)?.id;
-  useEffect(() => { const box = scroller.current; if (box && (stuck.current || preview)) box.scrollTop = box.scrollHeight; }, [newest, view?.events.length, preview]);
+  useEffect(() => { const box = scroller.current; if (box && stuck.current) box.scrollTop = box.scrollHeight; }, [newest, view?.events.length]);
   const messages = useMemo(() => { const map = new Map<string, GroupBubble>(); for (const item of [...older?.messages ?? [], ...view?.messages ?? []]) map.set(item.id, item); return [...map.values()]; }, [older, view]);
   const line = useMemo(() => [...messages.map(item => ({ at: item.at, key: item.id, message: item, event: null })), ...[...new Map([...older?.events ?? [], ...view?.events ?? []].map(item => [item.id, item])).values()].map(item => ({ at: item.at, key: item.id, message: null, event: item }))].sort((a, b) => a.at.localeCompare(b.at)), [messages, older, view]);
   const before = older ? older.next : view?.older ?? null;
@@ -261,7 +285,7 @@ function ChatView({ center, chat, view, error, now, number, agentId, busy, notic
   return <>
     <header className="ch-ga-head">
       <button type="button" className="ch-mini ch-mini-icon ch-ga-back" aria-label="Voltar à lista" onClick={onBack}>←</button>
-      <Face name={chat.name} />
+      <Face name={chat.name} photo={chat.photo} />
       <div className="ch-ga-who"><h2>{chat.name}</h2><p>{where}</p><p className="ch-ga-agent"><AgentPhoto src={number?.avatarUrl} name={center.agentName} size="sm" /><span>Agente <b>{center.agentName}</b>{center.number.phone ? ` · final ${center.number.phone.slice(-4)}` : ""}{!center.agentOn && " · desligado"}</span></p></div>
       <nav aria-label="Ações">
         {chat.kind === "group" && <button type="button" className="ch-mini" disabled={Boolean(busy) || !chat.targetId || !center.agentOn && !muted} title={muted ? `Você está atendendo até ${clock(chat.mutedUntil!)}` : "A IA para de responder aqui por 1 hora"} onClick={onMute}>{muted ? <PlayCircle size={15} /> : <PauseCircle size={15} />}{muted ? "Devolver à IA" : "Assumir"}</button>}
@@ -275,13 +299,13 @@ function ChatView({ center, chat, view, error, now, number, agentId, busy, notic
     {!center.number.connected && <p className="ch-ga-note" role="alert">O WhatsApp deste agente está desconectado. Conecte para as automações voltarem.</p>}
     {notice && <p role={notice.tone === "error" ? "alert" : "status"} className={`ch-ga-note ${notice.tone === "success" ? "ch-ga-note-ok" : ""}`}>{notice.message}</p>}
     <div ref={scroller} className="ch-ga-history" onLoadCapture={() => { const box = scroller.current; if (box && stuck.current) box.scrollTop = box.scrollHeight; }} onScroll={event => { const box = event.currentTarget; stuck.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}>
-      {preview ? <PostPreview draft={preview} products={products} agentName={center.agentName} /> : !view ? <p role={error ? "alert" : "status"} className="m-auto text-sm text-slate-500">{error || "Abrindo a conversa…"}</p> : <>
+      {!view ? <p role={error ? "alert" : "status"} className="m-auto text-sm text-slate-500">{error || "Abrindo a conversa…"}</p> : <>
         {before && <button type="button" className="ch-mini mx-auto" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Carregando…" : "Mensagens anteriores"}</button>}
         {!line.length && <p className="m-auto max-w-sm text-center text-sm text-slate-500">{chat.kind === "channel" ? "O que for publicado neste canal pelo painel aparece aqui." : "Nenhuma mensagem guardada ainda. As próximas aparecem aqui ao vivo."}</p>}
         {line.map((item, index) => { const day = index === 0 || dayOf(line[index - 1].at) !== dayOf(item.at), Icon = item.event ? eventIcons[item.event.kind] : null; return <div key={item.key} className="contents">{day && <p className="ch-ga-day">{dayLabel(item.at, now)}</p>}{item.event && Icon ? <p className="ch-ga-event"><Icon size={13} />{clock(item.at)} · {item.event.text}</p> : item.message && <Bubble message={item.message} onPerson={commerce && item.message.lead ? () => onPerson({ leadId: item.message!.lead!.id, name: item.message!.who, phone: item.message!.phone ?? "", conversationId: item.message!.lead!.conversationId }) : null} />}</div>; })}
       </>}
     </div>
-    {!preview && <Composer channel={chat.kind === "channel"} blocked={!center.number.connected ? "WhatsApp desconectado" : chat.kind === "channel" && chat.isAdmin === false ? "Só quem administra o canal publica nele" : ""} busy={busy === "send"} onPoll={chat.kind === "group" && chat.targetId ? () => onPane("poll") : null} onSend={(text, file) => { stuck.current = true; return onSend("send", { action: "send", text, file }); }} />}
+    <Composer channel={chat.kind === "channel"} blocked={!center.number.connected ? "WhatsApp desconectado" : chat.kind === "channel" && chat.isAdmin === false ? "Só quem administra o canal publica nele" : ""} busy={busy === "send"} onPoll={chat.kind === "group" && chat.targetId ? () => onPane("poll") : null} onSend={(text, file) => { stuck.current = true; return onSend("send", { action: "send", text, file }); }} />
   </>;
 }
 
@@ -334,27 +358,6 @@ function Composer({ channel, blocked, busy, onPoll, onSend }: { channel: boolean
       <button type="button" aria-label={recording ? "Terminar a gravação" : "Gravar áudio"} title={recording ? "Terminar a gravação" : "Gravar áudio"} disabled={Boolean(blocked)} onClick={() => void record()}>{recording ? <Square size={17} /> : <Mic size={18} />}</button>
     </div><button type="submit" className="ch-mini ch-mini-primary ch-ga-send" disabled={!ready}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}<span>Enviar</span></button></div>
   </form>;
-}
-
-/** What the group will receive, before the automation is switched on. */
-function PostPreview({ draft, products, agentName }: { draft: CampaignDraft; products: ClientSalesCatalogItem[]; agentName: string }) {
-  const own = draft.sourcePost ?? null, chosen = draft.productMode === "featured" ? products.filter(item => item.status === "active") : draft.catalogItemIds.flatMap(id => products.find(item => item.id === id) ?? []), product = chosen[0] ?? null;
-  const image = (item: ClientSalesCatalogItem | null) => item?.media.find(media => media.kind === "image" && /^https:\/\//.test(media.storageUrl ?? ""))?.storageUrl ?? null;
-  const poll = own?.poll ?? null, isPoll = !own && draft.postFormat === "poll", carousel = !own && draft.postFormat === "carousel", status = Boolean(draft.postStatus || draft.instagramStory || draft.facebookStory) && !draft.targetIds.length && draft.destination === "status";
-  const text = own ? own.text : draft.scheduleMode === "once" && draft.manualText ? draft.manualText : product ? `*${product.title}*${product.price ? `\nR$ ${product.price}` : ""}` : "";
-  const picture = own ? own.mediaKind !== "video" ? own.mediaUrl ?? null : null : draft.postFormat === "text" || isPoll ? null : image(product);
-  return <div className="ch-ga-preview"><p>Prévia da postagem</p>
-    <article className="ch-ga-bubble ch-ga-out"><p className="ch-ga-from"><Repeat size={13} /><b>{agentName}</b><span>Postagem automática</span></p>
-      {own?.mediaKind === "video" && own.mediaUrl && <video src={own.mediaUrl} muted controls preload="metadata" />}
-      {carousel ? <div className="ch-ga-cards">{chosen.slice(0, draft.carouselSize ?? 4).map(item => <span key={item.id}>{image(item) ? <span style={{ backgroundImage: `url("${image(item)}")` }} /> : <span />}<b>{item.title}</b><em>Ver produto</em></span>)}</div>
-        /* eslint-disable-next-line @next/next/no-img-element -- the company's own file */
-        : picture && <img src={picture} alt="" />}
-      {text && <p className="ch-ga-text"><WhatsAppFormatted text={text} /></p>}
-      {(poll || isPoll) && <div className="ch-ga-poll"><b>{poll?.question ?? "A IA escreve a pergunta"}</b>{(poll?.options ?? (chosen.length ? chosen.slice(0, 3).map(item => item.title) : ["Opção 1", "Opção 2"])).map(option => <p key={option}><span>{option}</span></p>)}</div>}
-      {!status && !isPoll && !carousel && (own ? own.button && <p className="ch-ga-button">{own.button.label}</p> : (draft.postFormat === "product_button" || draft.postFormat === "product_audio" || draft.postFormat === "auto") && product && <p className="ch-ga-button">Ver produto</p>)}
-    </article>
-    {(draft.includeAudio || draft.postFormat === "product_audio") && !own && <article className="ch-ga-bubble ch-ga-out"><p className="ch-ga-file"><Mic size={16} />Áudio do agente apresentando o post</p></article>}
-    <small>{own ? "A postagem sai como está aqui." : "A IA escreve um texto novo a cada postagem, seguindo o que você escolheu."}</small></div>;
 }
 
 function Automation({ icon: Icon, tone, title, when, now, live, on, disabled, onSwitch, actions }: { icon: LucideIcon; tone: string; title: string; when: string; now?: string | null; live?: boolean; on: boolean; disabled?: boolean; onSwitch: () => void; actions?: ReactNode }) {
@@ -426,13 +429,13 @@ function PollPane({ busy, onClose, onSend }: { busy: boolean; onClose: () => voi
   return <><SideHeader title="Enviar enquete" hint="Vai para este grupo agora" onClose={onClose} /><div className="ch-ga-side-body grid content-start gap-2"><label className="text-xs font-medium text-slate-600">Pergunta<input className={`${field} mt-1`} maxLength={255} value={question} onChange={event => setQuestion(event.target.value)} /></label><p className="mt-1 text-xs font-medium text-slate-600">Opções</p>{choices.map((value, index) => <input key={index} className={field} maxLength={100} aria-label={`Opção ${index + 1}`} value={value} onChange={event => setChoices(list => list.map((item, at) => at === index ? event.target.value : item))} />)}{choices.length < 12 && <button type="button" className="ch-mini justify-self-start" onClick={() => setChoices(list => [...list, ""])}><Plus size={14} />Opção</button>}</div><footer className="ch-ga-side-foot"><button type="button" className="ch-mini ch-mini-primary w-full" disabled={busy || !question.trim() || filled.length < 2} onClick={() => onSend(question.trim(), filled)}>{busy ? "Enviando…" : "Enviar enquete"}</button></footer></>;
 }
 
-function StatusView({ now, person, own, numberName, attendanceHref, paneOpen, onBack, onAutomations, notice, agentOn, preview, products }: { now: number; person: { id: string; name: string; statuses: StatusEntry[] } | null; own: StatusEntry[]; numberName: string; attendanceHref: string; paneOpen: boolean; onBack: () => void; onAutomations: () => void; notice: { tone: "success" | "error"; message: string } | null; agentOn: boolean; preview: CampaignDraft | null; products: ClientSalesCatalogItem[] }) {
+function StatusView({ now, person, own, numberName, attendanceHref, paneOpen, onBack, onAutomations, notice, agentOn }: { now: number; person: { id: string; name: string; statuses: StatusEntry[] } | null; own: StatusEntry[]; numberName: string; attendanceHref: string; paneOpen: boolean; onBack: () => void; onAutomations: () => void; notice: { tone: "success" | "error"; message: string } | null; agentOn: boolean }) {
   const list = person ? person.statuses : own;
   const did = (item: StatusEntry) => [item.viewedAt && ["Visto", Eye, moment(item.viewedAt, now)], item.reaction && ["Reagiu", Smile, item.reaction], item.comment && ["Respondeu", MessageCircle, `“${item.comment}”`]].filter(Boolean) as [string, LucideIcon, string][];
   return <>
     <header className="ch-ga-head"><button type="button" className="ch-mini ch-mini-icon ch-ga-back" aria-label="Voltar à lista" onClick={onBack}>←</button><Face name={person?.name ?? numberName} /><div className="ch-ga-who"><h2>{person?.name ?? "Meu Status"}</h2><p>{person ? "Status do contato e o que o agente fez" : `O que está no ar por ${numberName}`}</p></div><nav aria-label="Ações">{person && <Link className="ch-mini" href={`${attendanceHref}?lead=${person.id}`}><MessageCircle size={15} />Conversa</Link>}<button type="button" className={`ch-mini ${paneOpen ? "ch-mini-primary" : ""}`} onClick={onAutomations}><Zap size={15} />Automações</button></nav></header>
     {notice && <p role={notice.tone === "error" ? "alert" : "status"} className={`ch-ga-note ${notice.tone === "success" ? "ch-ga-note-ok" : ""}`}>{notice.message}</p>}
-    <div className="ch-ga-history">{preview ? <PostPreview draft={preview} products={products} agentName={numberName} /> : !list.length ? <p className="m-auto max-w-sm text-center text-sm text-slate-500">Nenhum Status publicado pelo número nos últimos 7 dias.</p> : <ul className="ch-ga-stories">{list.map(item => { const onAir = Date.parse(item.until) > now, steps = did(item); return <li key={item.id}>
+    <div className="ch-ga-history">{!list.length ? <p className="m-auto max-w-sm text-center text-sm text-slate-500">Nenhum Status publicado pelo número nos últimos 7 dias.</p> : <ul className="ch-ga-stories">{list.map(item => { const onAir = Date.parse(item.until) > now, steps = did(item); return <li key={item.id}>
       <div className="ch-ga-story">{item.media === "video" ? <PlayCircle size={20} /> : item.media === "image" ? <CircleDot size={20} /> : <Radio size={20} />}<p><WhatsAppFormatted text={item.text || (item.media === "video" ? "Vídeo sem legenda" : item.media === "image" ? "Foto sem legenda" : "Sem texto")} /></p></div>
       <p className="ch-ga-story-top"><Tag tone={onAir ? "green" : "gray"}>{onAir ? "No ar" : "Saiu do ar"}</Tag>{!person && item.fromRoutine && <Tag tone="blue">Automação</Tag>}<time>{moment(item.at, now)}</time></p>
       {person ? steps.length ? steps.map(([name, Icon, text]) => <p key={name} className="ch-ga-story-did"><Icon size={14} /><b>{name}</b>{text}</p>) : <p className="ch-ga-story-did">{item.error ?? (!onAir ? "O agente não agiu neste Status" : agentOn ? "Na fila" : "Ver e reagir continuam; responder precisa do agente ligado")}</p> : <p className="ch-ga-story-did"><Eye size={14} />{item.views === null ? "O WhatsApp não informou quem viu" : count(item.views, "pessoa viu", "pessoas viram")}</p>}

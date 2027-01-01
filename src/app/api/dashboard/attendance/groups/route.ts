@@ -6,7 +6,7 @@ import { currentOrganizationToClientCompany } from "@/lib/client-os/current-comp
 import { inngest } from "@/lib/inngest/client";
 import { createServiceClient } from "@/lib/supabase/service";
 import { resolveClientWhatsappOperationalContext } from "@/lib/whatsapp/channel-operations";
-import { closeRoomNow, loadGroupCenter, loadGroupChat, openRoomNow, sendGroupMessage, type ChatAttachment } from "@/lib/whatsapp/group-center";
+import { closeRoomNow, loadGroupCenter, loadGroupChat, openRoomNow, sendGroupMessage, syncGroupCenter, type ChatAttachment } from "@/lib/whatsapp/group-center";
 import { toVoiceNote } from "@/lib/whatsapp/voice-note";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ async function open(agentId: string) {
   const agent = agents.find(item => item.id === agentId);
   if (!agent) return fail("Escolha um agente da sua empresa.", 422);
   const client = createServiceClient();
-  return { workspace, organizationId: workspace.organization.id, agent, agentName: agent.personaName || agent.name, client, context: await resolveClientWhatsappOperationalContext(client, workspace.organization.id, agent.id) };
+  return { workspace, organizationId: workspace.organization.id, agentIds: agents.map(item => item.id), agent, agentName: agent.personaName || agent.name, client, context: await resolveClientWhatsappOperationalContext(client, workspace.organization.id, agent.id) };
 }
 
 export async function GET(request: NextRequest) {
@@ -37,10 +37,10 @@ export async function GET(request: NextRequest) {
   try {
     const found = await open(params.get("agentId") ?? "");
     if (found instanceof NextResponse) return found;
-    const { client, context, organizationId, agentName, agent } = found;
+    const { client, context, organizationId, agentName, agent, agentIds } = found;
     return NextResponse.json(chat
       ? { chat: await loadGroupChat(client, context, { organizationId, jid: chat, agentName, before: before ? new Date(before).toISOString() : null }) }
-      : { center: await loadGroupCenter(client, context, { organizationId, agentId: agent.id, agentName }) }, { headers });
+      : { center: await loadGroupCenter(client, context, { organizationId, agentId: agent.id, agentName, agentIds }) }, { headers });
   } catch (error) {
     console.error("[AttendanceGroups]", error instanceof Error ? error.message : error);
     return fail(error instanceof Error && /^(Conecte|Não foi possível)/.test(error.message) ? error.message : "Não foi possível abrir os grupos agora.", 503);
@@ -66,12 +66,13 @@ export async function POST(request: NextRequest) {
   const form = await request.formData().catch(() => null), value = (key: string) => { const item = form?.get(key); return typeof item === "string" ? item.trim() : ""; };
   if (!form) return fail("Pedido inválido.", 400);
   const jid = value("chat"), action = value("action");
-  if (!place.test(jid)) return fail("Escolha o grupo ou canal.", 400);
+  if (action !== "sync" && !place.test(jid)) return fail("Escolha o grupo ou canal.", 400);
   try {
     const found = await open(value("agentId"));
     if (found instanceof NextResponse) return found;
     const { client, context, organizationId, workspace, agent } = found;
     await assertBillableAccess({ organizationId });
+    if (action === "sync") return NextResponse.json({ ok: true, ...await syncGroupCenter(client, context, { organizationId, force: value("force") === "1" }) }, { headers });
     if (action === "send") {
       const text = value("text").replace(/\r\n/g, "\n"), attachment = await readAttachment(form.get("file"));
       if (!text && !attachment) return fail("Escreva a mensagem.", 422);

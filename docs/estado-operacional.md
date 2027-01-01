@@ -1,13 +1,23 @@
 # Estado operacional da ConnectyHub
 
-## Publicações refeita: repetidos, exclusão e carregamento único — 01/01/2027 (pronto, NÃO publicado)
+## Grupos, canais e Status: número, fotos e automação em três passos — 01/01/2027 (pronto, NÃO publicado)
+
+- **Número:** a escolha do WhatsApp fica sempre visível, com a quantidade de grupos; antes estava só no ícone do robô. Os grupos sempre foram separados por número.
+- **Fotos:** copiadas para o nosso armazenamento (`organizations/<empresa>/whatsapp-chats/`), porque os links do WhatsApp vencem. Conferidas a cada 7 dias, 8 por vez. Canais usam o caminho que já vem na lista: `/chat/details` trava 45 s com canal.
+- **Administrador:** nunca era descoberto (vazio em todos os grupos). Agora vem dos participantes da lista; telefones dos participantes não são guardados.
+- **Nova automação:** Onde, O quê, Quando, com prévia em formato de WhatsApp. Corrigido "R$ R$".
+- **Espaço preto no Atendimento:** textos para leitor de tela escapavam da lista e esticavam a página (5.584 px numa janela de 905). Correção medida na página real: 914 px.
+- **Antes de publicar:** aplicar a migração `0392_whatsapp_chat_photos.sql`. Nada foi testado com envio real em grupo.
+
+## Publicações refeita: repetidos, exclusão e carregamento único — 01/01/2027 (no ar)
+
+- Publicado em `1be9cf25`, slot a; volta: slot b, `523bd182`. Migração 0391 aplicada. Conferido no painel: 10 por página, 291 conteúdos, 46 repetidos.
 
 - **Carregamento:** a lista só aparece quando publicações, histórico guardado e grupos chegaram; antes, os grupos se formavam na frente da pessoa. As consultas começam junto com a página.
 - **Causa de linhas soltas:** com a saída do X, Stories e Status feitos a partir de posts do X perderam a origem na tela. Agora acompanham as outras cópias da mesma origem.
 - **Lista:** 10 por página, páginas e botões de agrupar em cima e embaixo; a barra de cima acompanha a rolagem; agrupar não muda de página. O que não saiu fica só em "Com erro". Limite de leitura subiu de 100 para 400 publicações do painel.
 - **Repetidos:** compara texto e duração. Nos dados reais de 01/01: 39 conteúdos separados entre redes (33 certos) e 7 repetidos na mesma rede. Nada é agrupado nem apagado sozinho.
 - **Exclusão:** "Tirar da lista" (reversível) e "Apagar da rede" (confirmação em dois passos). Autorização atual da ConnectyHub cobre Facebook, Instagram, YouTube e LinkedIn; falta `threads_delete`; TikTok não oferece. **Nenhuma exclusão real foi feita: o caminho só foi testado simulado.**
-- **Antes de publicar:** aplicar a migração `0391_social_list_choices.sql`.
 
 ## Conferência de segurança para o TikTok Shop — 01/01/2027 (acesso às cópias fechado; restante em aberto)
 

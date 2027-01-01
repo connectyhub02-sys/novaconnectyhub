@@ -3,7 +3,7 @@ export type GroupChatKind = "group" | "channel";
 export type GroupReply = "off" | "mentions" | "all";
 export type RoomState = { open: boolean; until: string | null; next: string | null };
 export type GroupChatRow = {
-  jid: string; targetId: string | null; kind: GroupChatKind; name: string; participants: number | null; isAdmin: boolean | null;
+  jid: string; targetId: string | null; kind: GroupChatKind; name: string; photo: string | null; participants: number | null; isAdmin: boolean | null;
   conversationId: string | null; last: { text: string; who: string | null; at: string } | null;
   /** Questions of the last 24 hours nobody of the company answered yet. */
   questions: number; reply: GroupReply; replyLimit: number; mutedUntil: string | null; privateInvites: boolean; room: RoomState;
@@ -26,6 +26,10 @@ export type StatusEntry = {
 };
 export type GroupCenter = {
   number: { id: string; name: string; phone: string | null; connected: boolean }; agentName: string; agentOn: boolean;
+  /** How many groups and channels each connected number of the company has. */
+  places: { agentId: string; groups: number; channels: number }[];
+  /** The list is old or some photos were never looked up. */
+  outdated: boolean;
   chats: GroupChatRow[]; leadStatuses: StatusEntry[]; ownStatuses: StatusEntry[]; invitesToday: number; checkedAt: string;
 };
 export type GroupChatView = { messages: GroupBubble[]; events: GroupEvent[]; older: string | null; pendingInvites: number; repliesToday: number };

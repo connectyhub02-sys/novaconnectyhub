@@ -15,7 +15,7 @@ export function useAvailablePaneHeight(layoutKey?: string) {
         const dock = document.querySelector<HTMLElement>(".connecty-mobile-dock");
         const dockHeight = dock?.getBoundingClientRect().height ?? 0;
         const top = Math.max(0, element!.getBoundingClientRect().top);
-        element!.style.setProperty("--attendance-height", `${Math.max(160, viewportHeight - top - dockHeight - 8)}px`);
+        element!.style.setProperty("--attendance-height", `${Math.max(160, viewportHeight - top - (dockHeight ? dockHeight + 8 : 20))}px`);
       });
     }
     const observer = new ResizeObserver(measure);

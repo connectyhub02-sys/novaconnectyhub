@@ -52,8 +52,6 @@ export function CampaignEditor(props: {
   draft: CampaignDraft; setDraft: (draft: CampaignDraft | null) => void;
   groups: TrafficTarget[]; channels: TrafficTarget[]; products: ClientSalesCatalogItem[];
   busy: boolean; discovering: boolean; onDiscover: () => void; onSave: () => void;
-  /** One narrow column, beside the conversation. */
-  compact?: boolean;
 }) {
   const { draft } = props;
   const [search, setSearch] = useState("");
@@ -81,29 +79,29 @@ export function CampaignEditor(props: {
     return postFormat === "carousel" ? destination === "groups" : postFormat !== "poll" || destination === "groups" || isMixed;
   });
   return (
-    <div className={props.compact ? "" : "rounded-xl border-2 border-emerald-600/40 bg-emerald-50/30 p-4"} data-testid="traffic-editor">
+    <div className={"rounded-xl border-2 border-emerald-600/40 bg-emerald-50/30 p-4"} data-testid="traffic-editor">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          {!props.compact && <h4 className="font-semibold text-emerald-900">Rotina de {destinationLabels[destination]}</h4>}
-          {(!props.compact || isMixed) && <p className="mt-1 text-xs text-slate-600">{isMixed ? "Esta rotina antiga compartilha conteúdo e programação entre destinos. Para separar, crie novas rotinas e pause esta quando estiver pronto." : "Conteúdo, programação e pausa exclusivos deste destino."}</p>}
-          <label className={cn("block max-w-xl text-xs",!props.compact && "mt-3", "font-medium text-slate-700")}>Nome da rotina
+          {<h4 className="font-semibold text-emerald-900">Rotina de {destinationLabels[destination]}</h4>}
+          {<p className="mt-1 text-xs text-slate-600">{isMixed ? "Esta rotina antiga compartilha conteúdo e programação entre destinos. Para separar, crie novas rotinas e pause esta quando estiver pronto." : "Conteúdo, programação e pausa exclusivos deste destino."}</p>}
+          <label className={cn("block max-w-xl text-xs","mt-3", "font-medium text-slate-700")}>Nome da rotina
             <input className={field} value={draft.name} maxLength={80} placeholder="Ex.: Destaques da semana" onChange={e => set("name", e.target.value)} />
           </label>
         </div>
-        {!props.compact && <button type="button" aria-label="Fechar editor" disabled={props.busy} onClick={() => props.setDraft(null)} className="rounded-lg p-2 text-slate-500"><X className="h-4 w-4" /></button>}
+        {<button type="button" aria-label="Fechar editor" disabled={props.busy} onClick={() => props.setDraft(null)} className="rounded-lg p-2 text-slate-500"><X className="h-4 w-4" /></button>}
       </div>
-      <fieldset disabled={props.busy} className={cn("grid min-w-0 gap-4", !props.compact && "lg:grid-cols-[minmax(0,1.7fr)_minmax(260px,1fr)]")}>
+      <fieldset disabled={props.busy} className={cn("grid min-w-0 gap-4", "lg:grid-cols-[minmax(0,1.7fr)_minmax(260px,1fr)]")}>
         <div className="grid min-w-0 content-start gap-4">
           <Panel title={`1. ${isStatus ? "Onde publicar" : "Escolha os destinos"}`}>
             {(isStatus || isMixed) && <>
-              {isStatus && <div className={cn("grid grid-cols-1 gap-2", !props.compact && "sm:grid-cols-3")}>{([["postStatus", "whatsapp_status", "Status do WhatsApp"], ["instagramStory", "instagram_story", "Stories do Instagram"], ["facebookStory", "facebook_story", "Stories do Facebook"]] as const).map(([key, brand, label]) => (
+              {isStatus && <div className={cn("grid grid-cols-1 gap-2", "sm:grid-cols-3")}>{([["postStatus", "whatsapp_status", "Status do WhatsApp"], ["instagramStory", "instagram_story", "Stories do Instagram"], ["facebookStory", "facebook_story", "Stories do Facebook"]] as const).map(([key, brand, label]) => (
                 <label key={key} className={cn("flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium", draft[key] ? "border-emerald-600 bg-emerald-50 text-emerald-950" : "border-slate-300 text-slate-700")}>
                   <input type="checkbox" className="h-4 w-4 accent-emerald-700" checked={Boolean(draft[key])} onChange={() => set(key, !draft[key])} /><SocialBrandMark brand={brand} size={18} />{label}
                 </label>))}</div>}
               {isStatus && stories && !own && <p className="text-xs text-slate-500">Nos Stories, a foto do produto entra em pé com duas linhas de texto escritas pela IA. Todos os seguidores podem ver.</p>}
               {isMixed && <label className="flex gap-2 text-sm"><input type="checkbox" checked={draft.postStatus} onChange={() => set("postStatus", !draft.postStatus)} />Também publicar no Status</label>}
               {draft.postStatus && <>
-                <div className={cn("grid grid-cols-1 gap-3", !props.compact && "sm:grid-cols-2")}>
+                <div className={cn("grid grid-cols-1 gap-3", "sm:grid-cols-2")}>
                   <label className="text-xs font-medium text-slate-700">Quem pode ver
                     <select className={field} value={draft.statusAudience} onChange={e => set("statusAudience", e.target.value as CampaignDraft["statusAudience"])}>
                       <option value="all">Todos os contatos</option><option value="interested">Interessados nos produtos</option><option value="customers">Clientes que já compraram</option><option value="hot">Leads quentes</option>

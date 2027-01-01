@@ -1647,6 +1647,7 @@
   },
   "POST": {
    "actions": {
+    "sync": [],
     "send": [],
     "open_room": [],
     "close_room": [

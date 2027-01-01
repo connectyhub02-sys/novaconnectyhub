@@ -604,7 +604,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "1a2800c5e3"
+      "stamp": "0b125e6226"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -783,7 +783,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "362e39d7cb"
+      "stamp": "2597b28abe"
     },
     "/admin/whatsapp/atendimento/grupos": {
       "removed": false,
@@ -806,7 +806,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "62a566edc4"
+      "stamp": "9130812b8d"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -853,7 +853,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "1d7ffc4359"
+      "stamp": "658cea2079"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -924,7 +924,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "7cc10d7368"
+      "stamp": "526fc09e37"
     },
     "/dashboard/atendimento/grupos": {
       "removed": false,
@@ -947,7 +947,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "7010f48e08"
+      "stamp": "6d00505820"
     },
     "/dashboard/atendimento": {
       "removed": false,
@@ -985,7 +985,7 @@
         "/api/dashboard/sales-catalog",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "feb7b6dc41"
+      "stamp": "a88420c32e"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -1249,7 +1249,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "2b80de497a"
+      "stamp": "54e9ce491e"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1408,7 +1408,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "b92b4f4e75"
+      "stamp": "6d6002fbe0"
     },
     "/dashboard/redes-sociais": {
       "removed": false,

@@ -2,7 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapConversationMessages } from "@/lib/client-os/leads-crm";
-import { enableWhatsappAutomationCapability, findOtherGroupResponder, groupResponderConflictMessage, isOperationalAgentEnabled, mapOtherGroupResponders, queueWhatsappGroupWindow, resolveClientWhatsappOperationalContext, sendWhatsappChatMessage, type WhatsappOperationalContext } from "@/lib/whatsapp/channel-operations";
+import { enableWhatsappAutomationCapability, fetchWhatsappGroups, fetchWhatsappNewsletters, findOtherGroupResponder, groupResponderConflictMessage, isOperationalAgentEnabled, mapOtherGroupResponders, queueWhatsappGroupWindow, resolveClientWhatsappOperationalContext, sendWhatsappChatMessage, type WhatsappOperationalContext } from "@/lib/whatsapp/channel-operations";
+import { refreshChatPhotos } from "@/lib/whatsapp/chat-photos";
 import { loadTrafficRoutine } from "@/lib/whatsapp/traffic-routine";
 import { describeHolder } from "@/lib/whatsapp/group-schedule";
 import {
@@ -11,7 +12,7 @@ import {
 } from "@/lib/whatsapp/group-center-model";
 
 type Row = Record<string, unknown>;
-const day = 24 * 3600_000;
+const day = 24 * 3600_000, listLife = 6 * 3600_000;
 const record = (value: unknown): Row => value && typeof value === "object" && !Array.isArray(value) ? value as Row : {};
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : null;
 const iso = (value: unknown) => new Date(String(value)).toISOString();
@@ -45,11 +46,23 @@ async function leadsByPhone(client: SupabaseClient, organizationId: string, inst
   return found;
 }
 
+/** Asks WhatsApp for the list when it is old (or the owner asked) and brings the next photos. */
+export async function syncGroupCenter(client: SupabaseClient, context: WhatsappOperationalContext, input: { organizationId: string; force: boolean; now?: number }) {
+  const now = input.now ?? Date.now();
+  if (context.instance.status !== "connected") throw new Error("Conecte o WhatsApp deste número para atualizar os grupos.");
+  const last = await client.from("whatsapp_channel_targets").select("last_synced_at").eq("whatsapp_instance_id", context.instance.id).not("last_synced_at", "is", null).order("last_synced_at", { ascending: false }).limit(1).maybeSingle();
+  if (input.force || !last.data || now - Date.parse(last.data.last_synced_at) > listLife) {
+    const [groups, channels] = await Promise.allSettled([fetchWhatsappGroups(context), fetchWhatsappNewsletters(context)]);
+    if (groups.status === "rejected" && channels.status === "rejected") throw new Error("O WhatsApp não respondeu agora. Tente de novo em instantes.");
+  }
+  return refreshChatPhotos(client, context, input.organizationId, now);
+}
+
 /** Everything the screen lists for one number: groups, channels and Status. */
-export async function loadGroupCenter(client: SupabaseClient, context: WhatsappOperationalContext, input: { organizationId: string; agentId: string; agentName: string; now?: number }): Promise<GroupCenter> {
+export async function loadGroupCenter(client: SupabaseClient, context: WhatsappOperationalContext, input: { organizationId: string; agentId: string; agentName: string; agentIds?: string[]; now?: number }): Promise<GroupCenter> {
   const now = input.now ?? Date.now(), instance = context.instance.id, org = input.organizationId;
-  const [targets, talks, recent, campaigns, routine, windows, polls, leadStatuses, own, invites] = await Promise.all([
-    client.from("whatsapp_channel_targets").select("id, target_type, provider_jid, display_name, participant_count, is_admin, enabled, reply_mode, max_replies_per_hour, mute_until, metadata").eq("whatsapp_instance_id", instance).limit(1000),
+  const [targets, talks, recent, campaigns, routine, windows, polls, leadStatuses, own, invites, all] = await Promise.all([
+    client.from("whatsapp_channel_targets").select("id, target_type, provider_jid, display_name, participant_count, is_admin, enabled, reply_mode, max_replies_per_hour, mute_until, metadata, photo_url, photo_checked_at, last_synced_at").eq("whatsapp_instance_id", instance).limit(1000),
     client.from("conversations").select("id, provider_chat_id, last_message_preview, last_message_at").eq("organization_id", org).eq("whatsapp_instance_id", instance).like("provider_chat_id", "%@g.us").order("last_message_at", { ascending: false }).limit(300),
     client.from("conversation_messages").select("provider_chat_id, direction, message_type, text_content, occurred_at, sender:payload->message->>senderName, group:payload->message->>groupName")
       .eq("organization_id", org).eq("whatsapp_instance_id", instance).like("provider_chat_id", "%@g.us").gte("occurred_at", ago(now, day)).not("message_type", "in", "(ReactionMessage,PollUpdateMessage,error)").order("occurred_at", { ascending: false }).limit(600),
@@ -60,6 +73,7 @@ export async function loadGroupCenter(client: SupabaseClient, context: WhatsappO
     client.from("whatsapp_lead_statuses").select("id, lead_id, sender_phone, message_type, caption, posted_at, expires_at, viewed_at, reaction, commented_at, comment_text, last_error, leads(display_name)").eq("organization_id", org).eq("whatsapp_instance_id", instance).gte("posted_at", ago(now, 2 * day)).order("posted_at", { ascending: false }).limit(200),
     client.from("social_stories").select("story_id, title, media_type, published_at, expires_at, metrics, routine_id").eq("organization_id", org).eq("target", "whatsapp_status").eq("account_id", instance).gte("published_at", ago(now, 7 * day)).order("published_at", { ascending: false }).limit(60),
     client.from("whatsapp_group_invites").select("id", { count: "exact", head: true }).eq("whatsapp_instance_id", instance).eq("status", "sent").gte("sent_at", ago(now, day)),
+    client.from("whatsapp_channel_targets").select("agent_id, target_type").in("agent_id", [...new Set([input.agentId, ...input.agentIds ?? []])]).limit(5000),
   ]);
   if (targets.error || talks.error) throw new Error("Não foi possível carregar os grupos agora.");
 
@@ -82,7 +96,7 @@ export async function loadGroupCenter(client: SupabaseClient, context: WhatsappO
     const replying = target?.enabled === true && target.reply_mode !== "off";
     return {
       jid, targetId: id, kind: target?.target_type === "newsletter" ? "channel" : "group",
-      name: text(target?.display_name) ?? text(messages.get(jid)?.find(message => text(message.group))?.group) ?? "Grupo sem nome",
+      name: text(target?.display_name) ?? text(messages.get(jid)?.find(message => text(message.group))?.group) ?? "Grupo sem nome", photo: text(target?.photo_url),
       participants: typeof target?.participant_count === "number" ? target.participant_count : null, isAdmin: typeof target?.is_admin === "boolean" ? target.is_admin : null,
       conversationId: talkOf.has(jid) ? String(talkOf.get(jid)!.id) : null, last: lastOf(jid),
       questions: openQuestions((messages.get(jid) ?? []).map(message => ({ inbound: message.direction === "inbound", text: String(message.text_content ?? ""), at: iso(message.occurred_at) })), now),
@@ -93,7 +107,14 @@ export async function loadGroupCenter(client: SupabaseClient, context: WhatsappO
     };
   };
   const known = ((targets.data ?? []) as Row[]).map(target => row(String(target.provider_jid), target)), listed = new Set(known.map(chat => chat.jid));
+  const rows = (targets.data ?? []) as Row[], synced = Math.max(0, ...rows.map(target => target.last_synced_at ? Date.parse(String(target.last_synced_at)) : 0));
+  const places = new Map<string, { agentId: string; groups: number; channels: number }>();
+  for (const target of (all.data ?? []) as { agent_id: string; target_type: string }[]) {
+    const place = places.get(target.agent_id) ?? { agentId: target.agent_id, groups: 0, channels: 0 };
+    place[target.target_type === "newsletter" ? "channels" : "groups"] += 1; places.set(target.agent_id, place);
+  }
   return {
+    places: [...places.values()], outdated: now - synced > listLife || rows.some(target => !target.photo_checked_at),
     number: { id: instance, name: context.instance.display_name ?? "WhatsApp", phone: context.instance.phone_number, connected: context.instance.status === "connected" },
     agentName: input.agentName, agentOn: isOperationalAgentEnabled(context),
     chats: [...known, ...[...talkOf.keys()].filter(jid => !listed.has(jid)).map(jid => row(jid, null))],
