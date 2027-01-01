@@ -1,8 +1,19 @@
 # Estado operacional da ConnectyHub
 
+## Convite nos grupos, comentários entendidos pela IA, Desempenho único e saída do X — 01/01/2027 (no ar)
+
+- No ar: slot a, `d6e18910` (o slot b, `8e4a70fe`, é o retorno). Sem migração nova.
+- **Grupos e canais:** ao republicar, escolhe o que vai (capa, só texto ou vídeo) e o que acompanha (Ver na rede, botões, lista, pesquisa ou nada). O link só existe para conteúdo já publicado. O Status não aceita botão.
+- **Texto:** barra de formatação e emojis nas legendas. WhatsApp e YouTube usam marcação própria; as outras redes recebem letras Unicode.
+- **Comentário com automação:** a IA decide pelo sentido; na dúvida nada sai e o comentário fica na Caixa de entrada. 14 frases conferidas com o modelo real, sem envio nem cobrança.
+- **Telas:** Direct e Messenger em Comentários; análises em Desempenho (Redes, Comentários e direct, Grupos/canais/status); calendário removido, com "Agendado" no lugar; caixa do Instagram e Facebook com 90 dias.
+- **X:** fora do produto; o código fica desligado. Conta da ConnectyHub desconectada e autorização revogada. Como a trava nova também recusa o pedido pelo painel, a desconexão usou a mesma função (`changeSocialConnection`) no servidor. Antes, o X saiu dos `members` de 24 grupos (28 grupos antes e depois). Os 11 registros só do X foram arquivados (`archived_at`), sem exclusão.
+- Bateria: 7.568 passaram e 13 falharam, as 13 já conhecidas. Desempenho, Publicações e Comentários abertos no navegador com dados reais.
+- **Pendente:** envio real do convite em um grupo (e se o botão abre o aplicativo da rede), comentário real de outra conta no Instagram e no Facebook, e retirar o X do texto de privacidade junto com o texto do Google, com aprovação.
+
 ## Comentários de todas as redes numa tela só — 01/01/2027 (no ar)
 
-- No ar: slot b, `8e4a70fe` (o slot a, `7596937b`, é o retorno). Migração 0388 aplicada (`social_post_comments`, só `service_role`).
+- Publicado em `8e4a70fe` (depois substituído por `d6e18910`). Migração 0388 aplicada (`social_post_comments`, só `service_role`).
 - **Redes sociais › Comentários**: caixa de entrada, resposta automática por rede e comentário com automação. Ao publicar foto ou vídeo: Normal, Com automação ou Desligado. Automações não tem mais item de comentários; links antigos levam à aba nova. "Pós-reunião" virou "Reuniões realizadas".
 - YouTube e Threads continuam liberados só para o ConnectyHub Interno. Mensagem privada a partir de comentário só existe no Instagram e no Facebook.
 - Conferido no ar: saúde, início e login 200, APIs sem sessão 401, Inngest registrado, as três abas com dados reais do ConnectyHub Interno. Todas as redes estavam em Desligado.
