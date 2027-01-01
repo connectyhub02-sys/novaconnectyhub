@@ -56,6 +56,11 @@ const rules: Record<string, Rule> = {
   "/api/dashboard/meta-form-templates": { free: ["", "archive"] },
   "/api/dashboard/meta-ad-image": { read: ["quote"] },
   "/api/dashboard/meta-ai-templates": { read: ["quote"] },
+  "/api/dashboard/tiktok-ads": {
+    read: ["ai_quote", "analysis_quote", "check", "rule_preview", "comment_suggest"],
+    free: ["draft_save", "draft_archive", "alerts_read", "alerts_save", "report_save"],
+    when: (a, b) => (a === "status" && b.status === "PAUSED") || (a === "rule_toggle" && b.enabled !== true) ? "free" : null,
+  },
   "/api/dashboard/google-ads": {
     read: googleReads,
     free: ["draft_save", "draft_archive", "template_save", "template_archive", "alerts_read", "alerts_save", "report_save", "rename", "label_apply"],

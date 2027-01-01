@@ -277,8 +277,8 @@ const postsPerView = 15;
  * The company's whole media: library (uploads, AI images, imported posts), its Instagram and Facebook posts
  * (carousels included) and files from the computer. Every choice ends as a library item.
  */
-export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?: string; mode: GalleryMode; picked: GalleryMedia[]; onChange: (m: GalleryMedia[]) => void }) {
-  const max = mode === "carousel" || mode === "mixed" ? 10 : 1;
+export function MediaGallery({ companyId, mode, picked, onChange, limit }: { companyId?: string; mode: GalleryMode; picked: GalleryMedia[]; onChange: (m: GalleryMedia[]) => void; /** More than one of a single kind. */ limit?: number }) {
+  const max = limit ?? (mode === "carousel" || mode === "mixed" ? 10 : 1);
   const query = (params: Record<string, string>) => `/api/dashboard/meta-ads-gallery?${new URLSearchParams({ ...(companyId ? { companyId } : {}), ...params })}`;
   const [source, setSource] = useState<GallerySource>("library");
   const [typed, setTyped] = useState(""), [search, setSearch] = useState("");
@@ -385,11 +385,11 @@ export function MediaGallery({ companyId, mode, picked, onChange }: { companyId?
         : !feed?.items.length ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{feed?.notice ?? (search ? `Nenhuma publicação com “${search}” na legenda.` : `Nenhuma publicação com ${kindName[mode]} neste perfil.`)}</p>
         : <p className="text-[11px] text-slate-500">Ao escolher, a publicação é copiada para a sua biblioteca{mode === "carousel" ? " e as fotos do carrossel entram todas de uma vez" : ""}.</p>}
     </>}
-    {source === "upload" && <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 hover:border-blue-400"><Upload size={22}/>{mode === "video" ? "Um vídeo MP4" : mode === "mixed" ? "De 2 a 10 fotos ou vídeos MP4" : mode === "carousel" ? "De 2 a 10 imagens JPG ou PNG" : "Uma imagem JPG ou PNG, até 8 MB"}
-      <input type="file" className="sr-only" multiple={mode === "carousel" || mode === "mixed"} accept={mode === "mixed" ? "image/jpeg,image/png,image/webp,video/mp4" : mode === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp"} onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ""; }}/></label>}
+    {source === "upload" && <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-xs text-slate-500 hover:border-blue-400"><Upload size={22}/>{mode === "video" ? max > 1 ? "Vídeos MP4, de preferência em pé" : "Um vídeo MP4" : mode === "mixed" ? "De 2 a 10 fotos ou vídeos MP4" : mode === "carousel" ? "De 2 a 10 imagens JPG ou PNG" : "Uma imagem JPG ou PNG, até 8 MB"}
+      <input type="file" className="sr-only" multiple={max > 1} accept={mode === "mixed" ? "image/jpeg,image/png,image/webp,video/mp4" : mode === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp"} onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ""; }}/></label>}
     {busy && <p role="status" className="flex items-center gap-2 text-xs text-blue-800"><Loader2 size={14} className="animate-spin"/>{busy}</p>}
     {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
-    <p className="text-xs text-slate-500">{mode === "mixed" ? `${picked.length} de até 10 fotos e vídeos escolhidos (mínimo 2).` : mode === "carousel" ? `${picked.length} de até 10 imagens escolhidas (mínimo 2). A ordem dos números é a ordem do carrossel.` : picked.length ? "Material escolhido." : "Escolha o material."}</p>
+    <p className="text-xs text-slate-500">{mode === "mixed" ? `${picked.length} de até 10 fotos e vídeos escolhidos (mínimo 2).` : mode === "carousel" ? `${picked.length} de até 10 imagens escolhidas (mínimo 2). A ordem dos números é a ordem do carrossel.` : limit ? `${picked.length} de até ${limit} escolhidos.` : picked.length ? "Material escolhido." : "Escolha o material."}</p>
   </div>;
 }
 /** First words of the caption or the file name, to tell one tile from another. */

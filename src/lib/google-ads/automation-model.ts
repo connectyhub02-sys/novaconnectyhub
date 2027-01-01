@@ -59,7 +59,9 @@ export function ruleMatches(c: RuleConfig, m: Metrics) {
   const x = rates(m), value = (k: keyof typeof ruleMetrics) => k === "cpa" ? x.cpa ?? (m.cost > 0 ? m.cost : null) : k === "cpc" || k === "ctr" || k === "roas" ? x[k] ?? (k === "roas" && m.cost > 0 ? 0 : null) : m[k];
   return c.conditions.every(({ metric, op, value: limit }) => { const v = value(metric); return v !== null && (op === ">" ? v > limit : v < limit); });
 }
-export function ruleTargets(c: RuleConfig, rows: ManagerRow[]) {
+/** What a rule needs to know about an item, whichever the network. */
+export type RuleRow = { id: string; name: string; status: "ENABLED" | "PAUSED"; ended: boolean; campaignId: string; campaignName: string; daily: number | null; sharedBudget: boolean; metrics: Metrics };
+export function ruleTargets<T extends RuleRow>(c: RuleConfig, rows: T[]) {
   return rows.filter(r => !r.ended && (!c.campaigns.length || c.campaigns.includes(r.campaignId)) && (c.action === "enable" ? r.status === "PAUSED" : r.status === "ENABLED") && ruleMatches(c, r.metrics)).slice(0, 50);
 }
 export function nextBudget(c: RuleConfig, daily: number) {
@@ -77,9 +79,9 @@ export const ruleExamples: { name: string; config: RuleConfig }[] = [
   { name: "Avisar quando gastar sem conversão", config: { level: "campaign", campaigns: [], days: 3, conditions: [{ metric: "cost", op: ">", value: 60 }, { metric: "conversions", op: "<", value: 1 }], action: "notify", percent: 0, limit: null } },
 ];
 
-export function reportText(x: { name: string; company: string; since: string; until: string; totals: Metrics; top: ManagerRow[]; url: string }) {
+export function reportText(x: { name: string; company: string; since: string; until: string; totals: Metrics; top: { name: string; kind: string; metrics: Metrics }[]; url: string; brand?: string }) {
   const d = (s: string) => s.split("-").reverse().slice(0, 2).join("/"), r = rates(x.totals), n = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-  return [`📊 *${x.name}* · ${x.company}`, `Google Ads ${x.since === x.until ? `de ${d(x.since)}` : `de ${d(x.since)} a ${d(x.until)}`}`, "", `Investido: *${brl(x.totals.cost)}*`, `Conversões: *${n(x.totals.conversions)}*${r.cpa ? ` (${brl(r.cpa)} cada)` : ""}`, `Cliques: ${n(x.totals.clicks)}${r.cpc ? ` (${brl(r.cpc)} cada)` : ""} · Exibições: ${n(x.totals.impressions)}`,
-    ...(x.top.length ? ["", "Destaques:", ...x.top.slice(0, 5).map(t => `• ${t.name.slice(0, 60)} (${kindLabels[t.kind] ?? "Campanha"}): ${brl(t.metrics.cost)} · ${n(t.metrics.clicks)} cliques · ${n(t.metrics.conversions)} conversões`)] : []),
+  return [`📊 *${x.name}* · ${x.company}`, `${x.brand ?? "Google Ads"} ${x.since === x.until ? `de ${d(x.since)}` : `de ${d(x.since)} a ${d(x.until)}`}`, "", `Investido: *${brl(x.totals.cost)}*`, `Conversões: *${n(x.totals.conversions)}*${r.cpa ? ` (${brl(r.cpa)} cada)` : ""}`, `Cliques: ${n(x.totals.clicks)}${r.cpc ? ` (${brl(r.cpc)} cada)` : ""} · Exibições: ${n(x.totals.impressions)}`,
+    ...(x.top.length ? ["", "Destaques:", ...x.top.slice(0, 5).map(t => `• ${t.name.slice(0, 60)} (${kindLabels[t.kind] ?? (x.brand ? t.kind : "Campanha")}): ${brl(t.metrics.cost)} · ${n(t.metrics.clicks)} cliques · ${n(t.metrics.conversions)} conversões`)] : []),
     ...(x.totals.cost ? [] : ["", "Nenhum gasto no período: as campanhas estavam pausadas ou sem exibição."]), "", `Ver no painel: ${x.url}`].join("\n").slice(0, 2900);
 }

@@ -173,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "8cc3b2943e"
+      "stamp": "b99634800c"
     },
     "/admin/conexoes/tiktok-empresas": {
       "removed": false,
@@ -226,7 +226,7 @@
         "/api/dashboard/meta-trends",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "44daec3397"
+      "stamp": "d18541da53"
     },
     "/admin/desenvolvedores": {
       "removed": false,
@@ -604,7 +604,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "0b125e6226"
+      "stamp": "e3838b4c1c"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -658,7 +658,6 @@
       "removed": false,
       "title": "Google Ads",
       "apiReferences": [
-        "/api/dashboard/google-ads",
         "/api/dashboard/integrations/google/accounts",
         "/api/dashboard/integrations/google/connect",
         "/api/dashboard/integrations/google/tag",
@@ -669,7 +668,7 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic/media"
       ],
-      "stamp": "543f1f4fc3"
+      "stamp": "b16af4ad2b"
     },
     "/admin/trafego/meta-ads": {
       "removed": false,
@@ -701,13 +700,29 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "2a643f6693"
+      "stamp": "f2644481b3"
     },
     "/admin/trafego": {
       "removed": false,
       "title": "Trafego",
       "apiReferences": [],
       "stamp": "3d132895f4"
+    },
+    "/admin/trafego/tiktok-ads": {
+      "removed": false,
+      "title": "TikTok Ads",
+      "apiReferences": [
+        "/api/dashboard/integrations/google/accounts",
+        "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/tag",
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic/media"
+      ],
+      "stamp": "d4874c5a4e"
     },
     "/admin/voz": {
       "removed": false,
@@ -783,7 +798,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "2597b28abe"
+      "stamp": "87c4edee34"
     },
     "/admin/whatsapp/atendimento/grupos": {
       "removed": false,
@@ -806,7 +821,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "9130812b8d"
+      "stamp": "cdb8e9b5aa"
     },
     "/admin/whatsapp/atendimento": {
       "removed": false,
@@ -924,7 +939,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "526fc09e37"
+      "stamp": "5c81517140"
     },
     "/dashboard/atendimento/grupos": {
       "removed": false,
@@ -947,7 +962,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "6d00505820"
+      "stamp": "b5acc4263c"
     },
     "/dashboard/atendimento": {
       "removed": false,
@@ -1079,7 +1094,7 @@
         "/api/dashboard/meta-trends",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "75123fa514"
+      "stamp": "392c049cd7"
     },
     "/dashboard/crm": {
       "removed": false,
@@ -1408,7 +1423,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "6d6002fbe0"
+      "stamp": "d41171fb2f"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1443,7 +1458,6 @@
       "removed": false,
       "title": "Google Ads",
       "apiReferences": [
-        "/api/dashboard/google-ads",
         "/api/dashboard/integrations/google/accounts",
         "/api/dashboard/integrations/google/connect",
         "/api/dashboard/integrations/google/tag",
@@ -1454,7 +1468,7 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic/media"
       ],
-      "stamp": "e53cdcc162"
+      "stamp": "ed43ac7692"
     },
     "/dashboard/trafego/meta-ads": {
       "removed": false,
@@ -1486,7 +1500,23 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "ff7fa3a5b1"
+      "stamp": "f149a78ffe"
+    },
+    "/dashboard/trafego/tiktok-ads": {
+      "removed": false,
+      "title": "TikTok Ads",
+      "apiReferences": [
+        "/api/dashboard/integrations/google/accounts",
+        "/api/dashboard/integrations/google/connect",
+        "/api/dashboard/integrations/google/tag",
+        "/api/dashboard/integrations/oauth/select",
+        "/api/dashboard/meta-ad-image",
+        "/api/dashboard/meta-ads-gallery",
+        "/api/dashboard/meta-ai-templates",
+        "/api/dashboard/meta-form-templates",
+        "/api/dashboard/meta-organic/media"
+      ],
+      "stamp": "2d384f0193"
     },
     "/dashboard/voz": {
       "removed": false,
@@ -2378,6 +2408,9 @@
       "GET",
       "POST"
     ],
+    "/api/dashboard/social/tiktok-business/callback": [
+      "GET"
+    ],
     "/api/dashboard/social/uploads": [
       "GET",
       "POST"
@@ -2397,6 +2430,10 @@
       "PUT"
     ],
     "/api/dashboard/storefront-pro/upload": [
+      "POST"
+    ],
+    "/api/dashboard/tiktok-ads": [
+      "GET",
       "POST"
     ],
     "/api/dashboard/traffic/actions": [

@@ -6,12 +6,14 @@ import { Loader2, X } from "lucide-react";
 export type Workspace = { company: string; niche: string | null; profession: string; url: string; storeUrl: string | null; phone: string; city: string; products: { id: string; title: string; url: string; price: string | null }[] };
 export const money = (n: number | null | undefined) => n === null || n === undefined ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const num = (n: number | null | undefined, digits = 0) => n === null || n === undefined ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: digits });
-export type Api = { url: string; get: <T>(view: string, params?: Record<string, string>, signal?: AbortSignal) => Promise<T>; post: <T>(action: string, body?: Record<string, unknown>) => Promise<T> };
-export function useGoogleAds(companyId: string): Api {
+/** brand: the network behind the shared screens; without it, Google. */
+export type Api = { brand?: "tiktok"; url: string; get: <T>(view: string, params?: Record<string, string>, signal?: AbortSignal) => Promise<T>; post: <T>(action: string, body?: Record<string, unknown>) => Promise<T> };
+export const useGoogleAds = (companyId: string) => useAdsApi(companyId);
+export function useAdsApi(companyId: string, brand?: "tiktok"): Api {
   return useMemo(() => {
-    const url = `/api/dashboard/google-ads?companyId=${encodeURIComponent(companyId)}`, read = async (r: Response) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw Error(d.error || "Não foi possível concluir agora."); return d; };
-    return { url, get: (view, params = {}, signal) => fetch(`${url}&${new URLSearchParams({ view, ...params })}`, { cache: "no-store", signal }).then(read), post: (action, body = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) }).then(read) };
-  }, [companyId]);
+    const url = `/api/dashboard/${brand ? "tiktok-ads" : "google-ads"}?companyId=${encodeURIComponent(companyId)}`, read = async (r: Response) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw Error(d.error || "Não foi possível concluir agora."); return d; };
+    return { brand, url, get: (view, params = {}, signal) => fetch(`${url}&${new URLSearchParams({ view, ...params })}`, { cache: "no-store", signal }).then(read), post: (action, body = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) }).then(read) };
+  }, [companyId, brand]);
 }
 /** Loads one view and offers "reload". The previous answer stays visible while the new one arrives. */
 export function useView<T>(api: Api, view: string, params: Record<string, string> = {}, enabled = true) {

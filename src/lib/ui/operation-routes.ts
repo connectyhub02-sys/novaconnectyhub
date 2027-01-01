@@ -13,6 +13,7 @@ export const operationRoutes: Readonly<Record<string, string>> = {
   "/dashboard/criativos": "/admin/criativos",
   "/dashboard/trafego/meta-ads": "/admin/trafego/meta-ads",
   "/dashboard/trafego/google-ads": "/admin/trafego/google-ads",
+  "/dashboard/trafego/tiktok-ads": "/admin/trafego/tiktok-ads",
   "/dashboard/analytics": "/admin/analytics",
   "/dashboard/seo": "/admin/seo",
   "/dashboard/google": "/admin/google",

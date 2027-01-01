@@ -7,6 +7,8 @@ export const panelNavigation: Record<string, NavigationDefinition> = {
   "/admin/google": { group: "Divulgação", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/dashboard/google": { group: "Anúncios e resultados", label: "Central Google", aliases: "Google Site Kit Analytics Search Console Ads Merchant Center Shopping AdSense Tag Manager PageSpeed" },
   "/admin/conexoes": { group: "Operação", label: "Conexões", aliases: "Contas conectadas integrações próprias Meta Instagram Facebook TikTok YouTube Google Bing" },
+  "/admin/trafego/tiktok-ads": { group: "Divulgação", label: "TikTok Ads", aliases: "TikTok campanhas anúncios vídeos tráfego pago" },
+  "/dashboard/trafego/tiktok-ads": { group: "Anúncios e resultados", label: "TikTok Ads", aliases: "TikTok campanhas anúncios vídeos tráfego pago" },
   "/dashboard/trafego/google-ads": { group: "Anúncios e resultados", label: "Google Ads", aliases: "Google campanhas anúncios tráfego pago Search Console" },
   "/dashboard/analytics": { group: "Anúncios e resultados", label: "Site e buscas", aliases: "GA4 Analytics visitas visitantes sessões origens" },
   "/dashboard/seo": { group: "Anúncios e resultados", label: "Busca orgânica", aliases: "Google Search Console Bing SEO indexação sitemap" },

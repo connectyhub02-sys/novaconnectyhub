@@ -422,6 +422,19 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
     ],
   },
   {
+    id: "tiktok-business",
+    name: "TikTok para Empresas · anúncios",
+    sector: "Redes sociais",
+    owner: "Administrador da plataforma",
+    description: "Aplicativo da API for Business (TikTok Ads), separado do Login Kit. Cada empresa autoriza a própria conta de anúncios.",
+    tone: "cyan",
+    modules: ["TikTok Ads", "API for Business"],
+    fields: [
+      { label: "TikTok Business App ID", env: "TIKTOK_BUSINESS_APP_ID", kind: "identifier", requirement: "required", help: "App ID em business-api.tiktok.com. Retorno HTTPS: domínio da aplicação + /api/dashboard/social/tiktok-business/callback." },
+      { label: "TikTok Business Secret", env: "TIKTOK_BUSINESS_APP_SECRET", kind: "secret", requirement: "required", help: "Secret do mesmo aplicativo; permanece criptografado no servidor." },
+    ],
+  },
+  {
     id: "google-ads",
     name: "App ConnectyHub Google",
     sector: "OAuth guiado Google",

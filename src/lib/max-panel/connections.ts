@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export type State = "conectada" | "aguardando" | "reconectar" | "com erro" | "desconectada" | "nunca configurada" | "em preparação";
 type Row = Record<string, unknown> & { organization_id: string };
-export type ConnectionRows = Record<"numbers" | "official" | "integrations" | "services" | "links" | "agenda" | "bing" | "social" | "payments" | "pixels", Row[]>;
+export type ConnectionRows = Record<"numbers" | "official" | "integrations" | "services" | "links" | "agenda" | "bing" | "social" | "payments" | "pixels", Row[]> & { tiktokAds?: Row[] };
 type Item = { id: string; name: string; state: State; account?: string; checkedAt?: string; note?: string };
 
 const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 160) : undefined);
@@ -24,7 +24,7 @@ const socials = { youtube: "YouTube", tiktok: "TikTok", threads: "Threads", link
 const payments = { asaas: "Asaas", mercado_pago: "Mercado Pago", pagbank: "PagBank" } as const;
 
 export function companyConnections(organizationId: string, all: ConnectionRows): Item[] {
-  const of = (key: keyof ConnectionRows) => all[key].filter(r => r.organization_id === organizationId);
+  const of = (key: keyof ConnectionRows) => (all[key] ?? []).filter(r => r.organization_id === organizationId);
   const numbers = of("numbers").filter(n => n.status !== "archived");
   const meta = of("integrations").find(r => r.provider_id === "meta-ads"), google = of("integrations").find(r => r.provider_id === "google-growth");
   const metaData = record(meta?.metadata), googleData = record(google?.metadata);
@@ -32,7 +32,7 @@ export function companyConnections(organizationId: string, all: ConnectionRows):
   const page = pages.find(p => p.id === metaData.selected_facebook_page_id);
   const part = (id: string, name: string, chosen: unknown, missing: string): Item => !google ? never(id, name) : stateOf(google.status) !== "conectada" ? { id, name, state: stateOf(google.status) }
     : chosen ? { id, name, state: "conectada", account: text(chosen) } : { id, name, state: "aguardando", note: missing };
-  const official = of("official")[0], bing = of("bing")[0], agenda = of("agenda"), pixel = of("pixels")[0];
+  const official = of("official")[0], bing = of("bing")[0], tiktokAds = of("tiktokAds")[0], agenda = of("agenda"), pixel = of("pixels")[0];
   return [
     ...(numbers.length ? numbers.map(n => ({ id: "whatsapp", name: "WhatsApp", state: stateOf(n.status), account: [text(n.display_name), text(n.phone_number)].filter(Boolean).join(" · ") })) : [never("whatsapp", "WhatsApp")]),
     from("whatsapp_official", "WhatsApp oficial (Meta)", official, { account: [text(official?.verified_name), text(official?.display_phone)].filter(Boolean).join(" · ") || undefined }),
@@ -52,6 +52,7 @@ export function companyConnections(organizationId: string, all: ConnectionRows):
     }),
     // Only our own operation links a Google calendar: for everyone else it is not something missing.
     ...agenda.map((a): Item => ({ id: "google_agenda", name: "Google Agenda", state: "conectada", account: text(a.account), checkedAt: text(a.connected_at) })),
+    ...(tiktokAds ? [tiktokAds.status !== "connected" || tiktokAds.advertiser_id ? from("tiktok_ads", "TikTok Ads", tiktokAds, { account: text(tiktokAds.advertiser_name), checkedAt: text(tiktokAds.connected_at) }) : { id: "tiktok_ads", name: "TikTok Ads", state: "aguardando" as const, note: "TikTok autorizado; falta escolher a conta de anúncios." }] : []),
     from("bing", "Bing Webmaster", bing, { account: text(bing?.site_url), checkedAt: text(bing?.updated_at) }),
     ...Object.entries(socials).map(([id, name]) => {
       const row = of("social").find(s => s.provider === id), accounts = Array.isArray(row?.accounts) ? row.accounts.map(record) : [];
@@ -76,6 +77,7 @@ const sources: Record<keyof ConnectionRows, [string, string]> = {
   social: ["social_connections", "organization_id,provider,status,accounts,selected_account_id,checked_at"],
   payments: ["sales_catalog_payment_integrations", "organization_id,provider,status,account_label,connected_at,last_error"],
   pixels: ["meta_pixel_connections", "organization_id,pixel_name,enabled"],
+  tiktokAds: ["tiktok_ads_connections", "organization_id,status,advertiser_id,advertiser_name,connected_at"],
 };
 
 export async function maxConnections(client: SupabaseClient, organizationId?: string) {

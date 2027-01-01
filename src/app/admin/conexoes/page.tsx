@@ -9,6 +9,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { AccountTile, SocialAccountsConsole } from "@/components/connectyhub-os/social-accounts-console";
+import { tiktokAdsConnection } from "@/lib/tiktok-ads/connection";
 import { ClientIntegrationsConsole } from "@/components/connectyhub-os/client-integrations-console";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function ConnectionsPage({searchParams}:{searchParams:Promi
     searchParams,
     loadGoogleGuidedOAuthConfig({ client }).then(() => true, () => false),
   ]);
-  const overview = await socialAccountsOverview(access.client, access.organizationId, access.canManage);
+  const [overview, tiktokAds] = await Promise.all([socialAccountsOverview(access.client, access.organizationId, access.canManage), tiktokAdsConnection(access.organizationId, client)]);
   return <ConnectyShell mode="admin" activeHref="/admin/conexoes" isPlatformAdmin userAvatarUrl={workspace.profile.avatarUrl} userLabel={workspace.profile.email ?? undefined}>
     <ClientIntegrationsConsole
       state={hubState}
@@ -35,7 +36,8 @@ export default async function ConnectionsPage({searchParams}:{searchParams:Promi
       googleAvailable={googleAvailable}
       social={<>
         <SocialAccountsConsole embedded cardsOnly overview={overview} companyId={access.organizationId} shell="admin" outcome={outcome}/>
-        <AccountTile brands={["tiktok"]} name="TikTok para empresas" tone="attention" status="Em análise no TikTok" account="Comentários, resultados e anúncios">
+        <AccountTile brands={["tiktok"]} name="TikTok para empresas" tone={tiktokAds.connected ? "ok" : "attention"} status={tiktokAds.connected ? "Anúncios conectados" : "Anúncios aprovados, falta conectar"} account={tiktokAds.advertisers.find(a => a.id === tiktokAds.selected)?.name ?? "Comentários e resultados em análise no TikTok"}>
+          <Link href="/admin/trafego/tiktok-ads" className="inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-[13px] font-semibold text-white hover:bg-blue-700">{tiktokAds.connected ? "Abrir TikTok Ads" : "Conectar TikTok Ads"}</Link>
           <Link href="/admin/conexoes/tiktok-empresas" className="inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50">Ver demonstração</Link>
         </AccountTile>
       </>}

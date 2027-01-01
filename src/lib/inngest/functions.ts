@@ -905,6 +905,12 @@ export const functions = [
     leads:await step.run("import-google-leads",async()=>{const {importAllGoogleLeads}=await import("@/lib/google-ads/leads");return importAllGoogleLeads(createServiceClient());}),
     sales:await step.run("match-google-sales",async()=>{const {runGoogleSales}=await import("@/lib/google-ads/conversions");return runGoogleSales(createServiceClient());}),
   })),
+  inngest.createFunction({id:"connectyhub-tiktok-ads-alerts",name:"TikTok Ads: avisos automáticos",retries:0,concurrency:{limit:1},triggers:[{cron:"25 11,15,19,23 * * *"}]},async({step})=>step.run("check-tiktok-ads-alerts",async()=>{const {runTikTokAlerts}=await import("@/lib/tiktok-ads/automation");return runTikTokAlerts(createServiceClient());})),
+  inngest.createFunction({id:"connectyhub-tiktok-ads-rules",name:"TikTok Ads: regras, relatórios e leads",retries:0,concurrency:{limit:1},triggers:[{cron:"47 * * * *"}]},async({step})=>({
+    reports:await step.run("queue-tiktok-ads-reports",async()=>{const {sendTikTokReports}=await import("@/lib/tiktok-ads/automation");return sendTikTokReports(createServiceClient());}),
+    rules:await step.run("run-tiktok-ads-rules",async()=>{const {runTikTokRules}=await import("@/lib/tiktok-ads/automation");return runTikTokRules(createServiceClient());}),
+    leads:await step.run("import-tiktok-leads",async()=>{const {runTikTokLeads}=await import("@/lib/tiktok-ads/automation");return runTikTokLeads(createServiceClient());}),
+  })),
   intelligenceBatchFunction,
   intelligenceRetention,
   inngest.createFunction({id:"connectyhub-orkesio-webhooks",name:"Orkesio: webhook assinado em cada número",retries:0,concurrency:{limit:1},triggers:[{cron:"*/30 * * * *"},{event:"connectyhub/orkesio.webhooks.ensure"}]},async({step})=>step.run("ensure-orkesio-webhooks",async()=>{const {ensureOrkesioWebhooks}=await import("@/lib/orkesio/webhook-provisioning");return ensureOrkesioWebhooks(createServiceClient());})),

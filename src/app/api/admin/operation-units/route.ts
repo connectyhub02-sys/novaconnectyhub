@@ -16,7 +16,8 @@ export async function GET() {
   const access = await requirePlatformAdmin();
   if (access instanceof Response) return access;
   const [units, current] = await Promise.all([listOperationUnits(), selectedOperationUnit()]);
-  return NextResponse.json({ currentId: current.id, companies: units.map(option) }, { headers });
+  // The Google Agenda demonstration exists only for Google's review; it never makes the company choice appear in the menu.
+  return NextResponse.json({ currentId: current.id, companies: units.filter(u => u.id === current.id || !u.slug.includes("google-agenda-demo")).map(option) }, { headers });
 }
 
 export async function POST(request: Request) {

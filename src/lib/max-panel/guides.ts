@@ -60,6 +60,14 @@ Campanha nova: a proposta nasce em Criar anúncio ou por meta_campaign; POST /ap
 IA: quote mostra o custo em créditos; generate {requestId:"$uuid"} cobra.`,
   },
   {
+    name: "TikTok Ads", words: "tiktok tik tok video videos campanha campanhas verba anuncio trafego comentario lead",
+    routes: ["/api/dashboard/tiktok-ads"],
+    text: `Leia: GET /api/dashboard/tiktok-ads params view e, quando couber, since, until (AAAA-MM-DD), campaign, group. view=connection (conta ligada), overview (gasto, resultados, vídeo, saldo), manager (level=campaign|ad_group|ad), breakdown (by=age|gender|province_id|platform|placement), spend (campaign: verba exata), review (ad: por que foi reprovado), comments, leads, drafts, rules, alerts, reports, workspace (números de WhatsApp e produtos), identities (perfis que assinam), posts (identity), forms, pixels, regions (lugares e ids).
+Mudar é POST {action, ...}. pausar: status {level, ids, status:"PAUSED"}. ativar: status {level, ids, status:"ENABLED", confirmed:{"id": verba lida em spend}}. budget {level: campaign|ad_group, id, daily, confirmedDaily igual a daily}; mínimo 50 na campanha e 20 no grupo. remove {level, ids, agree:true} não tem volta.
+Campanha nova: ai_quote {goal, kind: whatsapp|site|form, url, daily, identityId} mostra o custo; ai_generate {id:"$uuid", agree:true, mesmos campos} cobra e devolve plan, com roteiro de vídeo em script. plan: {kind, name, daily, days (0 = até pausar), ages, gender, places:[{id,name}], url, siteGoal: visit|click|convert, whatsappId, formId, identityId, media:[{kind: post|library, id, name}], texts}. draft_save {id, plan}. check {id, plan} confere. publish {id, plan, confirmedDaily igual a plan.daily} põe no ar. Todo anúncio precisa de um perfil do TikTok ligado à conta e de um vídeo. Pergunte sempre se é para publicar agora ou deixar em rascunho.
+Comentários dos anúncios: comment_suggest {id}, comment_reply {id, text até 150 letras}, comment_hide {id, hidden}. Regras: rule_save {name, enabled, agree, config:{level, action, days, conditions:[{metric, op, value}], percent, limit}}; rule_toggle {id, enabled, agree}. Leads: leads_enable {enabled}, leads_import. Conectar a conta é com o dono, no navegador.`,
+  },
+  {
     name: "Google Ads", words: "google adwords pesquisa palavra chave campanha campanhas verba lance anuncio trafego conversao",
     routes: ["/api/dashboard/google-ads"],
     text: `Leia: GET /api/dashboard/google-ads params view e, quando couber, since, until (AAAA-MM-DD), campaign, group. view=workspace (contas), overview, manager (level=campaign|ad_group|keyword|ad), spend (campaign: verba exata), settings (campaign), terms, drafts, templates, rules, recommendations, history, conversions. A conta tem limite diário de consultas: leia só o necessário.

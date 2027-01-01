@@ -4055,6 +4055,14 @@
    ]
   }
  },
+ "/api/dashboard/social/tiktok-business/callback": {
+  "GET": {
+   "params": [
+    "state",
+    "auth_code"
+   ]
+  }
+ },
  "/api/dashboard/social/uploads": {
   "GET": {},
   "POST": {
@@ -4108,6 +4116,127 @@
      "file"
     ],
     "fields": []
+   }
+  }
+ },
+ "/api/dashboard/tiktok-ads": {
+  "GET": {
+   "params": [
+    "view",
+    "since",
+    "until",
+    "campaign",
+    "level",
+    "group",
+    "by",
+    "ad",
+    "identity",
+    "cursor"
+   ],
+   "actions": {
+    "connection": [],
+    "workspace": [],
+    "drafts": [],
+    "alerts": [],
+    "rules": [],
+    "reports": [],
+    "leads": [],
+    "overview": [],
+    "manager": [],
+    "breakdown": [],
+    "spend": [],
+    "review": [],
+    "comments": [],
+    "identities": [],
+    "posts": [],
+    "forms": [],
+    "pixels": [],
+    "regions": []
+   }
+  },
+  "POST": {
+   "fields": [
+    "id"
+   ],
+   "actions": {
+    "connect": [
+     "shell"
+    ],
+    "select_account": [],
+    "disconnect": [
+     "agree"
+    ],
+    "draft_archive": [],
+    "alerts_read": [],
+    "alerts_save": [
+     "settings"
+    ],
+    "report_save": [
+     "*"
+    ],
+    "ai_quote": [
+     "*"
+    ],
+    "ai_generate": [
+     "agree",
+     "*"
+    ],
+    "analysis_quote": [
+     "since",
+     "until"
+    ],
+    "analysis": [
+     "agree",
+     "since",
+     "until"
+    ],
+    "draft_save": [
+     "plan"
+    ],
+    "check": [
+     "plan"
+    ],
+    "publish": [
+     "plan",
+     "confirmedDaily"
+    ],
+    "status": [
+     "level",
+     "ids",
+     "confirmed"
+    ],
+    "remove": [
+     "level",
+     "ids",
+     "agree"
+    ],
+    "budget": [
+     "level",
+     "daily",
+     "confirmedDaily"
+    ],
+    "rule_preview": [
+     "*"
+    ],
+    "rule_save": [
+     "*"
+    ],
+    "rule_toggle": [
+     "enabled",
+     "archive",
+     "agree"
+    ],
+    "comment_reply": [
+     "text"
+    ],
+    "comment_suggest": [],
+    "comment_hide": [
+     "hidden"
+    ],
+    "leads_enable": [
+     "enabled"
+    ],
+    "leads_import": []
    }
   }
  },

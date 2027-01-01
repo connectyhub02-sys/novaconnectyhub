@@ -79,6 +79,7 @@ import {
   Share2,
   Store,
   Link2,
+  PlaySquare,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -193,6 +194,8 @@ const adminSections: NavSection[] = [
       { label: "Meta Ads",    href: "/admin/trafego/meta-ads",   icon: Megaphone, tone: "fuchsia" },
       { label: "Meta e WhatsApp oficial", href: "/admin/meta", icon: MessageCircle, tone: "teal" },
       { label: "Google Ads",  href: "/admin/trafego/google-ads", icon: Search, tone: "blue" },
+      // The client menu gets it when the real account of the head office is proven.
+      { label: "TikTok Ads",  href: "/admin/trafego/tiktok-ads", icon: PlaySquare, tone: "blue" },
       { label: "Central Google", href: "/admin/google", icon: Search, tone: "blue" },
       { label: "Analytics do site", href: "/admin/analytics", icon: BarChart3, tone: "blue" },
       { label: "Busca orgânica", href: "/admin/seo", icon: Search, tone: "blue" },
@@ -1914,7 +1917,7 @@ const navIconByPath: Record<string, LucideIcon> = {
   "/dashboard/whatsapp": Bot, "/dashboard/atendimento": MessageCircle, "/dashboard/agenda": CalendarDays,
   "/dashboard/links": ClipboardList, "/dashboard/loja": Store, "/dashboard/campanhas-comerciais": BadgePercent, "/dashboard/produtos": Handshake, "/dashboard/produtos-connectyhub": ShoppingBag,
   "/dashboard/redes-sociais/desempenho": Share2, "/dashboard/redes-sociais/publicacoes": CalendarRange, "/dashboard/redes-sociais/calendario": CalendarRange, "/dashboard/redes-sociais/biblioteca": Images,
-  "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/google": Globe,
+  "/dashboard/trafego/meta-ads": Megaphone, "/dashboard/trafego/google-ads": MousePointerClick, "/dashboard/trafego/tiktok-ads": PlaySquare, "/dashboard/google": Globe,
   "/dashboard/analytics": BarChart3, "/dashboard/seo": Search, "/dashboard/automacoes": Zap,
   "/dashboard/infraestrutura": Server, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
 };
