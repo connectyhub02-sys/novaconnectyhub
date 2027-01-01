@@ -13,6 +13,7 @@ import { answerComment } from "@/lib/tiktok-ads/comments";
 import { parseCsv, parseLeads } from "@/lib/tiktok-ads/lead-file";
 import { readManager } from "@/lib/tiktok-ads/manager";
 import { dayWindows, emptyVideo, stateOf, type ManagerRow } from "@/lib/tiktok-ads/model";
+import { operationNavigation } from "@/lib/ui/panel-navigation";
 import { adBody, groupBody, normalizePlan, planProblems } from "@/lib/tiktok-ads/plan";
 import { publishCampaign } from "@/lib/tiktok-ads/publish";
 
@@ -147,4 +148,11 @@ describe("leads", () => {
       expect((await db.query("select has_table_privilege('authenticated','tiktok_ads_connections','SELECT') a,has_table_privilege('anon','tiktok_ads_leads','SELECT') b,has_function_privilege('authenticated','import_tiktok_ads_lead(uuid,text,text,text,text,text,timestamptz,jsonb)','EXECUTE') c")).rows[0]).toEqual({ a: false, b: false, c: false });
     } finally { await db.close(); }
   }, 300000);
+});
+describe("menu", () => {
+  it("shows TikTok Ads once at the head office, beside Google Ads, and not to clients", () => {
+    const i = (href: string) => ({ href, label: href }), client = [{ label: "x", items: [i("/dashboard/trafego/google-ads"), i("/dashboard/analytics")] }], admin = [{ label: "y", items: [i("/admin/trafego/google-ads"), i("/admin/trafego/tiktok-ads")] }];
+    const all = operationNavigation(client, admin).flatMap(s => s.items.map(x => x.href)); expect(all.slice(0, 2)).toEqual(["/admin/trafego/google-ads", "/admin/trafego/tiktok-ads"]); expect(all.filter(h => h.includes("tiktok-ads"))).toHaveLength(1);
+    expect(operationNavigation([{ label: "x", items: [...client[0].items, i("/dashboard/trafego/tiktok-ads")] }], admin).flatMap(s => s.items).filter(x => x.href.includes("tiktok-ads"))).toHaveLength(1);
+  });
 });

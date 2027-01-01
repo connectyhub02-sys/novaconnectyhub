@@ -36,7 +36,9 @@ describe("Operação própria",()=>{
       expect(searchable).not.toContain(path);
     }
     expect(searchable.filter(h=>h==="/admin/infrastructure")).toHaveLength(1);
-    expect(admin.slice(0,client.length)).toEqual(client.map(group=>({
+    // TikTok Ads is a head office pilot: until clients get it, it is the only tool without a mirror.
+    const pilot="/admin/trafego/tiktok-ads"; expect(admin.slice(0,client.length).flatMap(g=>g.items).filter(i=>i.href===pilot)).toHaveLength(1);
+    expect(admin.slice(0,client.length).map(g=>({...g,items:g.items.filter(i=>i.href!==pilot)}))).toEqual(client.map(group=>({
       label:clientSectionLabel(group.label), items:group.items.filter(item=>!clientOnly.includes(item.href)).map(item=>({...item,label:item.href==="/dashboard/loja"?"Site e páginas":item.label,href:operationHref(item.href)})),
     })));
     expect(admin[client.length].label).toBe("Administração da plataforma");

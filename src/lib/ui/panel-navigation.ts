@@ -409,6 +409,10 @@ export function operationNavigation<T extends { href: string; label: string }>(
   const accounts = mirrored.find(section => section.items.some(i => i.href === "/admin/conexoes"));
   const social = admin.flatMap(s => s.items).find(i => i.href === "/admin/meta/social");
   if (accounts && social) accounts.items.push(social);
+  // Still a head office pilot: clients do not list it, so there is nothing to mirror. Goes beside Google Ads.
+  const tiktok = admin.flatMap(s => s.items).find(i => i.href === "/admin/trafego/tiktok-ads");
+  const ads = mirrored.find(section => section.items.some(i => i.href === "/admin/trafego/google-ads"));
+  if (ads && tiktok && !ads.items.some(i => i.href === tiktok.href)) ads.items.splice(ads.items.findIndex(i => i.href === "/admin/trafego/google-ads") + 1, 0, tiktok);
   return [...mirrored, ...management];
 }
 
