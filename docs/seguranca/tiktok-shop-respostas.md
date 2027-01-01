@@ -38,7 +38,7 @@ Conferido no servidor e no código em 01/01/2027.
 | Política interna de proteção de dados? | Sim | Covered by section 8 of the attached policy, reviewed yearly. | Após aprovar a política |
 | Ajuda a excluir, atualizar ou fornecer dados? | Sim | — | Sim |
 | Política de privacidade atualizada? | Sim | https://www.connectyhub.com.br/privacidade | Após incluir TikTok Shop e o item 8 |
-| Encarregado de dados (DPO)? | **Falta confirmar a pessoa** (sugestão: o titular, com o e-mail público de contato) | — | — |
+| Encarregado de dados (DPO)? | Sim: Magno, titular (confirmado em 01/01/2027) | connectyhub02@gmail.com | Sim |
 | Processo para avisar violações? | Sim | — | Após aprovar a política |
 | Exclui os dados ao fim do contrato? | Sim | Data received from TikTok Shop is deleted within 30 days after disconnection or contract end, except records required by law. Backups expire after about seven days. | A exclusão precisa ser programada na integração |
 | Certificação ISO ou SOC 2? (opcional) | Não | — | Sim |

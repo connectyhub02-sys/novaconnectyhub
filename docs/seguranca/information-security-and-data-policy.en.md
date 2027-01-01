@@ -1,7 +1,7 @@
 # Information Security and Data Protection Policy — ConnectyHub
 
 **Status:** draft dated January 1, 2027. It takes effect only after approval by the company owner.
-**Policy owner:** ConnectyHub company owner. **Data protection contact:** [to be defined].
+**Policy owner:** ConnectyHub company owner. **Data protection contact:** Magno, ConnectyHub company owner, connectyhub02@gmail.com.
 **Review:** yearly, and after any serious incident.
 
 This policy covers the platform, the server, backups, work computers, and every person or tool with access to customer data.

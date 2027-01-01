@@ -1,7 +1,7 @@
 # Política de Segurança da Informação e Proteção de Dados — ConnectyHub
 
 **Situação:** rascunho de 01/01/2027. Só passa a valer depois da aprovação do titular.
-**Responsável pela política:** titular da ConnectyHub. **Encarregado de dados:** [a definir].
+**Responsável pela política:** titular da ConnectyHub. **Encarregado de dados:** Magno, titular da ConnectyHub, connectyhub02@gmail.com.
 **Revisão:** uma vez por ano e depois de qualquer incidente grave.
 
 Vale para a plataforma, o servidor, as cópias de segurança, os computadores de trabalho e toda pessoa ou ferramenta com acesso a dados de clientes.
