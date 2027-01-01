@@ -8,6 +8,7 @@ import { emptyMetrics } from "@/lib/google-ads/model";
 import { ruleTargets } from "@/lib/google-ads/automation-model";
 import { changeBudget, setStatus } from "@/lib/tiktok-ads/actions";
 import { findAlerts, readAlertSettings, ruleExamples } from "@/lib/tiktok-ads/automation-model";
+import { readIdentities, readPosts } from "@/lib/tiktok-ads/assets";
 import { callTikTok, TikTokAdsError, tiktokContext } from "@/lib/tiktok-ads/client";
 import { answerComment } from "@/lib/tiktok-ads/comments";
 import { parseCsv, parseLeads } from "@/lib/tiktok-ads/lead-file";
@@ -148,6 +149,13 @@ describe("leads", () => {
       expect((await db.query("select has_table_privilege('authenticated','tiktok_ads_connections','SELECT') a,has_table_privilege('anon','tiktok_ads_leads','SELECT') b,has_function_privilege('authenticated','import_tiktok_ads_lead(uuid,text,text,text,text,text,timestamptz,jsonb)','EXECUTE') c")).rows[0]).toEqual({ a: false, b: false, c: false });
     } finally { await db.close(); }
   }, 300000);
+});
+describe("profiles and posts", () => {
+  it("lists a repeated profile once and blocks only the videos that are not public", async () => {
+    const same = { identity_id: "i", identity_type: "TT_USER", display_name: "Loja", available_status: "AVAILABLE" }, post = (item_id: string, status: string) => ({ item_id, status, text: "x", item_type: "VIDEO", video_info: { duration: 77.4 } });
+    fakeTikTok({ "identity/get": () => ({ identity_list: [same, same] }), "identity/video/get": () => ({ video_list: [post("1", "ITEM_STATUS_HESITATE_RECOMMEND"), post("2", "ITEM_STATUS_ONLY_AUTHOR_SEE"), post("3", "STATUS_ONLY_FRIEND_SEE")], has_more: false }) });
+    const ctx = ctxOf(fakeDb().client); expect(await readIdentities(ctx)).toHaveLength(1); expect((await readPosts(ctx, "i")).posts.map(p => p.problem)).toEqual([null, "Este vídeo está privado no TikTok", "Só amigos veem este vídeo"]);
+  });
 });
 describe("menu", () => {
   it("shows TikTok Ads once at the head office, beside Google Ads, and not to clients", () => {
