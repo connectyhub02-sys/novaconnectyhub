@@ -18,7 +18,7 @@ export type GroupRequest={action:string;query?:string;groupId?:string;members?:u
 const ref=({network,id,accountId}:Ref)=>({network,id,accountId});
 const dateBR=(s:string)=>Number.isFinite(Date.parse(s))?new Date(s).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'}):'';
 const label=(e:Entry)=>(e.title||e.caption).slice(0,180);
-const networks=['facebook','instagram','youtube','tiktok','threads','x','linkedin'] as const;
+const networks=['facebook','instagram','youtube','tiktok','threads','linkedin'] as const;
 async function bounded<T>(job:Promise<T>,ms:number){
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{return await Promise.race([job,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),ms)})])}

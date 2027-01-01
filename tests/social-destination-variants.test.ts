@@ -25,15 +25,15 @@ function fixture(raw: unknown = draft) {
 }
 const reviewed = [{ target: 'youtube', accountId: 'channel', connectionId: 'connection' }, { target: 'facebook', accountId: 'page', connectionId: null }];
 afterEach(()=>vi.unstubAllEnvs());
-it('blocks X drafts and approval in the customer shell before media access or queue insertion',async()=>{
+it('blocks X drafts and approval before media access or queue insertion',async()=>{
   vi.stubEnv('X_ADMIN_ORGANIZATION_ID','own');vi.stubEnv('X_OAUTH_ENABLED','true');vi.stubEnv('X_API_CONSUMPTION_ENABLED','true');
   const raw={...draft,targets:['x'],mediaIds:{},caption:'Teste'};
   const f=fixture(raw);
-  await expect(f.mod.saveSocialDraft(f.client,'own','actor',raw)).rejects.toThrow('exclusivo');
-  await expect(f.mod.approveSocialPost(f.client,'own','actor','post',1,null,[],'client')).rejects.toThrow('exclusivo');
+  await expect(f.mod.saveSocialDraft(f.client,'own','actor',raw)).rejects.toThrow('saiu da plataforma');
+  await expect(f.mod.approveSocialPost(f.client,'own','actor','post',1,null,[],'client')).rejects.toThrow('saiu da plataforma');
   expect(f.media).not.toHaveBeenCalled();expect(f.rpc).not.toHaveBeenCalled();
-  expect(await f.mod.reviewSocialDestinations(f.client,'own','post','admin')).toMatchObject([{target:'x',accountId:'channel'}]);
-  await expect(f.mod.reviewSocialDestinations(f.client,'customer','post','admin')).rejects.toThrow('exclusivo');
+  await expect(f.mod.reviewSocialDestinations(f.client,'own','post','admin')).rejects.toThrow('saiu da plataforma');
+  await expect(f.mod.reviewSocialDestinations(f.client,'customer','post','admin')).rejects.toThrow('saiu da plataforma');
 });
 it('approves the horizontal original for YouTube and the vertical cut for Facebook', async () => {
   const f = fixture();

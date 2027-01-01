@@ -6,7 +6,10 @@ export type CommentAutomation = {
   enabled: boolean;
   platform: "instagram" | "facebook";
   trigger: "keyword" | "any_comment";
+  /** What the post asked people to write. The AI understands the same request said in any other way. */
   keywords: string[];
+  /** What the person gets, in the owner's words. It tells a real request from a comment that only looks like one. */
+  offer: string;
   postIds: string[];
   action: "private_message" | "public_ai";
   text: string;
@@ -72,6 +75,7 @@ export function normalizeSocialAutomations(
           .map((value) => text(value, 80))
           .filter(Boolean)
           .slice(0, 20),
+        offer: text(item.offer, 300),
         postIds: (Array.isArray(item.postIds) ? item.postIds : [])
           .map((value) => text(value, 100))
           .filter(Boolean)
@@ -122,45 +126,41 @@ export function normalizeSocialAutomations(
   };
   return { version: 1, rules, followUp };
 }
-export function matchCommentAutomation(
-  config: unknown,
-  input: {
-    channel: MetaSocialChannel;
-    text: string | null;
-    postId: string | null;
-    /** Facebook knows the same video by more than one number. */
-    postAliases?: string[];
-  },
-) {
-  if (!input.channel.endsWith("comments")) return null;
+type CommentInput = {
+  channel: MetaSocialChannel;
+  text: string | null;
+  postId: string | null;
+  /** Facebook knows the same video by more than one number. */
+  postAliases?: string[];
+};
+function rulesFor(config: unknown, input: CommentInput) {
+  if (!input.channel.endsWith("comments")) return [];
   const post = [input.postId, ...(input.postAliases ?? [])];
-  const normalizedText = fold(input.text || "");
-  const matches = normalizeSocialAutomations(config).rules.filter(
-    (rule) =>
-      rule.enabled &&
-      input.channel.startsWith(rule.platform) &&
-      (!rule.postIds.length ||
-        rule.postIds.some((id) => post.includes(id))) &&
-      (rule.trigger === "any_comment" ||
-        rule.keywords.some((keyword) => {
-          const needle = fold(keyword);
-          if (!needle) return false;
-          for (
-            let index = normalizedText.indexOf(needle);
-            index >= 0;
-            index = normalizedText.indexOf(needle, index + 1)
-          ) {
-            const before = normalizedText[index - 1] || " ";
-            const after = normalizedText[index + needle.length] || " ";
-            if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after))
-              return true;
-          }
-          return false;
-        })),
-  );
+  return normalizeSocialAutomations(config)
+    .rules.filter(
+      (rule) =>
+        rule.enabled &&
+        input.channel.startsWith(rule.platform) &&
+        (!rule.postIds.length || rule.postIds.some((id) => post.includes(id))),
+    )
+    .sort((a, b) => commentRuleRank(b) - commentRuleRank(a));
+}
+/** What is certain without asking the AI: the comment is exactly what the post asked for, or the rule takes any comment. */
+export function matchCommentAutomation(config: unknown, input: CommentInput) {
+  const said = bare(input.text || "");
   return (
-    matches.sort((a, b) => commentRuleRank(b) - commentRuleRank(a))[0] ?? null
+    rulesFor(config, input).find(
+      (rule) =>
+        rule.trigger === "any_comment" ||
+        (Boolean(said) && rule.keywords.some((keyword) => bare(keyword) === said)),
+    ) ?? null
   );
+}
+/** Rules waiting for a request, for the AI to read the comment against. */
+export function requestAutomations(config: unknown, input: CommentInput) {
+  return input.text?.trim()
+    ? rulesFor(config, input).filter((rule) => rule.trigger === "keyword")
+    : [];
 }
 /** One comment gets one treatment: a word first, then the publication, then what sends something, and the network's normal answer last. */
 export const commentRuleRank = (rule: CommentAutomation) =>
@@ -168,6 +168,8 @@ export const commentRuleRank = (rule: CommentAutomation) =>
 /** The normal answer of a whole network, set in Redes sociais > Comentários > Resposta automática. */
 export const isNetworkRule = (rule: CommentAutomation) =>
   rule.trigger === "any_comment" && rule.action === "public_ai" && !rule.postIds.length;
+/** Only the words: "Eu quero!!! 🙏" and "eu quero" are the same comment. */
+const bare = (value: string) => fold(value.replace(/[^\p{L}\p{N}\s]/gu, " "));
 function fold(value: string) {
   return value
     .normalize("NFD")

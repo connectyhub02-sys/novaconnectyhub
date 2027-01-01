@@ -43,6 +43,8 @@ import type { SocialUploadView } from '@/lib/social/upload-policy';
 import type { SocialDestinationAccountSummary } from '@/lib/social/publishing';
 import type { WhatsappPublishingOverview } from '@/lib/social/whatsapp-delivery';
 import { extraNames, type WhatsappChoice } from '@/lib/social/whatsapp-extra';
+import { FormattedTextarea } from './formatted-textarea';
+import { textStyle } from '@/lib/social/text-format';
 import { useWhatsappPlaces, WhatsappExtraEditor, WhatsappPlacePicker } from './whatsapp-places';
 import {
   clearPendingUpload,
@@ -672,7 +674,7 @@ export function SocialVideoStudioComposer({
 
   const selectAllAvailableTargets = () => {
     if (data?.threadsReview) { onChangeDraft({targets:["threads"]}); return; }
-    const next: Target[] = ['youtube', ...(['tiktok','threads','x','linkedin'] as const).filter(p=>socialNetworkVisible(p,shell)&&data?.accounts?.[p]?.availability?.enabled)];
+    const next: Target[] = ['youtube', ...(['tiktok','threads','x','linkedin'] as const).filter(p=>socialNetworkVisible(p)&&data?.accounts?.[p]?.availability?.enabled)];
     if (!data?.metaPaused) {
       next.push('instagram', 'instagram_story', 'facebook', 'facebook_story');
     }
@@ -1233,7 +1235,7 @@ export function SocialVideoStudioComposer({
                       disabled: false,
                       pills: null as Array<{ target: Target; label: string; active: boolean }> | null,
                     },
-                  ]).filter(item => data?.threadsReview ? item.id === "threads" : socialNetworkVisible(item.id, shell) && !item.account?.availability?.paused).map(item => {
+                  ]).filter(item => data?.threadsReview ? item.id === "threads" : socialNetworkVisible(item.id) && !item.account?.availability?.paused).map(item => {
                     const statusBadge = item.disabled
                       ? { text: 'Em breve · aguardando liberação', tone: 'text-amber-700 bg-amber-50' }
                       : item.id === 'whatsapp'
@@ -1368,14 +1370,15 @@ export function SocialVideoStudioComposer({
                     <InfoHint text="Texto principal da legenda no TikTok, Instagram e Facebook, e campo de descrição do vídeo no YouTube." />
                   </label>
                   <div className="overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-[#2F5BEA] focus-within:ring-2 focus-within:ring-[#2F5BEA]/20">
-                    <textarea
+                    <FormattedTextarea
+                      plain
+                      style={textStyle(draft.targets)}
                       id="publication-caption"
                       rows={4}
                       maxLength={5000}
                       placeholder="Escreva a legenda do seu vídeo…"
                       value={draft.caption}
-                      onChange={e => onChangeDraft({ caption: e.target.value })}
-                      className="w-full resize-y border-0 bg-transparent px-3.5 py-2.5 text-sm text-[#101828] placeholder:text-slate-400 focus:outline-none"
+                      onChange={caption => onChangeDraft({ caption })}
                     />
                     <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-500">
                       <button
@@ -1906,14 +1909,15 @@ export function SocialVideoStudioComposer({
                             <SocialBrandMark brand={t} size={16} />
                             <span>Legenda específica para {networkShortNames[t]}</span>
                           </label>
-                          <textarea
+                          <FormattedTextarea
+                            style={textStyle([t])}
+                            aria-label={`Legenda específica para ${networkShortNames[t]}`}
                             rows={2}
-                            className={inputClass}
                             placeholder="Deixe vazio para usar a descrição principal + hashtags"
                             value={draft.captions[t] ?? ''}
-                            onChange={e => {
+                            onChange={text => {
                               const captions = { ...draft.captions };
-                              if (e.target.value) captions[t] = e.target.value;
+                              if (text) captions[t] = text;
                               else delete captions[t];
                               onChangeDraft({ captions });
                             }}

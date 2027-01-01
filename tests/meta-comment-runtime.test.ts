@@ -5,7 +5,8 @@ import * as automations from "../src/lib/meta/comment-automations";
 import * as channels from "../src/lib/agents/multichannel";
 import * as policy from "../src/lib/meta/social-agent-policy";
 
-function fixture(stale = false, part?: "public") {
+type Intent = { decision: "yes"; index: number; reason: string } | { decision: "no" | "unsure"; reason: string };
+function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, otherwise = false) {
   const rule = automations.normalizeSocialAutomations({
     rules: [
       {
@@ -25,7 +26,9 @@ function fixture(stale = false, part?: "public") {
     channel: "instagram_comments",
     messageId: "message",
     conversationId: "conversation",
-    comment_automation: rule,
+    ...(read
+      ? { comment_intent: { candidates: [{ agentId: "agent", rule: { ...rule, trigger: "keyword", keywords: ["quero"] } }], otherwise: otherwise ? { agentId: "agent", rule: { ...rule, id: "network" } } : null, posts: ["1"] } }
+      : { comment_automation: rule }),
     ...(part ? { comment_automation_part: part } : {}),
   };
   const run = {
@@ -79,6 +82,7 @@ function fixture(stale = false, part?: "public") {
   >("src/lib/meta/social-agent-queue.ts", {
     "./social-scope": { isInternalSocialCompany: async () => false },
     "./comment-automations": automations,
+    "./comment-intent": { readCommentIntent: read },
     "../agents/multichannel": channels,
     "./social-agent-policy": policy,
     "@/lib/billing/trial": { getOrganizationBillingAccess: async () => ({}) },
@@ -128,6 +132,32 @@ describe("comment automation runtime", () => {
     expect(f.generate.mock.calls[0][0].instruction).toMatch(/privado[\s\S]*Convide para seguir/);
     expect(f.guard).toHaveBeenCalledWith(expect.objectContaining({ automationPart: "public" }));
     expect(f.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_approved_reply_text: "Te mandei no direct!" }) }));
+  });
+});
+
+describe("the AI reads what the person meant", () => {
+  const says = (decision: "no" | "unsure") => async () => ({ decision, reason: "lido" });
+  const last = (f: ReturnType<typeof fixture>) => f.writes.at(-1) as { run_status: string; metadata: Record<string, unknown> };
+  it("sends the offer when the comment asks for it in other words", async () => {
+    const f = fixture(false, undefined, async () => ({ decision: "yes", index: 0, reason: "pediu" }));
+    expect(await f.process()).toMatchObject({ status: "completed" });
+    expect(f.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_suggested_reply_text: "Aqui está seu material", comment_automation: expect.objectContaining({ id: "offer" }) }) }));
+  });
+  it("leaves a refusal without answer, or to the normal answer of the network when it is on", async () => {
+    const alone = fixture(false, undefined, says("no"));
+    expect(await alone.process()).toMatchObject({ status: "cancelled", reason: "intent_no" }); expect(alone.dispatch).not.toHaveBeenCalled();
+    const network = fixture(false, undefined, says("no"), true);
+    expect(await network.process()).toMatchObject({ status: "completed" });
+    expect(network.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ comment_automation: expect.objectContaining({ id: "network" }) }) }));
+  });
+  it("sends nothing in doubt, even with the network answer on, and says so", async () => {
+    const f = fixture(false, undefined, says("unsure"), true);
+    expect(await f.process()).toMatchObject({ status: "cancelled", reason: "intent_unsure" });
+    expect(f.dispatch).not.toHaveBeenCalled(); expect(last(f).metadata.social_agent_cancelled_reason).toBe("intent_unsure");
+  });
+  it("sends nothing when the comment could not be read", async () => {
+    const f = fixture(false, undefined, async () => { throw new Error("offline"); }, true);
+    expect(await f.process()).toMatchObject({ status: "failed", reason: "intent_failed" }); expect(f.dispatch).not.toHaveBeenCalled();
   });
 });
 

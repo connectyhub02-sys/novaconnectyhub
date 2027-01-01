@@ -23,7 +23,7 @@ const availability = { loadAgentChannelAvailability: async () => ready };
 const rules = serverModuleHarness<typeof import('@/lib/social/comment-rules')>('src/lib/social/comment-rules.ts', { './comment-agent': agentModule, './comments-model': model, '@/lib/meta/comment-automations': automations, '@/lib/agents/multichannel': { normalizeAgentChannelConfig }, '@/lib/agents/channel-availability-server': availability });
 const rulesOf = (id: string) => automations.normalizeSocialAutomations(agents.find(a => a.id === id)!.metadata.social_automations).rules;
 const enabled = (id: string, channel: 'instagram_comments' | 'facebook_comments') => normalizeAgentChannelConfig(agents.find(a => a.id === id)!.metadata.multichannel_config).channels[channel].enabled;
-const want = { keywords: ['quero'], text: 'Aqui está o catálogo.', buttonTitle: '', buttonUrl: '', publicReply: true, publicText: '', continueWithAgent: false, requireApproval: false };
+const want = { keywords: ['quero'], offer: 'o catálogo', text: 'Aqui está o catálogo.', buttonTitle: '', buttonUrl: '', publicReply: true, publicText: '', continueWithAgent: false, requireApproval: false };
 
 beforeEach(() => { ready = available(); agents = [bia, leo].map(id => ({ id, name: id, status: 'active', updated_at: '1', metadata: { keep: 'isto' } })); });
 
@@ -58,8 +58,8 @@ describe('um comentário, um tratamento', () => {
   const rule = (r: object) => ({ ...want, id: 'x', name: 'x', enabled: true, platform: 'facebook', trigger: 'keyword', postIds: [], action: 'private_message', ...r });
   const config = { rules: [rule({ id: 'rede', trigger: 'any_comment', action: 'public_ai' }), rule({ id: 'video', postIds: ['900'] })] };
   const match = (text: string, extra = {}) => automations.matchCommentAutomation(config, { channel: 'facebook_comments', text, postId: '1_2', ...extra })?.id;
-  it('a palavra naquele vídeo vence; o resto segue a rede; o outro número do vídeo também vale', () => {
-    expect(match('eu quero!', { postAliases: ['900'] })).toBe('video'); expect(match('lindo', { postAliases: ['900'] })).toBe('rede'); expect(match('quero')).toBe('rede');
+  it('a resposta pedida naquele vídeo vence; o resto segue a rede; o outro número do vídeo também vale', () => {
+    expect(match('QUERO!!', { postAliases: ['900'] })).toBe('video'); expect(match('lindo', { postAliases: ['900'] })).toBe('rede'); expect(match('quero')).toBe('rede');
     expect(facebookNumbers('https://www.facebook.com/reel/900/')).toEqual(['900']);
   });
   it('a parte pública não leva a mensagem nem o botão do direct', () => {

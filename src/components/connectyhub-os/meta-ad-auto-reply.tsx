@@ -27,7 +27,7 @@ export function AdAutoReply({ companyId, postId, network, adName }: { companyId?
     fetch(q(agentId), { cache: "no-store" }).then(async r => { const d = await r.json(); if (!r.ok) throw Error(d.error); return d; }).then(d => {
       if (!live) return;
       const cfg = d.config as SocialAutomationsConfig; setConfig(cfg);
-      setRule(cfg.rules.find(x => x.postIds.includes(postId)) ?? { id: ruleId(postId), name: `Anúncio: ${adName}`.slice(0, 80), enabled: true, platform: network, trigger: "any_comment", keywords: [], postIds: [postId],
+      setRule(cfg.rules.find(x => x.postIds.includes(postId)) ?? { id: ruleId(postId), name: `Anúncio: ${adName}`.slice(0, 80), enabled: true, platform: network, trigger: "any_comment", keywords: [], offer: "", postIds: [postId],
         action: "private_message", text: "Oi! Vi seu comentário no nosso anúncio. Te mandei os detalhes por aqui 😊", buttonTitle: "", buttonUrl: "", continueWithAgent: true, requireApproval: false, publicReply: false, publicText: "" });
       setError("");
     }).catch(e => { if (live) setError(e instanceof Error ? e.message : "Falha ao carregar."); });
@@ -55,9 +55,10 @@ export function AdAutoReply({ companyId, postId, network, adName }: { companyId?
       <label className="block"><span className="mb-1 block text-xs font-medium text-slate-700">Agente que responde</span>
         <select value={agentId} onChange={e => setAgentId(e.target.value)} className={field}>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
       <fieldset><legend className="mb-1 text-xs font-medium text-slate-700">Responder quando</legend>
-        <div className="flex gap-2">{([["any_comment", "Qualquer comentário"], ["keyword", "Tiver uma palavra"]] as const).map(([v, l]) =>
+        <div className="flex gap-2">{([["any_comment", "Qualquer comentário"], ["keyword", "Pedir algo"]] as const).map(([v, l]) =>
           <button key={v} type="button" onClick={() => setRule({ ...rule, trigger: v })} className={`rounded-lg border px-3 py-1.5 text-xs ${rule.trigger === v ? "border-blue-600 bg-blue-50 text-blue-800" : "border-slate-300 text-slate-700"}`}>{l}</button>)}</div>
         {rule.trigger === "keyword" && <input value={rule.keywords.join(", ")} onChange={e => setRule({ ...rule, keywords: e.target.value.split(",").map(x => x.trim()).filter(Boolean).slice(0, 20) })} placeholder="preço, valor, quero, info" className={`${field} mt-2`}/>}
+        {rule.trigger === "keyword" && <p className="mt-1 text-xs text-slate-500">Escreva exemplos do pedido. O agente entende o mesmo pedido com outras palavras, e cada leitura usa créditos.</p>}
       </fieldset>
       <fieldset><legend className="mb-1 text-xs font-medium text-slate-700">Como responder</legend>
         <div className="flex gap-2">{([["private_message", "Mensagem no privado"], ["public_ai", "Resposta pública com IA"]] as const).map(([v, l]) =>

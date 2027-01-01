@@ -34,11 +34,11 @@ it("keeps platform-owned connections separate from assisted customer access", as
   await expect(mod.socialAccess("admin", "customer", true)).rejects.toThrow(/workspace/);
 });
 it("denies admin shell to a customer", async () => { await expect(setup().mod.socialAccess("admin")).rejects.toThrow(/administrativo/); });
-it("rejects X reads and writes from the client shell even for a platform administrator", async () => {
+it("rejects X in every panel, even for a platform administrator", async () => {
   for (const admin of [false,true]) for (const write of [false,true]) {
-    await expect(setup(admin).mod.socialAccess("client",undefined,write,"x")).rejects.toThrow(/exclusivo/);
+    await expect(setup(admin).mod.socialAccess("client",undefined,write,"x")).rejects.toThrow(/saiu da plataforma/);
   }
-  expect((await setup(true).mod.socialAccess("admin",undefined,true,"x")).organizationId).toBe("internal");
+  await expect(setup(true).mod.socialAccess("admin",undefined,true,"x")).rejects.toThrow(/saiu da plataforma/);
 });
 it("allows reading but not mutating connections to a non-manager", async () => {
   const { mod } = setup(false, "member"); expect((await mod.socialAccess("client")).canManage).toBe(false);

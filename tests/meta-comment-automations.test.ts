@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   matchCommentAutomation,
+  requestAutomations,
   normalizeSocialAutomations,
   isSocialOptOut,
 } from "../src/lib/meta/comment-automations";
@@ -31,7 +32,7 @@ describe("comment traffic automations", () => {
     expect(
       matchCommentAutomation(config, {
         channel: "instagram_comments",
-        text: "Quero INFORMAÇÃO!",
+        text: "INFORMAÇÃO!! 🙏",
         postId: "post-1",
       })?.id,
     ).toBe("r1");
@@ -57,7 +58,7 @@ describe("comment traffic automations", () => {
       }),
     ).toBeNull();
   });
-  it("uses whole phrases, excludes paused rules, and accepts emojis in any-comment rules", () => {
+  it("is certain only about the exact answer; anything else is read by the AI", () => {
     expect(
       matchCommentAutomation(
         { rules: [rule] },
@@ -73,11 +74,15 @@ describe("comment traffic automations", () => {
         { rules: [rule] },
         {
           channel: "instagram_comments",
-          text: "meu quero-quero, eu quero!",
+          text: "não, eu quero é distância",
           postId: null,
         },
-      )?.id,
-    ).toBe("r1");
+      ),
+    ).toBeNull();
+    for (const text of ["manda pra mim", "não quero", "só quero"])
+      expect(requestAutomations({ rules: [rule] }, { channel: "instagram_comments", text, postId: null }).map((r) => r.id)).toEqual(["r1"]);
+    expect(requestAutomations({ rules: [{ ...rule, enabled: false }] }, { channel: "instagram_comments", text: "manda", postId: null })).toEqual([]);
+    expect(requestAutomations({ rules: [{ ...rule, postIds: ["1"] }] }, { channel: "instagram_comments", text: "manda", postId: "2" })).toEqual([]);
     expect(
       matchCommentAutomation(
         { rules: [{ ...rule, enabled: false }] },

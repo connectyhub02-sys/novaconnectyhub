@@ -20,7 +20,7 @@ const from = (id: string, name: string, row: Row | undefined, more: Partial<Item
 
 export const googleParts = { merchant: "Google Merchant Center", adsense: "Google AdSense", tagmanager: "Google Tag Manager" } as const;
 const links = { drive: "Google Drive", contacts: "Google Contatos", meet: "Google Meet" } as const;
-const socials = { youtube: "YouTube", tiktok: "TikTok", threads: "Threads", x: "X", linkedin: "LinkedIn" } as const;
+const socials = { youtube: "YouTube", tiktok: "TikTok", threads: "Threads", linkedin: "LinkedIn" } as const;
 const payments = { asaas: "Asaas", mercado_pago: "Mercado Pago", pagbank: "PagBank" } as const;
 
 export function companyConnections(organizationId: string, all: ConnectionRows): Item[] {

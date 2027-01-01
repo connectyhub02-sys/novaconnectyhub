@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const q=request.nextUrl.searchParams,shell=q.get('shell');
     if(shell!=='admin'&&shell!=='client') throw Error('Painel inválido.');
     const a=await socialAccess(shell,q.get('companyId'),false,'facebook'); await assertOrganicPublishingAccess(a.client,a.organizationId);
-    const groups=(await readContentGroups(a.client,a.organizationId)).filter(g=>g.members.every(m=>socialNetworkVisible(m.network,shell)));
+    const groups=(await readContentGroups(a.client,a.organizationId)).filter(g=>g.members.every(m=>socialNetworkVisible(m.network)));
     return NextResponse.json({groups:readMetaReviewAccess(a.workspace.user)?groups.filter(g=>g.members.every(m=>m.network==='facebook'||m.network==='instagram')):groups},{headers:{'Cache-Control':'private, no-store'}});
   } catch(e) {return socialFailure(e);}
 }
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     const b=JSON.parse((await boundedBytes(request.body,8000)).toString());
     if(b.shell!=='admin'&&b.shell!=='client')throw Error('Painel inválido.');
     const a=await socialAccess(b.shell,b.companyId,true); await assertOrganicPublishingAccess(a.client,a.organizationId);
-    const visible=(network:string)=>socialNetworkVisible(network,b.shell)&&(!readMetaReviewAccess(a.workspace.user)||network==='facebook'||network==='instagram');
+    const visible=(network:string)=>socialNetworkVisible(network)&&(!readMetaReviewAccess(a.workspace.user)||network==='facebook'||network==='instagram');
     if(b.action==='group'||b.action==='edit'){
       if(!parseContentReferences(b.members).every(m=>visible(m.network))||(b.action==='edit'&&!parseContentReferences(b.expected).every(m=>visible(m.network))))throw Error('Rede indisponível neste painel.');
     }

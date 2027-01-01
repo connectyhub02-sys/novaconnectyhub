@@ -16,7 +16,7 @@ export async function GET(request:NextRequest){try{
   if(shell!=='admin'&&shell!=='client')throw Error('Painel inválido.');
   const a=await socialAccess(shell,query.get('companyId'));
   await assertOrganicPublishingAccess(a.client,a.organizationId);
-  return NextResponse.json(await storedContent(a.client,a.organizationId,n=>socialNetworkVisible(n,shell)),{headers});
+  return NextResponse.json(await storedContent(a.client,a.organizationId,n=>socialNetworkVisible(n)),{headers});
 }catch(error){return socialFailure(error)}}
 /** Looks for new posts now. It only reads the networks: nothing is published, changed or deleted there. */
 export async function POST(request:NextRequest){
@@ -29,7 +29,7 @@ export async function POST(request:NextRequest){
     if(body.network!==undefined&&!isSyncNetwork(body.network))throw Error('Rede inválida.');
     const shell=body.shell,a=await socialAccess(shell,body.companyId,false,body.network);
     await assertOrganicPublishingAccess(a.client,a.organizationId);
-    const networks=(await requestSync(a.client,a.organizationId,body.network?[body.network]:undefined,true)).filter(n=>socialNetworkVisible(n,shell));
+    const networks=(await requestSync(a.client,a.organizationId,body.network?[body.network]:undefined,true)).filter(n=>socialNetworkVisible(n));
     // Posts first, then their numbers: a post found now already comes with its results.
     after(async()=>{await requestStats(a.client,a.organizationId,networks,true).catch(()=>undefined);
       const read=networks.map(n=>syncAccount(a.client,a.organizationId,n).catch(()=>undefined));

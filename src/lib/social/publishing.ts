@@ -127,7 +127,7 @@ export async function publishingOverview(client:SupabaseClient,org:string,shell:
   const ready=connected&&Boolean(row?.selected_account_id&&selected);
   return {
    target:provider,
-   availability:!socialNetworkVisible(provider,shell)?{enabled:false,reason:'X é exclusivo do painel administrativo da ConnectyHub.'}:socialPostingPause(provider,org)?{enabled:false,reason:socialPostingPause(provider,org),paused:true}:socialProviderAvailability(provider,org),
+   availability:!socialNetworkVisible(provider)?{enabled:false,reason:'O X saiu da plataforma.'}:socialPostingPause(provider,org)?{enabled:false,reason:socialPostingPause(provider,org),paused:true}:socialProviderAvailability(provider,org),
    connected,
    ready,
    accountId:selected?.id??null,
@@ -188,7 +188,7 @@ const photoFiles=async(client:SupabaseClient,org:string,draft:SocialDraft)=>{
 const whatsappMediaIds=(draft:SocialDraft)=>[draft.mediaId,...(draft.whatsapp?.gallery??[])];
 export async function saveSocialDraft(client:SupabaseClient,org:string,user:string,raw:unknown,id?:string,revision?:number,shell:SocialShell='client',newId?:string){
  const draft=parseSocialDraft(raw);
- if(draft.targets.some(target=>!socialNetworkVisible(target,shell)))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+ if(draft.targets.some(target=>!socialNetworkVisible(target)))throw Error('O X saiu da plataforma.');
  const paused=draft.targets.map(t=>socialPostingPause(t,org)).find(Boolean);if(paused)throw Error(paused);
  if(draft.targets.includes('x')){const availability=socialProviderAvailability('x',org);if(!availability.enabled)throw Error(availability.reason!);}
  if(draft.targets.every(isWhatsapp))await whatsappFiles(client,org,whatsappMediaIds(draft));
@@ -235,7 +235,7 @@ export async function reviewSocialDestinations(client:SupabaseClient,org:string,
  }
  for(const target of draft.targets){
   if(isSocialProvider(target)){
-   if(!socialNetworkVisible(target,shell))throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+   if(!socialNetworkVisible(target))throw Error('O X saiu da plataforma.');
    const paused=socialPostingPause(target,org);if(paused)throw Error(paused);
    const availability=socialProviderAvailability(target,org);if(!availability.enabled)throw Error(availability.reason!);
    const r=await client.from('social_connections').select('id,status,accounts,selected_account_id').eq('organization_id',org).eq('provider',target).single();

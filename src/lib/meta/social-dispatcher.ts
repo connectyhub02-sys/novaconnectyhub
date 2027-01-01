@@ -1,4 +1,5 @@
 import "server-only";
+import { commentButtonUrl } from "@/lib/social/comment-links";
 import { storedCommentAutomation } from "./comment-automations";
 import { assertPublishingContract } from "@/lib/billing/publishing-service-access";
 
@@ -263,7 +264,7 @@ export async function processApprovedMetaSocialDispatch(input: {
       externalUserId: readString(metadata.externalUserId),
       sourceCommentId: readString(metadata.sourceCommentId),
       text: approvedText,
-      button: automation?.buttonUrl ? { title: automation.buttonTitle, url: automation.buttonUrl } : undefined,
+      button: automation?.buttonUrl ? { title: automation.buttonTitle, url: automation.action === "private_message" ? await commentButtonUrl(client, { org: organizationId, agentId: run.agent_id, rule: automation, leadId: readString(metadata.leadId), conversationId: readString(metadata.conversationId) }) : automation.buttonUrl } : undefined,
       allowPrivateReplies: readBoolean(
         channelConfig.allowPrivateReplies ??
           channelConfig.allow_private_replies,

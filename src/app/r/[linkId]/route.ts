@@ -60,7 +60,11 @@ export async function GET(
   const paymentSessionId = readString(metadata.payment_session_id) ?? request.nextUrl.searchParams.get("payment_session_id");
   const paymentMethod = normalizePaymentMethod(request.nextUrl.searchParams.get("payment_method") ?? request.nextUrl.searchParams.get("method"));
   const trackingToken = createPublicTrackingToken(link.organization_id);
+  // Buttons sent to who commented on Instagram or Facebook.
+  const fromComment = metadata.source === "comment_automation";
+  const network = fromComment ? readString(metadata.network) ?? "instagram" : null;
   const utmUrl = applyTrackedLinkUtm(link.content, {
+    ...(network ? { source: network, medium: "comment_automation" } : {}),
     campaign: link.organization_id ? `company_${link.organization_id.slice(0, 8)}` : "company",
     content: slug,
   });
@@ -98,7 +102,7 @@ export async function GET(
     await Promise.all([
       // The tap opens the visitor's file (cold lead) even when the link leaves our sites.
       opensFile ? touchSiteVisitor(client, { organizationId: link.organization_id, visitorId: browser.visitor, eventType: "tracked_link.clicked",
-        payload: { ...tracking, session_cookie_id: browser.session, lead_id: readUuid(leadId), first_touch: { utm_source: "whatsapp", utm_medium: "link", utm_campaign: link.title } } }).catch(() => undefined) : null,
+        payload: { ...tracking, session_cookie_id: browser.session, lead_id: readUuid(leadId), first_touch: { utm_source: network ?? "whatsapp", utm_medium: network ? "comment_automation" : "link", utm_campaign: link.title } } }).catch(() => undefined) : null,
       client.from("intelligence_events").insert({
         scope: eventScope,
         organization_id: link.organization_id,
@@ -106,12 +110,13 @@ export async function GET(
         source_id: link.id,
         event_type: "tracked_link.clicked",
         title: `Lead clicou: ${link.title}`,
-        summary: leadPhone ? `Clique vindo do WhatsApp ${leadPhone}.` : "Clique vindo de link rastreado do WhatsApp.",
+        summary: network ? "Clique no botão da mensagem enviada a quem comentou." : leadPhone ? `Clique vindo do WhatsApp ${leadPhone}.` : "Clique vindo de link rastreado do WhatsApp.",
         confidence: 1,
         visibility: eventScope,
-        tags: ["tracked_link_click", "whatsapp_agent", "lead_tracking"],
+        tags: ["tracked_link_click", network ? "comment_automation" : "whatsapp_agent", "lead_tracking"],
         payload: {
           label: link.title,
+          ...(network ? { automation_id: metadata.automation_id, network } : {}),
           target_url: link.content,
           final_url: finalCheckoutUrl,
           lead_id: leadId,

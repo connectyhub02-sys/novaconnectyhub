@@ -10,6 +10,8 @@ import { publishWhatsappPost } from './whatsapp-post';
 import { isRepublishTarget, networkNames, republishOptions, republishTargets, sourceStamp, type RepublishTarget } from './republish-plan';
 import { isMoment } from './video-parts';
 import { republishDestinations } from './republish-check';
+import { chosenCover, republishCover } from './republish-cover';
+import { canInvite, parseInvite, type Invite } from './republish-invite';
 import { republishSource } from './republish-source';
 export { republishSource, type RepublishSource } from './republish-source';
 import { duplicateMessage } from './republish-state';
@@ -39,11 +41,15 @@ export async function republishContent(client: SupabaseClient, org: string, user
   const when = mode === 'schedule' ? String(raw.scheduledFor ?? '') : null;
   if (when !== null && !(Date.parse(when) > Date.now() + 60000)) throw Error('Escolha um horário futuro.');
   const timezone = String(raw.timezone ?? 'America/Sao_Paulo');
+  const invite = networks.some(n => canInvite(n.target)) ? parseInvite(raw.invite) : null, invited = (t: Target) => Boolean(invite && canInvite(t));
+  // An invitation takes only the cover and the link, so it goes even when no network hands the file over.
+  if (networks.every(n => invited(n.target))) return inviteOnly(client, org, user, shell, { raw, origin, networks, invite: invite!, mode, when, timezone });
   const source = await republishSource(client, org, user, raw);
   if (source.kind === 'missing') throw Error(source.message);
   // Someone has to have looked at this exact file, and accepted the stamp of another network when there is one.
   if (raw.reviewed !== sourceStamp(source)) throw Error(source.kind === 'video' && source.marked ? 'Este vídeo tem a marca do TikTok. Confira a prévia e confirme que quer publicar assim mesmo.' : 'Confira a prévia deste arquivo e confirme que é o mesmo conteúdo.');
   const { destinations } = await republishDestinations(client, org, { origin, networks: networks.map(n => n.target), mediaId: source.kind === 'video' ? source.mediaId : undefined, use: source.use, cleared: raw.cleared });
+  const cover = coverOnce(client, org, user, { origin, mediaId: source.kind === 'video' ? source.mediaId : undefined }, invite);
   const options = republishOptions({ media: source.kind === 'video' ? { kind: 'video', check: source.check } : { kind: source.kind, items: source.items },
     published: [], networks: networks.map(n => n.target), facebookVideo: process.env.FACEBOOK_VIDEO_PUBLISHING_ENABLED === 'true' });
   const whatsapp = networks.some(n => isWhatsapp(n.target)) ? await chosenPlaces(client, org, shell, networks.map(n => n.target), raw) : null;
@@ -54,10 +60,10 @@ export async function republishContent(client: SupabaseClient, org: string, user
     const queued = source.kind === 'video' || isWhatsapp(target) || takesQueuedPhotos(target);
     let postId: string | undefined, saved = false;
     const add = (state: RepublishResult['state'], message: string) => results.push({ target, state, message, ...(postId ? { postId } : {}) });
-    if (!socialNetworkVisible(target, shell)) { add('skipped', 'X é exclusivo do painel administrativo da ConnectyHub.'); continue; }
+    if (!socialNetworkVisible(target)) { add('skipped', 'O X saiu da plataforma.'); continue; }
     const paused = socialPostingPause(target, org); if (paused) { add('skipped', paused); continue; }
     if (place?.state !== 'free' && !(raw.requestId && place?.state === 'pending')) { add('skipped', place?.note || 'Não foi possível conferir esta rede.'); continue; }
-    if (option.state !== 'ready') { add('skipped', option.note); continue; }
+    if (option.state !== 'ready' && !invited(target)) { add('skipped', option.note); continue; }
     // The same request always names the same publication: repeating it finds the first one.
     const id = typeof raw.requestId === 'string' ? idFor(`republish:${org}:${raw.requestId}:${target}`) : undefined;
     try {
@@ -66,7 +72,11 @@ export async function republishContent(client: SupabaseClient, org: string, user
         if (before) { postId = queued ? id : `meta:${id}`; add(before, 'Este pedido já tinha sido recebido. Nada foi repetido.'); continue; }
         if (place?.state !== 'free') { add('skipped', place!.note); continue; }
       }
-      if (source.kind === 'video') {
+      if (invited(target)) {
+        if (mode === 'draft') { add('skipped', inviteDraft); continue; }
+        const sent = await publishWhatsappPost(client, org, user, shell, { mediaIds: await cover(), text: caption, title, choice: whatsapp![target]!, when, timezone, origin, id });
+        saved = true; postId = sent.id;
+      } else if (source.kind === 'video') {
         const draft = { mediaId: source.mediaId, title, caption, captions: { [target]: caption }, targets: [target], timezone, origin,
           facebookFormat: option.facebookFormat, instagram: { shareToFeed: true },
           ...(target === 'youtube' ? { youtube: raw.youtube } : {}), ...(target === 'tiktok' ? { tiktok: raw.tiktok } : {}),
@@ -119,6 +129,29 @@ export async function republishContent(client: SupabaseClient, org: string, user
       if (twin) { postId = queued ? id : `meta:${id}`; add(twin, 'Este pedido já tinha sido recebido. Nada foi repetido.'); continue; }
       add(saved ? 'draft' : 'failed', saved ? `Ficou em rascunho: ${reason}` : reason);
     }
+  }
+  return { results };
+}
+const inviteDraft = 'O convite para o WhatsApp não fica em rascunho. Publique agora ou agende.';
+/** The same picture for every group and channel, made only when one of them is really going to take it. */
+function coverOnce(client: SupabaseClient, org: string, user: string, from: { origin: unknown; mediaId?: string }, invite: Invite | null) {
+  let made: Promise<string[]> | undefined;
+  return () => made ??= (async () => invite?.show !== 'cover' ? [] : [(invite.coverId ? await chosenCover(client, org, invite.coverId) : await republishCover(client, org, user, from)).id])();
+}
+/** Only groups and channels, only the invitation: the file of the post is not needed. */
+async function inviteOnly(client: SupabaseClient, org: string, user: string, shell: SocialShell, p: { raw: Record<string, unknown>; origin: ReturnType<typeof parseContentOrigin>; networks: NetworkInput[]; invite: Invite; mode: string; when: string | null; timezone: string }): Promise<{ results: RepublishResult[] }> {
+  const { raw, origin, networks, when, timezone } = p, targets = networks.map(n => n.target), results: RepublishResult[] = [];
+  const [{ destinations }, places] = await Promise.all([republishDestinations(client, org, { origin, networks: targets, cleared: raw.cleared }), chosenPlaces(client, org, shell, targets, raw)]);
+  const cover = coverOnce(client, org, user, { origin }, p.invite);
+  for (const { target, caption, title } of networks) {
+    const place = destinations[target], id = typeof raw.requestId === 'string' ? idFor(`republish:${org}:${raw.requestId}:${target}`) : undefined, before = id ? await sameRequest(client, org, id, true) : null;
+    if (p.mode === 'draft') { results.push({ target, state: 'skipped', message: inviteDraft }); continue; }
+    if (before && before !== 'draft') { results.push({ target, state: before, message: 'Este pedido já tinha sido recebido. Nada foi repetido.', postId: id }); continue; }
+    if (place?.state !== 'free') { results.push({ target, state: 'skipped', message: place?.note || 'Não foi possível conferir este lugar.' }); continue; }
+    try {
+      const sent = await publishWhatsappPost(client, org, user, shell, { mediaIds: await cover(), text: caption, title, choice: places[target]!, when, timezone, origin, id });
+      results.push({ target, state: when ? 'scheduled' : 'queued', message: when ? 'Agendada.' : 'Na fila de envio.', postId: sent.id });
+    } catch (error) { results.push({ target, state: 'failed', message: error instanceof Error ? error.message : `Não foi possível preparar ${networkNames[target]}.` }); }
   }
   return { results };
 }

@@ -1,3 +1,4 @@
+import {commentsForMax,type CommentPerformance} from './comment-performance-model';
 import type {SyncNetwork} from './sync-model';
 import {storiesForMax,type StorySummary} from './stories-model';
 import {whatsappPostsForMax,type WhatsappPerformance} from './whatsapp-posts-model';
@@ -22,7 +23,7 @@ export type NetworkPerformance={
   perPost:PerformanceMetric[];
   top:TopPost[];slots:Slot[];audience:{age?:Share[];gender?:Share[];country?:Share[]};retention:Share[];averageWatchSeconds:number|null;
 };
-export type Performance={days:number;all?:boolean;from:string;to:string;networks:NetworkPerformance[];stories?:StorySummary;/** Posts in WhatsApp groups and channels. */whatsapp?:WhatsappPerformance};
+export type Performance={days:number;all?:boolean;from:string;to:string;networks:NetworkPerformance[];stories?:StorySummary;/** Posts in WhatsApp groups and channels. */whatsapp?:WhatsappPerformance;/** Comments, their automations and the private messages. */comments?:CommentPerformance};
 
 const halves=(n:NetworkPerformance,m:PerformanceMetric)=>{const s=n.series[m],half=s.length/2;return {before:s.slice(0,half),now:s.slice(half)}};
 export const known=(n:NetworkPerformance,m:PerformanceMetric)=>halves(n,m).now.some(v=>v!==null);
@@ -86,5 +87,6 @@ export function performanceSummary(p:Performance,names:Partial<Record<SyncNetwor
     melhorHorario:slot?{dia:weekdays[slot.weekday],faixa:blocks[slot.block],mediaPorPost:Math.round(slot.average),posts:slot.posts}:null,
     ...(p.stories?{storiesEStatus:storiesForMax(p.stories)}:{}),
     ...(p.whatsapp?{gruposECanaisDoWhatsapp:whatsappPostsForMax(p.whatsapp)}:{}),
+    ...(p.comments?{comentariosEDirect:commentsForMax(p.comments)}:{}),
     avisos:['O alcance somado pode contar a mesma pessoa em dias e redes diferentes.','null quer dizer que a rede não informou; não é zero.']};
 }

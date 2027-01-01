@@ -1,11 +1,12 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- previews use the company's own public files */
 import { PickMark, pickBlock, pickInput } from './pick-mark';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Check, Copy, ExternalLink, List, ListChecks, Loader2, MessageCircle, MousePointerClick, Phone, Plus, RefreshCw, Reply, Search, X } from 'lucide-react';
 import type { WhatsappPublishingOverview, WhatsappPublishingTarget } from '@/lib/social/whatsapp-delivery';
 import type { SocialShell } from '@/lib/social/policy';
+import { WhatsAppFormatted } from './meta-whatsapp-message';
 import { buttonNames, channelAccepts, extraLimits, parseWhatsappExtra, type WhatsappButton, type WhatsappChoice, type WhatsappExtra } from '@/lib/social/whatsapp-extra';
 
 const field = 'min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 placeholder:text-slate-400';
@@ -94,13 +95,14 @@ const kinds = [['none', 'Sem botão', X], ['buttons', 'Botões', MousePointerCli
 const icons = { link: ExternalLink, reply: Reply, call: Phone, copy: Copy };
 const valueHints: Record<WhatsappButton['type'], string> = { link: 'https://seusite.com.br', reply: '', call: 'Telefone com DDD', copy: 'Código que será copiado' };
 /** Buttons, a list or a poll that goes with the post in the groups. */
-export function WhatsappExtraEditor({ value, onChange, places, toChannel = false }: { value?: WhatsappExtra; onChange: (v: WhatsappExtra | undefined) => void; places?: WhatsappPlaces; toChannel?: boolean }) {
-  const kind = value?.kind ?? 'none', issue = extraIssue(value, toChannel), phone = places?.instances.find(i => i.phoneNumber)?.phoneNumber?.replace(/\D/g, '');
+export function WhatsappExtraEditor({ value: written, onChange, places, toChannel = false, link }: { /** The button that opens this very post on its network, when it has one. */ link?: { on: boolean; choose: () => void; body: ReactNode }; value?: WhatsappExtra; onChange: (v: WhatsappExtra | undefined) => void; places?: WhatsappPlaces; toChannel?: boolean }) {
+  const value = link?.on ? undefined : written, kind = link?.on ? 'link' : value?.kind ?? 'none', issue = extraIssue(value, toChannel), phone = places?.instances.find(i => i.phoneNumber)?.phoneNumber?.replace(/\D/g, '');
   const choose = (k: typeof kinds[number][0]) => { if (k === kind) return; onChange(k === 'none' ? undefined : k === 'buttons' ? { kind: 'buttons', buttons: [{ type: 'link', label: 'Saiba mais', value: '' }] } : k === 'list' ? { kind: 'list', open: 'Ver opções', options: [{ title: '' }, { title: '' }] } : { kind: 'poll', question: '', options: ['', ''], many: false }); };
   const swap = <T,>(list: T[], i: number, v: T) => list.map((x, n) => n === i ? v : x);
   const remove = (label: string, onClick: () => void) => <button type="button" aria-label={label} className="shrink-0 rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-700" onClick={onClick}><X size={15}/></button>;
   return <div className="space-y-2.5">
-    <div role="radiogroup" aria-label="O que vai junto" className="flex flex-wrap gap-1.5">{kinds.map(([id, name, Icon]) => <button key={id} type="button" role="radio" aria-checked={id === kind} className={tabClass(id === kind)} style={tabStyle(id === kind)} onClick={() => choose(id)}><Icon size={13}/>{name}</button>)}</div>
+    <div role="radiogroup" aria-label="O que vai junto" className="flex flex-wrap gap-1.5">{link && <button type="button" role="radio" aria-checked={link.on} className={tabClass(link.on)} style={tabStyle(link.on)} onClick={link.choose}><ExternalLink size={13}/>Ver na rede</button>}{kinds.map(([id, name, Icon]) => <button key={id} type="button" role="radio" aria-checked={id === kind} className={tabClass(id === kind)} style={tabStyle(id === kind)} onClick={() => choose(id)}><Icon size={13}/>{name}</button>)}</div>
+    {link?.on && link.body}
     {value?.kind === 'buttons' && <div className="space-y-2">{value.buttons.map((b, i) => { const put = (patch: Partial<WhatsappButton>) => onChange({ kind: 'buttons', buttons: swap(value.buttons, i, { ...b, ...patch }) }); return <div key={i} className="flex items-start gap-1.5 rounded-lg border border-slate-200 bg-white p-2"><div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1.4fr)]">
         <select aria-label={`Tipo do botão ${i + 1}`} className={field} value={b.type} onChange={e => put({ type: e.target.value as WhatsappButton['type'], value: '' })}>{Object.entries(buttonNames).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
         <input aria-label={`Texto do botão ${i + 1}`} className={field} maxLength={extraLimits.buttonLabel} placeholder="Texto do botão" value={b.label} onChange={e => put({ label: e.target.value })}/>
@@ -127,7 +129,7 @@ export function WhatsappPreview({ text, files, extra, place = 'Grupo' }: { text:
   const bubble = 'overflow-hidden rounded-xl rounded-tl-sm bg-white text-slate-900 shadow-sm';
   return <div className="w-full max-w-xs overflow-hidden rounded-2xl border border-slate-300 bg-[#EFE7DD]"><p className="flex items-center gap-2 px-3 py-2 text-sm font-semibold" style={{ backgroundColor: '#075E54', color: '#FFFFFF' }}><MessageCircle size={16}/><span className="truncate">{place}</span></p><div className="space-y-2 p-3">
     {(files.length > 0 || text.trim() || (extra && extra.kind !== 'poll')) && <div className={bubble}>{files[0] && (files[0].type === 'video' ? <video src={files[0].url} muted playsInline preload="metadata" className="max-h-52 w-full bg-black object-contain"/> : <div className={files.length > 1 ? 'grid grid-cols-2 gap-0.5' : ''}>{files.slice(0, 4).map((f, i) => <span key={i} className="relative block"><img src={f.url} alt="" className={files.length > 1 ? 'h-24 w-full object-cover' : 'max-h-52 w-full object-cover'}/>{i === 3 && files.length > 4 && <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-semibold" style={{ color: '#FFFFFF' }}>+{files.length - 4}</span>}</span>)}</div>)}
-      {(text.trim() || (extra && !apart && extra.kind !== 'poll')) && <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words p-2.5 text-sm">{text.trim() || (extra?.kind === 'list' ? 'Toque para escolher.' : 'Toque no botão abaixo.')}</p>}{!apart && actions}</div>}
+      {(text.trim() || (extra && !apart && extra.kind !== 'poll')) && <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words p-2.5 text-sm">{text.trim() ? <WhatsAppFormatted text={text.trim()}/> : (extra?.kind === 'list' ? 'Toque para escolher.' : 'Toque no botão abaixo.')}</p>}{!apart && actions}</div>}
     {apart && actions && <div className={bubble}><p className="p-2.5 text-sm">{copyAlone ? 'Toque para copiar.' : `Toque em “${extra?.kind === 'list' ? extra.open : ''}” para escolher.`}</p>{actions}</div>}
     {poll && <div className={bubble}>{poll}</div>}
     {extra?.kind === 'list' && <ul className="rounded-xl bg-white p-2.5 text-sm">{extra.options.map((o, i) => <li key={i} className="flex items-start gap-2 py-1"><Check size={14} className="mt-0.5 shrink-0 text-slate-400"/><span className="min-w-0 break-words">{o.title || `Opção ${i + 1}`}{o.note && <span className="block text-xs text-slate-500">{o.note}</span>}</span></li>)}</ul>}

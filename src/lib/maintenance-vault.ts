@@ -1104,7 +1104,8 @@ export const maintenanceIntegrations: IntegrationDefinition[] = [
 export function getMaintenanceVaultSnapshot(options: { storedCredentials?: MaintenanceStoredCredential[] } = {}): MaintenanceVaultSnapshot {
   const storedCredentials = buildStoredCredentialMap(options.storedCredentials ?? []);
   const integrations = sortMaintenanceIntegrations(
-    maintenanceIntegrations.map((integration) => buildIntegrationSnapshot(integration, storedCredentials)),
+    // X is off: its card leaves the screen, the stored credentials stay until the account is disconnected.
+    maintenanceIntegrations.filter((integration) => integration.id !== "x").map((integration) => buildIntegrationSnapshot(integration, storedCredentials)),
   );
   const fields = integrations.flatMap((integration) => integration.fields);
   const uazapiConfig = getUazapiConfig();

@@ -151,7 +151,7 @@ function Overview({props,view,google}:{props:Props;view:OfficeView|null;google:V
       <section>
         <Title icon={Share2} title="Divulgação" href={social} color="#db3588"/>
         <Row label="Publicações por destino" value={number(h.published)} href={social}/>
-        <Row label="Agendadas" value={number(h.scheduled)} href="/dashboard/redes-sociais/calendario"/>
+        <Row label="Agendadas" value={number(h.scheduled)} href="/dashboard/redes-sociais/publicacoes#agendado"/>
         <Row label="Campanhas com dados" value={h.ads?.some(d=>d.campaigns)?number(sum(h.ads.map(d=>d.campaigns))):"Sem dados"}/>
       </section>
       <section>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
-const m = vi.hoisted(() => ({ save: vi.fn(), review: vi.fn(), approve: vi.fn(), groups: vi.fn(), confirm: vi.fn(), create: vi.fn(), approveMeta: vi.fn(), publishMeta: vi.fn(), archive: vi.fn(), source: vi.fn(), places: vi.fn(), overview: vi.fn() }));
+const m = vi.hoisted(() => ({ save: vi.fn(), review: vi.fn(), approve: vi.fn(), groups: vi.fn(), confirm: vi.fn(), create: vi.fn(), approveMeta: vi.fn(), publishMeta: vi.fn(), archive: vi.fn(), source: vi.fn(), places: vi.fn(), overview: vi.fn(), cover: vi.fn(), chosen: vi.fn() }));
+vi.mock('../src/lib/social/republish-cover', () => ({ republishCover: m.cover, chosenCover: m.chosen }));
 vi.mock('../src/lib/social/publishing', () => ({ saveSocialDraft: m.save, reviewSocialDestinations: m.review, approveSocialPost: m.approve }));
 vi.mock('../src/lib/social/republish-source', () => ({ republishSource: m.source }));
 vi.mock('../src/lib/social/republish-check', () => ({ republishDestinations: m.places }));
@@ -131,17 +132,41 @@ describe('republishing', () => {
     expect(m.create.mock.calls[0][0]).toMatchObject({ format: 'carousel', surfaces: ['facebook_page'], media: [{ url: 'https://s/0.jpg' }, { url: 'https://s/1.jpg' }], origin: [ig] });
     await expect(go('m1,m0')).rejects.toThrow('Confira a prévia');
   });
-  it('sends a carousel to X, LinkedIn and Threads by the queue, with only the 4 photos X takes', async () => {
+  it('sends a carousel to LinkedIn and Threads by the queue, and never to X', async () => {
     vi.stubEnv('LINKEDIN_OAUTH_ENABLED', 'true');
     const items = [0, 1, 2, 3, 4].map(i => ({ id: `${i}`.repeat(8) + '-1111-4111-8111-111111111111', url: `https://s/${i}.jpg`, type: 'image' })), reviewed = items.map(i => i.id).join(',');
     m.source.mockResolvedValue({ kind: 'carousel', from: '', items });
     const r = await republishContent(db(), org, user, { origin: [ig], reviewed, mode: 'now', networks: [text('x'), text('linkedin'), text('threads')] }, 'admin');
-    expect(r.results.map(x => x.state)).toEqual(['queued', 'queued', 'queued']); expect(m.create).not.toHaveBeenCalled(); expect(m.approve).toHaveBeenCalledTimes(3);
-    expect(m.save.mock.calls.map(c => [c[3].targets[0], c[3].mediaId, c[3].gallery.length])).toEqual([['x', items[0].id, 3], ['linkedin', items[0].id, 4], ['threads', items[0].id, 4]]);
-    expect(parseSocialDraft(m.save.mock.calls[0][3]).gallery).toHaveLength(3);
-    expect(() => parseSocialDraft({ ...m.save.mock.calls[1][3], targets: ['x'] })).toThrow('não cabem');
+    expect(r.results.map(x => x.state)).toEqual(['skipped', 'queued', 'queued']); expect(m.create).not.toHaveBeenCalled(); expect(m.approve).toHaveBeenCalledTimes(2);
+    expect(m.save.mock.calls.map(c => [c[3].targets[0], c[3].mediaId, c[3].gallery.length])).toEqual([['linkedin', items[0].id, 4], ['threads', items[0].id, 4]]);
+    expect(parseSocialDraft(m.save.mock.calls[0][3]).gallery).toHaveLength(4);
+    expect(() => parseSocialDraft({ ...m.save.mock.calls[0][3], targets: ['x'] })).toThrow('não cabem');
     m.save.mockClear(); const draft = await republishContent(db(), org, user, { origin: [ig], reviewed, mode: 'draft', networks: [text('x')] }, 'admin');
     expect(draft.results[0].state).toBe('skipped'); expect(m.save).not.toHaveBeenCalled();
+  });
+});
+describe('calling a group to the network instead of sending the video', () => {
+  const g1 = '11111111-1111-4111-8111-111111111111', own = '22222222-2222-4222-8222-222222222222', extra = { kind: 'buttons', buttons: [{ type: 'link', label: 'Ver no Instagram', value: 'https://www.instagram.com/reel/abc/' }] };
+  const ask = (more: object) => republishContent(db(), org, user, { origin: [ig], reviewed: short.sha256, mode: 'now', networks: [text('whatsapp_groups')], whatsapp: { targetIds: [g1], extra }, ...more }, 'admin');
+  beforeEach(() => { m.overview.mockResolvedValue({ instances: [], targets: [{ id: g1, type: 'group' }] }); m.cover.mockResolvedValue({ id: own, url: 'https://s/c.jpg' }); m.chosen.mockImplementation(async (_c, _o, id) => ({ id, url: '' })); });
+  const draft = () => m.save.mock.calls[0][3];
+  it('sends the cover with the button, without looking for the video', async () => {
+    expect((await ask({ invite: { show: 'cover' }, reviewed: '' })).results).toMatchObject([{ target: 'whatsapp_groups', state: 'queued' }]);
+    expect(m.source).not.toHaveBeenCalled(); expect(draft()).toMatchObject({ mediaId: own, targets: ['whatsapp_groups'], whatsapp: { targetIds: [g1], extra } });
+  });
+  it('sends only the text, or the cover the owner chose', async () => {
+    await ask({ invite: { show: 'text' } }); expect(draft()).toMatchObject({ mediaId: '', caption: 'Legenda' }); expect(m.cover).not.toHaveBeenCalled();
+    m.save.mockClear(); await ask({ invite: { show: 'cover', coverId: own } }); expect(draft().mediaId).toBe(own); expect(m.cover).not.toHaveBeenCalled();
+  });
+  it('keeps the video for the other places and for who did not ask for an invitation', async () => {
+    await ask({ invite: { show: 'cover' }, networks: [text('threads'), text('whatsapp_groups')] });
+    expect(m.save.mock.calls.map(c => [c[3].targets[0], c[3].mediaId])).toEqual([['threads', 'v'], ['whatsapp_groups', own]]);
+    m.save.mockClear(); await ask({}); expect(draft()).toMatchObject({ mediaId: 'v', whatsapp: { extra } });
+  });
+  it('says why when the cover fails, never sending something else', async () => {
+    m.cover.mockRejectedValue(Error('Nenhuma rede entregou a capa.'));
+    expect((await ask({ invite: { show: 'cover' } })).results[0]).toMatchObject({ state: 'failed', message: 'Nenhuma rede entregou a capa.' }); expect(m.save).not.toHaveBeenCalled();
+    await expect(ask({ invite: { show: 'outro' } })).rejects.toThrow('capa ou só o texto');
   });
 });
 describe('removing a draft', () => {

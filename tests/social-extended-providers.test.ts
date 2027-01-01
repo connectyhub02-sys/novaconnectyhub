@@ -53,16 +53,12 @@ describe('new social authorizations',()=>{
     expect(mod.socialProviderAvailability('threads','one-org').enabled).toBe(true);
     expect(mod.socialProviderAvailability('threads','org').enabled).toBe(false);
   });
-  it('never funds customer X requests even with global enablement or a customer pilot',()=>{
+  it('keeps X off whatever the flags and pilots say',()=>{
     const mod=serverModuleHarness<typeof import('../src/lib/social/provider-availability')>('src/lib/social/provider-availability.ts');
     vi.stubEnv('X_ADMIN_ORGANIZATION_ID','internal');
     vi.stubEnv('X_OAUTH_ENABLED','true');vi.stubEnv('X_OAUTH_ORGANIZATIONS','customer');vi.stubEnv('X_API_CONSUMPTION_ENABLED','true');
     expect(mod.socialProviderAvailability('x','customer').enabled).toBe(false);
-    expect(mod.socialProviderAvailability('x','internal').enabled).toBe(true);
-    vi.stubEnv('X_API_CONSUMPTION_ENABLED','false');
-    expect(mod.socialProviderAvailability('x','internal').enabled).toBe(false);
-    vi.stubEnv('X_API_CONSUMPTION_ENABLED','true');vi.stubEnv('X_ADMIN_ORGANIZATION_ID','');
-    expect(mod.socialProviderAvailability('x','internal').enabled).toBe(false);
+    expect(mod.socialProviderAvailability('x','internal')).toEqual({enabled:false,reason:'O X saiu da plataforma.'});
   });
   it('keeps unapproved TikTok customer access closed while preserving the authorized pilot',()=>{
     const mod=serverModuleHarness<typeof import('../src/lib/social/provider-availability')>('src/lib/social/provider-availability.ts');
@@ -71,9 +67,9 @@ describe('new social authorizations',()=>{
     expect(mod.socialProviderAvailability('tiktok','internal').enabled).toBe(true);
     expect(mod.socialProviderAvailability('youtube','customer').enabled).toBe(true);
   });
-  it('shows pending customer networks while reserving X for the admin shell',()=>{
-    expect(policy.socialProviders.filter(p=>policy.socialNetworkVisible(p,'client'))).toEqual(['youtube','tiktok','threads','linkedin']);
-    expect(policy.socialNetworkVisible('x','admin')).toBe(true);
+  it('keeps X out of both panels',()=>{
+    expect(policy.socialProviders.filter(p=>policy.socialNetworkVisible(p))).toEqual(['youtube','tiktok','threads','linkedin']);
+    expect(policy.socialNetworkVisible('x')).toBe(false);
   });
 });
 describe('publication recovery',()=>{

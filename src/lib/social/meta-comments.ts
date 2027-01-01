@@ -36,7 +36,7 @@ export function commentAnswer(first: CommentRun | undefined, second: CommentRun 
   // The public answer comes after the private one; until it exists, the private one tells the state.
   const run = second ?? first, m = obj(run?.metadata), state = runState(run) ?? 'open', only = !second && firstPrivate;
   if (aside && ['open', 'failed'].includes(state)) return { ...base, state: 'skipped', reply_text: null, reply_by: null, replied_at: null, note: null };
-  const note = state !== 'failed' ? null : second && direct_text ? 'A mensagem foi para o direct, mas a resposta pública não saiu.' : (str(m.meta_dispatch_error) ?? run?.error_message ?? 'A resposta não saiu.').slice(0, 280);
+  const note = state === 'open' && m.social_agent_cancelled_reason === 'intent_unsure' ? 'O agente ficou em dúvida se a pessoa pediu a automação. Nada foi enviado.' : state !== 'failed' ? null : second && direct_text ? 'A mensagem foi para o direct, mas a resposta pública não saiu.' : (str(m.meta_dispatch_error) ?? run?.error_message ?? 'A resposta não saiu.').slice(0, 280);
   if (state === 'answered' && only) return { ...base, state, reply_text: null, reply_by: 'agent', replied_at: str(m.meta_dispatched_at), note };
   return { ...base, private: only && ['draft', 'sending', 'failed'].includes(state), state, reply_text: state === 'open' || state === 'writing' ? null : words(m), reply_by: state === 'answered' ? m.social_approved_by ? 'person' : 'agent' : null, replied_at: state === 'answered' ? str(m.meta_dispatched_at) : null, note };
 }
@@ -72,7 +72,7 @@ function postOf(m: Message) { const v = obj(obj(m.payload).value); return str(v.
 
 export async function metaCommentRows(client: SupabaseClient, org: string) {
   const lists = await Promise.all(metaCommentNetworks.map(n => client.from('conversation_messages').select(messageColumns).eq('organization_id', org).eq('provider', 'meta').eq('message_type', 'comment').eq('direction', 'inbound').or(onlyComments).like('provider_message_id', `${channel(n)}:%`)
-    .gte('occurred_at', new Date(Date.now() - 30 * DAY).toISOString()).order('occurred_at', { ascending: false }).limit(200)));
+    .gte('occurred_at', new Date(Date.now() - 90 * DAY).toISOString()).order('occurred_at', { ascending: false }).limit(200)));
   if (lists.some(l => l.error)) throw Error('Não foi possível abrir os comentários do Instagram e do Facebook.');
   return build(client, org, lists.flatMap(l => l.data as Message[]));
 }

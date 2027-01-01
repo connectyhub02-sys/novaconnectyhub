@@ -20,7 +20,7 @@ const dot: Record<Tone, string> = { ok: "bg-emerald-500", attention: "bg-amber-5
 /** embedded: dentro de Conexões do cliente, onde Meta e WhatsApp já têm cartões próprios. */
 export function SocialAccountsConsole({ overview, shell, companyId, outcome, embedded = false, cardsOnly = false }: { overview: SocialAccountsOverview; shell: SocialShell; companyId: string; outcome?: string; embedded?: boolean; cardsOnly?: boolean }) {
   const router = useRouter();
-  const visibleConnections = overview.connections.filter(account => socialNetworkVisible(account.provider, shell));
+  const visibleConnections = overview.connections.filter(account => socialNetworkVisible(account.provider));
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState(outcome === "connected" ? "Autorização recebida. Confira sua conexão abaixo." : outcome === "cancelled" ? "A conexão foi cancelada. Você pode tentar novamente quando quiser." : outcome === "error" ? "Não foi possível concluir a conexão. Confirme sua sessão e tente conectar novamente." : "");
   const [selected, setSelected] = useState<Record<string, string>>({});

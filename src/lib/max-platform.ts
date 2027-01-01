@@ -92,7 +92,7 @@ export async function socialReport(client:SupabaseClient,actor:string,input:Soci
   await assertPublishingContract(org,client);
   if(input.action==="social_group"||input.action==="social_group_confirm")return saveGroup(client,org,actor,input);
   if(input.action==="social_draft"&&!input.postId){
-    if(!input.mediaId||!Array.isArray(input.targets)||!input.targets.length||input.targets.some(t=>!["facebook","instagram","threads","x","linkedin","youtube"].includes(t)))
+    if(!input.mediaId||!Array.isArray(input.targets)||!input.targets.length||input.targets.some(t=>!["facebook","instagram","threads","linkedin","youtube"].includes(t)))
       return {error:"Indique um vídeo da biblioteca e destinos compatíveis. TikTok exige configurações no painel."};
     if(input.targets.includes("youtube") && (!["public","private","unlisted"].includes(input.privacy??"") ||
         typeof input.madeForKids!=="boolean" || typeof input.synthetic!=="boolean"))

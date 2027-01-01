@@ -11,6 +11,7 @@ import {assertOrganicPublishingAccess} from '@/lib/meta/organic-publishing-acces
 import {assertPublishingContract} from '@/lib/billing/publishing-service-access';
 import {publishingOverview,saveSocialDraft,approveSocialPost,analyzeSocialVideo,reviewSocialDestinations} from '@/lib/social/publishing';
 import {republishSource,republishContent,removeDraft} from '@/lib/social/republish';
+import {republishCover} from '@/lib/social/republish-cover';
 import {republishDestinations} from '@/lib/social/republish-check';
 import {progressResponse} from '@/lib/social/progress-stream';
 import {socialToken,creatorInfo} from '@/lib/social/publishers';
@@ -68,6 +69,7 @@ export async function POST(request:NextRequest){
   else if(b.action==='analyze')result=await analyzeSocialVideo(client,org,user,b.mediaId);
   else if(b.action==='creator'){const c=await socialToken(client,org,'tiktok');result={accountId:c.accountId,info:await creatorInfo(c.token)};}
   else if(b.action==='republish-source')result=await republishSource(client,org,user,b);
+  else if(b.action==='republish-cover')result=await republishCover(client,org,user,b);
   else if(b.action==='republish-check')result=await republishDestinations(client,org,b);
   else if(b.action==='republish')result=await republishContent(client,org,user,b,b.shell);
   else if(b.action==='delete-draft')result=await removeDraft(client,org,user,b.id);
@@ -76,7 +78,7 @@ export async function POST(request:NextRequest){
    if(b.shell==='client'){
     const delivery=await client.from('social_deliveries').select('target').eq('organization_id',org).eq('id',b.id).single();
     if(delivery.error||!delivery.data)throw Error('Entrega não localizada.');
-    if(delivery.data.target==='x')throw Error('X é exclusivo do painel administrativo da ConnectyHub.');
+    if(delivery.data.target==='x')throw Error('O X saiu da plataforma.');
    }
    const r=await client.rpc('retry_social_delivery',{p_org:org,p_id:b.id});
    if(r.error)throw Error('Somente falhas confirmadas de publicações aprovadas podem ser retomadas. Envios incertos exigem conferência.');result={message:'Entrega recolocada na fila. As demais redes foram preservadas.'};

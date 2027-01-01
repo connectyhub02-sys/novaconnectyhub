@@ -1,5 +1,6 @@
 "use client";
 
+import { FormattedTextarea } from "./formatted-textarea";
 import type { RoutinePost } from "@/lib/whatsapp/routine-post-model";
 import { WhatsappDailyTimes, dailyTimesError } from "./whatsapp-daily-times";
 import { useState } from "react";
@@ -129,7 +130,7 @@ export function CampaignEditor(props: {
             <Panel title={`2. O que publicar ${isStatus ? stories ? "no Status e nos Stories" : "no Status" : destination === "channels" ? "nos canais" : "nos grupos"}`}>
               {own ? <>
                 <div className="flex gap-3"><RoutinePostThumb post={own} /><p className="min-w-0 text-xs text-slate-600">A rotina repete esta postagem como ela é{own.button ? `, com o botão “${own.button.label}”` : ""}{own.poll ? ", com a pesquisa" : ""}. {isStatus ? "Status e Stories não têm botão nem pesquisa." : destination === "channels" ? "Canal não tem botão nem pesquisa: o link vai no texto." : ""}</p></div>
-                <label className="text-xs font-medium text-slate-700">Texto<textarea className={field} rows={4} maxLength={2200} value={own.text} onChange={e => set("sourcePost", { ...own, text: e.target.value })} /></label>
+                <div className="text-xs font-medium text-slate-700">Texto<div className="mt-1"><FormattedTextarea aria-label="Texto" style={isStatus && stories ? "letters" : "whatsapp"} rows={4} maxLength={2200} value={own.text} onChange={text => set("sourcePost", { ...own, text })} /></div></div>
                 {own.poll && <p className="text-xs text-slate-600">{own.poll.question} · {own.poll.options.join(", ")}</p>}
                 <button type="button" onClick={() => set("sourcePost", null)} className="min-h-9 justify-self-start rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700">Usar produtos em vez desta postagem</button>
               </> : <>
@@ -171,7 +172,7 @@ export function CampaignEditor(props: {
             </label>
             {draft.scheduleMode === "once" ? <>
               <p className="text-xs text-slate-500">Uma publicação por destino selecionado, em instantes após confirmar.</p>
-              {draft.postFormat !== "poll" && !own && <label className="text-xs font-medium text-slate-700">Legenda pronta (opcional)<textarea className={field} rows={3} value={draft.manualText} maxLength={1500} onChange={e => set("manualText", e.target.value)} placeholder="Deixe vazio para a IA escrever" /></label>}
+              {draft.postFormat !== "poll" && !own && <div className="text-xs font-medium text-slate-700">Legenda pronta (opcional)<div className="mt-1"><FormattedTextarea aria-label="Legenda pronta" style="whatsapp" rows={3} value={draft.manualText} maxLength={1500} onChange={text => set("manualText", text)} placeholder="Deixe vazio para a IA escrever" /></div></div>}
             </> : <>
               <p className="text-xs text-slate-500">Publica diariamente durante o período escolhido. Não é uma publicação semanal ou mensal.</p>
               <WhatsappDailyTimes value={draft.dailyTimes} onChange={times => set("dailyTimes", times)} />

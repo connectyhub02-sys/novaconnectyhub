@@ -15,7 +15,6 @@ import { LeadStatusInteractionPanel } from "./lead-status-interaction";
 import { FollowUpActivity, FollowUpResults } from "./follow-up-monitor";
 import { PanelTabs } from "./panel-tabs";
 import { AgentPhoto } from "./agent-photo";
-import { MetaCommentAutomations } from "./meta-comment-automations";
 import type { ClientAutomationAgent } from "./client-whatsapp-automation-studio";
 import { PageHeader } from "./panel-primitives";
 import type { ClientCompany } from "@/lib/client-os/companies";
@@ -46,7 +45,6 @@ type ClientAutomationsCenterProps = {
   companies: ClientCompany[];
   initialSettings: ClientSalesCatalogSettings[];
   platform: PlatformAutomationsCatalog | null;
-  socialAgents?: ClientAutomationAgent[] | null;
   whatsappInstances: ClientSalesCatalogWhatsappInstance[];
   initialCompanyId: string | null;
 };
@@ -79,7 +77,7 @@ export function ClientAutomationsCenter({
   companies,
   initialSettings,
   whatsappInstances,
-  initialCompanyId, platform, socialAgents,
+  initialCompanyId, platform,
 }: ClientAutomationsCenterProps) {
   const {menu,section} = useAutomationMenu(Boolean(platform));
   const [selectedCompanyId, setSelectedCompanyId] = useState(initialCompanyId ?? companies[0]?.id ?? "");
@@ -236,10 +234,6 @@ export function ClientAutomationsCenter({
           {section==="status" && <LeadStatusInteractionPanel key={selectedCompanyId} companyId={selectedCompanyId}/>}
           {section==="atividade" && <FollowUpActivity key={selectedCompanyId} companyId={selectedCompanyId}/>}
           {section==="resultados" && <FollowUpResults key={selectedCompanyId} companyId={selectedCompanyId}/>}
-          <div hidden={section!=="direct"}>
-            {socialAgents===null ? <p role="alert">Não foi possível consultar os agentes das redes sociais.</p> :
-              <MetaCommentAutomations key={selectedCompanyId} companyId={selectedCompanyId} internal={!!platform} agents={socialAgents ?? agents} followUpOnly/>}
-          </div>
           {platform && <div hidden={!["fluxos","financeiro","historico"].includes(section)}>
             <PlatformAutomationsCenter catalog={platform} section={section}/>
           </div>}

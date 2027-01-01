@@ -43,16 +43,41 @@ export function officialHost(value: unknown, hosts: readonly string[]): string |
     return url.protocol === 'https:' && !url.username && !url.password && !url.port && hosts.some(h => url.hostname === h || url.hostname.endsWith(`.${h}`)) ? url.href : null;
   } catch { return null; }
 }
+async function readCover(cover: string | null): Promise<Buffer | null> {
+  const url = officialHost(cover, coverHosts); if (!url) return null;
+  const response = await fetch(url, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return !response.ok || !bytes.length || bytes.length > 8 * 1024 * 1024 ? null : bytes;
+}
+/** The first cover good enough to be sent, in the shape of the video. */
+export async function coverBytes(covers: (string | null)[], check?: { width: number; height: number }): Promise<Buffer | null> {
+  const { default: sharp } = await import('sharp');
+  for (const cover of covers) {
+    try {
+      const bytes = await readCover(cover); if (!bytes) continue;
+      const image = sharp(bytes, { limitInputPixels: 40000000 }).rotate(), { info } = await image.clone().toBuffer({ resolveWithObject: true }), ratio = check ? check.width / check.height : info.width / info.height;
+      const width = Math.round(Math.min(info.width, info.height * ratio)), height = Math.round(Math.min(info.height, info.width / ratio));
+      // A thumbnail would arrive blurred in the group.
+      if (Math.min(width, height) < 360) continue;
+      return await image.extract({ left: Math.floor((info.width - width) / 2), top: Math.floor((info.height - height) / 2), width, height }).resize(1080, 1920, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+    } catch { /* another cover may still serve */ }
+  }
+  return null;
+}
+/** One scene of the video, past the usual fade at the start. */
+export async function videoScene(bytes: Buffer, check: { duration: number }): Promise<Buffer> {
+  return inFolder(async folder => {
+    const file = join(folder, 'video.mp4'); await writeFile(file, bytes);
+    return run(['-threads', '1', '-ss', Math.min(1.5, check.duration / 2).toFixed(2), '-i', file, '-map', '0:v:0', '-frames:v', '1', '-q:v', '3', '-f', 'image2pipe', '-c:v', 'mjpeg', '-'], 30000);
+  });
+}
 /** True when a cover of the original post is a scene of this video. Null: no cover could answer. */
 export async function sameScene(covers: (string | null)[], frames: Gray[], check: { width: number; height: number }): Promise<boolean | null> {
   let answer: boolean | null = null;
   for (const cover of covers) {
-    const url = officialHost(cover, coverHosts);
-    if (!url) continue;
     try {
-      const response = await fetch(url, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(15000) });
-      const bytes = Buffer.from(await response.arrayBuffer());
-      if (!response.ok || !bytes.length || bytes.length > 8 * 1024 * 1024) continue;
+      const bytes = await readCover(cover);
+      if (!bytes) continue;
       const found = coverInFrames(await coverPicture(bytes, check), frames);
       if (found) return true;
       if (found === false) answer = false;

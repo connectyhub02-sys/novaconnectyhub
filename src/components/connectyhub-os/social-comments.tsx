@@ -4,6 +4,7 @@ import { Check, CheckCheck, CornerDownRight, EyeOff, ExternalLink, Loader2, Mess
 import { commentNetworkNames, commentReplyLimit, isMetaCommentNetwork, type AnyCommentNetwork, type CommentMode, type CommentNetworkView, type CommentRow, type CommentsOverview, type MetaCommentNetwork } from '@/lib/social/comments-model';
 import type { SocialShell } from '@/lib/social/policy';
 import { CommentRulesTab } from './comment-rules-tab';
+import { DirectFollowUp } from './direct-follow-up';
 import { MetaPublishedPosts } from './meta-inbox-content';
 import { SocialBrandMark } from './social-brand-marks';
 import { SocialSendAuthorization } from './social-send-authorization';
@@ -19,7 +20,7 @@ const modes: { id: CommentMode; label: string; help: string }[] = [
 ];
 const views = [{ id: 'waiting', label: 'A responder' }, { id: 'done', label: 'Respondidos' }, { id: 'skipped', label: 'Sem resposta' }] as const;
 type View = typeof views[number]['id'];
-const tabs = [{ id: 'inbox', label: 'Caixa de entrada', short: 'Caixa' }, { id: 'auto', label: 'Resposta automática', short: 'Automática' }, { id: 'rules', label: 'Comentário com automação', short: 'Com automação' }] as const;
+const tabs = [{ id: 'inbox', label: 'Caixa de entrada', short: 'Caixa' }, { id: 'auto', label: 'Resposta automática', short: 'Respostas' }, { id: 'rules', label: 'Comentário com automação', short: 'Automação' }, { id: 'direct', label: 'Direct', short: 'Direct' }] as const;
 type Tab = typeof tabs[number]['id'];
 const viewOf = (c: CommentRow): View => c.state === 'answered' ? 'done' : c.state === 'skipped' ? 'skipped' : 'waiting';
 
@@ -53,12 +54,12 @@ export function SocialComments({ companyId, shell }: { companyId: string; shell:
 }
 
 export function SocialCommentsView({ data, busy, error, act, shell, companyId, authorizeMeta }: { data: CommentsOverview; busy: string; error: string; act: Act; shell: SocialShell; companyId: string; authorizeMeta: (n: MetaCommentNetwork) => Promise<void> }) {
-  const [tab, setTab] = useState<Tab>('inbox');
+  const [tab, setTab] = useState<Tab>(() => tabs.find(t => typeof window !== 'undefined' && window.location.hash === `#${t.id}`)?.id ?? 'inbox');
   const authorize = (n: MetaCommentNetwork) => <div className="flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-3 text-[13px] text-amber-900"><p className="min-w-0 flex-1 basis-52">Falta autorizar o painel a enviar respostas pelo {commentNetworkNames[n]}.</p><SocialSendAuthorization channels={[`${n}_comments`]} busy={busy === `authorize:${n}`} onConfirm={() => authorizeMeta(n)}/></div>;
   return <section className="space-y-3 text-slate-900">
-    <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid" role="tablist" aria-label="Comentários">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`min-h-9 rounded-lg px-2 text-[13px] font-medium sm:px-4 ${tab === t.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}><span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span></button>)}</div>
+    <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid" role="tablist" aria-label="Comentários">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`min-h-9 rounded-lg px-2 text-[13px] font-medium sm:px-4 ${tab === t.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}><span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span></button>)}</div>
     {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
-    {tab === 'inbox' ? <Inbox data={data} busy={busy} act={act}/> : tab === 'auto' ? <AutoTab data={data} busy={busy} act={act} shell={shell} authorize={authorize}/> : <CommentRulesTab data={data} busy={busy} act={act} shell={shell} companyId={companyId} authorize={authorize}/>}
+    {tab === 'inbox' ? <Inbox data={data} busy={busy} act={act}/> : tab === 'auto' ? <AutoTab data={data} busy={busy} act={act} shell={shell} authorize={authorize}/> : tab === 'direct' ? <DirectFollowUp companyId={companyId} agents={data.agents} canManage={data.canManage}/> : <CommentRulesTab data={data} busy={busy} act={act} shell={shell} companyId={companyId} authorize={authorize}/>}
   </section>;
 }
 
@@ -78,7 +79,7 @@ function Inbox({ data, busy, act }: { data: CommentsOverview; busy: string; act:
       <div className="flex items-center gap-4 border-b border-slate-200" role="tablist" aria-label="Situação dos comentários">{views.map(v => <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`-mb-px min-h-10 border-b-2 text-[13px] font-medium ${view === v.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}>{v.label} <span className="text-slate-400">{mine.filter(c => viewOf(c) === v.id).length}</span></button>)}</div>
       {!shown.length ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500"><MessageCircle size={30} className="mx-auto mb-2 text-slate-300"/>{view === 'waiting' ? 'Nenhum comentário esperando resposta.' : 'Nada por aqui ainda.'}</div>
         : <ul className="space-y-2">{shown.map(c => <Comment key={`${c.network}:${c.comment_id}`} comment={c} canManage={data.canManage} canSuggest={data.agents.length > 0} canStop={data.networks.some(n => n.network === c.network && n.mode !== 'off') && Boolean(c.post_id) && !data.off.some(o => o.network === c.network && o.postId === c.post_id)} busy={busy} act={act}/>)}</ul>}
-      <p className="text-xs text-slate-500">Mostra os comentários dos últimos 30 dias, até 200 por rede.</p>
+      <p className="text-xs text-slate-500">Instagram e Facebook: últimos 90 dias. YouTube e Threads: últimos 30 dias. Até 200 comentários por rede.</p>
     </>}
   </>;
 }

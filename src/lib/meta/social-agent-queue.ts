@@ -6,10 +6,13 @@ import { facebookNumbers } from "@/lib/social/content-groups-model";
 import {
   commentRuleRank,
   matchCommentAutomation,
+  requestAutomations,
   storedCommentAutomation,
   normalizeSocialAutomations,
   isSocialOptOut,
+  type CommentAutomation,
 } from "./comment-automations";
+import { readCommentIntent } from "./comment-intent";
 import { assertMetaAutomaticSendAllowed } from "./social-auto-send-guard";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -131,33 +134,33 @@ export async function enqueueMetaSocialAgentRun(input: {
   const postAliases = commentPostAliases(input.snapshot);
   if (await commentsOffForPost(input.client, input.integration.organization_id, input.snapshot, postAliases))
     return { status: "skipped", reason: "post_off" };
+  const comment = {
+    channel: input.snapshot.channel,
+    text: input.snapshot.textContent,
+    postId: input.snapshot.sourcePostId,
+    postAliases,
+  };
+  const found = continuation
+    ? null
+    : await findOrganizationMultichannelAgent(input.client, {
+        organizationId: input.integration.organization_id,
+        ...comment,
+      });
+  const requests = found?.requests ?? [];
   const agent = continuation
     ? await loadAgent(
         input.client,
         continuation.agentId,
         input.integration.organization_id,
       )
-    : await findOrganizationMultichannelAgent(input.client, {
-        organizationId: input.integration.organization_id,
-        channel: input.snapshot.channel,
-        text: input.snapshot.textContent,
-        postId: input.snapshot.sourcePostId,
-        postAliases,
-      });
+    : requests[0]?.agent ?? found?.agent ?? null;
 
   if (!agent) {
     return { status: "skipped", reason: "no_agent" };
   }
 
-  const automation = matchCommentAutomation(
-    agent.metadata?.social_automations,
-    {
-      channel: input.snapshot.channel,
-      text: input.snapshot.textContent,
-      postId: input.snapshot.sourcePostId,
-      postAliases,
-    },
-  );
+  // Somebody has to read the comment first: the rule is only chosen when the run starts.
+  const automation = requests[0]?.rule ?? found?.rule ?? null;
   if (
     input.snapshot.channel.endsWith("comments") &&
     !automation
@@ -184,7 +187,17 @@ export async function enqueueMetaSocialAgentRun(input: {
     ...buildMetaSocialRunMetadata(input, decision),
     private_wait_seconds:behavior.smartTiming ? input.snapshot.messageType==="audio"?behavior.timingAudioSeconds:
       input.snapshot.messageType==="postback"?behavior.timingButtonDelaySeconds:behavior.timingTextSeconds : 0,
-    ...(automation ? { comment_automation: automation } : {}),
+    ...(requests.length
+      ? {
+          comment_intent: {
+            candidates: requests.map((item) => ({ agentId: item.agent.id, rule: item.rule })),
+            otherwise: found?.agent && found.rule ? { agentId: found.agent.id, rule: found.rule } : null,
+            posts: [input.snapshot.sourcePostId, ...postAliases].filter(Boolean),
+          },
+        }
+      : automation
+        ? { comment_automation: automation }
+        : {}),
   };
   const recentRun = input.snapshot.channel.endsWith("comments")
     ? null
@@ -290,7 +303,7 @@ export async function processMetaSocialAgentRun(input: {
   client?: SupabaseClient;
 }) {
   const client = input.client ?? createServiceClient();
-  const run = await loadMetaSocialAgentRun(client, input.runId);
+  let run = await loadMetaSocialAgentRun(client, input.runId);
 
   if (!run) {
     return { status: "skipped", reason: "missing_run", runId: input.runId };
@@ -304,7 +317,7 @@ export async function processMetaSocialAgentRun(input: {
     };
   }
 
-  const metadata = readRecord(run.metadata) ?? {};
+  let metadata = readRecord(run.metadata) ?? {};
   if (input.expectedMessageId && metadata.messageId !== input.expectedMessageId) {
     return { status: "skipped", reason: "newer_message", runId: run.id };
   }
@@ -348,7 +361,14 @@ export async function processMetaSocialAgentRun(input: {
     };
   }
 
-  const agent = await loadAgent(client, run.agent_id, run.organization_id);
+  if (metadata.comment_intent && !metadata.comment_automation) {
+    const chosen = await chooseCommentAutomation(client, run, metadata, run.organization_id);
+    if ("status" in chosen) return { ...chosen, runId: run.id, channel };
+    run = chosen.run;
+    metadata = chosen.run.metadata ?? {};
+  }
+  const organizationId = run.organization_id!;
+  const agent = await loadAgent(client, run.agent_id, organizationId);
 
   if (!agent) {
     await failMetaSocialAgentRun(
@@ -425,7 +445,7 @@ export async function processMetaSocialAgentRun(input: {
     if (automation || followUp)
       await assertMetaAutomaticSendAllowed({
         client,
-        organizationId: run.organization_id,
+        organizationId,
         agentId: run.agent_id,
         conversationId:
           typeof metadata.conversationId === "string"
@@ -442,7 +462,7 @@ export async function processMetaSocialAgentRun(input: {
     } else {
       const generated = await generateMetaAgentReply({
         client,
-        org: run.organization_id,
+        org: organizationId,
         agentId: run.agent_id,
         runId: run.id,
         metadata: workingMetadata,
@@ -605,22 +625,72 @@ async function findOrganizationMultichannelAgent(
   }
 
   const agents = ((data ?? []) as AgentRow[]).filter(canAttendSocial);
+  const comment = { channel: input.channel, text: input.text ?? null, postId: input.postId ?? null, postAliases: input.postAliases };
+  const listening = agents.filter((agent) => normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[input.channel].enabled);
+  const byRank = (a: RuleOfAgent, b: RuleOfAgent) => commentRuleRank(b.rule) - commentRuleRank(a.rule);
   // Two agents may have rules for the same comment: the most specific one answers, alone.
-  const [best] = agents
-    .filter((agent) => normalizeAgentChannelConfig(agent.metadata?.multichannel_config).channels[input.channel].enabled)
-    .map((agent) => ({
-      agent,
-      rule: matchCommentAutomation(agent.metadata?.social_automations, {
-        channel: input.channel,
-        text: input.text ?? null,
-        postId: input.postId ?? null,
-        postAliases: input.postAliases,
-      }),
-    }))
-    .filter((item) => item.rule)
-    .sort((a, b) => commentRuleRank(b.rule!) - commentRuleRank(a.rule!));
-  if (best) return best.agent;
-  return socialAttendant(agents, input.channel) ?? agents[0] ?? null;
+  const [best] = listening
+    .flatMap((agent) => {
+      const rule = matchCommentAutomation(agent.metadata?.social_automations, comment);
+      return rule ? [{ agent, rule }] : [];
+    })
+    .sort(byRank);
+  // Only what would win over the certain one is worth reading the comment for.
+  const requests = listening
+    .flatMap((agent) => requestAutomations(agent.metadata?.social_automations, comment).map((rule) => ({ agent, rule })))
+    .filter((item) => !best || commentRuleRank(item.rule) > commentRuleRank(best.rule))
+    .sort(byRank)
+    .slice(0, 10);
+  return best
+    ? { ...best, requests }
+    : { agent: socialAttendant(agents, input.channel) ?? agents[0] ?? null, rule: null, requests };
+}
+type RuleOfAgent = { agent: AgentRow; rule: CommentAutomation };
+
+/** The AI reads the comment and says whether the person asked for what a rule gives. In doubt nothing is sent. */
+async function chooseCommentAutomation(client: SupabaseClient, run: AgentRunRow, metadata: JsonRecord, organizationId: string) {
+  const intent = readRecord(metadata.comment_intent) ?? {};
+  const stored = (value: unknown) => {
+    const item = readRecord(value);
+    const rule = storedCommentAutomation(item?.rule);
+    return rule && typeof item?.agentId === "string" ? [{ agentId: item.agentId, rule }] : [];
+  };
+  const candidates = (Array.isArray(intent.candidates) ? intent.candidates : []).flatMap(stored);
+  const [otherwise] = stored(intent.otherwise);
+  const claim = await client.from("agent_runs").update({ run_status: "running", started_at: new Date().toISOString() })
+    .eq("id", run.id).eq("run_status", "queued").select("id").maybeSingle();
+  if (claim.error) throw new Error("Falha ao reservar execução social.");
+  if (!claim.data) return { status: "skipped", reason: "already_claimed" };
+  let read: Awaited<ReturnType<typeof readCommentIntent>>;
+  try {
+    const comment = await client.from("conversation_messages").select("text_content").eq("organization_id", organizationId).eq("id", String(metadata.messageId ?? "")).maybeSingle();
+    if (comment.error) throw new Error("Comentário indisponível.");
+    read = await readCommentIntent({
+      client, org: organizationId, runId: run.id, candidates,
+      comment: String(comment.data?.text_content ?? metadata.textContentPreview ?? ""),
+      network: String(metadata.channel).startsWith("instagram") ? "instagram" : "facebook",
+      posts: (Array.isArray(intent.posts) ? intent.posts : []).filter((id): id is string => typeof id === "string"),
+    });
+  } catch {
+    await failMetaSocialAgentRun(client, run, "O agente não conseguiu ler este comentário agora. Nada foi enviado: responda você.");
+    return { status: "failed", reason: "intent_failed" };
+  }
+  const answer = { ...intent, decision: read.decision, reason: read.reason };
+  // In doubt nothing is sent, unless the person wrote exactly what a broader rule asked for.
+  const next = read.decision === "yes" ? candidates[read.index] : read.decision === "no" || otherwise?.rule.trigger === "keyword" ? otherwise : undefined;
+  if (!next) {
+    await cancelMetaSocialAgentRun(client, { ...run, metadata: { ...metadata, comment_intent: answer } }, {
+      channel: metadata.channel as MetaSocialChannel,
+      reason: read.decision === "unsure" ? "intent_unsure" : "intent_no",
+      summary: read.decision === "unsure" ? "O agente ficou em dúvida se a pessoa pediu. Nada foi enviado." : "A pessoa não pediu o que a automação envia.",
+    });
+    return { status: "cancelled", reason: read.decision === "unsure" ? "intent_unsure" : "intent_no" };
+  }
+  const chosen: AgentRunRow = { ...run, agent_id: next.agentId, run_status: "queued", metadata: { ...metadata, comment_intent: answer, comment_automation: next.rule } };
+  const saved = await client.from("agent_runs").update({ run_status: "queued", agent_id: chosen.agent_id, metadata: chosen.metadata })
+    .eq("id", run.id).eq("run_status", "running").select("id").maybeSingle();
+  if (saved.error || !saved.data) throw new Error("Falha ao guardar a leitura do comentário.");
+  return { run: chosen };
 }
 
 async function findRecentMetaSocialAgentRun(

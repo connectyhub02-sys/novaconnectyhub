@@ -1,4 +1,6 @@
 type TrackingUtmInput = {
+  source?: string | null;
+  medium?: string | null;
   campaign?: string | null;
   content?: string | null;
 };
@@ -126,8 +128,8 @@ export function normalizeHttpUrl(value: string) {
 export function applyTrackedLinkUtm(rawUrl: string, input: TrackingUtmInput = {}) {
   const url = new URL(rawUrl);
 
-  if (!url.searchParams.has("utm_source")) url.searchParams.set("utm_source", "connectyhub");
-  if (!url.searchParams.has("utm_medium")) url.searchParams.set("utm_medium", "whatsapp_agent");
+  if (!url.searchParams.has("utm_source")) url.searchParams.set("utm_source", input.source || "connectyhub");
+  if (!url.searchParams.has("utm_medium")) url.searchParams.set("utm_medium", input.medium || "whatsapp_agent");
   if (input.campaign && !url.searchParams.has("utm_campaign")) url.searchParams.set("utm_campaign", input.campaign);
   if (input.content && !url.searchParams.has("utm_content")) url.searchParams.set("utm_content", input.content);
 

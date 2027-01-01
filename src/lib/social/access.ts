@@ -15,7 +15,7 @@ export async function socialAccess(shell: SocialShell, requestedCompanyId?: stri
   const workspace = shell === "admin" ? await getMetaWorkspace({allowRestricted:true}) : await getCurrentWorkspace({allowRestricted:true});
   if (!workspace) throw new SocialAccessError("Entre na sua conta para continuar.", 401);
   if (shell === "admin" && !workspace.profile.isPlatformAdmin) throw new SocialAccessError("Acesso administrativo necessário.");
-  if (metaReadNetwork && !socialNetworkVisible(metaReadNetwork, shell)) throw new SocialAccessError("X é exclusivo do painel administrativo da ConnectyHub.");
+  if (metaReadNetwork && !socialNetworkVisible(metaReadNetwork)) throw new SocialAccessError("O X saiu da plataforma.");
   const review = readMetaReviewAccess(workspace.user);
   const linkedinReview = readLinkedinReviewAccess(workspace.user);
   if (linkedinReview && (!linkedinReview.active || shell !== 'client' || (metaReadNetwork && metaReadNetwork !== 'linkedin'))) throw new SocialAccessError('Esta conta é exclusiva para avaliação LinkedIn.');

@@ -3964,6 +3964,9 @@
      "mediaId"
     ],
     "creator": [],
+    "republish-cover": [
+     "*"
+    ],
     "republish": [
      "shell",
      "*",

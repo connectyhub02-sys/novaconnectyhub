@@ -54,6 +54,8 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   if (area === "whatsapp" && isMetaReview) notFound();
   // Reviewers of the networks only have the screens declared to them.
   if (area === "desempenho" && (isMetaReview || isLinkedinReview)) redirect(socialPath(shell));
+  // The month view showed only what was scheduled here, which the Agendado tab already lists.
+  if (area === "calendario" && !isMetaReview) redirect(`${socialPath(shell)}#agendado`);
   const publishingOnly = shell === "client" && workspace.organization.planCode === "services"
     && await hasPublishingService(createServiceClient(),workspace.organization.id);
   if (shell === "client" && area === "contas" && !isLinkedinReview && !publishingOnly) {
@@ -190,11 +192,9 @@ export async function SocialWorkspacePage({ creativeIds, shell, area, outcome, i
   const keepAccountsTab = isLinkedinReview || publishingOnly;
   const navItems: { key: SocialArea; label: string; href: string }[] = socialNavigation(shell).filter((item) => (item.key !== "desempenho" || !(isMetaReview||isLinkedinReview)) && (item.key !== "whatsapp" || !(isMetaReview||isLinkedinReview||publishingOnly)) && (item.key !== "contas" || keepAccountsTab || area === "contas") && (item.key !== "calendario" || isMetaReview) && (item.key !== "biblioteca" || isMetaReview || isLinkedinReview || area === "biblioteca"));
   if (withComments) navItems.splice(navItems.findIndex(item => item.key === "publicacoes") + 1, 0, { key: "comentarios", label: socialLabels.comentarios, href: socialPath(shell, "comentarios") });
-  // O calendário é uma forma de ver Publicações (Lista | Calendário); a aba Publicações fica marcada.
-  const activeTab = area === "calendario" && !isMetaReview ? "publicacoes" : area;
   const body = <>
-    <SocialTabs items={navItems} active={activeTab}/>
-    {shell === "admin" && !["desempenho","publicacoes","comentarios","calendario"].includes(area) && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
+    <SocialTabs items={navItems} active={area}/>
+    {shell === "admin" && !["desempenho","publicacoes","comentarios"].includes(area) && <p className="mb-3 text-xs text-slate-500">Operação própria · {company.name}</p>}
     {gallery}
     {content}
   </>;

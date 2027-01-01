@@ -17,12 +17,11 @@ import type { AgentChannelConfig } from "@/lib/agents/multichannel";
 export function MetaCommentAutomations({
   companyId,
   agents,
-  internal = false, followUpOnly = false,
+  internal = false,
 }: {
   companyId: string;
   agents: ClientAutomationAgent[];
   internal?: boolean;
-  followUpOnly?: boolean;
 }) {
   const ownAgents = agents.filter(
     (agent) => agent.companyId === companyId && agent.status !== "archived",
@@ -86,6 +85,7 @@ export function MetaCommentAutomations({
       platform: "instagram",
       trigger: action === "private_message" ? "keyword" : "any_comment",
       keywords: ["eu quero"],
+      offer: "",
       postIds: [],
       action,
       text:
@@ -125,7 +125,7 @@ export function MetaCommentAutomations({
       const response = await fetch(endpoint, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(followUpOnly ? { followUp: config.followUp } : { config }),
+        body: JSON.stringify({ config }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -169,10 +169,10 @@ export function MetaCommentAutomations({
   } catch {}
   return (
     <Panel
-      title={followUpOnly ? "Direct e Messenger" : "Respostas a comentários"}
+      title="Respostas a comentários"
     >
       <div className="space-y-4">
-        <p hidden={followUpOnly} className="text-sm text-slate-600">
+        <p className="text-sm text-slate-600">
           Envie uma primeira mensagem privada ou responda publicamente com IA.
           Se a pessoa responder no Direct ou Messenger, o agente pode continuar a conversa em Atendimento.
         </p>
@@ -219,7 +219,7 @@ export function MetaCommentAutomations({
         )}
         {loaded && (
           <>
-            <div hidden={followUpOnly} className="space-y-3">
+            <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <button
                 disabled={busy || config.rules.length >= 20}
@@ -307,7 +307,7 @@ export function MetaCommentAutomations({
                       }
                     >
                       <option value="keyword">
-                        Comentário com palavra ou expressão
+                        Comentário que pede o que foi oferecido
                       </option>
                       <option value="any_comment">
                         Qualquer comentário, inclusive emoji
@@ -316,7 +316,7 @@ export function MetaCommentAutomations({
                   </label>
                   {rule.trigger === "keyword" && (
                     <label className="block text-sm">
-                      Palavras ou expressões, separadas por vírgula
+                      Exemplos do pedido, separados por vírgula
                       <input
                         className={inputClass}
                         value={rule.keywords.join(",")}
@@ -478,138 +478,6 @@ export function MetaCommentAutomations({
               )}
             </div>
             </div>
-            {followUpOnly && config.followUp && (
-              <fieldset
-                disabled={busy}
-                className="rounded-xl border p-4 text-sm"
-              >
-                <h4 className="font-semibold">
-                  Follow-up inteligente · Direct e Messenger
-                </h4>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  Uma única retomada se a pessoa não responder ao atendimento.
-                  Só após uma conversa privada iniciada pelo contato, dentro de
-                  23 horas da última mensagem dele; cancela se houver nova
-                  mensagem ou intervenção humana.
-                </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <label>
-                    Canal
-                    <select
-                      className={inputClass}
-                      value={config.followUp.platform}
-                      onChange={(event) => {
-                        setConfig((current) => ({
-                          ...current,
-                          followUp: {
-                            ...current.followUp!,
-                            platform: event.target.value as
-                              | "both"
-                              | "instagram"
-                              | "facebook",
-                            enabled: false,
-                          },
-                        }));
-                        setDirty(true);
-                      }}
-                    >
-                      <option value="both">Instagram e Messenger</option>
-                      <option value="instagram">Instagram</option>
-                      <option value="facebook">Messenger</option>
-                    </select>
-                  </label>
-                  <label>
-                    Esperar quantos minutos?
-                    <input
-                      type="number"
-                      min={15}
-                      max={1200}
-                      className={inputClass}
-                      value={config.followUp.delayMinutes}
-                      onChange={(event) => {
-                        setConfig((current) => ({
-                          ...current,
-                          followUp: {
-                            ...current.followUp!,
-                            delayMinutes: Number(event.target.value),
-                          },
-                        }));
-                        setDirty(true);
-                      }}
-                    />
-                  </label>
-                </div>
-                <label className="mt-3 block">
-                  Orientação para a retomada
-                  <textarea
-                    className={inputClass}
-                    rows={2}
-                    maxLength={800}
-                    value={config.followUp.instruction}
-                    onChange={(event) => {
-                      setConfig((current) => ({
-                        ...current,
-                        followUp: {
-                          ...current.followUp!,
-                          instruction: event.target.value,
-                        },
-                      }));
-                      setDirty(true);
-                    }}
-                  />
-                </label>
-                <label className="mt-3 flex gap-2">
-                  <input
-                    type="checkbox"
-                    checked={config.followUp.requireApproval}
-                    onChange={(event) => {
-                      setConfig((current) => ({
-                        ...current,
-                        followUp: {
-                          ...current.followUp!,
-                          requireApproval: event.target.checked,
-                        },
-                      }));
-                      setDirty(true);
-                    }}
-                  />
-                  Revisar antes de enviar
-                </label>
-                <label className="mt-3 flex gap-2">
-                  <input
-                    type="checkbox"
-                    checked={config.followUp.enabled}
-                    disabled={
-                      !config.followUp.enabled &&
-                      (
-                        ["instagram_direct", "facebook_messenger"] as const
-                      ).some(
-                        (channel) =>
-                          (config.followUp!.platform === "both" ||
-                            channel.startsWith(config.followUp!.platform)) &&
-                          (!availability?.[channel].available ||
-                            !channels?.channels[channel].enabled),
-                      )
-                    }
-                    onChange={(event) => {
-                      setConfig((current) => ({
-                        ...current,
-                        followUp: {
-                          ...current.followUp!,
-                          enabled: event.target.checked,
-                        },
-                      }));
-                      setDirty(true);
-                    }}
-                  />
-                  Ativar follow-up social
-                </label>
-                <p className="mt-2 text-xs text-slate-500">
-                  Exige integração e canais privados habilitados. Comentários e
-                  cliques em links, sozinhos, não autorizam essa retomada.
-                </p>
-              </fieldset>
-            )}
             <button
               disabled={busy || !dirty}
               onClick={save}

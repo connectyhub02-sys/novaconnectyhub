@@ -13,6 +13,6 @@ export async function GET(request:NextRequest){try{
   if(!isPerformancePeriod(days))throw Error('Escolha 7, 30, 90 ou 365 dias, ou 0 para todo o período.');
   const a=await socialAccess(shell,query.get('companyId'));
   await assertOrganicPublishingAccess(a.client,a.organizationId);
-  const result=await socialPerformance(a.client,a.organizationId,days,n=>socialNetworkVisible(n,shell));
+  const result=await socialPerformance(a.client,a.organizationId,days,n=>socialNetworkVisible(n));
   return NextResponse.json(query.get('summary')==='1'?performanceSummary(result,{...socialProviderLabels,instagram:'Instagram',facebook:'Facebook'}):result,{headers:{'Cache-Control':'private, no-store'}});
 }catch(error){return socialFailure(error)}}

@@ -2,10 +2,9 @@ export const socialProviders = ['youtube','tiktok','threads','x','linkedin'] as 
 export type SocialProvider = typeof socialProviders[number];
 export const socialProviderLabels: Record<SocialProvider,string> = {youtube:'YouTube',tiktok:'TikTok',threads:'Threads',x:'X',linkedin:'LinkedIn'};
 export type SocialShell = "client" | "admin";
-/** X is an internal paid channel, never part of the customer product. */
-export function socialNetworkVisible(network: string, shell: SocialShell) {
-  return network !== 'x' || shell === 'admin';
-}
+/** X left the product on 2027-01-01: it charges for every call and limits how many people an app can serve. The connector stays in the code, turned off. */
+export const socialNetworkVisible = (network: string) => network !== 'x';
+export const networkGone = 'O X saiu da plataforma.';
 export const socialAreas = ["desempenho", "publicacoes", "comentarios", "whatsapp", "calendario", "biblioteca", "contas"] as const;
 export type SocialArea = typeof socialAreas[number];
 export const socialLabels: Record<SocialArea, string> = {

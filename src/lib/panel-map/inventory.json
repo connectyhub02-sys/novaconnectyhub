@@ -173,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "960b954185"
+      "stamp": "8cc3b2943e"
     },
     "/admin/conexoes/tiktok-empresas": {
       "removed": false,
@@ -448,7 +448,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/office/work"
       ],
-      "stamp": "d60520a011"
+      "stamp": "9988f78a80"
     },
     "/admin/operacao/links": {
       "removed": false,
@@ -586,6 +586,7 @@
         "/api/dashboard/meta-social/content",
         "/api/dashboard/meta-social/reply",
         "/api/dashboard/meta-trends",
+        "/api/dashboard/social-automations",
         "/api/dashboard/social/comments",
         "/api/dashboard/social/content",
         "/api/dashboard/social/groups",
@@ -604,7 +605,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "a1954d122f"
+      "stamp": "5390a4d614"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -635,7 +636,7 @@
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "3923cdf249"
+      "stamp": "73db6b3045"
     },
     "/admin/setores": {
       "removed": false,
@@ -701,7 +702,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "e396c0aec0"
+      "stamp": "2a643f6693"
     },
     "/admin/trafego": {
       "removed": false,
@@ -807,7 +808,7 @@
         "/api/dashboard/agenda/google",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "baf12e8653"
+      "stamp": "cc2c110961"
     },
     "/dashboard/agenda/pos-reuniao": {
       "removed": false,
@@ -890,12 +891,10 @@
         "/api/admin/automations/renewal-policy",
         "/api/dashboard/automations",
         "/api/dashboard/automations/monitor",
-        "/api/dashboard/integrations/meta/live-dispatch",
         "/api/dashboard/sales-catalog",
-        "/api/dashboard/social-automations",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "4c508a8952"
+      "stamp": "32e444f831"
     },
     "/dashboard/campanhas-comerciais": {
       "removed": false,
@@ -1068,7 +1067,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "8f79e0c291"
+      "stamp": "7d81890936"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1159,7 +1158,7 @@
         "/api/dashboard/whatsapp-business",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "9f237cbc26"
+      "stamp": "259fc45e89"
     },
     "/dashboard/meus-produtos/[purchaseId]": {
       "removed": false,
@@ -1239,7 +1238,7 @@
         "/api/dashboard/companies/logo",
         "/api/dashboard/office/work"
       ],
-      "stamp": "842290877c"
+      "stamp": "aeecb46fee"
     },
     "/dashboard/planos/checkout/[subscriptionId]": {
       "removed": false,
@@ -1300,6 +1299,7 @@
         "/api/dashboard/meta-social/content",
         "/api/dashboard/meta-social/reply",
         "/api/dashboard/meta-trends",
+        "/api/dashboard/social-automations",
         "/api/dashboard/social/comments",
         "/api/dashboard/social/content",
         "/api/dashboard/social/groups",
@@ -1318,7 +1318,7 @@
         "/api/dashboard/voice-pilot",
         "/api/dashboard/whatsapp/channels"
       ],
-      "stamp": "724545a745"
+      "stamp": "1b4e169f01"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1341,7 +1341,7 @@
         "/api/dashboard/seo",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "72339a36f1"
+      "stamp": "b06d28f047"
     },
     "/dashboard/trafego-organico": {
       "removed": false,
@@ -1396,7 +1396,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "5cd2d07cd9"
+      "stamp": "ff7fa3a5b1"
     },
     "/dashboard/voz": {
       "removed": false,

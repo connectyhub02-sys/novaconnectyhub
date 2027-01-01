@@ -10,7 +10,6 @@ import {
   listClientSalesCatalogWhatsappInstances,
 } from "@/lib/client-os/sales-catalog";
 import { getPlatformAutomationsCatalog } from "@/lib/automations/platform-automations";
-import { internalAgentMetadata, isInternalSocialCompany } from "@/lib/meta/social-scope";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -48,19 +47,6 @@ export default async function DashboardAutomacoesPage() {
       })
     : null;
 
-  // Match the scope used by the social automations endpoint.
-  let socialAgents;
-  if (platform && internalCompanyId) {
-    const headquarters = await isInternalSocialCompany(client, internalCompanyId);
-    const query = client.from("agent_registry").select("id,name,persona_name,status,role_title").neq("status","archived");
-    const result = await (headquarters
-      ? query.eq("scope","platform").is("organization_id",null).contains("metadata",internalAgentMetadata)
-      : query.eq("scope","organization").eq("organization_id",internalCompanyId));
-    socialAgents = result.data?.map(a => ({
-      companyId: internalCompanyId, id:a.id, name:a.name, personaName:a.persona_name || a.name,
-      status:a.status, roleTitle:a.role_title || "",
-    })) ?? null;
-  }
   return (
     <ConnectyShell
       activeHref="/dashboard/automacoes"
@@ -76,7 +62,6 @@ export default async function DashboardAutomacoesPage() {
         initialCompanyId={organizationCompanyId ?? companies[0]?.id ?? null}
         initialSettings={settings}
         platform={platform}
-        socialAgents={socialAgents}
         whatsappInstances={whatsappInstances}
       />
     </ConnectyShell>

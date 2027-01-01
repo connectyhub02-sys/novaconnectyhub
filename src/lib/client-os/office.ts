@@ -2,7 +2,7 @@
 export const departments = [
   { id: "support", name: "Atendimento", roles: [["Agentes de WhatsApp", "/dashboard/whatsapp"], ["Conversas", "/dashboard/atendimento"]] },
   { id: "sales", name: "Vendas", roles: [["Catálogo de produtos", "/dashboard/links"], ["Loja", "/dashboard/loja"]] },
-  { id: "social", name: "Social Media", roles: [["Estúdio de criativos", "/dashboard/criativos"], ["Publicações", "/dashboard/redes-sociais/publicacoes"], ["Calendário", "/dashboard/redes-sociais/calendario"]] },
+  { id: "social", name: "Social Media", roles: [["Estúdio de criativos", "/dashboard/criativos"], ["Publicações", "/dashboard/redes-sociais/publicacoes"]] },
   { id: "ads", name: "Anúncios e resultados", roles: [["Meta Ads", "/dashboard/trafego/meta-ads"], ["Google Ads", "/dashboard/trafego/google-ads"], ["Análise do site", "/dashboard/analytics"], ["Busca orgânica", "/dashboard/seo"]] },
   { id: "automation", name: "Automações", roles: [["Fluxos da empresa", "/dashboard/automacoes"]] },
   { id: "tools", name: "Ferramentas de IA", roles: [["Consultas e pesquisa", "/dashboard/consultas"], ["Voz e áudio", "/dashboard/voz"]] },

@@ -12,6 +12,8 @@ import { DateTimePicker } from './date-time-picker';
 import { DriveFileButton } from './drive-file-button';
 import { automationPlaces, postAutomationIssue, type PostComments } from '@/lib/social/post-comments-model';
 import { PostCommentsChoice } from './post-comments-choice';
+import { FormattedTextarea } from './formatted-textarea';
+import { convertText, type TextStyle } from '@/lib/social/text-format';
 import { SocialBrandMark } from './social-brand-marks';
 import { extraIssue, useWhatsappPlaces, WhatsappExtraEditor, WhatsappPlacePicker, WhatsappPreview } from './whatsapp-places';
 
@@ -38,6 +40,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
   const [seen, setSeen] = useState<Place | null>(null), request = useRef(''), top = useRef<HTMLDivElement>(null);
   const wa = chosen.includes('whatsapp'), waPlaces = useWhatsappPlaces({ shell, companyId, active: wa, known }), extra = choice.extra;
   const status = choice.statusIds?.length ?? 0, groups = choice.targetIds?.length ?? 0, channels = choice.channelIds?.length ?? 0, others = chosen.filter((p): p is PhotoPlace => p !== 'whatsapp'), video = files[0]?.type === 'video';
+  const style: TextStyle = wa && !others.length ? 'whatsapp' : 'letters';
   const touch = () => { request.current = ''; };
   const issue = !chosen.length ? 'Escolha onde publicar.'
     : wa && !status && !groups && !channels ? 'Escolha os lugares do WhatsApp.'
@@ -80,7 +83,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
   const summary = [...others.map(p => placeName[p]), status && `${status} Status`, groups && `${groups} ${groups === 1 ? 'grupo' : 'grupos'}`, channels && `${channels} ${channels === 1 ? 'canal' : 'canais'}`].filter(Boolean).join(' · ');
   return <div ref={top} className="grid items-start gap-3 text-slate-900 lg:grid-cols-[minmax(0,1fr)_20rem]"><div className="min-w-0 space-y-3">
     <section className={box}><h2 className={heading}>Onde publicar</h2>
-      <div className="mt-2 flex flex-wrap gap-1.5">{places.map(p => { const on = chosen.includes(p.id), off = !ready(p.id); return <button key={p.id} type="button" aria-pressed={on} disabled={off} title={off ? 'Conecte em Contas conectadas' : undefined} onClick={() => { touch(); setChosen(c => on ? c.filter(x => x !== p.id) : [...c, p.id]); setSeen(on ? null : p.id); }} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium disabled:opacity-45 ${on ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}><SocialBrandMark brand={p.id} size={17}/>{p.name}{on && <Check size={14} className="text-blue-700"/>}</button>; })}</div>
+      <div className="mt-2 flex flex-wrap gap-1.5">{places.map(p => { const on = chosen.includes(p.id), off = !ready(p.id); return <button key={p.id} type="button" aria-pressed={on} disabled={off} title={off ? 'Conecte em Contas conectadas' : undefined} onClick={() => { touch(); const next = on ? chosen.filter(x => x !== p.id) : [...chosen, p.id]; setChosen(next); setText(t => convertText(t, style, next.length === 1 && next[0] === 'whatsapp' ? 'whatsapp' : 'letters')); setSeen(on ? null : p.id); }} className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-2.5 text-sm font-medium disabled:opacity-45 ${on ? 'border-blue-600 bg-blue-50 text-blue-900' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}><SocialBrandMark brand={p.id} size={17}/>{p.name}{on && <Check size={14} className="text-blue-700"/>}</button>; })}</div>
       {wa && <div className="mt-3 border-t border-slate-100 pt-3"><WhatsappPlacePicker places={waPlaces} value={choice} onChange={v => { touch(); setChoice(v); }} shell={shell}/></div>}</section>
     <section className={box}><h2 className={heading}>Fotos</h2>
       <div className="mt-2 flex flex-wrap gap-2">{files.map((f, i) => <span key={f.url} className="relative h-20 w-20 overflow-hidden rounded-lg bg-slate-900">{f.type === 'video' ? <video src={f.url} muted preload="metadata" className="h-full w-full object-cover"/> : <img src={f.url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover"/>}
@@ -90,7 +93,7 @@ export function SocialPostComposer({ shell, companyId, canManage, known, account
       <div className="mt-2 flex flex-wrap items-center gap-2">{!busy && files.length < 10 && <DriveFileButton key={companyId} org={companyId} onFile={file => void add([file])}/>}</div>
       {video && others.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-2.5 text-sm text-amber-950"><span className="min-w-0 flex-1 basis-52">Este vídeo pode ir para todas as redes, com corte e capa, no editor de vídeo.</span><button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold" style={blue} onClick={() => onVideo(files[0])}><Film size={15}/>Continuar com este vídeo</button></div>}</section>
     <section className={box}><div className="flex items-center justify-between"><h2 className={heading}>Texto</h2><span className={`text-xs tabular-nums ${text.length > 2200 ? 'text-red-700' : 'text-slate-500'}`}>{text.length}/2200</span></div>
-      <textarea aria-label="Texto" rows={5} className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm" placeholder="Legenda, chamada e hashtags" value={text} onChange={e => { touch(); setText(e.target.value); }}/>
+      <div className="mt-2"><FormattedTextarea aria-label="Texto" rows={5} style={style} placeholder="Legenda, chamada e hashtags" value={text} onChange={v => { touch(); setText(v); }}/></div>
       {others.includes('facebook') && !files.length && <label className="mt-2 block text-xs font-medium text-slate-700">Link no Facebook<input type="url" className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm" placeholder="https://" value={link} onChange={e => { touch(); setLink(e.target.value.trim()); }}/></label>}
       {files.length > 0 && !video && <Review key={files.map(f => f.url).join()} companyId={companyId} files={files} text={text} canManage={canManage} onUse={v => { touch(); setText(v); }}/>}</section>
     {wa && <section className={box}><h2 className={`${heading} mb-2`}>Botões, lista ou pesquisa <span className="font-normal text-slate-500">nos grupos</span></h2><WhatsappExtraEditor value={extra} onChange={v => { touch(); setChoice(c => ({ ...c, extra: v })); }} places={waPlaces} toChannel={channels > 0}/>
