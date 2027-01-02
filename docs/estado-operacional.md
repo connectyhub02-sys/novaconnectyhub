@@ -1,5 +1,11 @@
 # Estado operacional da ConnectyHub
 
+## 02/01/2027 — Promessas do agente nos comentários
+
+- **No ar: `3d65847c` no slot a, migração 0396 aplicada. Volta: slot b (`c0f3afa4`).** Saúde, páginas, recusa sem login e a aba Prometidos conferidas em produção.
+- O agente resolve, chama no Direct ou no WhatsApp dele e avisa o responsável do que prometeu. A tabela `social_comment_promises` é fechada para o navegador.
+- Pendente: promessa real a partir de um comentário de outra conta (chamada no Direct, WhatsApp no YouTube, aviso e baixa).
+
 ## 01/01/2027 — Prompt dos comentários, com link por rede e teste
 
 - **No ar: `c0f3afa4` no slot b. Volta: slot a (`d6044bc0`).** Sem migração. A primeira preparação caiu na exportação da imagem por sobrecarga do servidor; a segunda passou.

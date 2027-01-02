@@ -86,3 +86,11 @@ Em 31/12, com autorização do titular, foram enviados o cadastro de desenvolved
 - **Caminho sem estoque:** afiliado do TikTok Shop, com comissão por venda; loja vende, envia e emite nota.
 - **Cadastro em 31/12:** a conta no Partner Center já existia com o e-mail da ConnectyHub. Nome e contato enviados com ok do titular; nome "em análise" e área de desenvolvedor liberada. As quatro categorias foram **enviadas em 31/12 e estão "Em análise"**, com ok do titular, comprovante do CNPJ e documento da representante anexado pelo próprio titular. O portal avisou, só no último envio, que o e-mail de contato tinha chegado mascarado; foi redigitado antes de enviar. Se as outras três forem devolvidas, conferir primeiro esse campo. Escolhas: Brasil/Brasil, Desenvolvedor de aplicativos, categorias Gerenciamento multicanal, Suporte ao cliente, Colaborações do criador e Conteúdo com produtos à venda. O portal informa revisão de 3 a 5 dias úteis e aceita novas categorias depois, em outro pedido.
 - **Dropshipping existe como categoria para o Brasil** no cadastro. O assistente do Partner Center disse não ter encontrado autorização expressa para cadastrar o depósito de um fornecedor como depósito do vendedor. Ficou fora até o TikTok responder.
+
+## TikTok Social MCP e TikTok Shop para quem vende em live (pesquisa de 02/01/2027)
+
+- **Social MCP** (`tt-ads-mcp-organic-social`): porta oficial que não depende da aprovação do nosso app; o dono autoriza no TikTok. Dá comentários (ler, responder, curtir, ocultar), números diários de até 60 dias, alcance e tempo assistido. Não publica e não tem direct. Menções podem exigir conta com acesso avançado. Nada disso foi testado ainda com conta real.
+- **TikTok Shop, na documentação:** produtos, estoque, preço, promoções, cupons, pedidos, devoluções; conversa com compradores da loja; afiliados e vídeo com produto; números da live em tempo real para a conta do criador e minuto a minuto depois que a live termina.
+- Não encontramos API para ler o chat da live nem para fixar produto durante ela.
+- **Disponibilidade no Brasil não conferida** página por página.
+- Cada app do Shop tem uma só categoria. O nosso é Gerenciamento multicanal; atendimento de compradores e recursos de criador pedem outros apps (Suporte ao cliente, Colaborações do criador, Conteúdo com produtos à venda).
