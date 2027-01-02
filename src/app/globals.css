@@ -4651,7 +4651,6 @@ html {
 [data-connecty-mode] .ch-nav-link { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #2F3540; transition: background-color .12s, color .12s; }
 [data-connecty-mode] .ch-nav-link:hover { background: var(--ch-hover); color: var(--ch-text); }
 [data-connecty-mode] .ch-nav-link[data-active] { background: var(--ch-brand-soft); color: var(--ch-accent); font-weight: 600; }
-.ch-nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
 .ch-nav-badge { flex-shrink: 0; border-radius: 999px; padding: 1px 7px; font-size: 12px; font-weight: 600; line-height: 1.5; background: var(--ch-surface-3); color: var(--ch-muted); }
 .ch-nav-badge[data-tone="amber"] { background: var(--ch-warning-soft); color: var(--ch-warning); }
 .ch-nav-badge[data-tone="rose"] { background: var(--ch-danger-soft); color: var(--ch-danger); }
@@ -4702,7 +4701,6 @@ html {
 [data-connecty-mode] .ch-sheet-link { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 4px 6px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--ch-text); }
 [data-connecty-mode] .ch-sheet-link:active, [data-connecty-mode] .ch-sheet-link:hover { background: var(--ch-hover); }
 [data-connecty-mode] .ch-sheet-link[data-active] { color: var(--ch-accent); font-weight: 600; }
-.ch-sheet-icon { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; }
 @keyframes ch-sheet-up { from { transform: translateY(24px); opacity: .6; } to { transform: translateY(0); opacity: 1; } }
 @media (min-width: 1024px) {
   .ch-sheet { left: auto; top: 0; right: 0; width: 400px; max-height: none; border-radius: 0; animation: none; }
@@ -4817,7 +4815,6 @@ html {
 .ch-sidebar-identity { color: var(--ch-sidebar-muted, var(--ch-muted)); }
 
 /* Paleta escolhida (B, marinho): menu lateral escuro; ícones seguem a cor do texto do menu. */
-[data-connecty-mode] .ch-nav-icon { color: currentColor !important; opacity: .9; }
 .ch-brand-mark-light { display: none !important; }
 .ch-brand-mark-dark { display: inline-flex !important; }
 [data-connecty-shell-sidebar] { background: var(--ch-sidebar-bg) !important; scrollbar-color: #3A4560 transparent; }
@@ -4916,11 +4913,10 @@ html {
   .ch-page-description { margin-top: 4px; font-size: 13px; line-height: 1.45; }
 }
 
-/* ---------- Ícones do menu: uma cor por grupo, em quadradinho (computador e celular) ---------- */
-.ch-nav-icon-tile { display: inline-grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; transition: background-color .12s; }
-[data-connecty-mode] .ch-nav-icon-tile .ch-nav-icon { width: 16px; height: 16px; opacity: 1; }
-.ch-sheet-icon { width: 36px; height: 36px; border-radius: 10px; }
-.ch-sheet-icon svg { width: 18px; height: 18px; stroke-width: 2; }
+/* ---------- Ícones do menu: quadradinho branco com desenho colorido, no padrão dos logotipos (computador e celular) ---------- */
+.ch-menu-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; background: #fff; }
+.ch-menu-mark[data-large] { width: 36px; height: 36px; border-radius: 10px; box-shadow: inset 0 0 0 1px #dbe3ee; }
+.ch-menu-mark .lucide { fill: currentColor; fill-opacity: .22; }
 [data-connecty-mode] .ch-sheet-link[data-active] { background: var(--ch-brand-soft, #EFF6FF); }
 
 /* Emojis in chat bubbles: text keeps the inherited font; only emoji glyphs fall back to Noto Color Emoji. */
