@@ -11,7 +11,7 @@ Conferido no servidor e no código em 01/01/2027.
 | 2 | Next.js 16.3.2 e sharp 0.35.3 no ar, com avisos críticos ou altos. O GHSA-2464-fhr4-w9xw (imagem SVG, execução de código sem login) cita Linux com glibc, que é o nosso caso, e pede sharp 0.35.5 ou mais novo. Exploração não testada. | Atualizar (Next 16.5.3, sharp 0.35.6), testar e publicar. |
 | 3 | 51 atualizações do sistema e reinício do servidor pendentes. | Aplicar e reiniciar em horário combinado. |
 | 4 | SSH oferece login por senha. Nos últimos 30 dias só houve entrada por chave, e as senhas de root e ubuntu estão bloqueadas. Cerca de 12,6 mil tentativas em 24 h. | Desligar senha no SSH e bloquear insistentes. |
-| 5 | Nenhum usuário com verificação em duas etapas na plataforma. | Tela pronta e testada em 01/01/2027; falta publicar e o administrador ligar. |
+| 5 | Nenhum usuário com verificação em duas etapas na plataforma. | Tela publicada em 01/01/2027; falta o administrador ligar. |
 | 6 | Disco do servidor e cópias diárias sem criptografia própria. As cópias ficam no mesmo servidor. | Cópias criptografadas desde 01/01/2027, com recuperação testada. Falta guardar uma fora do servidor; o disco segue sem criptografia própria. |
 | 7 | Duas chaves internas do Inngest ficam em texto no arquivo do proxy (acesso só do administrador) e apareceram no registro desta sessão em 01/01/2027. | Trocar as duas. |
 | 8 | Hospedagem nos Estados Unidos; a política de privacidade não informa isso. | Incluir no texto público, com aprovação. |
