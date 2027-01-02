@@ -1,4 +1,5 @@
 "use client";
+import { AdsLogo, AdsTitle } from "@/components/brand/ads-brand";
 import { MetaAdsManager } from "./meta-ads-manager";
 import { MetaCatalogAds } from "./meta-catalog-ads";
 import { MetaDateRange, initialRange, type DateRangeValue } from "./meta-date-range";
@@ -87,13 +88,13 @@ export function MetaAdsAnalyticsPanel({ companyId, admin = false }: { companyId?
   const [control, setControl] = useState<ControlRequest | null>(null), [controlNotice, setControlNotice] = useState("");
   // Changes are allowed only on the ad account connected to the company (the one the server writes to).
   const canControl = Boolean(report && report.connectedAccountId === report.selectedAccountId);
-  return <div className="space-y-3">
-    {notConnected ? <><PageHeader eyebrow="Anúncios e resultados" title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."/>
+  return <div data-ads="meta" className="space-y-3">
+    {notConnected ? <><PageHeader eyebrow="Anúncios e resultados" mark={<AdsLogo brand="meta" size={30}/>} title="Meta Ads" description="Anúncios no Instagram e Facebook, e os clientes que eles trazem."/>
       <EmptyState icon={Megaphone} tone="blue" title="Conecte o Facebook para ver seus anúncios" description="Gasto, alcance e clientes de cada campanha, e criação de anúncios com ou sem IA." action={{ label: "Conectar Facebook", href: integrationHref }}>
         <p className="mt-3 text-xs text-slate-500">{error}</p>
       </EmptyState></> : <>
-    <form className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
-      <h1 className="mr-1 text-lg font-semibold text-slate-900">Meta Ads</h1>
+    <form className="ch-ads-head flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm" onSubmit={e => { e.preventDefault(); refresh(); }}>
+      <AdsTitle brand="meta"/>
       <label className="flex min-w-44 max-w-xs flex-1 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700"><Building2 size={14} className="shrink-0 text-blue-600"/><span className="sr-only">Conta de anúncios</span>
         <select aria-label="Conta de anúncios" className="min-w-0 flex-1 truncate bg-transparent outline-none" value={account} disabled={loading || aiBusy} onChange={e => { setAccount(e.target.value); refresh({ account: e.target.value }); }}>
           {!report?.accounts.length && <option value={account}>{account || "Conta da conexão Meta"}</option>}

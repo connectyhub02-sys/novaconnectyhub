@@ -173,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "b99634800c"
+      "stamp": "f35b360cbd"
     },
     "/admin/conexoes/tiktok-empresas": {
       "removed": false,
@@ -624,7 +624,7 @@
       "removed": false,
       "title": "Segurança do tráfego",
       "apiReferences": [],
-      "stamp": "03c5600ea9"
+      "stamp": "22a0020c3d"
     },
     "/admin/seo": {
       "removed": false,
@@ -668,7 +668,7 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic/media"
       ],
-      "stamp": "b16af4ad2b"
+      "stamp": "fd0fb66918"
     },
     "/admin/trafego/meta-ads": {
       "removed": false,
@@ -700,7 +700,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "f2644481b3"
+      "stamp": "7c3f5ccd39"
     },
     "/admin/trafego": {
       "removed": false,
@@ -722,7 +722,7 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic/media"
       ],
-      "stamp": "d4874c5a4e"
+      "stamp": "4143a41437"
     },
     "/admin/voz": {
       "removed": false,
@@ -1468,7 +1468,7 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic/media"
       ],
-      "stamp": "ed43ac7692"
+      "stamp": "ddb4fb7143"
     },
     "/dashboard/trafego/meta-ads": {
       "removed": false,
@@ -1500,7 +1500,7 @@
         "/api/dashboard/social-automations",
         "/api/dashboard/traffic/ai-analysis"
       ],
-      "stamp": "f149a78ffe"
+      "stamp": "22f8760766"
     },
     "/dashboard/trafego/tiktok-ads": {
       "removed": false,
@@ -1516,7 +1516,7 @@
         "/api/dashboard/meta-form-templates",
         "/api/dashboard/meta-organic/media"
       ],
-      "stamp": "2d384f0193"
+      "stamp": "1ff6c53ca1"
     },
     "/dashboard/voz": {
       "removed": false,

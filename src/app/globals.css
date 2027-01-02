@@ -5142,6 +5142,33 @@ html {
   .ch-ga-history { padding: 12px 10px; } .ch-ga-send span { display: none; } .ch-ga-composer { padding-bottom: max(9px, env(safe-area-inset-bottom)); }
 }
 
+/* ── Anúncios com a cara de cada plataforma ──────────────────────────────────
+   Pedido do titular em 01/01/2027. Só cor, canto e topo mudam; a organização das telas é a mesma nas três. */
+[data-ads="meta"] { --ads-button: #0866ff; --ads-button-hover: #0757d9; --ads-fill: #0866ff; --ads-text: #0a5bd3; --ads-soft: #e7f0ff; --ads-line: #b9d3ff; --ads-radius: 6px; --ads-card: 8px; }
+[data-ads="google"] { --ads-button: #1a73e8; --ads-button-hover: #185abc; --ads-fill: #1a73e8; --ads-text: #1967d2; --ads-soft: #e8f0fe; --ads-line: #aecbfa; --ads-radius: 999px; --ads-card: 16px; }
+[data-ads="tiktok"] { --ads-button: #161823; --ads-button-hover: #33363f; --ads-fill: #0b7f88; --ads-text: #0b7f88; --ads-soft: #e6f8f8; --ads-line: #a5e2e5; --ads-radius: 6px; --ads-card: 8px; }
+.ch-ads-title { display: inline-flex; align-items: center; gap: 9px; margin-right: 4px; font-size: 18px; font-weight: 700; line-height: 1.3; color: #0f172a; white-space: nowrap; }
+[data-connecty-mode] [data-ads] :is(.bg-blue-600, .bg-violet-600) { background-color: var(--ads-fill) !important; }
+[data-connecty-mode] [data-ads] :is(button, a):is(.bg-blue-600, .bg-violet-600) { background-color: var(--ads-button) !important; }
+[data-connecty-mode] [data-ads] :is(button, a):is(.bg-blue-600, .bg-violet-600):hover:not(:disabled) { background-color: var(--ads-button-hover) !important; }
+[data-connecty-mode] [data-ads] :is(.text-blue-600, .text-blue-700, .text-blue-800) { color: var(--ads-text) !important; }
+[data-connecty-mode] [data-ads] .border-blue-600 { border-color: var(--ads-fill) !important; }
+[data-connecty-mode] [data-ads] .ring-blue-600 { --tw-ring-color: var(--ads-fill) !important; }
+[data-connecty-mode] [data-ads] .border-blue-200 { border-color: var(--ads-line) !important; }
+[data-connecty-mode] [data-ads] .bg-blue-50 { background-color: var(--ads-soft) !important; }
+[data-connecty-mode] [data-ads] :is(button, a):is([class~="rounded-lg"], [class~="rounded-md"])[class*="font-semibold"]:not([class~="text-left"]) { border-radius: var(--ads-radius); }
+[data-connecty-mode] [data-ads] .rounded-xl { border-radius: var(--ads-card); }
+/* No topo há uma ação principal só: criar. A análise fica ao lado, mais leve. */
+[data-connecty-mode] [data-ads] .ch-ads-head button.bg-violet-600 { background-color: #fff !important; color: var(--ads-text) !important; box-shadow: inset 0 0 0 1px var(--ads-line); }
+[data-connecty-mode] [data-ads] .ch-ads-head button.bg-violet-600:hover:not(:disabled) { background-color: var(--ads-soft) !important; }
+/* TikTok: topo preto e o rosa da marca na ação principal e na aba aberta. */
+[data-connecty-mode] [data-ads="tiktok"] .ch-ads-head { background-color: #121212 !important; border-color: #121212 !important; }
+[data-connecty-mode] [data-ads="tiktok"] .ch-ads-title { color: #fff !important; }
+[data-connecty-mode] [data-ads="tiktok"] .ch-ads-head > button[aria-label="Atualizar"] { background-color: #fff; }
+[data-connecty-mode] [data-ads="tiktok"] .ch-ads-head button.bg-blue-600 { background-color: #e4214b !important; }
+[data-connecty-mode] [data-ads="tiktok"] .ch-ads-head button.bg-blue-600:hover:not(:disabled) { background-color: #c81a40 !important; }
+[data-connecty-mode] [data-ads="tiktok"] button[aria-current="page"].border-blue-600 { border-color: #e4214b !important; color: #161823 !important; }
+
 /* ── Painel compacto ─────────────────────────────────────────────────────────
    Decisão do titular em 26/12/2026 (docs/diretrizes-interface.md). Uma regra só, para todas as telas do painel:
    botão e campo altos ficam no tamanho padrão mesmo quando a tela pede h-10, h-11 ou min-h-11. A loja pública e o

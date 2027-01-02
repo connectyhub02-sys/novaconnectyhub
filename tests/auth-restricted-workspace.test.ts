@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 import * as destinations from "../src/lib/auth/route-destinations";
+import * as secondStep from "../src/lib/auth/second-step";
 import * as companySetup from "../src/lib/account/workspace-required";
 import * as publishing from "../src/lib/billing/publishing-service-paths";
 import * as intelligence from "../src/lib/billing/intelligence-service-paths";
@@ -43,6 +44,7 @@ function fixture({ allowed = false, admin = false, authenticated = true, workspa
     "@/lib/billing/publishing-service-paths": publishing,
     "@/lib/billing/intelligence-service-paths": intelligence,
     "@/lib/account/workspace-required": companySetup,
+    "@/lib/auth/second-step": secondStep,
     "./env": { getSupabasePublicEnv: () => ({ configured: true, url: "https://auth.example.test", publishableKey: "test" }) },
   });
   return { imports, continuation, callback, proxy, getCurrentWorkspace, exchangeCodeForSession, rpc };

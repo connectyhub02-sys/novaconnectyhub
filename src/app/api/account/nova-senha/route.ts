@@ -21,7 +21,10 @@ export async function POST(request: Request) {
   const auth = createClient(env.url, env.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } }).auth;
   const checked = await auth.verifyOtp({ type: "recovery", token_hash: code });
   if (checked.error || !checked.data.user) return json({ error: "Este link venceu ou já foi usado. Peça um novo no WhatsApp." }, 410);
-  const changed = await auth.updateUser({ password });
+  let changed: { error: { code?: string } | null } = await auth.updateUser({ password });
+  // An account with an authenticator cannot change the password from a link alone. The link proved the person;
+  // entering the panel still asks for the app code.
+  if (changed.error?.code === "insufficient_aal") changed = await createServiceClient().auth.admin.updateUserById(checked.data.user.id, { password });
   if (changed.error) { await auth.signOut({ scope: "local" }); return json({ error: "Não consegui salvar essa senha. Ela precisa ser diferente da anterior. Peça um novo link e tente outra." }, 422); }
   // Whoever was inside with the old password leaves.
   await auth.signOut({ scope: "global" });

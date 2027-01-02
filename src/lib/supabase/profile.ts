@@ -12,6 +12,7 @@ import { createServiceClient } from "./service";
 import { isAccountSignupComplete } from "@/lib/account/signup-completion";
 import { grantTrialCredits, scheduleTrialConversionMessages, TRIAL_PLAN_CODE } from "@/lib/billing/trial";
 import { sendTrialStartedNotification } from "@/lib/billing/trial-notifications";
+import { needsSecondStep } from "@/lib/auth/second-step";
 import { readMetaReviewAccess } from "@/lib/auth/meta-review-access";
 import { readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 import { getAdminAssistedAccess } from "@/lib/admin-assisted-access";
@@ -129,8 +130,10 @@ export async function getCurrentWorkspace(options: { allowRestricted?: boolean; 
 }
 
 async function signedInUser() {
-  const { data: { user }, error } = await (await createClient()).auth.getUser();
-  return error ? null : user;
+  const client = await createClient();
+  const { data: { user }, error } = await client.auth.getUser();
+  // Second lock besides the proxy: a page or action never sees an account that still owes its code.
+  return error || !user || await needsSecondStep(client, user) ? null : user;
 }
 
 /** Empresa escolhida no menu, conferindo que o usuário é membro e que ela está ativa. */

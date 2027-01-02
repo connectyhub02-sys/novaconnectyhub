@@ -32,6 +32,7 @@ This policy covers the platform, the server, backups, work computers, and every 
 
 ## 4. Backups
 - The database and configuration are backed up daily and kept for about seven days, with administrator-only access.
+- Backups are encrypted (RSA 4096 with a per-file session key). The server holds only the public key; the private key is kept off the server by the person responsible.
 - Temporary copies made during maintenance are kept unreachable from the internet and deleted once the maintenance is confirmed.
 
 ## 5. Vulnerabilities and updates

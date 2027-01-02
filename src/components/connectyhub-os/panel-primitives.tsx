@@ -46,9 +46,9 @@ export function readableEyebrow(eyebrow?: string) {
 // ─── PageHeader ───────────────────────────────────────────────────────────────
 
 export function PageHeader({
-  eyebrow, title, titleAction, description, actions,
+  eyebrow, title, mark, titleAction, description, actions,
 }: {
-  eyebrow?: string; title: string; titleAction?: ReactNode; description?: string; actions?: ReactNode;
+  eyebrow?: string; title: string; /** Logo before the title. */ mark?: ReactNode; titleAction?: ReactNode; description?: string; actions?: ReactNode;
 }) {
   const label = readableEyebrow(eyebrow);
   return (
@@ -57,7 +57,7 @@ export function PageHeader({
         {label && <p className="ch-eyebrow mb-1">{label}</p>}
         {titleAction ? <div className="flex flex-wrap items-center gap-3">
           <h1 className="ch-page-title">{title}</h1>{titleAction}
-        </div> : <h1 className="ch-page-title">{title}</h1>}
+        </div> : mark ? <div className="flex items-center gap-2.5">{mark}<h1 className="ch-page-title">{title}</h1></div> : <h1 className="ch-page-title">{title}</h1>}
         {description && <p className="ch-page-description">{description}</p>}
       </div>
       {actions && (

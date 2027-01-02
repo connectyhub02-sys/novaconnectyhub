@@ -8,7 +8,7 @@ Pedido do titular: obter o máximo de permissões para publicar, atender (direct
 |---|---|---|
 | Meta | Publicar em Página e Instagram, comentários, direct, Messenger, anúncios, formulários de lead, métricas, WhatsApp oficial | Nada em análise |
 | Threads | `threads_basic`, `threads_content_publish`, `threads_manage_insights` | Demais só para teste |
-| TikTok (developers.tiktok.com) | `user.info.basic`, `video.list`, `video.publish`, `video.upload` | Direct Post em auditoria; publicação pelo painel fechada para clientes |
+| TikTok (developers.tiktok.com) | `user.info.basic`, `video.list`, `video.publish`, `video.upload` | Direct Post em análise desde 22/12/2026 (e-mail do TikTok, referência 20261222181136, prazo de 2 a 4 semanas: 05 a 19/01/2027); publicação pelo painel fechada até lá |
 | Google | Marca verificada; escopos não confidenciais em uso | Acesso a dados parado: vídeo não mostra o consentimento |
 | LinkedIn | Nenhum produto | Community Management API em análise |
 
@@ -62,6 +62,13 @@ Em 31/12, com autorização do titular, foram enviados o cadastro de desenvolved
 - **Fora por não haver uso no produto:** App management, Reach & frequency, TikTok One, TikTok Creator, Brand Safety, Partner insights, Payment portfolio, Minis, Business verification e Incentive. O portal avisa que pedir permissão desnecessária leva à rejeição do pedido.
 - **Retorno cadastrado:** `/api/dashboard/social/tiktok-business/callback`. Esse provedor ainda não existe no código.
 - A partir de 01/01/2027 os endpoints antigos de criação de campanha deixam de aceitar vários objetivos; desenvolver direto nas Upgraded Smart+ APIs.
+
+### Pedido único de 01/01/2027 (enviado com ok do titular)
+
+- Ao abrir o app aprovado, sete das 20 permissões pedidas antes, mais Custom conversion, estavam desmarcadas. O pedido novo marcou: **TikTok accounts**, Offline events, Ad diagnosis, Mentions, CRM event, Business recommendation, CTM event, Custom conversion, Brand Safety e Business verification, com justificativa por permissão. O portal mostra `Approved` e `Scope of Permissions Change Pending`: o que já estava aprovado continua valendo.
+- Fora do pedido: App management, Reach & frequency, TikTok One, TikTok Creator, Partner insights, Payment portfolio, Minis, Incentive (sem uso no produto) e Symphony Seedance (exige aceitar termos de IA).
+- **Direct (Business Messaging API):** Brasil aceito (fora EEE, Suíça, Reino Unido; EUA exige outra revisão). [Guia oficial](https://business-api.tiktok.com/portal/docs?id=1832184145137922). Começa pelo Data Security and Privacy Review Intake Form, **enviado em 01/01/2027** com ok do titular (a página confirmou "Enviado"; não reenviar): primeiro pedido, região LATAM, app 7725939400911142930, responsável Magno com magno@connectyhub.com.br. O TikTok responde em até 10 dias úteis com um questionário de segurança; a análise leva de 2 a 4 semanas. Pede política de segurança, controle de acesso, duas etapas para administradores, criptografia dos dados guardados, verificação de falhas e plano de incidentes. Só funciona em conta com Advanced Access ou empresa verificada.
+- **TikTok Social MCP (`tt-ads-mcp-organic-social`):** segundo a documentação, não pede análise do app: registro automático e autorização do dono da conta. Dá métricas do perfil e dos vídeos, comentários (ler, responder, curtir, ocultar), menções e pesquisas em alta. Publicar ainda não funciona por ele, e não tem direct. Nada programado nem testado; conferir no uso real se aceita contas de clientes.
 
 ## TikTok Shop e Partner Center (pesquisado em 31/12/2026)
 

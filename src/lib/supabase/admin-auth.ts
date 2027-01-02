@@ -1,6 +1,7 @@
 import "server-only";
 
 import { NextResponse } from "next/server";
+import { needsSecondStep } from "@/lib/auth/second-step";
 import { isSupabaseAuthConfigured } from "./env";
 import { actingAdmin, actingUser } from "./acting-admin";
 import { createClient } from "./server";
@@ -26,6 +27,10 @@ export async function requirePlatformAdmin() {
 
   if (error || !user) {
     return NextResponse.json({ error: "Sessao obrigatoria." }, { status: 401 });
+  }
+
+  if (await needsSecondStep(supabase, user)) {
+    return NextResponse.json({ error: "Confirme o código do aplicativo autenticador.", code: "second_step_required" }, { status: 403 });
   }
 
   const { data: profile } = await supabase

@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 
 import { AccessDenied } from "@/components/connectyhub-os/access-denied";
 import { ConnectyShell } from "@/components/connectyhub-os/connecty-shell";
+import { SecondStepSettings } from "@/components/auth/second-step-settings";
 import { EdgeSecurityConsole } from "@/components/connectyhub-os/edge-security-console";
 import type { EdgeKind } from "@/lib/security/edge-traffic";
 import { edgeKinds, loadEdgeIpFile, loadEdgeOverview } from "@/lib/security/edge-traffic-view";
@@ -36,6 +37,7 @@ export default async function AdminSecurityPage({ searchParams }: { searchParams
       userAvatarUrl={workspace.profile.avatarUrl}
       userLabel={workspace.profile.email ?? "CEO_HUMAN_ADM"}
     >
+      <SecondStepSettings />
       <EdgeSecurityConsole hours={hours} kind={kind} {...overview} file={file} />
     </ConnectyShell>
   );

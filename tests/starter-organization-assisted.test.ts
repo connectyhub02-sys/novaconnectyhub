@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import * as secondStep from "../src/lib/auth/second-step";
 import { serverModuleHarness } from "./helpers/server-module-harness";
 
 function fixture(assisted: boolean) {
@@ -28,6 +29,7 @@ function fixture(assisted: boolean) {
     "./service": { createServiceClient: () => client },
     "@/lib/account/profile-avatar-sync": { readAuthUserAvatarUrl: () => null },
     "@/lib/auth/meta-review-access": { readMetaReviewAccess: () => null },
+    "@/lib/auth/second-step": secondStep,
     "@/lib/admin-assisted-access": { getAdminAssistedAccess: checkAssisted },
     "@/lib/account/signup-completion": { isAccountSignupComplete: complete },
   });

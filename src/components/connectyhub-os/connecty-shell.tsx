@@ -90,6 +90,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ConnectyLogo } from "@/components/brand/connecty-logo";
+import { AdsLogo, adsBrandOf } from "@/components/brand/ads-brand";
 import { MetaLogo } from "@/components/brand/meta-logo";
 import {
   clearAdminImpersonationReturn,
@@ -1922,6 +1923,8 @@ const navIconByPath: Record<string, LucideIcon> = {
   "/dashboard/infraestrutura": Server, "/dashboard/voz": AudioLines, "/dashboard/consultas": FileSearch,
 };
 function NavIcon({ item, className }: { item: NavItem; className?: string }) {
+  const brand = adsBrandOf(item.href);
+  if (brand) return <AdsLogo brand={brand} size={18}/>;
   if (item.href === "/admin/meta" || item.href.endsWith("/api-oficial")) return <MetaLogo className={className} aria-hidden="true" />;
   const Icon = navIconByPath[clientPresentationPath(item.href)] ?? item.icon;
   return <Icon className={className} aria-hidden="true" />;
@@ -1955,7 +1958,7 @@ function SidebarLink({
       className="ch-nav-link group"
       data-active={active || undefined}
     >
-      <span className="ch-nav-icon-tile" style={{ color: tone.onDark, background: toneTint(tone.color, active ? 0.34 : 0.2) }}>
+      <span className="ch-nav-icon-tile" style={adsBrandOf(item.href) ? { background: "#fff" } : { color: tone.onDark, background: toneTint(tone.color, active ? 0.34 : 0.2) }}>
         <NavIcon item={item} className="ch-nav-icon" />
       </span>
       <span className="flex-1 truncate">{item.label}</span>
@@ -2065,7 +2068,7 @@ function CommandPalette({ active, sections, onClose, onComingSoonClick }: {
           const tone = panelGroupToneForHref(item.href);
           return <li key={item.href} id={`ch-palette-${index}`} role="option" aria-selected={index === selected}>
             <button type="button" className="ch-palette-option" data-selected={index === selected || undefined} onMouseEnter={() => setCursor(index)} onClick={() => open(item)}>
-              <span className="ch-sheet-icon" style={{ background: tone.soft, color: tone.color }}><NavIcon item={item} className="h-4 w-4" /></span>
+              <span className="ch-sheet-icon" style={adsBrandOf(item.href) ? { background: "#fff" } : { background: tone.soft, color: tone.color }}><NavIcon item={item} className="h-4 w-4" /></span>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               <span className="ch-meta shrink-0">{isActive(item.href, active) ? "Você está aqui" : section}</span>
             </button>
@@ -2108,7 +2111,7 @@ function MobileMenuLink({
       className="ch-sheet-link"
       data-active={active || undefined}
     >
-      <span className="ch-sheet-icon" style={active ? { background: tone.color, color: "#fff" } : { background: tone.soft, color: tone.color }}>
+      <span className="ch-sheet-icon" style={adsBrandOf(item.href) ? { background: "#fff", boxShadow: "inset 0 0 0 1px #dbe3ee" } : active ? { background: tone.color, color: "#fff" } : { background: tone.soft, color: tone.color }}>
         <NavIcon item={item} className="h-[18px] w-[18px]" />
       </span>
       <span className="min-w-0 flex-1 truncate">{item.label}</span>

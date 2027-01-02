@@ -32,6 +32,7 @@ Vale para a plataforma, o servidor, as cópias de segurança, os computadores de
 
 ## 4. Cópias de segurança
 - Cópia diária do banco e das configurações, guardada por cerca de sete dias, com acesso restrito ao administrador.
+- As cópias são criptografadas (RSA 4096 com chave de sessão própria). O servidor só tem a chave pública; a chave que abre fica fora dele, com o responsável.
 - Cópias temporárias feitas durante manutenção ficam fora do alcance da internet e são apagadas quando a manutenção for confirmada.
 
 ## 5. Vulnerabilidades e atualizações

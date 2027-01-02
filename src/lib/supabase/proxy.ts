@@ -15,6 +15,7 @@ import {
 import { getSupabasePublicEnv } from "./env";
 import { isMissingColumnError } from "./schema-errors";
 import { metaReviewPilot, metaPilotPath, isMetaReviewPath, readMetaReviewAccess } from "@/lib/auth/meta-review-access";
+import { needsSecondStep, SECOND_STEP_PATH, waitsForSecondStep } from "@/lib/auth/second-step";
 import { isLinkedinReviewPath, readLinkedinReviewAccess } from "@/lib/auth/linkedin-review-access";
 
 const protectedPrefixes = ["/admin", "/dashboard"];
@@ -91,6 +92,16 @@ export async function updateSession(request: NextRequest) {
   const isProtected = protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
   const isProtectedApi = protectedApiPrefixes.some((prefix) => pathname.startsWith(prefix));
   const isAuthPage = authPages.includes(pathname);
+  if (user && waitsForSecondStep(pathname) && await needsSecondStep(supabase, user)) {
+    if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Confirme o código do aplicativo autenticador.", code: "second_step_required" }, { status: 403 });
+    const url = new URL(SECOND_STEP_PATH, request.url);
+    const next = isAuthPage ? request.nextUrl.searchParams.get("next") : pathname + request.nextUrl.search;
+    if (next) url.searchParams.set("next", next);
+    const target = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) target.cookies.set(cookie);
+    return target;
+  }
+
   const review = user ? readMetaReviewAccess(user) : null;
   const linkedinReview = user ? readLinkedinReviewAccess(user) : null;
 

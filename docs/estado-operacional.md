@@ -1,5 +1,21 @@
 # Estado operacional da ConnectyHub
 
+## 01/01/2027 — Escrita pública no banco fechada, cópias criptografadas e entrada em duas etapas
+
+- **Brecha fechada no ar (migração 0394, com ok do titular).** Pela API pública do banco, um usuário cadastrado podia se inserir como dono de outra empresa e trocar o próprio plano; sem login dava para chamar funções de crédito e pagamento. Causa: privilégios padrão reabriram mais de 80 funções que migrações antigas tinham fechado, e regras de linha permitiam escrita. Provado com transação desfeita antes e repetido depois: tudo recusado. Não houve indício de uso: os créditos dos últimos 60 dias têm autor, os 26 vínculos são do dono ou da conta de avaliação do LinkedIn, e as estatísticas do banco desde 29/12 só mostram a chamada do teste. Antes de 29/12 não há registro para conferir.
+- Regra daqui em diante: o navegador só lê; escrita passa pelo servidor. Função nova nasce fechada; liberar com `grant execute ... to authenticated` só quando conferir `auth.uid()`.
+- Desfazer: `/opt/connectyhub/backups/desfazer-0394.sql` no servidor.
+- **Cópias diárias criptografadas.** `/usr/local/sbin/connectyhub-backup` grava `.tar.gz.gpg`; o servidor só tem a chave pública. A chave que abre está em `Universo ConnectyHub/Backups/Chave-das-copias-do-servidor` no computador do titular. Cópia de 01/01 aberta e comparada com o original, banco lido inteiro com `pg_restore`; não foi restaurada em outro servidor. Versão anterior do script: `/root/connectyhub-backup.before-encryption-20270101`. As oito cópias abertas antigas vencem em sete dias pela rotina.
+- **Entrada em duas etapas dos administradores: pronta na branch, não publicada.** Tela em Admin › Segurança, código em `/confirmar-acesso`, migração 0395 (ainda não aplicada). Testada no navegador contra um GoTrue isolado da mesma versão. Celular perdido: apagar os registros do usuário em `auth.mfa_factors` pelo servidor.
+- Pendente: cópia fora do servidor; `manual` (712 MB) e `/opt/connectyhub/backups` ainda sem criptografia; cópias do portal de homologação (413 MB) também.
+
+## 01/01/2027 — Pedidos do TikTok e e-mail magno@connectyhub.com.br
+
+- Criada no Cloudflare Email Routing a regra magno@connectyhub.com.br, ativa, com o mesmo destino já confirmado do contato@. O servidor de e-mail passou a aceitar o endereço às 20h48; a chegada de uma mensagem real na caixa não foi testada.
+- Enviados: novas permissões do app TikTok for Business (em análise; o que estava aprovado continua valendo) e o formulário de revisão de segurança para o direct. Questionário previsto em até 10 dias úteis, por e-mail. [Detalhes](mapa-permissoes-redes-2026-12-31.md).
+- Pendente antes do questionário: duas etapas para administradores, criptografia das cópias de segurança e políticas publicadas.
+- Logotipos e cores de Meta, Google e TikTok Ads prontos na branch, **não publicados**.
+
 ## TikTok Ads, só para a ConnectyHub — 01/01/2027 (conta conectada; nenhum anúncio publicado ainda)
 
 - Publicado em `77ba970d`, slot a; volta: slot b, `3de0f168`. Migração 0393 aplicada. Liberado por `TIKTOK_ADS_ORGANIZATIONS`.
