@@ -1,5 +1,13 @@
 # Estado operacional da ConnectyHub
 
+## 02/01/2027 — Comentários e números do TikTok, só para a ConnectyHub (falta o titular autorizar)
+
+- **No ar: `94b33d52` no slot b, migração 0397 aplicada. Volta: slot a (`3d65847c`).** Liberado por `TIKTOK_COMMENTS_ORGANIZATIONS`; cópia do arquivo em `production.env.before-tiktok-comments-20270102`.
+- Conexão própria pelo TikTok Social MCP, separada da que publica: Contas conectadas › TikTok › Comentários e números. O TikTok aceitou o registro do aplicativo. Cartão e lista de redes conferidos em produção.
+- **Ainda não comprovado com conta real:** autorização, leitura, resposta, curtir, ocultar e números. Resposta automática nasce desligada, limite de 50 por dia, sem link no comentário.
+- Pendente: menções (podem exigir acesso avançado) e direct (formulário em análise).
+- A primeira montagem falhou por memória (teto de 6 GB do montador). Reiniciar `buildx_buildkit_connectyhub-build0` antes de repetir resolveu.
+
 ## 02/01/2027 — Promessas do agente nos comentários
 
 - **No ar: `3d65847c` no slot a, migração 0396 aplicada. Volta: slot b (`c0f3afa4`).** Saúde, páginas, recusa sem login e a aba Prometidos conferidas em produção.
