@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCheck, CornerDownRight, EyeOff, ExternalLink, Loader2, MessageCircle, Power, RefreshCw, RotateCcw, Send, Settings2, Sparkles, TriangleAlert, Undo2 } from 'lucide-react';
 import { commentNetworkNames, commentReplyLimit, isMetaCommentNetwork, type AnyCommentNetwork, type CommentMode, type CommentNetworkView, type CommentRow, type CommentsOverview, type MetaCommentNetwork } from '@/lib/social/comments-model';
 import type { SocialShell } from '@/lib/social/policy';
+import { CommentPromptPanel } from './comment-prompt-panel';
 import { CommentRulesTab } from './comment-rules-tab';
 import { DirectFollowUp } from './direct-follow-up';
 import { MetaPublishedPosts } from './meta-inbox-content';
@@ -59,7 +60,7 @@ export function SocialCommentsView({ data, busy, error, act, shell, companyId, a
   return <section className="space-y-3 text-slate-900">
     <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid" role="tablist" aria-label="Comentários">{tabs.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`min-h-9 rounded-lg px-2 text-[13px] font-medium sm:px-4 ${tab === t.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'}`}><span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span></button>)}</div>
     {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
-    {tab === 'inbox' ? <Inbox data={data} busy={busy} act={act}/> : tab === 'auto' ? <AutoTab data={data} busy={busy} act={act} shell={shell} authorize={authorize}/> : tab === 'direct' ? <DirectFollowUp companyId={companyId} agents={data.agents} canManage={data.canManage}/> : <CommentRulesTab data={data} busy={busy} act={act} shell={shell} companyId={companyId} authorize={authorize}/>}
+    {tab === 'inbox' ? <Inbox data={data} busy={busy} act={act}/> : tab === 'auto' ? <AutoTab data={data} busy={busy} act={act} shell={shell} companyId={companyId} authorize={authorize}/> : tab === 'direct' ? <DirectFollowUp companyId={companyId} agents={data.agents} canManage={data.canManage}/> : <CommentRulesTab data={data} busy={busy} act={act} shell={shell} companyId={companyId} authorize={authorize}/>}
   </section>;
 }
 
@@ -84,9 +85,10 @@ function Inbox({ data, busy, act }: { data: CommentsOverview; busy: string; act:
   </>;
 }
 
-function AutoTab({ data, busy, act, shell, authorize }: { data: CommentsOverview; busy: string; act: Act; shell: SocialShell; authorize: (n: MetaCommentNetwork) => React.ReactNode }) {
-  const [open, setOpen] = useState<AnyCommentNetwork | null>(null);
-  return <div className="space-y-2">
+function AutoTab({ data, busy, act, shell, companyId, authorize }: { data: CommentsOverview; busy: string; act: Act; shell: SocialShell; companyId: string; authorize: (n: MetaCommentNetwork) => React.ReactNode }) {
+  const [open, setOpen] = useState<AnyCommentNetwork | null>(null), [part, setPart] = useState<'who' | 'prompt'>('who'), [seen, setSeen] = useState(false);
+  const parts = <div className="flex gap-4 border-b border-slate-200" role="tablist" aria-label="Resposta automática">{([['who', 'Quem responde'], ['prompt', 'Prompt e links']] as const).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={part === id} onClick={() => { setPart(id); if (id === 'prompt') setSeen(true); }} className={`-mb-px min-h-9 border-b-2 text-[13px] font-medium ${part === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}>{label}</button>)}</div>;
+  return <div className="space-y-3">{parts}{seen && <div hidden={part !== 'prompt'}><CommentPromptPanel shell={shell} companyId={companyId}/></div>}<div hidden={part !== 'who'} className="space-y-2">
     <p className="text-[13px] text-slate-600">O agente responde os comentários novos da rede inteira. Ao publicar, você pode mudar isso só naquele vídeo.</p>
     {data.networks.map(net => { const name = commentNetworkNames[net.network], mode = modes.find(m => m.id === net.mode)!; return <div key={net.network} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2"><SocialBrandMark brand={net.network} size={24}/><div className="min-w-0 flex-1"><p className="font-medium">{name}</p><p className="truncate text-xs text-slate-500">{net.status !== 'ready' ? net.reason ?? (net.status === 'connect' ? 'Ainda não conectado.' : 'Falta autorizar os comentários.') : net.mode === 'off' ? 'Só você responde.' : `${data.agents.find(a => a.id === net.agentId)?.name ?? 'Agente pausado'}${net.dailyLimit ? ` · ${net.sentToday} de ${net.dailyLimit} respostas hoje` : ''}`}</p></div>
@@ -95,21 +97,21 @@ function AutoTab({ data, busy, act, shell, authorize }: { data: CommentsOverview
       {open === net.network && net.status === 'ready' && <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">{net.canSend === false && isMetaCommentNetwork(net.network) && authorize(net.network)}<AgentSetup key={`${net.network}:${net.mode}:${net.agentId}`} net={net} agents={data.agents} busy={busy} act={act} onDone={() => setOpen(null)}/></div>}
     </div>; })}
     {data.off.length > 0 && <div className="rounded-xl border border-slate-200 bg-white p-3 text-sm"><p className="font-medium">Publicações sem resposta automática</p><ul className="divide-y divide-slate-100">{data.off.map(o => <li key={`${o.network}:${o.postId}`} className="flex items-center gap-2 py-1.5"><SocialBrandMark brand={o.network} size={18}/><span className="min-w-0 flex-1 truncate text-[13px]">{o.title || 'Publicação'}</span>{data.canManage && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => void act('post-on', { network: o.network, postId: o.postId })}><RotateCcw size={14} className="text-blue-600"/>Religar</button>}</li>)}</ul></div>}
-  </div>;
+  </div></div>;
 }
 
 function AgentSetup({ net, agents, busy, act, onDone }: { net: CommentNetworkView; agents: CommentsOverview['agents']; busy: string; act: Act; onDone: () => void }) {
-  const [mode, setMode] = useState<CommentMode>(net.mode), [agentId, setAgentId] = useState(net.agentId ?? agents[0]?.id ?? ''), [instruction, setInstruction] = useState(net.instruction), [consent, setConsent] = useState(net.mode === 'auto');
+  const [mode, setMode] = useState<CommentMode>(net.mode), [agentId, setAgentId] = useState(net.agentId ?? agents[0]?.id ?? ''), [consent, setConsent] = useState(net.mode === 'auto');
   const name = commentNetworkNames[net.network], blocked = mode !== 'off' && net.canSend === false;
   return <div className="space-y-3 text-sm">
     <div className="grid gap-2 sm:grid-cols-3">{modes.map(m => <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={`rounded-lg border p-2.5 text-left ${mode === m.id ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}><span className="flex items-center justify-between font-medium">{m.label}{mode === m.id && <Check size={15} className="text-blue-600"/>}</span><span className="text-xs text-slate-500">{m.help}</span></button>)}</div>
-    {mode !== 'off' && (agents.length ? <div className="grid gap-3 sm:grid-cols-2">
+    {mode !== 'off' && (agents.length ? <div className="grid items-end gap-3 sm:grid-cols-2">
       <label className="block text-[13px] font-medium">Agente<select className="mt-1 h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 font-normal" value={agentId} onChange={e => setAgentId(e.target.value)}>{agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-      <label className="block text-[13px] font-medium">Orientação (opcional)<input className="mt-1 h-10 w-full min-w-0 rounded-lg border border-slate-300 px-2 font-normal" maxLength={1000} value={instruction} onChange={e => setInstruction(e.target.value)} placeholder="Ex.: convide para seguir o perfil"/></label>
+      <p className="pb-1 text-xs text-slate-500">O jeito de responder e os links ficam em <b>Prompt e links</b>.</p>
     </div> : <p className="text-amber-800">Ative um agente em Agentes para usar esta opção.</p>)}
     {mode === 'auto' && <label className="flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-[13px]"><input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={consent} onChange={e => setConsent(e.target.checked)}/><span>Autorizo o agente a publicar respostas em nome da conta {net.account ? <b>{net.account}</b> : 'conectada'} no {name}, sem a minha revisão. Posso desligar quando quiser.</span></label>}
     {mode !== 'off' && <p className="text-xs text-slate-500">Vale para os comentários novos nas suas publicações, a partir de agora. {net.dailyLimit ? `O agente decide o que merece resposta e ignora propaganda. Limite: ${net.dailyLimit} respostas por dia. ` : ''}Cada resposta escrita pelo agente consome créditos.</p>}
-    <div className="flex gap-2"><button type="button" className={primary} disabled={Boolean(busy) || blocked || (mode !== 'off' && !agentId) || (mode === 'auto' && !consent)} onClick={async () => { if (await act('settings', { network: net.network, mode, agentId, instruction, consent: mode === 'auto' && consent })) onDone(); }}>{busy.startsWith('settings') && <Loader2 size={14} className="animate-spin"/>}Salvar</button><button type="button" className={small} onClick={onDone}>Cancelar</button></div>
+    <div className="flex gap-2"><button type="button" className={primary} disabled={Boolean(busy) || blocked || (mode !== 'off' && !agentId) || (mode === 'auto' && !consent)} onClick={async () => { if (await act('settings', { network: net.network, mode, agentId, instruction: net.instruction, consent: mode === 'auto' && consent })) onDone(); }}>{busy.startsWith('settings') && <Loader2 size={14} className="animate-spin"/>}Salvar</button><button type="button" className={small} onClick={onDone}>Cancelar</button></div>
   </div>;
 }
 

@@ -3841,6 +3841,28 @@
  "/api/dashboard/social/[provider]": {
   "POST": {}
  },
+ "/api/dashboard/social/comments/prompt": {
+  "GET": {},
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId"
+   ],
+   "actions": {
+    "save": [
+     "agentId",
+     "config"
+    ],
+    "test": [
+     "network",
+     "agentId",
+     "comment",
+     "config",
+     "shell"
+    ]
+   }
+  }
+ },
  "/api/dashboard/social/comments": {
   "GET": {},
   "POST": {

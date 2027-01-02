@@ -58,9 +58,9 @@ it('com aprovação espera a pessoa, e o envio aprovado sai uma vez', async () =
   expect((await rows())[0]).toMatchObject({ state: 'answered', reply_text: 'Oi!', reply_by: 'person' });
 });
 it('propaganda fica sem resposta e link do agente espera conferência', async () => {
-  const s = setup({ read: () => [comment('c1', { text: 'ganhe dinheiro', publishedAt: ago(3) }), comment('c2')], write: t => t === 'ganhe dinheiro' ? { answer: false, reason: 'Propaganda' } : { answer: true, text: 'Veja em https://x.com' } }); await on(s, 'auto');
+  const s = setup({ read: () => [comment('c1', { text: 'ganhe dinheiro', publishedAt: ago(3) }), comment('c2')], write: t => t === 'ganhe dinheiro' ? { answer: false, reason: 'Propaganda' } : { answer: true, text: 'Veja em https://x.com', strange: true } }); await on(s, 'auto');
   expect(await s.api.runDueComments(s.client)).toMatchObject({ answered: 0, drafts: 1 }); expect(s.send).not.toHaveBeenCalled();
-  expect((await rows()).map(r => [r.state, r.note])).toEqual([['skipped', 'Propaganda'], ['draft', 'A resposta tem um link: confira antes de enviar.']]);
+  expect((await rows()).map(r => [r.state, r.note])).toEqual([['skipped', 'Propaganda'], ['draft', 'A resposta tem um link que não é o seu: confira antes de enviar.']]);
 });
 it('sem confirmação da rede não repete; limite devolve para a fila', async () => {
   const s = setup({ read: () => [comment('c1')], send: () => { throw new CommentNetworkError('não respondeu', 'uncertain'); } }); await on(s, 'auto');

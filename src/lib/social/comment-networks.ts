@@ -82,6 +82,14 @@ async function threadsComments(token: string, account: string, now: number): Pro
   if (failed && !read.some(r => r.status === 'fulfilled')) throw failed.reason;
   return read.flatMap(r => r.status === 'fulfilled' ? r.value : []);
 }
+/** Addresses open in comments of long videos, never in Shorts. In doubt it is treated as a Short. */
+export async function youtubeOpensLinks(token: string, video: string) {
+  const answer = await call('youtube', youtube('videos', { part: 'contentDetails,player', id: video, maxHeight: '720' }), token), item = rows(answer.items)[0];
+  if (!item) return false;
+  const time = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(text(record(item.contentDetails).duration)); if (!time) return false;
+  const seconds = Number(time[1] ?? 0) * 86400 + Number(time[2] ?? 0) * 3600 + Number(time[3] ?? 0) * 60 + Number(time[4] ?? 0), player = record(item.player), width = Number(player.embedWidth), height = Number(player.embedHeight);
+  return seconds > 180 || (width > 0 && height > 0 && width > height);
+}
 export const readNetworkComments = (network: CommentNetwork, token: string, account: string, since: number, now = Date.now()) =>
   network === 'youtube' ? youtubeComments(token, account, since) : threadsComments(token, account, now);
 

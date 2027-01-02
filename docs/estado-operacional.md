@@ -6,7 +6,7 @@
 - Regra daqui em diante: o navegador só lê; escrita passa pelo servidor. Função nova nasce fechada; liberar com `grant execute ... to authenticated` só quando conferir `auth.uid()`.
 - Desfazer: `/opt/connectyhub/backups/desfazer-0394.sql` no servidor.
 - **Cópias diárias criptografadas.** `/usr/local/sbin/connectyhub-backup` grava `.tar.gz.gpg`; o servidor só tem a chave pública. A chave que abre está em `Universo ConnectyHub/Backups/Chave-das-copias-do-servidor` no computador do titular. Cópia de 01/01 aberta e comparada com o original, banco lido inteiro com `pg_restore`; não foi restaurada em outro servidor. Versão anterior do script: `/root/connectyhub-backup.before-encryption-20270101`. As oito cópias abertas antigas vencem em sete dias pela rotina.
-- **Entrada em duas etapas dos administradores: publicada às 22h11 (horário de Brasília).** No ar: `e422ae5f` no slot b. Volta: slot a (`77ba970d`). **O titular ainda não ligou o celular.** Tela em Admin › Segurança, código em `/confirmar-acesso`, migração 0395 (aplicada; função anterior em `/opt/connectyhub/backups/antes-0395.sql`). Testada no navegador contra um GoTrue isolado da mesma versão. Celular perdido: apagar os registros do usuário em `auth.mfa_factors` pelo servidor.
+- **Entrada em duas etapas dos administradores: publicada às 22h11 (horário de Brasília).** Publicada na `e422ae5f`. **O titular ainda não ligou o celular.** Tela em Admin › Segurança, código em `/confirmar-acesso`, migração 0395 (aplicada; função anterior em `/opt/connectyhub/backups/antes-0395.sql`). Testada no navegador contra um GoTrue isolado da mesma versão. Celular perdido: apagar os registros do usuário em `auth.mfa_factors` pelo servidor.
 - Pendente: cópia fora do servidor; `manual` (712 MB) e `/opt/connectyhub/backups` ainda sem criptografia; cópias do portal de homologação (413 MB) também.
 
 ## 01/01/2027 — Pedidos do TikTok e e-mail magno@connectyhub.com.br
@@ -15,6 +15,7 @@
 - Enviados: novas permissões do app TikTok for Business (em análise; o que estava aprovado continua valendo) e o formulário de revisão de segurança para o direct. Questionário previsto em até 10 dias úteis, por e-mail. [Detalhes](mapa-permissoes-redes-2026-12-31.md).
 - Pendente antes do questionário: duas etapas para administradores, criptografia das cópias de segurança e políticas publicadas.
 - Logotipos e cores de Meta, Google e TikTok Ads publicados na mesma versão `e422ae5f` e conferidos no navegador.
+- Ícones do menu no mesmo padrão dos logotipos publicados depois. **No ar: `d6044bc0` no slot a. Volta: slot b (`e422ae5f`).**
 
 ## TikTok Ads, só para a ConnectyHub — 01/01/2027 (conta conectada; nenhum anúncio publicado ainda)
 

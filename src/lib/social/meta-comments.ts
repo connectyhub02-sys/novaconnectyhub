@@ -27,7 +27,7 @@ export function runState(run: CommentRun | undefined): CommentState | null {
   return sent === 'sent' ? 'answered' : sent === 'failed' || sent === 'blocked' ? 'failed' : 'sending';
 }
 /** What the comment looks like, from the private message, the public answer and what a person did. */
-export function commentAnswer(first: CommentRun | undefined, second: CommentRun | undefined, manual: Manual | undefined, aside: boolean): Pick<CommentRow, 'state' | 'reply_text' | 'reply_by' | 'replied_at' | 'note' | 'direct_text' | 'private'> {
+export function commentAnswer(first: CommentRun | undefined, second: CommentRun | undefined, manual: Manual | undefined, aside: boolean | null): Pick<CommentRow, 'state' | 'reply_text' | 'reply_by' | 'replied_at' | 'note' | 'direct_text' | 'private'> {
   const a = obj(first?.metadata), firstPrivate = obj(a.comment_automation).action === 'private_message', firstState = runState(first);
   const words = (m: Json) => str(m.social_approved_reply_text) ?? str(m.social_suggested_reply_text);
   const direct_text = firstPrivate && firstState === 'answered' ? words(a) : null, base = { direct_text, private: false };
@@ -36,6 +36,7 @@ export function commentAnswer(first: CommentRun | undefined, second: CommentRun 
   // The public answer comes after the private one; until it exists, the private one tells the state.
   const run = second ?? first, m = obj(run?.metadata), state = runState(run) ?? 'open', only = !second && firstPrivate;
   if (aside && ['open', 'failed'].includes(state)) return { ...base, state: 'skipped', reply_text: null, reply_by: null, replied_at: null, note: null };
+  if (aside === null && m.social_agent_cancelled_reason === 'comment_skipped') return { ...base, state: 'skipped', reply_text: null, reply_by: null, replied_at: null, note: str(m.comment_skip_note) ?? 'O agente achou que não precisa de resposta.' };
   const note = state === 'open' && m.social_agent_cancelled_reason === 'intent_unsure' ? 'O agente ficou em dúvida se a pessoa pediu a automação. Nada foi enviado.' : state !== 'failed' ? null : second && direct_text ? 'A mensagem foi para o direct, mas a resposta pública não saiu.' : (str(m.meta_dispatch_error) ?? run?.error_message ?? 'A resposta não saiu.').slice(0, 280);
   if (state === 'answered' && only) return { ...base, state, reply_text: null, reply_by: 'agent', replied_at: str(m.meta_dispatched_at), note };
   return { ...base, private: only && ['draft', 'sending', 'failed'].includes(state), state, reply_text: state === 'open' || state === 'writing' ? null : words(m), reply_by: state === 'answered' ? m.social_approved_by ? 'person' : 'agent' : null, replied_at: state === 'answered' ? str(m.meta_dispatched_at) : null, note };
@@ -65,7 +66,7 @@ async function build(client: SupabaseClient, org: string, messages: Message[]): 
     const at = m.provider_message_id.indexOf(':'), id = m.provider_message_id.slice(at + 1), network: MetaCommentNetwork = m.provider_message_id.startsWith('instagram') ? 'instagram' : 'facebook', value = obj(obj(m.payload).value), post = postOf(m) ?? '', known = titleOf.get(post), parent = str(value.parent_id);
     return { network, comment_id: id, post_id: post, post_title: (known?.title || known?.caption || '').split('\n')[0].slice(0, 300), parent_id: parent && parent !== post ? parent : null,
       author_name: str(talkOf.get(m.conversation_id)?.external_username) ?? str(obj(value.from).username) ?? str(obj(value.from).name) ?? '', text_content: m.text_content ?? '', permalink: known?.permalink ?? null, can_reply: /^\d+(_\d+)?$/.test(id) && Boolean(post), published_at: m.occurred_at,
-      ...commentAnswer(runOf.get(stableCommentRunId(org, m.provider_message_id)), runOf.get(stableCommentRunId(org, `${m.provider_message_id}:public`)), answerOf.get(id), obj(m.payload).comment_aside === true) };
+      ...commentAnswer(runOf.get(stableCommentRunId(org, m.provider_message_id)), runOf.get(stableCommentRunId(org, `${m.provider_message_id}:public`)), answerOf.get(id), typeof obj(m.payload).comment_aside === 'boolean' ? obj(m.payload).comment_aside === true : null) };
   });
 }
 function postOf(m: Message) { const v = obj(obj(m.payload).value); return str(v.post_id) ?? str(v.media_id) ?? str(obj(v.media).id); }

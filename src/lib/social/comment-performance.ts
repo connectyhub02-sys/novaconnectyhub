@@ -63,7 +63,7 @@ export async function commentPerformance(client: SupabaseClient, org: string, da
   // Each automation: what it sent, who answered and who touched the button.
   const rules = new Map<string, CommentAutomationResult & { people: Set<string>; answered: Set<string>; taps: Set<string> }>();
   const row = (id: string, network: MetaCommentNetwork, name: string, active: boolean) => { let r = rules.get(id); if (!r) rules.set(id, r = { id, name, network, active, sent: 0, replied: 0, clicks: 0, clickers: 0, people: new Set(), answered: new Set(), taps: new Set() }); return r; };
-  for (const r of current.rules) if (r.action === 'private_message') row(r.id, r.platform, r.name || 'Automação', r.enabled);
+  for (const r of [...current.rules, ...current.links]) if (r.action === 'private_message') row(r.id, r.platform, r.name || 'Automação', r.enabled);
   for (const r of sent) {
     const rule = obj(r.rule); if (r.kind !== 'private_comment_reply' || typeof rule.id !== 'string') continue;
     const to = row(rule.id, networkOf(r.channel), String(rule.name || 'Automação'), false); to.sent++;

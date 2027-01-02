@@ -21,7 +21,7 @@ const tables: Record<string, unknown[]> = {
   conversations: [{ id: 'c', channel: 'instagram_comments', person: 'ana' }, { id: 'd1', channel: 'instagram_direct', person: 'ana' }, { id: 'd2', channel: 'instagram_direct', person: 'bia' }],
 };
 const client = { from: (name: string) => { const q: Record<string, unknown> = { then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: tables[name], error: null }).then(ok) }; for (const k of ['select', 'eq', 'in', 'gte', 'order', 'range', 'contains']) q[k] = () => q; return q; } };
-const mod = serverModuleHarness<typeof import('@/lib/social/comment-performance')>('src/lib/social/comment-performance.ts', { './comment-rules': { commentRules: async () => ({ rules: [{ ...rule, agentId: 'a' }], networks: [] }) }, './comments-model': model, './comment-links': { commentLinkTag: 'comment_automation' }, './performance-collect': { networkDay: () => '2027-01-03', shiftDay: () => '2026-12-27' } });
+const mod = serverModuleHarness<typeof import('@/lib/social/comment-performance')>('src/lib/social/comment-performance.ts', { './comment-rules': { commentRules: async () => ({ rules: [{ ...rule, agentId: 'a' }], links: [], networks: [] }) }, './comments-model': model, './comment-links': { commentLinkTag: 'comment_automation' }, './performance-collect': { networkDay: () => '2027-01-03', shiftDay: () => '2026-12-27' } });
 
 describe('resultados de comentários e direct', () => {
   it('conta cada comentário uma vez, sem curtidas, e separa agente de equipe', async () => {

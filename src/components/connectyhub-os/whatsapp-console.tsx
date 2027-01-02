@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AttendanceChannelIconMark } from "./attendance-channel-icon";
 import { ChannelName } from "./social-send-authorization";
 import { AgentVoice } from "./agent-voice";
+import { CommentPromptPanel } from "./comment-prompt-panel";
 import { FieldCard, InfoHint, ToggleSwitch, ToggleTile } from "./behavior-controls";
 import { AgentChannelSelector } from "./agent-channel-selector";
 import { ActivitySelect } from "./activity-select";
@@ -470,7 +471,7 @@ function entityWith(variant: { entitySingular: string }, masculine: string, femi
   return `${variant.entitySingular === "empresa" ? feminine : masculine} ${variant.entitySingular}`;
 }
 
-export type WhatsappConsoleTab = "connection" | "prompt" | "qualification" | "behavior" | "channels" | "files";
+export type WhatsappConsoleTab = "connection" | "prompt" | "comments" | "qualification" | "behavior" | "channels" | "files";
 
 type WhatsappConsoleVariant = {
   entityIdKey: "companyId" | "sectorId";
@@ -975,12 +976,15 @@ export function WhatsAppConsole({
     setNotice({ tone: "warning", message: metaFeatureComingSoonMessage });
   }
 
+  // Once opened it stays mounted, so what was typed survives a change of tab.
+  const [commentsOpened, setCommentsOpened] = useState(false);
   function handleWhatsappTabChange(tab: WhatsappConsoleTab) {
     if (metaFeatureLaunchPaused && tab === "channels") {
       openMetaChannelsComingSoon("Redes sociais");
       return;
     }
 
+    if (tab === "comments" || activeWhatsappTab === "comments") setCommentsOpened(true);
     setActiveTab(tab);
   }
 
@@ -2031,7 +2035,7 @@ export function WhatsAppConsole({
           activeTab={activeWhatsappTab}
           onChange={handleWhatsappTabChange}
           tabs={visibleWhatsappTabs}
-          action={
+          action={activeWhatsappTab === "comments" && !settingsChanged ? null :
             <WhatsappSaveAction
               changedAreas={[
                 promptChanged ? "Prompt" : null,
@@ -2117,6 +2121,10 @@ export function WhatsAppConsole({
           )}
         </Panel>
         ) : null}
+
+      {state?.agent && (activeWhatsappTab === "comments" || commentsOpened) ? (
+        <div hidden={activeWhatsappTab !== "comments"}><CommentPromptPanel key={state.agent.id} shell={canManageInternalAgents ? "admin" : "client"} companyId={canManageInternalAgents ? undefined : selectedCompanyId} agentId={state.agent.id} /></div>
+      ) : null}
 
       {state?.agent && activeWhatsappTab === "qualification" ? (
       <div className="mt-5">
@@ -2575,13 +2583,16 @@ function CompanyRequiredState({ variant }: { variant: WhatsappConsoleVariant }) 
 const whatsappConsoleTabs: Array<{
   id: WhatsappConsoleTab;
   label: string;
+  /** Fits the phone, where the four tabs and the save button share one row. */
+  short?: string;
   description: string;
   icon: LucideIcon;
   comingSoon?: boolean;
 }> = [
   { id: "prompt", label: "Prompt", description: "Texto do agente", icon: PenLine },
-  { id: "qualification", label: "Qualificação", description: "CRM e score", icon: CheckCircle2 },
-  { id: "behavior", label: "Comportamento", description: "WhatsApp, Instagram Direct e Messenger", icon: Shuffle },
+  { id: "comments", label: "Comentários", description: "Resposta nas redes", icon: MessageSquareText },
+  { id: "qualification", label: "Qualificação", short: "CRM", description: "CRM e score", icon: CheckCircle2 },
+  { id: "behavior", label: "Comportamento", short: "Ajustes", description: "WhatsApp, Instagram Direct e Messenger", icon: Shuffle },
 ];
 
 /** Save button that sits on the tab row; shows a short note only when something is pending. */
@@ -2654,7 +2665,7 @@ function WhatsappConsoleTabs({
       className="sticky top-[68px] z-20 mb-3 flex items-center gap-1 rounded-xl border p-1 sm:top-3 sm:mb-4"
       style={{ background: "var(--ch-panel)", borderColor: "var(--ch-border-strong)" }}
     >
-      <div role="tablist" aria-label="Configurações do agente" className="grid min-w-0 flex-1 grid-cols-[0.8fr_1fr_1.2fr] gap-1 sm:grid-cols-3 lg:max-w-[720px]">
+      <div role="tablist" aria-label="Configurações do agente" className="grid min-w-0 flex-1 grid-cols-[0.9fr_1.2fr_0.9fr_1.1fr] gap-1 sm:grid-cols-4 lg:max-w-[900px]">
         {tabs.map((tab) => {
           const active = tab.id === activeTab;
           const comingSoon = tab.comingSoon && metaFeatureLaunchPaused;
@@ -2681,13 +2692,13 @@ function WhatsappConsoleTabs({
               onClick={() => onChange(tab.id)}
             >
               <span aria-hidden="true" className={cn("grid shrink-0 place-items-center rounded-lg size-6 sm:size-8",
-                active ? "bg-white" : tab.id==="prompt"?"bg-violet-50":tab.id==="qualification"?"bg-emerald-50":"bg-blue-50",
+                active ? "bg-white" : tab.id==="prompt"?"bg-violet-50":tab.id==="comments"?"bg-pink-50":tab.id==="qualification"?"bg-emerald-50":"bg-blue-50",
                 tab.id==="behavior" && "max-sm:hidden")}>
-                <Icon className="size-4 sm:size-[18px]" style={{stroke:tab.id==="prompt"?"#7c3aed":tab.id==="qualification"?"#047857":"#2563eb"}} strokeWidth={2.25} />
+                <Icon className="size-4 sm:size-[18px]" style={{stroke:tab.id==="prompt"?"#7c3aed":tab.id==="comments"?"#db2777":tab.id==="qualification"?"#047857":"#2563eb"}} strokeWidth={2.25} />
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 items-center justify-center gap-1.5 sm:justify-start">
-                  <span className={cn("block truncate text-[11px] min-[380px]:text-xs sm:text-sm font-semibold leading-4", active ? "text-white" : "text-slate-800")}>{tab.label}</span>
+                  <span className={cn("block truncate text-[11px] min-[380px]:text-xs sm:text-sm font-semibold leading-4", active ? "text-white" : "text-slate-800")}>{tab.short ? <><span className="sm:hidden">{tab.short}</span><span className="max-sm:hidden">{tab.label}</span></> : tab.label}</span>
                   {comingSoon ? (
                     <span className="shrink-0 rounded-xl bg-amber-100 px-1.5 py-0.5 text-sm font-semibold leading-none text-amber-700">
                       Em breve

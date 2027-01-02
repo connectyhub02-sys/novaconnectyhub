@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
 import { commentAgents, writeCommentReply } from './comment-agent';
-import { CommentNetworkError, readNetworkComments, sendCommentReply } from './comment-networks';
-import { agentMayAnswer, cleanReply, commentDailyLimit, commentNetworks, commentPlatformLimit, commentReadMinutes, hasLink, type CommentMode, type CommentNetwork, type CommentNetworkView, type CommentRow, type CommentsOverview, type CommentState } from './comments-model';
+import { CommentNetworkError, readNetworkComments, sendCommentReply, youtubeOpensLinks } from './comment-networks';
+import { agentMayAnswer, cleanReply, commentDailyLimit, commentNetworks, commentPlatformLimit, commentReadMinutes, type CommentMode, type CommentNetwork, type CommentNetworkView, type CommentRow, type CommentsOverview, type CommentState } from './comments-model';
 import { missingSocialCommentScopes, socialProviderLabels } from './policy';
 import { postsWithCommentsOff } from './post-comments';
 import { socialCommentsEnabled } from './provider-availability';
@@ -111,6 +111,7 @@ async function deliver(client: SupabaseClient, org: string, comment: Stored, fro
   await put(client, org, network, id, 'sending', { state: 'answered', reply_text: reply, reply_id: replyId, reply_by: by, replied_at: stamp(), note: null });
 }
 
+const opensLinks = async (client: SupabaseClient, org: string, network: CommentNetwork, post: string) => network !== 'youtube' || youtubeOpensLinks((await grantFor(client, org, network)).token, post);
 async function answerNew(client: SupabaseClient, org: string, network: CommentNetwork) {
   const settings = await settingsOf(client, org, network);
   if (!settings || settings.mode === 'off' || !settings.agent_id || !settings.answer_since) return { answered: 0, drafts: 0 };
@@ -123,11 +124,11 @@ async function answerNew(client: SupabaseClient, org: string, network: CommentNe
     if (settings.mode === 'auto' && (await sentToday(client, network, org) >= commentDailyLimit[network] || await sentToday(client, network) >= commentPlatformLimit[network])) break;
     if (!await take(client, org, network, id, ['open'], 'writing')) continue;
     let answer;
-    try { answer = await writeCommentReply({ client, org, agentId: settings.agent_id, network, instruction: settings.instruction, comment: { id, author: comment.author_name, text: comment.text_content, post: comment.post_title } }); }
+    try { answer = await writeCommentReply({ client, org, agentId: settings.agent_id, network, instruction: settings.instruction, comment: { id, author: comment.author_name, text: comment.text_content, post: comment.post_title }, canLink: () => opensLinks(client, org, network, comment.post_id) }); }
     catch (error) { await put(client, org, network, id, 'writing', { state: 'open', note: message(error) }); throw error; }
     if (!answer.answer) { await put(client, org, network, id, 'writing', { state: 'skipped', note: answer.reason }); continue; }
-    const link = hasLink(answer.text);
-    await put(client, org, network, id, 'writing', { state: 'draft', reply_text: answer.text, reply_by: null, note: link && settings.mode === 'auto' ? 'A resposta tem um link: confira antes de enviar.' : null });
+    const link = answer.strange === true;
+    await put(client, org, network, id, 'writing', { state: 'draft', reply_text: answer.text, reply_by: null, note: link && settings.mode === 'auto' ? 'A resposta tem um link que não é o seu: confira antes de enviar.' : null });
     // The owner may have turned it off while the text was being written.
     if (settings.mode !== 'auto' || link || (await settingsOf(client, org, network))?.mode !== 'auto') { drafts++; continue; }
     try { await deliver(client, org, comment, ['draft'], answer.text, 'agent', 'draft'); answered++; }
@@ -208,7 +209,7 @@ export async function suggestReply(client: SupabaseClient, org: string, network:
   const comment = await one(client, org, network, id), settings = await settingsOf(client, org, network), agents = await commentAgents(client, org);
   const agent = [agentId, settings?.agent_id].find(a => agents.some(x => x.id === a)) as string | undefined ?? agents[0]?.id;
   if (!agent) throw Error('Ative um agente para escrever a sugestão.');
-  const answer = await writeCommentReply({ client, org, agentId: agent, network, instruction: settings?.instruction ?? '', forced: true, comment: { id: comment.comment_id, author: comment.author_name, text: comment.text_content, post: comment.post_title } });
+  const answer = await writeCommentReply({ client, org, agentId: agent, network, instruction: settings?.instruction ?? '', forced: true, comment: { id: comment.comment_id, author: comment.author_name, text: comment.text_content, post: comment.post_title }, canLink: () => opensLinks(client, org, network, comment.post_id) });
   return answer.answer ? answer.text : '';
 }
 export async function replyAsPerson(client: SupabaseClient, org: string, network: CommentNetwork, id: unknown, value: unknown) {

@@ -50,8 +50,6 @@ export function cleanReply(value: unknown) {
   if (text.length > commentReplyLimit) throw Error(`A resposta pode ter até ${commentReplyLimit} caracteres.`);
   return text;
 }
-/** A link the agent wrote by itself waits for a person. */
-export const hasLink = (text: string) => /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|br|me|link|app|io)\b/i.test(text);
 /** Only what was said to the publication itself, after the agent was turned on. Conversations between people are left alone. */
 export const agentMayAnswer = (c: { state: string; parent_id: string | null; can_reply: boolean; published_at: string; text_content: string }, since: string | null, now = Date.now()) =>
   c.state === 'open' && !c.parent_id && c.can_reply && Boolean(c.text_content.trim()) && Boolean(since) && Date.parse(c.published_at) >= Date.parse(since!) && Date.parse(c.published_at) > now - commentFreshMs;

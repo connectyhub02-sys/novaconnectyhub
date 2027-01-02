@@ -803,11 +803,11 @@ function ConnectyShellRoot({
         {isPlatformAdmin && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher operation fallbackName={workspaceName} /></div>
           : mode === "client" && !workspaceRequired && !restricted ? <div className="shrink-0 px-3 pb-2"><CompanySwitcher fallbackName={workspaceName} /></div> : null}
 
-        <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto px-3 pb-4 pt-1">
+        <nav aria-label="Navegação principal" className="ch-sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-1">
           {sidebarSections.map((section) => (
             <div key={section.label} className="ch-sidebar-section">
               {section.label === "Administração da plataforma" ? <p className="ch-sidebar-heading mt-4 border-t border-current/20 pt-4 font-semibold">{section.label}</p> : section.label !== "Início" ? <p className="ch-sidebar-heading">{section.label}</p> : mode === "admin" ? <p className="ch-sidebar-heading font-semibold">Nossa operação</p> : null}
-              <div className="grid gap-px">
+              <div className="grid grid-cols-1 gap-px">
                 {section.items.map((item) => (
                   <SidebarLink
                     key={item.href}

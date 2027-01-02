@@ -226,6 +226,7 @@ export const panelHandlers: Record<string, () => Promise<Record<string, unknown>
   "/api/dashboard/social-automations": () => import("@/app/api/dashboard/social-automations/route"),
   "/api/dashboard/social/[provider]/callback": () => import("@/app/api/dashboard/social/[provider]/callback/route"),
   "/api/dashboard/social/[provider]": () => import("@/app/api/dashboard/social/[provider]/route"),
+  "/api/dashboard/social/comments/prompt": () => import("@/app/api/dashboard/social/comments/prompt/route"),
   "/api/dashboard/social/comments": () => import("@/app/api/dashboard/social/comments/route"),
   "/api/dashboard/social/content": () => import("@/app/api/dashboard/social/content/route"),
   "/api/dashboard/social/groups": () => import("@/app/api/dashboard/social/groups/route"),

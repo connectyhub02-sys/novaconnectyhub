@@ -587,6 +587,7 @@
         "/api/dashboard/meta-trends",
         "/api/dashboard/social-automations",
         "/api/dashboard/social/comments",
+        "/api/dashboard/social/comments/prompt",
         "/api/dashboard/social/content",
         "/api/dashboard/social/groups",
         "/api/dashboard/social/insights",
@@ -604,7 +605,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "e3838b4c1c"
+      "stamp": "94d7c59aac"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -758,6 +759,7 @@
         "/api/dashboard/intelligence",
         "/api/dashboard/intelligence/agents",
         "/api/dashboard/knowledge",
+        "/api/dashboard/social/comments/prompt",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voices",
         "/api/dashboard/whatsapp",
@@ -765,7 +767,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "2ec46207f7"
+      "stamp": "e339312d59"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -1406,6 +1408,7 @@
         "/api/dashboard/meta-trends",
         "/api/dashboard/social-automations",
         "/api/dashboard/social/comments",
+        "/api/dashboard/social/comments/prompt",
         "/api/dashboard/social/content",
         "/api/dashboard/social/groups",
         "/api/dashboard/social/insights",
@@ -1423,7 +1426,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "d41171fb2f"
+      "stamp": "876741ecbc"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1552,6 +1555,7 @@
         "/api/dashboard/intelligence",
         "/api/dashboard/intelligence/agents",
         "/api/dashboard/knowledge",
+        "/api/dashboard/social/comments/prompt",
         "/api/dashboard/voice-pilot",
         "/api/dashboard/voices",
         "/api/dashboard/whatsapp",
@@ -1559,7 +1563,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "355b3ecf0b"
+      "stamp": "b0750d220f"
     }
   },
   "routes": {
@@ -2365,6 +2369,10 @@
       "GET"
     ],
     "/api/dashboard/social/[provider]": [
+      "POST"
+    ],
+    "/api/dashboard/social/comments/prompt": [
+      "GET",
       "POST"
     ],
     "/api/dashboard/social/comments": [

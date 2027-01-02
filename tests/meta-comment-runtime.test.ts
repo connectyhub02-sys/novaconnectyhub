@@ -6,11 +6,12 @@ import * as channels from "../src/lib/agents/multichannel";
 import * as policy from "../src/lib/meta/social-agent-policy";
 
 type Intent = { decision: "yes"; index: number; reason: string } | { decision: "no" | "unsure"; reason: string };
-function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, otherwise = false) {
+type Written = { answer: true; text: string; strange?: boolean } | { answer: false; reason: string };
+function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, otherwise = false, written: Written = { answer: true, text: "Te mandei no direct!" }, ids = { offer: "offer", trigger: "any_comment" }) {
   const rule = automations.normalizeSocialAutomations({
     rules: [
       {
-        id: "offer",
+        id: ids.offer,
         name: "Offer",
         enabled: true,
         trigger: "any_comment",
@@ -27,7 +28,7 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
     messageId: "message",
     conversationId: "conversation",
     ...(read
-      ? { comment_intent: { candidates: [{ agentId: "agent", rule: { ...rule, trigger: "keyword", keywords: ["quero"] } }], otherwise: otherwise ? { agentId: "agent", rule: { ...rule, id: "network" } } : null, posts: ["1"] } }
+      ? { comment_intent: { candidates: [{ agentId: "agent", rule: { ...rule, trigger: "keyword", keywords: ["quero"] } }], otherwise: otherwise ? { agentId: "agent", rule: { ...rule, id: "network", ...(ids.offer.startsWith("link-") ? { action: "public_ai" } : {}) } } : null, posts: ["1"] } }
       : { comment_automation: rule }),
     ...(part ? { comment_automation_part: part } : {}),
   };
@@ -45,6 +46,9 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
       const q = {
         select: () => q,
         eq: () => q,
+        in: () => q,
+        order: () => q,
+        limit: () => q,
         update: (data: Record<string, unknown>) => {
           writing = true;
           writes.push(data);
@@ -72,7 +76,8 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
       return q;
     },
   };
-  const generate = vi.fn(async (input: { metadata: unknown; instruction: string }) => ({ text: "Te mandei no direct!", metadata: input.metadata }));
+  const generate = vi.fn();
+  const write = vi.fn(async (input: { extra?: string; instruction: string; comment: { text: string }; forced?: boolean }): Promise<Written> => { void input; return written; });
   const dispatch = vi.fn();
   const guard = vi.fn(async () => {
     if (stale) throw new Error("Rule disabled");
@@ -90,6 +95,7 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
       resolveMetaSocialChannelsEntitlement: () => ({ allowed: true }),
     },
     "./social-agent-generation": { generateMetaAgentReply: generate },
+    "@/lib/social/comment-agent": { writeCommentReply: write },
     "./social-auto-send-guard": { assertMetaAutomaticSendAllowed: guard },
     "./social-dispatcher": { enqueueApprovedMetaSocialDispatch: dispatch },
   });
@@ -100,6 +106,7 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
         client: client as never,
       }),
     generate,
+    write,
     dispatch,
     guard,
     writes,
@@ -129,7 +136,7 @@ describe("comment automation runtime", () => {
   it("writes the public answer that follows the private message, checked as its own part", async () => {
     const f = fixture(false, "public");
     expect(await f.process()).toMatchObject({ status: "completed" });
-    expect(f.generate.mock.calls[0][0].instruction).toMatch(/privado[\s\S]*Convide para seguir/);
+    expect(f.write.mock.calls[0][0].extra).toMatch(/privado[\s\S]*Convide para seguir/);
     expect(f.guard).toHaveBeenCalledWith(expect.objectContaining({ automationPart: "public" }));
     expect(f.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_approved_reply_text: "Te mandei no direct!" }) }));
   });
@@ -158,6 +165,24 @@ describe("the AI reads what the person meant", () => {
   it("sends nothing when the comment could not be read", async () => {
     const f = fixture(false, undefined, async () => { throw new Error("offline"); }, true);
     expect(await f.process()).toMatchObject({ status: "failed", reason: "intent_failed" }); expect(f.dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("the prompt for comments", () => {
+  const unsure = async () => ({ decision: "unsure" as const, reason: "lido" });
+  it("leaves the comment without answer when the AI says so, and keeps the reason", async () => {
+    const f = fixture(false, undefined, unsure, true, { answer: false, reason: "Só um emoji" }, { offer: "link-instagram", trigger: "any_comment" });
+    expect(await f.process()).toMatchObject({ status: "cancelled", reason: "comment_skipped" }); expect(f.dispatch).not.toHaveBeenCalled();
+    expect(f.writes.at(-1)).toMatchObject({ metadata: { comment_skip_note: "Só um emoji" } });
+  });
+  it("gives the normal answer when it is not sure of the interest, without the private link", async () => {
+    const f = fixture(false, undefined, unsure, true, { answer: true, text: "Obrigada!" }, { offer: "link-instagram", trigger: "any_comment" });
+    expect(await f.process()).toMatchObject({ status: "completed" });
+    expect(f.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_approved_reply_text: "Obrigada!" }) }));
+  });
+  it("holds an address the owner did not choose until a person approves", async () => {
+    const f = fixture(false, "public", undefined, false, { answer: true, text: "Veja www.outro.com", strange: true });
+    expect(await f.process()).toMatchObject({ status: "needs_approval" }); expect(f.dispatch).not.toHaveBeenCalled();
   });
 });
 

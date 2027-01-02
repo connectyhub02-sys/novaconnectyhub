@@ -2,6 +2,8 @@ import { normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior
 import { isInternalSocialCompany, internalAgentMetadata } from "./social-scope";
 import "server-only";
 import { createHash } from "node:crypto";
+import { writeCommentReply } from "@/lib/social/comment-agent";
+import { afterPrivateNote, isPromptLinkRule } from "@/lib/social/comment-prompt";
 import { facebookNumbers } from "@/lib/social/content-groups-model";
 import {
   commentRuleRank,
@@ -9,6 +11,7 @@ import {
   requestAutomations,
   storedCommentAutomation,
   normalizeSocialAutomations,
+  isNetworkRule,
   isSocialOptOut,
   type CommentAutomation,
 } from "./comment-automations";
@@ -440,7 +443,7 @@ export async function processMetaSocialAgentRun(input: {
     channelId: channel,
     config,
   });
-  let suggestedReplyText: string;
+  let suggestedReplyText: string, holds = decision.requiresHumanApproval;
   try {
     if (automation || followUp)
       await assertMetaAutomaticSendAllowed({
@@ -459,6 +462,23 @@ export async function processMetaSocialAgentRun(input: {
       });
     if (automation?.action === "private_message") {
       suggestedReplyText = automation.text;
+    } else if (automation && channel.endsWith("comments")) {
+      // The same writer of YouTube and Threads, with the prompt the owner wrote for comments.
+      const network = isNetworkRule(automation), comment = await readRunComment(client, organizationId, metadata);
+      const answer = await writeCommentReply({
+        client, org: organizationId, agentId: run.agent_id, network: channel === "instagram_comments" ? "instagram" : "facebook",
+        instruction: network ? automation.text : "", forced: publicPart, comment: comment.comment, history: comment.history, ...(publicPart ? { canLink: async () => false } : {}),
+        extra: publicPart
+          ? `${afterPrivateNote} ${automation.text}`
+          : network ? undefined : automation.text,
+      });
+      if (!answer.answer) {
+        await cancelMetaSocialAgentRun(client, { ...run, metadata: { ...workingMetadata, comment_skip_note: answer.reason } }, { channel, reason: "comment_skipped", summary: "O agente achou que este comentário não precisa de resposta." });
+        return { status: "cancelled", reason: "comment_skipped", runId: run.id, channel };
+      }
+      suggestedReplyText = answer.text;
+      // An address the owner did not choose waits for a person.
+      holds ||= answer.strange === true;
     } else {
       const generated = await generateMetaAgentReply({
         client,
@@ -468,9 +488,7 @@ export async function processMetaSocialAgentRun(input: {
         metadata: workingMetadata,
         instruction: followUp
           ? `${runtimeInstruction}\nFaça um único follow-up da conversa, sem inventar fatos ou urgência. ${followUp.instruction}`
-          : automation
-            ? `${runtimeInstruction}${publicPart ? "\nA pessoa acabou de receber no privado o que pediu neste comentário. Responda em público numa frase curta e diferente a cada vez, avisando que a mensagem está no privado dela, sem repetir o conteúdo nem o link." : ""}${automation.text ? `\nOrientação da automação: ${automation.text}` : ""}`
-            : runtimeInstruction,
+          : runtimeInstruction,
       });
       suggestedReplyText = generated.text;
       workingMetadata = generated.metadata;
@@ -495,7 +513,7 @@ export async function processMetaSocialAgentRun(input: {
     };
   }
   const preparedAt = new Date().toISOString();
-  const outputSummary = decision.requiresHumanApproval
+  const outputSummary = holds
     ? "Atendimento social Meta preparado e aguardando aprovacao humana."
     : "Resposta preparada pelo agente; envio sujeito às permissões e janela da Meta.";
 
@@ -506,7 +524,7 @@ export async function processMetaSocialAgentRun(input: {
     channel_runtime_instruction: runtimeInstruction,
     channel_config: decision.channelConfig,
     autoReply: decision.autoReply,
-    requiresHumanApproval: decision.requiresHumanApproval,
+    requiresHumanApproval: holds,
     approvalReasons: decision.approvalReasons,
     publicSurface: decision.publicSurface,
     social_suggested_reply_text: suggestedReplyText,
@@ -517,7 +535,7 @@ export async function processMetaSocialAgentRun(input: {
     autoSendBlocked: decision.autoSendBlocked,
     autoSendBlockReason: decision.autoSendBlockReason,
     social_suggested_reply_created_at: preparedAt,
-    ...(decision.requiresHumanApproval
+    ...(holds
       ? {}
       : {
           social_approved_reply_text: suggestedReplyText,
@@ -535,7 +553,7 @@ export async function processMetaSocialAgentRun(input: {
   const completed = await client
     .from("agent_runs")
     .update({
-      run_status: decision.requiresHumanApproval
+      run_status: holds
         ? "needs_approval"
         : "completed",
       output_summary: outputSummary,
@@ -546,7 +564,7 @@ export async function processMetaSocialAgentRun(input: {
     .eq("id", run.id)
     .eq("run_status", "running");
   if (completed.error) throw new Error("Falha ao concluir execução social.");
-  if (!decision.requiresHumanApproval)
+  if (!holds)
     await enqueueApprovedMetaSocialDispatch({
       client,
       runId: run.id,
@@ -554,7 +572,7 @@ export async function processMetaSocialAgentRun(input: {
     });
 
   return {
-    status: decision.requiresHumanApproval ? "needs_approval" : "completed",
+    status: holds ? "needs_approval" : "completed",
     runId: run.id,
     channel,
     autoSendBlocked: decision.autoSendBlocked,
@@ -676,8 +694,9 @@ async function chooseCommentAutomation(client: SupabaseClient, run: AgentRunRow,
     return { status: "failed", reason: "intent_failed" };
   }
   const answer = { ...intent, decision: read.decision, reason: read.reason };
+  // The link of the prompt never leaves a comment without its normal answer.
   // In doubt nothing is sent, unless the person wrote exactly what a broader rule asked for.
-  const next = read.decision === "yes" ? candidates[read.index] : read.decision === "no" || otherwise?.rule.trigger === "keyword" ? otherwise : undefined;
+  const next = read.decision === "yes" ? candidates[read.index] : read.decision === "no" || otherwise?.rule.trigger === "keyword" || candidates.every((item) => isPromptLinkRule(item.rule)) ? otherwise : undefined;
   if (!next) {
     await cancelMetaSocialAgentRun(client, { ...run, metadata: { ...metadata, comment_intent: answer } }, {
       channel: metadata.channel as MetaSocialChannel,
@@ -691,6 +710,25 @@ async function chooseCommentAutomation(client: SupabaseClient, run: AgentRunRow,
     .eq("id", run.id).eq("run_status", "running").select("id").maybeSingle();
   if (saved.error || !saved.data) throw new Error("Falha ao guardar a leitura do comentário.");
   return { run: chosen };
+}
+
+/** What the person wrote, where, and what was said before in the same conversation. */
+async function readRunComment(client: SupabaseClient, org: string, metadata: JsonRecord) {
+  const words = (value: unknown) => (typeof value === "string" ? value : ""), posts = [metadata.sourcePostId].filter((id): id is string => typeof id === "string" && Boolean(id));
+  const [said, before, post] = await Promise.all([
+    client.from("conversation_messages").select("text_content").eq("organization_id", org).eq("id", words(metadata.messageId)).maybeSingle(),
+    client.from("conversation_messages").select("id,direction,text_content,occurred_at").eq("organization_id", org).eq("conversation_id", words(metadata.conversationId)).order("occurred_at", { ascending: false }).limit(7),
+    posts.length
+      ? client.from("social_remote_posts").select("title,caption").eq("organization_id", org).eq("network", String(metadata.channel).startsWith("instagram") ? "instagram" : "facebook").in("external_id", posts).limit(1).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  if (said.error || before.error) throw new Error("Comentário indisponível.");
+  const talk = (before.data ?? []) as { id: string; direction: string; text_content: string | null }[];
+  return {
+    comment: { id: words(metadata.sourceCommentId) || words(metadata.messageId), author: words(metadata.externalUsername), text: words(said.data?.text_content) || words(metadata.textContentPreview),
+      post: [post.data?.title, post.data?.caption].filter(Boolean).join("\n").slice(0, 1500) },
+    history: talk.filter((item) => item.id !== metadata.messageId && item.text_content).reverse().map((item) => `${item.direction === "inbound" ? "pessoa" : "perfil"}: ${item.text_content}`),
+  };
 }
 
 async function findRecentMetaSocialAgentRun(

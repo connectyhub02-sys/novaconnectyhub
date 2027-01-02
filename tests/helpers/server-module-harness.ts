@@ -30,6 +30,7 @@ import * as costOptimizations from "../../src/lib/billing/cost-optimizations";
 import * as meetingLink from "../../src/lib/automations/meeting-link";
 import * as agendaSeriesView from "../../src/lib/automations/agenda-series-view";
 import * as agendaChargeView from "../../src/lib/automations/agenda-charge-view";
+import * as commentPrompt from '../../src/lib/social/comment-prompt';
 import * as holidays from "../../src/lib/automations/holidays";
 import * as contactWindow from "../../src/lib/automations/contact-window";
 import { readFileSync } from "node:fs";
@@ -47,6 +48,7 @@ export function serverModuleHarness<T>(path: string, imports: Record<string, unk
     module: loadedModule, exports: loadedModule.exports, require: (name: string) => {
       if (name === "./authentication-policy") return authenticationPolicy;
       if (name === "server-only") return {};
+      if (name.endsWith('/comment-prompt') && !(name in imports)) return commentPrompt;
       if (name === "@/lib/client-os/resource-exclusions") return resourceExclusions;
       if (name === "@/lib/meta/ad-account-choice" && !(name in imports)) return adAccountChoice;
       if ((name === "./placements" || name === "@/lib/meta/placements") && !(name in imports)) return metaPlacements;
