@@ -4,6 +4,7 @@ import {extendedContent,extendedInsights} from './extended-content';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { socialToken } from './publishers';
 import { emptyInsightValues, finiteMetric, validSocialId, type SocialInsight, type SocialRemotePost } from './insights-model';
+import { tiktokNumbersToken, tiktokVideoNumbers } from '@/lib/tiktok-social/numbers';
 import { missingSocialInsightScopes, type SocialProvider } from './policy';
 import { parseYoutubeDaily, parseYoutubeSummary, parseYoutubeReport, youtubeReportDefinitions } from './youtube-analytics';
 import type { AdvancedReportKey } from './insights-model';
@@ -120,6 +121,9 @@ export async function readProviderInsights(client: SupabaseClient, org: string, 
       value.values.interactions = parts.every(p => p !== null) ? parts.reduce<number>((a, b) => a + b!, 0) : null;
       result[id] = value;
     }
+    // Reach, time watched and saves come from the authorization for numbers. Without it the basic ones stay.
+    const own = videos.length ? await tiktokNumbersToken(client, org, auth.accountId) : null, more = own ? await tiktokVideoNumbers(own, videos.map(v => text(v.id))).catch(() => null) : null;
+    for (const [id, values] of more ?? []) if (result[id] && !result[id].unavailableReason) Object.assign(result[id].values, values);
   } else {
     const data = await json(youtubeUrl('videos', { part: 'snippet,statistics', id: unique.join(',') }), auth.token);
     for (const video of rows(data.items)) {

@@ -69,6 +69,8 @@ export type SocialAccountsOverview = {
   canManage: boolean;
   meta: { connected: boolean; account: string | null; publishingScopes: boolean; available: boolean; missingInsightScopes?: string[] };
   connections: SocialConnectionCard[];
+  /** The authorization for TikTok's comments and numbers, separate from the publishing one. */
+  tiktokSocial?: import("@/lib/tiktok-social/connection").TikTokSocialView;
 };
 export function hasSocialScopes(provider: SocialProvider, granted: string[]) {
   return socialScopes[provider].every(scope => granted.includes(scope));

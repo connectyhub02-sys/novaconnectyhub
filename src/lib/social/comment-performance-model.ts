@@ -18,5 +18,5 @@ export function commentsForMax(p: CommentPerformance) {
   return { comentariosRecebidos: t.received, respondidos: t.answered, mensagensNoDirectPorComentario: t.sent, pessoasQueResponderamNoDirect: t.replied, cliquesNoBotao: t.clicks, pessoasQueClicaram: t.clickers, conversasNoDirect: t.talks, conversasAtendidas: t.attended, comentariosEmDuvida: p.doubts, retomadas: p.followUps,
     porRede: p.networks.map(n => ({ rede: commentNetworkNames[n.network], recebidos: n.received, pelaIA: n.agent, pelaEquipe: n.person })),
     automacoes: p.automations.map(a => ({ nome: a.name, rede: commentNetworkNames[a.network], ligada: a.active, enviadas: a.sent, responderam: a.replied, cliques: a.clicks })),
-    aviso: 'YouTube e Threads guardam só os últimos 30 dias de comentários. Cliques contam desde 01/01/2027.' };
+    aviso: 'YouTube, Threads e TikTok guardam só os últimos 30 dias de comentários. Cliques contam desde 01/01/2027.' };
 }

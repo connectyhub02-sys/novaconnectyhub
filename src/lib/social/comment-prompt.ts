@@ -19,12 +19,13 @@ export type CommentPromptConfig = {
 };
 export const commentPromptLimits = { prompt: 4000, note: 1000, label: 20, direct: 640 } as const;
 /** Instagram shows addresses in comments as plain text, so it has no link there. */
-export const commentLinkModes: Record<AnyCommentNetwork, CommentLinkMode[]> = { instagram: ['never', 'direct'], facebook: ['never', 'interest', 'direct'], youtube: ['never', 'interest'], threads: ['never', 'interest'] };
+export const commentLinkModes: Record<AnyCommentNetwork, CommentLinkMode[]> = { instagram: ['never', 'direct'], facebook: ['never', 'interest', 'direct'], youtube: ['never', 'interest'], threads: ['never', 'interest'], tiktok: ['never'] };
 export const commentLinkHelp: Record<AnyCommentNetwork, string> = {
   instagram: 'No comentário do Instagram o link não abre. Por isso ele vai no Direct.',
   facebook: 'O link abre no comentário. A Meta limita links por mês em algumas páginas: se ele parar de abrir, prefira o Messenger.',
   youtube: 'O link só vai em vídeo longo, e abre se o seu canal tiver os recursos avançados. Em Shorts ele não abre, então não é enviado.',
   threads: 'O Threads aceita link na resposta. Confira no primeiro se ele abre.',
+  tiktok: 'Ainda não sabemos se o link abre no comentário do TikTok, então ele não vai. O agente pode convidar para o WhatsApp dele.',
 };
 
 export const commentPromptStyles = [

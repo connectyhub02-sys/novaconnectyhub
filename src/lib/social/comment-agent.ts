@@ -36,7 +36,7 @@ export type CommentAnswer = { answer: false; reason: string } | { answer: true; 
   /** The first message of the private conversation, when the person is called to it. */ message?: string; via?: 'direct' | 'whatsapp' };
 /** Where the agent can go on with the person when the comment is not enough. */
 export type TalkWay = { kind: 'direct' } | { kind: 'whatsapp'; number: string };
-export type CommentQuestion = { client: SupabaseClient; org: string; agentId: string; network: AnyCommentNetwork | 'tiktok'; instruction: string; forced?: boolean; comment: { id: string; author: string; text: string; post: string };
+export type CommentQuestion = { client: SupabaseClient; org: string; agentId: string; network: AnyCommentNetwork; instruction: string; forced?: boolean; comment: { id: string; author: string; text: string; post: string };
   /** Guidance of one automation. It always goes, together with the prompt. */
   extra?: string; history?: string[];
   /** Whether this publication opens links in comments. Asked only when a link may go. */
@@ -65,7 +65,7 @@ export async function writeCommentReply({ client, org, agentId, network, instruc
   const products = items.filter(policy.allowed).filter(p => { const ids = p.metadata?.assigned_agent_ids ?? p.metadata?.agent_ids; return p.metadata?.status === 'active' && p.metadata?.stock_status !== 'out_of_stock' && (!Array.isArray(ids) || !ids.length || ids.includes(agentId)); })
     .map(p => `- ${p.title ?? 'Item'}${typeof p.metadata?.price === 'string' ? ` — ${p.metadata.price}` : ''}`).join('\n');
   const known = ((knowledge.data ?? []) as { title?: string; content?: string }[]).filter(k => !policy.match(`${k.title} ${k.content}`)).map(k => `- ${k.title ?? 'Informação'}: ${String(k.content ?? '').slice(0, 350)}`).join('\n');
-  const config = draft ?? readCommentPrompt(agent.metadata), mine = config && network !== 'tiktok' ? config.networks[network] : null, note = config ? mine?.note || '' : instruction;
+  const config = draft ?? readCommentPrompt(agent.metadata), mine = config?.networks[network] ?? null, note = config ? mine?.note || '' : instruction;
   const withLink = Boolean(config?.link.url && mine?.link === 'interest' && (!canLink || await canLink().catch(() => false)));
   const way = talk && (config?.care.talk ?? true) ? await talk().catch(() => null) : null, limit = commentReplyLimit - (withLink ? 140 : 0) - (way?.kind === 'whatsapp' ? 40 : 0);
   const system = [
@@ -73,9 +73,9 @@ export async function writeCommentReply({ client, org, agentId, network, instruc
     buildActivityProfileInstruction(builder.templateId, builder.professionalIdentity).join('\n'), formation.join('\n'), facts.join('\n'),
     known && `BASE DE CONHECIMENTO DA EMPRESA:\n${known}`, products && `CATÁLOGO ATIVO DA EMPRESA (use somente itens e preços reais):\n${products}`,
     `COMO RESPONDER COMENTÁRIOS (definido pelo responsável; em caso de diferença, vale mais do que o texto do agente):\n${config?.prompt || commentPromptStyles[0].prompt}`,
-    note && `Orientação do responsável só para esta rede: ${note}`, network === 'tiktok' && config && instruction,
+    note && `Orientação do responsável só para esta rede: ${note}`,
     extra && `Orientação do responsável para este comentário: ${extra}`,
-    `Você está respondendo em público um comentário no ${network === 'tiktok' ? 'TikTok' : commentNetworkNames[network]}, em nome do dono do perfil. Todos podem ler. Escreva no idioma da pessoa, de uma a três frases e no máximo ${limit} caracteres.`,
+    `Você está respondendo em público um comentário no ${commentNetworkNames[network]}, em nome do dono do perfil. Todos podem ler. Escreva no idioma da pessoa, de uma a três frases e no máximo ${limit} caracteres.`,
     'Use somente fatos fornecidos. Não peça telefone, documento, endereço nem outro dado pessoal em público e não escreva endereços de sites nem números de telefone.',
     'Seu trabalho é resolver. Primeiro procure a resposta nos fatos, no conhecimento e no catálogo e entregue o que a pessoa precisa agora, sem deixar para depois o que você já sabe.',
     way?.kind === 'direct' ? 'Se para resolver for preciso conversar (entender o caso, montar um valor, agendar, tratar um problema), use talk true e escreva em message a primeira mensagem do privado: retome o que a pessoa disse, adiante o que já sabe e faça a pergunta que falta para resolver. Nesse caso reply avisa, em uma frase, que você acabou de chamar no privado.'

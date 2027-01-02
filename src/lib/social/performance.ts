@@ -64,6 +64,8 @@ export async function socialPerformance(client:SupabaseClient,org:string,period:
     if(state.error)throw Error('Não foi possível consultar os resultados.');
     const empty=():Values=>Array<number|null>(length).fill(null),series=Object.fromEntries(performanceMetrics.map(m=>[m,empty()])) as Record<PerformanceMetric,Values>;
     for(const r of rows){const i=position(r.day);if(i<0||i>=length)continue;for(const m of performanceMetrics){const v=count((r.metrics as Record<string,unknown>)[m]);if(v!==null)series[m][i]=v;}}
+    // A daily report shorter than the period would hide the rest of it: then the totals of each publication say more.
+    if(perPostNetworks.includes(network))for(const m of performanceMetrics)if(series[m].findIndex(v=>v!==null)>days+2)series[m]=empty();
     const inside=posts.map(p=>({p,i:position(localDay.format(new Date(p.posted_at)))})).filter(x=>x.i>=0&&x.i<length);
     const measured=posts.filter(p=>p.stats&&(all||p.posted_at.slice(0,10)>=yearAgo)),perPost:PerformanceMetric[]=[];
     // From this day on every publication has its totals; before it a zero would be a guess.

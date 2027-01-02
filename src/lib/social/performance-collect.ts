@@ -4,6 +4,7 @@ import {inboxAsset,inboxGraph,loadInboxContext} from '@/lib/meta/inbox-content';
 import {metaRecord} from '@/lib/meta/ads-leads-context';
 import {socialToken} from './publishers';
 import {extendedJson,linkedinHeaders} from './extended-providers';
+import {tiktokAudience,tiktokDays,tiktokFirstDay,tiktokFollowers,tiktokNumbersToken} from '@/lib/tiktok-social/numbers';
 import {parseYoutubeReport} from './youtube-analytics';
 import type {Share} from './performance-model';
 import type {SyncNetwork} from './sync-model';
@@ -46,6 +47,8 @@ export type Collector={
   account:string;
   /** Networks that answer one day per question read the past little by little. */
   oneByOne:boolean;floor:string;
+  /** false: the network has no daily report for this company. */
+  daily?:boolean;
   days:(from:string,to:string)=>Promise<DayRow[]>;followers:()=>Promise<number|undefined>;
   audience:()=>Promise<{age?:Share[];gender?:Share[];country?:Share[]}>;retention:(ids:string[])=>Promise<Share[]>;
 };
@@ -139,6 +142,10 @@ export async function openCollector(client:SupabaseClient,org:string,network:Syn
         return Array.from({length:21},(_,i)=>i*5).map(mark=>({label:String(mark),value:Math.round(curves.reduce((a,c)=>a+c.reduce((x,y)=>Math.abs(Number(y.label)-mark)<Math.abs(Number(x.label)-mark)?y:x).value,0)/curves.length*10)/10}));
       }};
   }
-  // TikTok and X have no daily report: their numbers come from the totals of each publication.
-  return {...base,oneByOne:false,floor:today,days:async()=>[]};
+  if(network==='tiktok'){
+    const token=await tiktokNumbersToken(client,org,auth.accountId);
+    if(token)return {...base,oneByOne:false,floor:tiktokFirstDay(),days:()=>tiktokDays(token),followers:()=>tiktokFollowers(token),audience:()=>tiktokAudience(token)};
+  }
+  // X, and TikTok without the authorization for numbers, have no daily report: theirs come from the totals of each publication.
+  return {...base,daily:false,oneByOne:false,floor:today,days:async()=>[]};
 }

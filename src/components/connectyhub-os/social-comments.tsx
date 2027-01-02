@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, Check, CheckCheck, CornerDownRight, EyeOff, ExternalLink, Loader2, MessageCircle, Power, RefreshCw, RotateCcw, Send, Settings2, Sparkles, TriangleAlert, Undo2 } from 'lucide-react';
+import { BellRing, Check, CheckCheck, CornerDownRight, Eye, EyeOff, ExternalLink, Heart, Loader2, MessageCircle, Power, RefreshCw, RotateCcw, Send, Settings2, Sparkles, TriangleAlert, Undo2 } from 'lucide-react';
 import { commentNetworkNames, commentReplyLimit, isMetaCommentNetwork, type AnyCommentNetwork, type CommentMode, type CommentNetworkView, type CommentRow, type CommentsOverview, type MetaCommentNetwork } from '@/lib/social/comments-model';
 import type { SocialShell } from '@/lib/social/policy';
 import { CommentPromptPanel } from './comment-prompt-panel';
@@ -80,7 +80,7 @@ function Inbox({ data, busy, act }: { data: CommentsOverview; busy: string; act:
       <div className="flex items-center gap-4 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist" aria-label="Situação dos comentários">{views.map(v => <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`-mb-px min-h-10 shrink-0 whitespace-nowrap border-b-2 text-[13px] font-medium ${view === v.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}>{v.label} <span className="text-slate-400">{mine.filter(c => viewOf(c) === v.id).length}</span></button>)}</div>
       {!shown.length ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500"><MessageCircle size={30} className="mx-auto mb-2 text-slate-300"/>{view === 'waiting' ? 'Nenhum comentário esperando resposta.' : view === 'promised' ? 'Nenhuma promessa em aberto. O que o agente combinar e depender de você aparece aqui.' : 'Nada por aqui ainda.'}</div>
         : <ul className="space-y-2">{shown.map(c => <Comment key={`${c.network}:${c.comment_id}`} comment={c} canManage={data.canManage} canSuggest={data.agents.length > 0} canStop={data.networks.some(n => n.network === c.network && n.mode !== 'off') && Boolean(c.post_id) && !data.off.some(o => o.network === c.network && o.postId === c.post_id)} busy={busy} act={act}/>)}</ul>}
-      <p className="text-xs text-slate-500">Instagram e Facebook: últimos 90 dias. YouTube e Threads: últimos 30 dias. Até 200 comentários por rede.</p>
+      <p className="text-xs text-slate-500">Instagram e Facebook: últimos 90 dias. YouTube, Threads e TikTok: últimos 30 dias. Até 200 comentários por rede.</p>
     </>}
   </>;
 }
@@ -142,6 +142,9 @@ function Comment({ comment: c, canManage, canSuggest, canStop, busy, act }: { co
       {editable && canSuggest && !c.private && <button type="button" className={small} disabled={Boolean(busy)} onClick={async () => { const b = await act('suggest', base); if (typeof b?.text === 'string') setTyped(b.text); }}>{mark('suggest') ? <Loader2 size={14} className="animate-spin"/> : <Sparkles size={14} className="text-violet-600"/>}Sugerir</button>}
       {['open', 'draft', 'failed', 'uncertain'].includes(c.state) && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => void act('skip', base)}><EyeOff size={14} className="text-slate-400"/>{c.state === 'uncertain' ? 'Já conferi' : 'Ignorar'}</button>}
       {c.state === 'skipped' && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => void act('reopen', base)}><Undo2 size={14} className="text-blue-600"/>Voltar para a fila</button>}
+      {c.network === 'tiktok' && !working && <>
+        <button type="button" className={small} aria-pressed={c.liked} disabled={Boolean(busy)} onClick={() => void act(c.liked ? 'unlike' : 'like', base)}>{mark('like') || mark('unlike') ? <Loader2 size={14} className="animate-spin"/> : <Heart size={14} className={c.liked ? 'fill-rose-600 text-rose-600' : 'text-rose-600'}/>}{c.liked ? 'Curtido' : 'Curtir'}</button>
+        <button type="button" className={small} disabled={Boolean(busy)} title={c.hidden ? 'Todos voltam a ver no TikTok' : 'Ninguém mais vê no TikTok'} onClick={() => void act(c.hidden ? 'show' : 'hide', base)}>{mark('hide') || mark('show') ? <Loader2 size={14} className="animate-spin"/> : <Eye size={14} className={c.hidden ? 'text-slate-400' : 'text-slate-600'}/>}{c.hidden ? 'Mostrar no TikTok' : 'Ocultar no TikTok'}</button></>}
     </div>}
   </li>;
 }

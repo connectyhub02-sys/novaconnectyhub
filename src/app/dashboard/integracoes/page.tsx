@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: "Central de integracoes por empresa para pagamentos, campanhas, e-commerce, agenda, frete e webhooks.",
 };
 
-export default async function DashboardIntegracoesPage({ searchParams }: { searchParams: Promise<{ connection?: string }> }) {
+export default async function DashboardIntegracoesPage({ searchParams }: { searchParams: Promise<{ connection?: string; tiktokSocial?: string }> }) {
   await connection();
   const workspace = await getCurrentWorkspace();
 
@@ -39,7 +39,7 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
   const social = organization
     ? await socialAccess("client",undefined,false,reviewThreads?"threads":undefined).then(access => socialAccountsOverview(access.client, access.organizationId, access.canManage)).catch(() => null)
     : null;
-  const { connection: outcome } = await searchParams;
+  const { connection: outcome, tiktokSocial: tiktokOutcome } = await searchParams;
   // Google Ads/Analytics needs the platform OAuth client and developer token first.
   const googleAvailable = await loadGoogleGuidedOAuthConfig({ client }).then(() => true, () => false);
 
@@ -56,7 +56,7 @@ export default async function DashboardIntegracoesPage({ searchParams }: { searc
         state={{ ...hubState, companies: hubState.companies.filter((company) => company.id === hubState.selectedCompanyId).length ? hubState.companies.filter((company) => company.id === hubState.selectedCompanyId) : hubState.companies }}
         showDiagnostics={workspace.profile.isPlatformAdmin}
         googleAvailable={googleAvailable}
-        social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={reviewThreads ? {...social,connections:social.connections.filter(c=>c.provider==="threads")} : social} companyId={organization.id} shell="client" outcome={outcome} /> : null}
+        social={social && organization ? <SocialAccountsConsole embedded cardsOnly overview={reviewThreads ? {...social,connections:social.connections.filter(c=>c.provider==="threads")} : social} companyId={organization.id} shell="client" outcome={outcome} tiktokOutcome={tiktokOutcome} /> : null}
       />
     </ConnectyShell>
   );

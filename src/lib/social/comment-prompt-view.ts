@@ -10,6 +10,7 @@ import { agentWhatsapp, talkWay } from './comment-care';
 import { commentLinkTag } from './comment-links';
 import { afterPrivateNote, checkCommentPrompt, normalizeCommentPrompt, readCommentPrompt, type CommentPromptConfig } from './comment-prompt';
 import { commentRules } from './comment-rules';
+import { socialCommentsEnabled } from './provider-availability';
 import { allCommentNetworks, commentNetworkNames, isMetaCommentNetwork, type AnyCommentNetwork, type CommentMode } from './comments-model';
 
 export type CommentPromptView = {
@@ -41,7 +42,8 @@ export async function commentPromptView(client: SupabaseClient, org: string, slu
   const phone = String(phones.data?.[0]?.phone_number ?? '').replace(/\D/g, '');
   return {
     agents: list.map(a => ({ id: a.id, name: a.persona_name || a.name, on: on.has(a.id) })), agentId: agent?.id ?? null, config: saved ?? before, saved: Boolean(saved), canManage,
-    networks: allCommentNetworks.map(n => { const mine = answers(n), meta = isMetaCommentNetwork(n) ? rules.networks.find(x => x.network === n) : null;
+    // TikTok appears where its comments are already released.
+    networks: allCommentNetworks.filter(n => n !== 'tiktok' || socialCommentsEnabled(n, org)).map(n => { const mine = answers(n), meta = isMetaCommentNetwork(n) ? rules.networks.find(x => x.network === n) : null;
       return { network: n, mode: mine?.agentId === agent?.id ? mine?.mode ?? 'off' : 'off', clicks: counted.filter(m => m.network === n).reduce((t, m) => t + (Number(m.click_count) || 0), 0),
         directReason: !meta ? null : meta.privateReady ? null : `Conecte o ${n === 'instagram' ? 'Instagram Direct' : 'Messenger'} em Contas conectadas para mandar o link no privado.` }; }),
     care: { direct: { instagram: ready('instagram'), facebook: ready('facebook') }, whatsapp, responsible: readAgentResponsibleHumans(agent?.metadata).filter(p => p.notifyOperational).map(p => `${p.name || 'Responsável'}, final ${p.phone.slice(-4)}`) },

@@ -1,4 +1,6 @@
 import 'server-only';
+import { readTikTokComments, sendTikTokReply } from '@/lib/tiktok-social/comments';
+import { TikTokSocialError } from '@/lib/tiktok-social/client';
 import type { CommentNetwork, NetworkComment } from './comments-model';
 
 /** retry: nothing was sent and it can be tried later. sent: the network may have received it, so it is never repeated alone. */
@@ -9,7 +11,7 @@ type Row = Record<string, unknown>;
 const record = (v: unknown): Row => v && typeof v === 'object' && !Array.isArray(v) ? v as Row : {};
 const rows = (v: unknown) => Array.isArray(v) ? v.map(record) : [];
 const text = (v: unknown) => typeof v === 'string' ? v : '';
-const names: Record<CommentNetwork, string> = { youtube: 'O YouTube', threads: 'O Threads' };
+const names: Record<CommentNetwork, string> = { youtube: 'O YouTube', threads: 'O Threads', tiktok: 'O TikTok' };
 const youtubeId = /^[\w.-]{5,150}$/, threadsId = /^\d{1,40}$/;
 
 async function call(network: CommentNetwork, url: URL, token: string, body?: unknown, sending = false) {
@@ -91,10 +93,12 @@ export async function youtubeOpensLinks(token: string, video: string) {
   return seconds > 180 || (width > 0 && height > 0 && width > height);
 }
 export const readNetworkComments = (network: CommentNetwork, token: string, account: string, since: number, now = Date.now()) =>
-  network === 'youtube' ? youtubeComments(token, account, since) : threadsComments(token, account, now);
+  network === 'youtube' ? youtubeComments(token, account, since) : network === 'tiktok' ? fromTikTok(() => readTikTokComments(token, now)) : threadsComments(token, account, now);
+async function fromTikTok<T>(run: () => Promise<T>) { try { return await run(); } catch (error) { throw error instanceof TikTokSocialError ? new CommentNetworkError(error.message, error.kind) : error; } }
 
 /** Answers one comment and returns the id the network gave to the answer. */
-export async function sendCommentReply(network: CommentNetwork, token: string, account: string, comment: { id: string; parentId: string | null }, reply: string, wait = (ms: number) => new Promise<void>(ok => setTimeout(ok, ms))): Promise<string> {
+export async function sendCommentReply(network: CommentNetwork, token: string, account: string, comment: { id: string; parentId: string | null; postId?: string }, reply: string, wait = (ms: number) => new Promise<void>(ok => setTimeout(ok, ms))): Promise<string> {
+  if (network === 'tiktok') return fromTikTok(() => sendTikTokReply(token, { ...comment, postId: comment.postId ?? '' }, reply));
   if (network === 'youtube') {
     if (!youtubeId.test(comment.id)) throw new CommentNetworkError('Comentário inválido.');
     // YouTube has one level of answers: whoever answered inside the thread is answered in the thread.

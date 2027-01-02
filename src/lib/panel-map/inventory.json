@@ -173,7 +173,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "f35b360cbd"
+      "stamp": "4cf6f7249f"
     },
     "/admin/conexoes/tiktok-empresas": {
       "removed": false,
@@ -605,7 +605,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "5825619a4e"
+      "stamp": "7d369c7fb5"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -636,7 +636,7 @@
         "/api/dashboard/integrations/meta/connect",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "73db6b3045"
+      "stamp": "d18f58a19b"
     },
     "/admin/setores": {
       "removed": false,
@@ -767,7 +767,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "ce5298b6b5"
+      "stamp": "56c588a0ff"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -1175,7 +1175,7 @@
         "/api/dashboard/social/meta-connection",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "7d81890936"
+      "stamp": "4acff7d2be"
     },
     "/dashboard/leads": {
       "removed": false,
@@ -1426,7 +1426,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "910d7f9fb2"
+      "stamp": "21f02d5f98"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1449,7 +1449,7 @@
         "/api/dashboard/seo",
         "/api/dashboard/social/meta-connection"
       ],
-      "stamp": "b06d28f047"
+      "stamp": "171799459a"
     },
     "/dashboard/trafego-organico": {
       "removed": false,
@@ -1563,7 +1563,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "6bd795e3b2"
+      "stamp": "c1d9024069"
     }
   },
   "routes": {
@@ -2418,6 +2418,12 @@
     ],
     "/api/dashboard/social/tiktok-business/callback": [
       "GET"
+    ],
+    "/api/dashboard/social/tiktok-social/callback": [
+      "GET"
+    ],
+    "/api/dashboard/social/tiktok-social": [
+      "POST"
     ],
     "/api/dashboard/social/uploads": [
       "GET",

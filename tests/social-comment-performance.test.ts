@@ -26,7 +26,7 @@ const mod = serverModuleHarness<typeof import('@/lib/social/comment-performance'
 describe('resultados de comentários e direct', () => {
   it('conta cada comentário uma vez, sem curtidas, e separa agente de equipe', async () => {
     const r = await mod.commentPerformance(client as never, 'org', 7, false);
-    expect(r.networks).toEqual([{ network: 'instagram', received: 4, agent: 2, person: 1 }, { network: 'facebook', received: 0, agent: 0, person: 0 }, { network: 'youtube', received: 2, agent: 1, person: 0 }, { network: 'threads', received: 0, agent: 0, person: 0 }]);
+    expect(r.networks).toEqual([{ network: 'instagram', received: 4, agent: 2, person: 1 }, { network: 'facebook', received: 0, agent: 0, person: 0 }, { network: 'youtube', received: 2, agent: 1, person: 0 }, { network: 'threads', received: 0, agent: 0, person: 0 }, { network: 'tiktok', received: 0, agent: 0, person: 0 }]);
     expect(r.doubts).toBe(1);
   });
   it('só é resposta no direct o que veio depois do envio; cliques repetidos são da mesma pessoa', async () => {

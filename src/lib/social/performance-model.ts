@@ -10,7 +10,7 @@ export const performanceLabels:Record<PerformanceMetric,string>={views:'Visualiz
 /** 0 is everything the networks and the panel have: there is no earlier period to compare it with. */
 export const performancePeriods=[{days:7,label:'7 dias'},{days:30,label:'30 dias'},{days:90,label:'90 dias'},{days:365,label:'12 meses'},{days:0,label:'Todo o período'}] as const;
 export const isPerformancePeriod=(v:number)=>performancePeriods.some(p=>p.days===v);
-/** TikTok and X only tell the total of each post: it counts on the day the post went out. */
+/** TikTok and X may only tell the total of each post: it counts on the day the post went out. TikTok gives 60 days of daily numbers to who authorizes them. */
 export const perPostNetworks:readonly SyncNetwork[]=['tiktok','x'];
 export type Share={label:string;value:number};
 export type Slot={weekday:number;block:number;views:number;posts:number};

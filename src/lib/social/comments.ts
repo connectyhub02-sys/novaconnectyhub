@@ -7,26 +7,30 @@ import { closePromise, isPromised, keepPromise, talkWay } from './comment-care';
 import { CommentNetworkError, readNetworkComments, sendCommentReply, youtubeOpensLinks } from './comment-networks';
 import { agentMayAnswer, cleanReply, commentDailyLimit, commentNetworks, commentPlatformLimit, commentReadMinutes, type CommentMode, type CommentNetwork, type CommentNetworkView, type CommentRow, type CommentsOverview, type CommentState } from './comments-model';
 import { missingSocialCommentScopes, socialProviderLabels } from './policy';
+import { hideTikTokComment, likeTikTokComment } from '@/lib/tiktok-social/comments';
+import { missingTikTokCommentScopes, tiktokSocialToken } from '@/lib/tiktok-social/connection';
 import { postsWithCommentsOff } from './post-comments';
 import { socialCommentsEnabled } from './provider-availability';
 import { socialToken } from './publishers';
 
-/** Comments of YouTube and Threads: read here, answered by a person or, with the owner's authorization, by the agent. */
-type Settings = { organization_id: string; network: CommentNetwork; connection_id: string; account_id: string; mode: CommentMode; agent_id: string | null; instruction: string;
+/** Comments of YouTube, Threads and TikTok: read here, answered by a person or, with the owner's authorization, by the agent. */
+type Settings = { organization_id: string; network: CommentNetwork; connection_id: string | null; tiktok_connection_id: string | null; account_id: string; mode: CommentMode; agent_id: string | null; instruction: string;
   answer_since: string | null; completed_at: string | null; failures: number; error: string | null };
 type Stored = Omit<CommentRow, 'network'> & { network: CommentNetwork; account_id: string };
 type Grant = { token: string; accountId: string; connectionId: string };
 const DAY = 86400000, STUCK = 10 * 60000, perRound = 5;
-const columns = 'network,comment_id,account_id,post_id,post_title,parent_id,author_name,text_content,permalink,can_reply,published_at,state,reply_text,reply_by,replied_at,note';
+const columns = 'network,comment_id,account_id,post_id,post_title,parent_id,author_name,text_content,permalink,can_reply,published_at,state,reply_text,reply_by,replied_at,note,liked,hidden';
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Operação indisponível.').slice(0, 280);
 const stamp = () => new Date().toISOString();
 
 async function grantFor(client: SupabaseClient, org: string, network: CommentNetwork): Promise<Grant> {
   if (!socialCommentsEnabled(network, org)) throw Error(`Os comentários do ${socialProviderLabels[network]} ainda aguardam a aprovação da rede.`);
-  const auth = await socialToken(client, org, network);
-  if (missingSocialCommentScopes(network, auth.scopes).length) throw new CommentNetworkError(`Reconecte o ${socialProviderLabels[network]} em Contas conectadas e autorize os comentários.`, 'permission');
+  const auth = network === 'tiktok' ? await tiktokSocialToken(client, org) : await socialToken(client, org, network);
+  if ((network === 'tiktok' ? missingTikTokCommentScopes(auth.scopes) : missingSocialCommentScopes(network, auth.scopes)).length) throw new CommentNetworkError(`Reconecte o ${socialProviderLabels[network]} em Contas conectadas e autorize os comentários.`, 'permission');
   return auth;
 }
+/** TikTok has its own connection, separate from the one that publishes. */
+const linkOf = (network: CommentNetwork, id: string): { connection_id: string | null; tiktok_connection_id: string | null } => network === 'tiktok' ? { connection_id: null, tiktok_connection_id: id } : { connection_id: id, tiktok_connection_id: null };
 async function settingsOf(client: SupabaseClient, org: string, network: CommentNetwork) {
   const found = await client.from('social_comment_settings').select('*').eq('organization_id', org).eq('network', network).maybeSingle();
   if (found.error) throw Error('Não foi possível consultar a configuração dos comentários.');
@@ -35,12 +39,12 @@ async function settingsOf(client: SupabaseClient, org: string, network: CommentN
 /** Another channel was connected: what was authorized for the previous one does not go to the new one. */
 async function settingsFor(client: SupabaseClient, org: string, network: CommentNetwork, grant: Grant): Promise<Settings> {
   const kept = await settingsOf(client, org, network);
-  if (kept && kept.account_id === grant.accountId && kept.connection_id === grant.connectionId) return kept;
+  if (kept && kept.account_id === grant.accountId && (kept.connection_id ?? kept.tiktok_connection_id) === grant.connectionId) return kept;
   if (kept) {
     const cleared = await client.from('social_comments').delete().eq('organization_id', org).eq('network', network);
     if (cleared.error) throw Error('Não foi possível trocar a conta dos comentários.');
   }
-  const fresh = { organization_id: org, network, connection_id: grant.connectionId, account_id: grant.accountId, mode: 'off', answer_since: null, consent_at: null, consent_by: null, completed_at: null, failures: 0, error: null, updated_at: stamp() };
+  const fresh = { organization_id: org, network, ...linkOf(network, grant.connectionId), account_id: grant.accountId, mode: 'off', answer_since: null, consent_at: null, consent_by: null, completed_at: null, failures: 0, error: null, updated_at: stamp() };
   const saved = await client.from('social_comment_settings').upsert(fresh, { onConflict: 'organization_id,network' });
   if (saved.error) throw Error('Não foi possível preparar os comentários.');
   return (await settingsOf(client, org, network))!;
@@ -61,14 +65,14 @@ export async function syncComments(client: SupabaseClient, org: string, network:
   const fresh = ids.filter(id => !known.has(id)).map(id => byId.get(id)!);
   for (let i = 0; i < fresh.length; i += 200) {
     const saved = await client.from('social_comments').upsert(fresh.slice(i, i + 200).map(c => ({
-      organization_id: org, network, comment_id: c.id, connection_id: grant.connectionId, account_id: grant.accountId, post_id: c.postId, post_title: c.postTitle, parent_id: c.parentId, author_name: c.author, text_content: c.text,
+      organization_id: org, network, comment_id: c.id, ...linkOf(network, grant.connectionId), liked: c.liked === true, account_id: grant.accountId, post_id: c.postId, post_title: c.postTitle, parent_id: c.parentId, author_name: c.author, text_content: c.text,
       permalink: c.permalink, can_reply: c.canReply, published_at: c.publishedAt, state: c.ownerReply ? 'answered' : 'open', reply_text: c.ownerReply?.text ?? null, reply_id: c.ownerReply?.id ?? null, reply_by: c.ownerReply ? 'network' : null, replied_at: c.ownerReply?.at ?? null,
     })), { onConflict: 'organization_id,network,comment_id', ignoreDuplicates: true });
     if (saved.error) throw Error('Não foi possível guardar os comentários.');
   }
   for (const [id, row] of known) {
     const c = byId.get(id)!, mine = () => client.from('social_comments');
-    if (c.text !== row.text_content || c.canReply !== row.can_reply || c.postTitle !== row.post_title) await mine().update({ text_content: c.text, can_reply: c.canReply, post_title: c.postTitle, updated_at: stamp() }).eq('organization_id', org).eq('network', network).eq('comment_id', id);
+    if (c.text !== row.text_content || c.canReply !== row.can_reply || c.postTitle !== row.post_title || (c.liked !== undefined && c.liked !== row.liked)) await mine().update({ ...(c.liked === undefined ? {} : { liked: c.liked }), text_content: c.text, can_reply: c.canReply, post_title: c.postTitle, updated_at: stamp() }).eq('organization_id', org).eq('network', network).eq('comment_id', id);
     // Answered outside the panel, or an answer the network had not confirmed.
     if (c.ownerReply && ['open', 'draft', 'failed', 'skipped', 'uncertain'].includes(row.state)) await mine().update({ state: 'answered', reply_text: c.ownerReply.text, reply_id: c.ownerReply.id, ...(row.state === 'uncertain' ? {} : { reply_by: 'network' }), replied_at: c.ownerReply.at, note: null, updated_at: stamp() })
       .eq('organization_id', org).eq('network', network).eq('comment_id', id).eq('state', row.state);
@@ -102,7 +106,7 @@ async function deliver(client: SupabaseClient, org: string, comment: Stored, fro
   if (await sentToday(client, network) >= commentPlatformLimit[network]) throw new CommentNetworkError(`O ${socialProviderLabels[network]} atingiu o limite de respostas de hoje. Tente amanhã.`, 'retry');
   if (!await take(client, org, network, id, from, 'sending')) throw Error('Este comentário já está sendo respondido ou já foi respondido.');
   let replyId: string;
-  try { replyId = await sendCommentReply(network, grant.token, grant.accountId, { id, parentId: comment.parent_id }, reply); }
+  try { replyId = await sendCommentReply(network, grant.token, grant.accountId, { id, parentId: comment.parent_id, postId: comment.post_id }, reply); }
   catch (error) {
     const kind = error instanceof CommentNetworkError ? error.kind : 'uncertain';
     // Nothing left: the text waits where it was. Uncertain: only a person decides what to do.
@@ -165,15 +169,19 @@ export async function runDueComments(client: SupabaseClient) {
 
 export async function commentsOverview(client: SupabaseClient, org: string, canManage: boolean): Promise<Omit<CommentsOverview, 'rules' | 'off' | 'problems'>> {
   const on = commentNetworks.filter(n => socialCommentsEnabled(n, org));
-  const [agents, links, settings, ...lists] = await Promise.all([commentAgents(client, org),
+  const [agents, links, settings, tiktok, ...lists] = await Promise.all([commentAgents(client, org),
     client.from('social_connections').select('provider,status,scopes,accounts,selected_account_id').eq('organization_id', org),
     client.from('social_comment_settings').select('*').eq('organization_id', org),
+    on.includes('tiktok') ? client.from('tiktok_social_connections').select('status,scopes,account_id,account_name').eq('organization_id', org).maybeSingle() : null,
     ...on.map(n => client.from('social_comments').select(columns).eq('organization_id', org).eq('network', n).order('published_at', { ascending: false }).limit(200))]);
-  if (links.error || settings.error || lists.some(l => l.error)) throw Error('Não foi possível abrir os comentários.');
+  if (links.error || settings.error || tiktok?.error || lists.some(l => l.error)) throw Error('Não foi possível abrir os comentários.');
+  type Link = { provider: string; status: string; scopes: string[]; accounts: { id: string; name: string }[]; selected_account_id: string | null };
+  const own = tiktok?.data as { status: string; scopes: string[]; account_id: string | null; account_name: string | null } | null | undefined;
+  const linked: Link[] = [...(links.data as Link[]).filter(l => l.provider !== 'tiktok'), ...(own?.account_id ? [{ provider: 'tiktok', status: own.status, scopes: own.scopes, accounts: [{ id: own.account_id, name: own.account_name ?? 'TikTok' }], selected_account_id: own.account_id }] : [])];
   const networks = await Promise.all(on.map(async (network): Promise<CommentNetworkView> => {
-    const link = (links.data as { provider: string; status: string; scopes: string[]; accounts: { id: string; name: string }[]; selected_account_id: string | null }[]).find(l => l.provider === network);
+    const link = linked.find(l => l.provider === network);
     const kept = (settings.data as Settings[]).find(s => s.network === network), mine = kept && kept.account_id === link?.selected_account_id ? kept : null;
-    const status = !link || !['connected', 'checking'].includes(link.status) || !link.selected_account_id ? 'connect' : missingSocialCommentScopes(network, link.scopes).length ? 'authorize' : 'ready';
+    const status = !link || !['connected', 'checking'].includes(link.status) || !link.selected_account_id ? 'connect' : (network === 'tiktok' ? missingTikTokCommentScopes(link.scopes) : missingSocialCommentScopes(network, link.scopes)).length ? 'authorize' : 'ready';
     return { network, status, account: link?.accounts.find(a => a.id === link.selected_account_id)?.name ?? null, mode: mine?.mode ?? 'off', agentId: mine?.agent_id ?? null, instruction: mine?.instruction ?? '',
       checkedAt: mine?.completed_at ?? null, error: mine?.error ?? null, sentToday: await sentToday(client, network, org), dailyLimit: commentDailyLimit[network] };
   }));
@@ -226,4 +234,14 @@ export async function setCommentAside(client: SupabaseClient, org: string, netwo
   const comment = await one(client, org, network, id);
   const moved = await take(client, org, network, comment.comment_id, aside ? ['open', 'draft', 'failed', 'uncertain'] : ['skipped'], aside ? 'skipped' : 'open');
   if (!moved) throw Error('Este comentário mudou. Atualize a lista.');
+}
+/** Likes or hides on TikTok itself. A hidden comment leaves the list of those waiting; showing it again brings it back. */
+export async function markTikTokComment(client: SupabaseClient, org: string, id: unknown, action: 'like' | 'unlike' | 'hide' | 'show') {
+  const comment = await one(client, org, 'tiktok', id), { token, accountId } = await grantFor(client, org, 'tiktok'), on = action === 'like' || action === 'hide', about = action === 'like' || action === 'unlike';
+  if (accountId !== comment.account_id) throw Error('A conta conectada mudou. Atualize os comentários.');
+  if (['writing', 'sending'].includes(comment.state)) throw Error('Este comentário está sendo respondido. Tente de novo em instantes.');
+  await (about ? likeTikTokComment(token, comment.comment_id, on) : hideTikTokComment(token, comment.post_id, comment.comment_id, on));
+  const saved = await client.from('social_comments').update({ ...(about ? { liked: on } : { hidden: on }), updated_at: stamp() }).eq('organization_id', org).eq('network', 'tiktok').eq('comment_id', comment.comment_id);
+  if (saved.error) throw Error('O TikTok aceitou, mas o painel não guardou. Atualize a lista.');
+  if (!about) await take(client, org, 'tiktok', comment.comment_id, on ? ['open', 'draft', 'failed'] : ['skipped'], on ? 'skipped' : 'open');
 }

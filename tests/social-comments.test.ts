@@ -13,7 +13,8 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create table organizations(id uuid primary key);
    create table social_connections(id uuid primary key,organization_id uuid,provider text,status text,scopes text[],accounts jsonb,selected_account_id text);`);
-  await db.exec(readFileSync('supabase/migrations/0387_social_comments.sql', 'utf8'));
+  await db.exec(`create table social_post_comments(network text constraint social_post_comments_network_check check(true));create table social_comment_promises(network text constraint social_comment_promises_network_check check(true));`);
+  for (const f of ['0387_social_comments', '0397_tiktok_social']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
 }, 60000);
 afterAll(() => db.close());
 beforeEach(() => db.exec(`delete from organizations;delete from social_connections;insert into organizations values('${org}');
@@ -32,6 +33,7 @@ function setup(options: { read?: () => model.NetworkComment[]; send?: (id: strin
     './comment-networks': { CommentNetworkError, readNetworkComments: async () => options.read?.() ?? [], sendCommentReply: send },
     './post-comments': { postsWithCommentsOff: async () => new Set(options.off ?? []) },
     './provider-availability': { socialCommentsEnabled: () => true },
+    '@/lib/tiktok-social/comments': {}, '@/lib/tiktok-social/connection': { missingTikTokCommentScopes: () => [] },
     './publishers': { socialToken: async () => ({ token: 't', accountId: options.account ?? 'canal', connectionId: link, scopes: options.scopes ?? [force] }) },
   });
   return { api, client: client as never, send, write };

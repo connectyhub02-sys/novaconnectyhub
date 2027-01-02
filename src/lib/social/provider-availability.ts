@@ -15,7 +15,8 @@ export function socialProviderAvailability(provider: SocialProvider, organizatio
 /** Comments need a permission of their own. *_COMMENTS_ENABLED=true after the network approves it;
  * *_COMMENTS_ORGANIZATIONS names the company that records the demonstration before that. */
 export function socialCommentsEnabled(provider: SocialProvider, organizationId?: string) {
-  if (!socialCommentScopes[provider]) return false;
+  // TikTok's comments come from an authorization of their own (TikTok Social MCP), not from the publishing one.
+  if (!socialCommentScopes[provider] && provider !== 'tiktok') return false;
   const prefix = provider.toUpperCase();
   return process.env[`${prefix}_COMMENTS_ENABLED`] === 'true'
     || Boolean(organizationId && (process.env[`${prefix}_COMMENTS_ORGANIZATIONS`] ?? '').split(',').map(v => v.trim()).includes(organizationId));

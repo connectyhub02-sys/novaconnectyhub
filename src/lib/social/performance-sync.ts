@@ -6,7 +6,6 @@ import {insightAuthorization} from './insights-storage';
 import {readSocialInsights} from './insights';
 import {connectedNetworks} from './content-sync';
 import {networkDay,openCollector,shiftDay,type DayRow} from './performance-collect';
-import {perPostNetworks} from './performance-model';
 import {isSyncNetwork,type SyncNetwork} from './sync-model';
 
 /**
@@ -76,7 +75,7 @@ export async function syncStats(client:SupabaseClient,org:string,network:SyncNet
     const source=await openCollector(client,org,network,today);
     if(source.account!==grant.account)throw Error('A conta mudou.');
     let historyDone=state.history_done;
-    if(perPostNetworks.includes(network)){historyDone=true;if(!state.history_done)await save({history_done:true});}
+    if(source.daily===false){historyDone=true;if(!state.history_done)await save({history_done:true});}
     else{
       let floor=source.floor;
       if(source.oneByOne||network==='youtube'){
@@ -86,8 +85,8 @@ export async function syncStats(client:SupabaseClient,org:string,network:SyncNet
       }
       const stale=!state.days_at||started-Date.parse(state.days_at)>=(force?HOUR:20*HOUR);
       if(!source.oneByOne){
-        // The whole past comes in one reading. YouTube is always read whole: its copy may not get old.
-        if(stale||!historyDone){await keep(await source.days(historyDone&&network!=='youtube'?shiftDay(yesterday,-6):floor,yesterday));historyDone=true;await save({history_done:true,history_from:floor,days_at:new Date().toISOString()});}
+        // The whole past comes in one reading. YouTube and TikTok are always read whole: their copies may not get old.
+        if(stale||!historyDone){await keep(await source.days(historyDone&&network!=='youtube'&&network!=='tiktok'?shiftDay(yesterday,-6):floor,yesterday));historyDone=true;await save({history_done:true,history_from:floor,days_at:new Date().toISOString()});}
       }else{
         if(stale){await keep(await source.days(shiftDay(yesterday,-4)>floor?shiftDay(yesterday,-4):floor,yesterday));await save({days_at:new Date().toISOString()});}
         if(!historyDone){

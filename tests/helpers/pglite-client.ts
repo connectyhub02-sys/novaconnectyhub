@@ -17,6 +17,7 @@ export function pgliteClient(db: PGlite) {
         const tuples = rows.map(r => '(' + keys.map(k => add(encoded(r[k]))).join(',') + ')').join(',');
         return `insert into ${name}(${keys.join(',')}) values ${tuples} on conflict(${conflict}) do ${ignore ? 'nothing' : 'update set ' + changed.join(',')} returning *`;
       }
+      if (action === 'insert') return `insert into ${name}(${Object.keys(rows[0]).join(',')}) values ${rows.map(r => '(' + Object.values(r).map(v => add(encoded(v))).join(',') + ')').join(',')} returning *`;
       if (action === 'update') return `update ${name} set ${Object.entries(rows[0]).map(([k, v]) => k + '=' + add(encoded(v))).join(',')}${filter()} returning *`;
       if (action === 'delete') return `delete from ${name}${filter()} returning *`;
       return `select ${columns} from ${name}${filter()}${order}${limit}`;
@@ -32,6 +33,7 @@ export function pgliteClient(db: PGlite) {
     const q = {
       select: (c = '*', o?: { count?: string; head?: boolean }) => { if (action === 'select') columns = c; counted = Boolean(o?.count); head = Boolean(o?.head); return q; },
       upsert: (r: unknown, o: { onConflict: string; ignoreDuplicates?: boolean }) => { action = 'upsert'; rows = [r].flat() as Row[]; conflict = o.onConflict; ignore = Boolean(o.ignoreDuplicates); return q; },
+      insert: (r: unknown) => { action = 'insert'; rows = [r].flat() as Row[]; return q; },
       update: (r: Row) => { action = 'update'; rows = [r]; return q; },
       delete: () => { action = 'delete'; return q; },
       eq: compare('='), lt: compare('<'), lte: compare('<='), gt: compare('>'), gte: compare('>='),

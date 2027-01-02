@@ -9,6 +9,7 @@ import { Dialog } from "radix-ui";
 import { Link2, Loader2, Settings2, X } from "lucide-react";
 import { MetaSocialConnectionActions } from "./meta-social-connection-actions";
 import { PageHeader } from "./panel-primitives";
+import type { TikTokSocialView } from "@/lib/tiktok-social/connection";
 import { SocialBrandMark, type SocialBrand } from "./social-brand-marks";
 import { socialNetworkVisible, socialProviderLabels, type SocialAccountsOverview, SocialConnectionCard, SocialProvider, SocialShell } from "@/lib/social/policy";
 
@@ -18,16 +19,16 @@ type Tone = "ok" | "attention" | "idle";
 const dot: Record<Tone, string> = { ok: "bg-emerald-500", attention: "bg-amber-500", idle: "bg-slate-300" };
 
 /** embedded: dentro de Conexões do cliente, onde Meta e WhatsApp já têm cartões próprios. */
-export function SocialAccountsConsole({ overview, shell, companyId, outcome, embedded = false, cardsOnly = false }: { overview: SocialAccountsOverview; shell: SocialShell; companyId: string; outcome?: string; embedded?: boolean; cardsOnly?: boolean }) {
+export function SocialAccountsConsole({ overview, shell, companyId, outcome, tiktokOutcome, embedded = false, cardsOnly = false }: { overview: SocialAccountsOverview; shell: SocialShell; companyId: string; outcome?: string; /** Return of the authorization for TikTok's comments and numbers. */ tiktokOutcome?: string; embedded?: boolean; cardsOnly?: boolean }) {
   const router = useRouter();
   const visibleConnections = overview.connections.filter(account => socialNetworkVisible(account.provider));
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState(outcome === "connected" ? "Autorização recebida. Confira sua conexão abaixo." : outcome === "cancelled" ? "A conexão foi cancelada. Você pode tentar novamente quando quiser." : outcome === "error" ? "Não foi possível concluir a conexão. Confirme sua sessão e tente conectar novamente." : "");
+  const [notice, setNotice] = useState(outcome === "connected" ? "Autorização recebida. Confira sua conexão abaixo." : outcome === "cancelled" ? "A conexão foi cancelada. Você pode tentar novamente quando quiser." : outcome === "error" ? "Não foi possível concluir a conexão. Confirme sua sessão e tente conectar novamente." : tiktokOutcome === "connected" ? "TikTok autorizado. Os comentários aparecem em Redes sociais, Comentários." : tiktokOutcome === "cancelled" ? "A autorização do TikTok foi cancelada." : tiktokOutcome === "error" ? "O TikTok não concluiu a autorização. Tente de novo." : "");
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [disconnecting, setDisconnecting] = useState<SocialProvider | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(tiktokOutcome && tiktokOutcome !== "connected" ? "tiktok" : null);
 
-  async function act(provider: SocialProvider, action: "connect" | "check" | "disconnect" | "select") {
+  async function act(provider: SocialProvider | "tiktok-social", action: "connect" | "check" | "disconnect" | "select") {
     setBusy(`${provider}:${action}`); setNotice("");
     try {
       const response = await fetch(`/api/dashboard/social/${provider}`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -101,6 +102,7 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
         {account.provider === "tiktok" && account.availability?.privateOnlyUntilAudit && <p className="rounded-lg bg-blue-50 p-3 text-blue-900">Conecte o TikTok para consultar seus vídeos públicos e as métricas disponíveis. Até o TikTok aprovar o nosso aplicativo, o painel não posta nele.</p>}
         {account.availability?.reason && <p className="rounded-lg bg-amber-50 p-3 text-amber-900">{account.availability.reason}</p>}
         {account.insights && <p className="rounded-lg bg-slate-50 p-3">{account.insights.granted ? 'Permissão de estatísticas registrada. A disponibilidade depende dos dados retornados pela rede.' : account.insights.requestEnabled ? 'As estatísticas adicionais estão disponíveis para autorização. Reconecte e autorize a leitura.' : 'A leitura de estatísticas adicionais ainda depende da habilitação do aplicativo. A conexão de publicação continua independente.'}{shell === 'admin' && account.insights.missingScopes.length > 0 && <span className="mt-1 block break-words text-xs">Permissões pendentes: {account.insights.missingScopes.join(', ')}</span>}</p>}
+        {account.provider === "tiktok" && overview.tiktokSocial?.available && <TikTokSocial view={overview.tiktokSocial} busy={busy} canManage={overview.canManage} act={action => void act("tiktok-social", action)}/>}
         {(account.provider === "youtube" || account.provider === "linkedin") && account.accounts.length > 0 && <label className="block font-medium">Canal autorizado
           <select className="mt-2 w-full min-w-0 rounded-lg border border-slate-300 bg-white p-2 font-normal" value={selected[account.provider] ?? account.selectedAccountId ?? ""} disabled={disabled || !account.connected} onChange={e => setSelected(s => ({ ...s, [account.provider]: e.target.value }))}>
             <option value="">Selecione a conta</option>{account.accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -123,6 +125,18 @@ export function SocialAccountsConsole({ overview, shell, companyId, outcome, emb
         {shell === "admin" && !account.configured && <Link className="inline-block text-blue-700 underline" href="/admin/maintenance">Configurar o aplicativo na Sala de Manutenção</Link>}
       </AccountDialog>;
     })}
+  </section>;
+}
+
+/** TikTok asks a second authorization for comments and numbers. */
+function TikTokSocial({ view, busy, canManage, act }: { view: TikTokSocialView; busy: string | null; canManage: boolean; act: (action: "connect" | "disconnect") => void }) {
+  const [sure, setSure] = useState(false), on = view.status === "connected", working = busy?.startsWith("tiktok-social");
+  return <section className="space-y-2 rounded-xl border border-slate-200 p-3" aria-label="Comentários e números do TikTok">
+    <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><p className="font-medium leading-5">Comentários e números</p><p className="flex items-center gap-1.5 text-[12px] text-slate-600"><span className={`h-2 w-2 shrink-0 rounded-full ${dot[on ? "ok" : view.status === "reconnect" ? "attention" : "idle"]}`} aria-hidden="true"/><span className="truncate">{on ? view.account ?? "Conectada" : view.status === "reconnect" ? "Conecte de novo" : "Falta autorizar"}</span></p></div>
+      <button type="button" className={on ? secondary : primary.replace("w-full", "shrink-0")} disabled={Boolean(busy) || !canManage} onClick={() => act("connect")}>{working && !sure ? <Loader2 size={14} className="animate-spin"/> : <Link2 size={14}/>}{on ? "Trocar conta" : "Autorizar"}</button></div>
+    <p className="text-[13px] leading-5 text-slate-500">O agente responde seus comentários do TikTok e o Desempenho ganha números de cada dia. Entre com a mesma conta das publicações.</p>
+    {view.status !== "disconnected" && (sure ? <div className="rounded-lg bg-amber-50 p-2.5 text-[13px] leading-5 text-amber-950"><p>Isso retira a autorização e apaga daqui os comentários do TikTok. No TikTok nada é apagado.</p><div className="mt-2 flex gap-2"><button type="button" className={`${secondary} text-red-700`} disabled={Boolean(busy)} onClick={() => act("disconnect")}>{working ? "Retirando…" : "Retirar autorização"}</button><button type="button" className={secondary} onClick={() => setSure(false)}>Cancelar</button></div></div>
+      : <button type="button" className="text-[13px] text-red-700 underline disabled:opacity-50" disabled={Boolean(busy) || !canManage} onClick={() => setSure(true)}>Retirar autorização</button>)}
   </section>;
 }
 

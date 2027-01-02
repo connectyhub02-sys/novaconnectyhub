@@ -3,7 +3,7 @@ import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-acc
 import { isSameOriginRequest } from '@/lib/security/same-origin-request';
 import { validatePublicWriteRequest } from '@/lib/security/public-request-guard';
 import { socialAccess } from '@/lib/social/access';
-import { commentsOverview, replyAsPerson, saveCommentSettings, setCommentAside, suggestReply, syncComments } from '@/lib/social/comments';
+import { commentsOverview, markTikTokComment, replyAsPerson, saveCommentSettings, setCommentAside, suggestReply, syncComments } from '@/lib/social/comments';
 import { commentAgents } from '@/lib/social/comment-agent';
 import { closePromise, promisesOf } from '@/lib/social/comment-care';
 import { commentRules, deleteCommentRule, saveCommentRule, saveNetworkMode } from '@/lib/social/comment-rules';
@@ -15,12 +15,12 @@ import { socialFailure } from '@/lib/social/oauth';
 
 const fresh = { headers: { 'Cache-Control': 'private, no-store' } };
 type Access = Awaited<ReturnType<typeof socialAccess>>;
-/** The four networks together. */
+/** Every network together. */
 async function overview({ client, organizationId: org, canManage }: Access): Promise<CommentsOverview> {
   const [read, rules, delivered, posts, promises] = await Promise.all([commentsOverview(client, org, canManage), commentRules(client, org), metaCommentRows(client, org), postCommentsView(client, org), promisesOf(client, org)]);
   return { ...read, networks: [...rules.networks, ...read.networks], comments: [...delivered, ...read.comments].map(c => ({ ...c, promise: promises.get(`${c.network}:${c.comment_id}`) ?? null })).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)), rules: rules.rules, off: posts.off, problems: posts.problems };
 }
-/** Comments kept from Instagram, Facebook, YouTube and Threads. Opening it asks nothing to the networks. */
+/** Comments kept from Instagram, Facebook, YouTube, Threads and TikTok. Opening it asks nothing to the networks. */
 export async function GET(request: NextRequest) {
   try {
     const query = request.nextUrl.searchParams, shell = query.get('shell');
@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
     else if (body.action === 'settings') await saveCommentSettings(a.client, org, a.workspace.user.id, network, { mode: body.mode, agentId: body.agentId, instruction: body.instruction, consent: body.consent });
     else if (body.action === 'reply') await replyAsPerson(a.client, org, network, body.id, body.text, a.workspace.user.id);
     else if (body.action === 'skip') await setCommentAside(a.client, org, network, body.id, true);
+    else if (network === 'tiktok' && ['like', 'unlike', 'hide', 'show'].includes(body.action)) await markTikTokComment(a.client, org, body.id, body.action);
     else if (body.action === 'reopen') await setCommentAside(a.client, org, network, body.id, false);
     else throw Error('Ação inválida.');
     return NextResponse.json(await overview(a), fresh);

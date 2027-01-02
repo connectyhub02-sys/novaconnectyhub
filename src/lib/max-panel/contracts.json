@@ -4088,6 +4088,23 @@
    ]
   }
  },
+ "/api/dashboard/social/tiktok-social/callback": {
+  "GET": {}
+ },
+ "/api/dashboard/social/tiktok-social": {
+  "POST": {
+   "fields": [
+    "shell",
+    "companyId"
+   ],
+   "actions": {
+    "connect": [
+     "shell"
+    ],
+    "disconnect": []
+   }
+  }
+ },
  "/api/dashboard/social/uploads": {
   "GET": {},
   "POST": {
