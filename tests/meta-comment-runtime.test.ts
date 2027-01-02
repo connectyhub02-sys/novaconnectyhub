@@ -6,8 +6,8 @@ import * as channels from "../src/lib/agents/multichannel";
 import * as policy from "../src/lib/meta/social-agent-policy";
 
 type Intent = { decision: "yes"; index: number; reason: string } | { decision: "no" | "unsure"; reason: string };
-type Written = { answer: true; text: string; strange?: boolean } | { answer: false; reason: string };
-function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, otherwise = false, written: Written = { answer: true, text: "Te mandei no direct!" }, ids = { offer: "offer", trigger: "any_comment" }) {
+type Written = { answer: true; text: string; strange?: boolean; message?: string; pending?: string; via?: "direct" } | { answer: false; reason: string };
+function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, otherwise = false, written: Written = { answer: true, text: "Te mandei no direct!" }, ids = { offer: "offer", trigger: "any_comment" }, direct = false) {
   const rule = automations.normalizeSocialAutomations({
     rules: [
       {
@@ -23,7 +23,7 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
       },
     ],
   }).rules[0];
-  const metadata = {
+  const metadata: Record<string, unknown> = {
     channel: "instagram_comments",
     messageId: "message",
     conversationId: "conversation",
@@ -65,8 +65,9 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
                   status: "active",
                   metadata: {
                     multichannel_config: {
-                      channels: { instagram_comments: { enabled: true } },
+                      channels: { instagram_comments: { enabled: true }, instagram_direct: { enabled: direct } },
                     },
+                    ...(direct ? { social_automations: { rules: [{ id: "rede-instagram", name: "Rede", enabled: true, platform: "instagram", trigger: "any_comment", action: "public_ai", text: "", requireApproval: false }] } } : {}),
                   },
                 },
         }),
@@ -78,7 +79,7 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
   };
   const generate = vi.fn();
   const write = vi.fn(async (input: { extra?: string; instruction: string; comment: { text: string }; forced?: boolean }): Promise<Written> => { void input; return written; });
-  const dispatch = vi.fn();
+  const dispatch = vi.fn(), keep = vi.fn();
   const guard = vi.fn(async () => {
     if (stale) throw new Error("Rule disabled");
   });
@@ -96,6 +97,7 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
     },
     "./social-agent-generation": { generateMetaAgentReply: generate },
     "@/lib/social/comment-agent": { writeCommentReply: write },
+    "@/lib/social/comment-care": { keepPromise: keep, talkWay: async () => null },
     "./social-auto-send-guard": { assertMetaAutomaticSendAllowed: guard },
     "./social-dispatcher": { enqueueApprovedMetaSocialDispatch: dispatch },
   });
@@ -108,6 +110,8 @@ function fixture(stale = false, part?: "public", read?: () => Promise<Intent>, o
     generate,
     write,
     dispatch,
+    keep,
+    metadata,
     guard,
     writes,
   };
@@ -183,6 +187,20 @@ describe("the prompt for comments", () => {
   it("holds an address the owner did not choose until a person approves", async () => {
     const f = fixture(false, "public", undefined, false, { answer: true, text: "Veja www.outro.com", strange: true });
     expect(await f.process()).toMatchObject({ status: "needs_approval" }); expect(f.dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("when a comment is not enough", () => {
+  it("publishes the text written with the private message, without writing again", async () => {
+    const q = fixture(false, "public"); q.metadata.comment_public_text = "Te chamei no privado!";
+    expect(await q.process()).toMatchObject({ status: "completed" }); expect(q.write).not.toHaveBeenCalled();
+    expect(q.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_approved_reply_text: "Te chamei no privado!" }) }));
+  });
+  it("calls the person to the Direct and keeps what was promised", async () => {
+    const f = fixture(false, undefined, async () => ({ decision: "unsure", reason: "lido" }), true, { answer: true, text: "Te chamei no privado!", message: "Oi! Qual cidade?", pending: "Confirmar a entrega", via: "direct" }, { offer: "link-instagram", trigger: "any_comment" }, true);
+    expect(await f.process()).toMatchObject({ status: "completed" });
+    expect(f.dispatch).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ social_approved_reply_text: "Oi! Qual cidade?", comment_public_text: "Te chamei no privado!", comment_automation: expect.objectContaining({ id: "conversa-instagram" }) }) }));
+    expect(f.keep).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ promise: "Confirmar a entrega", via: "direct" }));
   });
 });
 

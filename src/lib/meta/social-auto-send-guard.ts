@@ -4,6 +4,7 @@ import { assertSocialFollowUpCurrent } from "./social-follow-up";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizeWhatsappBehaviorSettings } from "@/lib/whatsapp/agent-behavior";
 import { normalizeAgentChannelConfig } from "@/lib/agents/multichannel";
+import { careRule, isCareRule } from "@/lib/social/comment-prompt";
 import {
   commentAutomationChannel,
   commentAutomationChannelConfig,
@@ -71,9 +72,11 @@ export async function assertMetaAutomaticSendAllowed(input: {
   });
   let automationConfig = null;
   if (automation) {
-    const current = normalizeSocialAutomations(
-      agent.data.metadata?.social_automations,
-    ).rules.find((rule) => rule.id === automation.id);
+    const current = isCareRule(automation)
+      ? careRule(agent.data.metadata, automation.platform)
+      : normalizeSocialAutomations(
+          agent.data.metadata?.social_automations,
+        ).rules.find((rule) => rule.id === automation.id);
     if (
       !current?.enabled ||
       (input.automationPart === "public" && !current.publicReply) ||

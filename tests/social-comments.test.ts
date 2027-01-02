@@ -53,7 +53,7 @@ it('com aprovação espera a pessoa, e o envio aprovado sai uma vez', async () =
   const s = setup({ read: () => [comment('c1')] }); await on(s, 'approve');
   expect(await s.api.runDueComments(s.client)).toMatchObject({ answered: 0, drafts: 1 });
   expect(s.send).not.toHaveBeenCalled(); expect((await rows())[0]).toMatchObject({ state: 'draft', reply_text: 'Oi, Ana! O valor está no catálogo.' });
-  const both = await Promise.allSettled([s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi!'), s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi!')]);
+  const both = await Promise.allSettled([s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi!', 'u1'), s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi!', 'u1')]);
   expect(both.filter(r => r.status === 'fulfilled')).toHaveLength(1); expect(s.send).toHaveBeenCalledTimes(1);
   expect((await rows())[0]).toMatchObject({ state: 'answered', reply_text: 'Oi!', reply_by: 'person' });
 });
@@ -66,7 +66,7 @@ it('sem confirmação da rede não repete; limite devolve para a fila', async ()
   const s = setup({ read: () => [comment('c1')], send: () => { throw new CommentNetworkError('não respondeu', 'uncertain'); } }); await on(s, 'auto');
   expect(await s.api.runDueComments(s.client)).toMatchObject({ failed: 1 }); expect((await rows())[0].state).toBe('uncertain');
   await due(); await s.api.runDueComments(s.client); expect(s.send).toHaveBeenCalledTimes(1);
-  await expect(s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi')).rejects.toThrow(/já pode ter saído/);
+  await expect(s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi', 'u1')).rejects.toThrow(/já pode ter saído/);
   // The next reading finds the answer on the network and settles it.
   const later = setup({ read: () => [comment('c1', { ownerReply: { id: 'r9', text: 'Oi, Ana!', at: ago(1) } })] }); await later.api.syncComments(later.client, org, 'youtube');
   expect((await rows())[0]).toMatchObject({ state: 'answered', reply_id: 'r9', reply_by: 'agent' });
@@ -74,7 +74,7 @@ it('sem confirmação da rede não repete; limite devolve para a fila', async ()
 it('respeita o limite diário', async () => {
   const s = setup({ read: () => [comment('c1')] }); await s.api.syncComments(s.client, org, 'youtube');
   await db.exec(`insert into social_comments(organization_id,network,comment_id,connection_id,account_id,post_id,published_at,state,reply_by,replied_at) select '${org}','youtube','z'||n,'${link}','canal','v',now()-interval '1 day','answered','agent',now() from generate_series(1,30) n`);
-  await expect(s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi')).rejects.toThrow(/Limite de 30/); expect(s.send).not.toHaveBeenCalled();
+  await expect(s.api.replyAsPerson(s.client, org, 'youtube', 'c1', 'Oi', 'u1')).rejects.toThrow(/Limite de 30/); expect(s.send).not.toHaveBeenCalled();
 });
 it('trocar de canal apaga a autorização; desconectar apaga os comentários', async () => {
   const s = setup({ read: () => [comment('c1')] }); await on(s, 'auto'); await s.api.syncComments(s.client, org, 'youtube');

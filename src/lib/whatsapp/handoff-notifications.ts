@@ -49,6 +49,8 @@ export type WhatsappHandoffNotificationEventData = {
   leadName?: string | null;
   leadPhone?: string | null;
   requestText?: string | null;
+  /** The whole message, when the notice is not a request for a human. */
+  text?: string | null;
   requestedAt?: string | null;
   pausedUntil?: string | null;
   test?: boolean;
@@ -126,7 +128,7 @@ export async function processWhatsappHandoffNotification(input: {
     return { status: "skipped", reason: "cooldown", availableAt: cooldown.availableAt };
   }
 
-  const text = buildNotificationText({
+  const text = eventData.text?.trim() || buildNotificationText({
     data: eventData,
     instance,
     lead,

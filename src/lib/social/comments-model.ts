@@ -18,11 +18,13 @@ export type NetworkComment = {
   id: string; postId: string; postTitle: string; parentId: string | null; author: string; text: string;
   permalink: string | null; canReply: boolean; publishedAt: string; ownerReply: { id: string; text: string; at: string } | null;
 };
+/** What the agent promised and is still to be delivered. */
+export type CommentPromise = { text: string; via: 'direct' | 'whatsapp' | null; notice: string; at: string };
 export type CommentRow = {
   network: AnyCommentNetwork; comment_id: string; post_id: string; post_title: string; parent_id: string | null; author_name: string; text_content: string;
   permalink: string | null; can_reply: boolean; published_at: string; state: CommentState; reply_text: string | null; reply_by: string | null; replied_at: string | null; note: string | null;
   /** What went to the person's private inbox because of this comment. private: reply_text itself goes there. */
-  direct_text?: string | null; private?: boolean;
+  direct_text?: string | null; private?: boolean; promise?: CommentPromise | null;
 };
 export type CommentNetworkView = {
   network: AnyCommentNetwork; status: 'ready' | 'connect' | 'authorize'; account: string | null;

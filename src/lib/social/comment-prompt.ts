@@ -1,4 +1,5 @@
-import type { CommentAutomation } from '@/lib/meta/comment-automations';
+import { normalizeAgentChannelConfig } from '@/lib/agents/multichannel';
+import { isNetworkRule, normalizeSocialAutomations, type CommentAutomation } from '@/lib/meta/comment-automations';
 import { allCommentNetworks, commentNetworkNames, type AnyCommentNetwork, type MetaCommentNetwork } from './comments-model';
 
 /** What the owner wrote about answering comments. It lives in the agent, in metadata.comment_prompt_config. */
@@ -13,6 +14,8 @@ export type CommentPromptConfig = {
   networks: Record<AnyCommentNetwork, { note: string; link: CommentLinkMode }>;
   link: { label: string; url: string };
   directText: string;
+  /** When the comment is not enough: talk calls the person to a conversation, warn tells the responsible person what was promised. */
+  care: { talk: boolean; warn: boolean };
 };
 export const commentPromptLimits = { prompt: 4000, note: 1000, label: 20, direct: 640 } as const;
 /** Instagram shows addresses in comments as plain text, so it has no link there. */
@@ -25,7 +28,7 @@ export const commentLinkHelp: Record<AnyCommentNetwork, string> = {
 };
 
 export const commentPromptStyles = [
-  { id: 'agent', label: 'Como o agente', useAgent: true, prompt: 'Responda de forma natural, simpática e curta, do mesmo jeito que o agente atende.\nResponda ao que a pessoa disse, sem frases prontas.\nAgradeça elogios, tire dúvidas e trate críticas com respeito.\nQuem quiser comprar ou agendar deve ser convidado a falar com a empresa pelos contatos do perfil.' },
+  { id: 'agent', label: 'Como o agente', useAgent: true, prompt: 'Responda de forma natural, simpática e curta, do mesmo jeito que o agente atende.\nResponda ao que a pessoa disse, sem frases prontas.\nAgradeça elogios, tire dúvidas e trate críticas com respeito.\nQuem quiser comprar ou agendar deve receber ajuda para dar o próximo passo.' },
   { id: 'sell', label: 'Vender com cortesia', useAgent: true, prompt: 'Responda com cortesia e mostre, com naturalidade, como o que vendemos ajuda essa pessoa.\nPrimeiro responda ao que ela disse. Só depois, se fizer sentido, apresente um produto ou serviço ligado ao assunto.\nQuem perguntar preço ou mostrar interesse deve ser convidado para o próximo passo.\nEm elogio simples, só agradeça. Não force a venda nem repita o mesmo convite em todos.' },
   { id: 'creator', label: 'Influenciador', useAgent: false, prompt: 'Responda como o dono do perfil, na primeira pessoa, com proximidade e bom humor.\nValorize quem comenta e puxe conversa com uma pergunta leve quando combinar.\nConvide para seguir o perfil ou ver outros vídeos só quando for natural.\nNão tente vender. Propostas de parceria devem ser enviadas pelos contatos do perfil.' },
   { id: 'answers', label: 'Só tirar dúvidas', useAgent: true, prompt: 'Responda somente a dúvidas, pedidos, críticas e reclamações, com clareza e em poucas palavras.\nNão responda elogio, emoji ou marcação de amigo.\nNão faça ofertas.' },
@@ -50,12 +53,13 @@ export function commentLinkUrl(value: unknown) {
   return url.toString();
 }
 export function normalizeCommentPrompt(value: unknown): CommentPromptConfig {
-  const raw = record(value), networks = record(raw.networks), link = record(raw.link);
+  const raw = record(value), networks = record(raw.networks), link = record(raw.link), care = record(raw.care);
   return {
     version: 1, useAgent: raw.useAgent !== false, prompt: words(raw.prompt, commentPromptLimits.prompt) || commentPromptStyles[0].prompt,
     networks: Object.fromEntries(allCommentNetworks.map(n => { const mine = record(networks[n]), mode = mine.link as CommentLinkMode; return [n, { note: words(mine.note, commentPromptLimits.note), link: commentLinkModes[n].includes(mode) ? mode : 'never' }]; })) as CommentPromptConfig['networks'],
     link: { label: words(link.label, commentPromptLimits.label), url: commentLinkUrl(link.url) },
     directText: words(raw.directText, commentPromptLimits.direct) || defaultDirectText,
+    care: { talk: care.talk !== false, warn: care.warn !== false },
   };
 }
 /** null: this agent never had a prompt for comments and keeps answering as before. */
@@ -64,6 +68,8 @@ export function readCommentPrompt(metadata: unknown): CommentPromptConfig | null
   if (!kept) return null;
   try { return normalizeCommentPrompt(kept); } catch { return normalizeCommentPrompt({ ...record(kept), link: {} }); }
 }
+/** On until the owner turns it off. */
+export const careOf = (metadata: unknown) => readCommentPrompt(metadata)?.care ?? { talk: true, warn: true };
 /** What the person typed, checked before it is kept. */
 export function checkCommentPrompt(value: unknown): CommentPromptConfig {
   const raw = record(value), prompt = typeof raw.prompt === 'string' ? raw.prompt.trim() : '';
@@ -86,6 +92,14 @@ export function promptLinkRule(config: CommentPromptConfig | null, network: Meta
   return { id: linkRuleId(network), name: 'Link no direct para quem tem interesse', enabled: true, platform: network, trigger: 'keyword', keywords: ['tenho interesse em comprar'],
     offer: `O link "${config.link.label}", para quem mostra interesse em comprar, contratar, conhecer o produto ou saber o preço.`, postIds: [], action: 'private_message', text: config.directText,
     buttonTitle: config.link.label, buttonUrl: config.link.url, continueWithAgent: continues, requireApproval: normal.requireApproval, publicReply: true, publicText: '' };
+}
+const privateOf = { instagram: 'instagram_direct', facebook: 'facebook_messenger' } as const;
+export const isCareRule = (rule: Pick<CommentAutomation, 'id'>) => rule.id === 'conversa-instagram' || rule.id === 'conversa-facebook';
+/** Calling the person to the Direct to resolve what a comment cannot. It is never stored: it exists while the agent answers the network, the Direct is on and the owner allows it. */
+export function careRule(metadata: unknown, network: MetaCommentNetwork): CommentAutomation | null {
+  const agent = record(metadata), normal = normalizeSocialAutomations(agent.social_automations).rules.find(r => r.platform === network && r.enabled && isNetworkRule(r));
+  if (!normal || !careOf(agent).talk || !normalizeAgentChannelConfig(agent.multichannel_config).channels[privateOf[network]].enabled) return null;
+  return normalizeSocialAutomations({ rules: [{ id: `conversa-${network}`, name: 'Conversa no direct para resolver', enabled: true, platform: network, trigger: 'keyword', keywords: ['conversa'], offer: '', postIds: [], action: 'private_message', text: 'Mensagem escrita pelo agente', continueWithAgent: true, requireApproval: normal.requireApproval, publicReply: true }] }).rules[0];
 }
 /** Addresses in the text that the owner did not write. */
 export function strangeLinks(text: string, allowed: string) {

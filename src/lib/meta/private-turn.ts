@@ -56,6 +56,7 @@ export const privateSchema={
     preference:{type:"STRING"},
     nextStep:{type:"STRING"},
     reaction:{type:"STRING"},
+    pending:{type:"STRING"},
     productPhoto:{type:"STRING"},
     productIds:{type:"ARRAY",items:{type:"STRING"}},
     coaching:{type:"STRING",enum:["shorter","explain","gentler","none"]},
@@ -75,7 +76,7 @@ export function parsePrivateTurn(text:string,interactive:boolean,store:string|nu
   return {reply:row.reply, cart:row.cart, reaction:["👍","❤️","😊","🎉","👏"].includes(String(row.reaction))?String(row.reaction):null,
     productPhoto:clean(row.productPhoto,150),productIds:interactive?row.productIds:undefined,
     coaching:["shorter","explain","gentler"].includes(String(row.coaching))?String(row.coaching):null,
-    transcript:clean(row.transcript,4000),storeUrl,
+    transcript:clean(row.transcript,4000),storeUrl,pending:clean(row.pending,300),
     summary:clean(row.summary,420),goal:clean(row.goal),objection:clean(row.objection),preference:clean(row.preference),nextStep:clean(row.nextStep)};
 }
 

@@ -6,6 +6,7 @@ import { commentTokenFor, inboxAsset, loadInboxContext } from '@/lib/meta/inbox-
 import { sendInboxReply } from '@/lib/meta/inbox-reply';
 import { stableCommentRunId } from '@/lib/meta/social-agent-queue';
 import { commentAgents, writeCommentReply } from './comment-agent';
+import { closePromise, isPromised } from './comment-care';
 import { cleanReply, commentReplyLimit, metaCommentNetworks, type CommentRow, type CommentState, type MetaCommentNetwork } from './comments-model';
 
 /** Comments of Instagram and Facebook, delivered by the network and kept in Atendimento, in the shape of the comments screen. */
@@ -91,11 +92,14 @@ export async function replyMetaComment({ client, company, userId }: Who, network
   if (draftRun) { await reviewClientSocialApproval({ client, company, userId, runId: draftRun, action: 'approve', responseText: text }); return; }
   if (!row.can_reply) throw Error('A rede não permite responder este comentário.');
   if (row.state === 'uncertain') throw Error('Uma resposta já pode ter saído. Confira na rede antes.');
-  if (!['open', 'failed', 'skipped'].includes(row.state)) throw Error('Este comentário já está sendo respondido ou já foi respondido.');
+  // The answer to what was promised may go after the first one.
+  const promised = row.state === 'answered' && await isPromised(client, company.id, network, row.comment_id);
+  if (!promised && !['open', 'failed', 'skipped'].includes(row.state)) throw Error('Este comentário já está sendo respondido ou já foi respondido.');
   const ctx = await loadInboxContext(client, company.id);
   const commentToken = commentTokenFor(ctx, { org: company.id, network, asset: inboxAsset(ctx, network), post: row.post_id, comment: row.comment_id, authorId: '', author: row.author_name, timestamp: row.published_at });
   const sent = await sendInboxReply({ client, company, userId, requestId: typeof requestId === 'string' ? requestId : crypto.randomUUID(), text, commentToken });
   if (sent.status !== 'sent') throw Error(sent.status === 'failed' ? `O ${network === 'instagram' ? 'Instagram' : 'Facebook'} recusou a resposta. Confira se o comentário ainda existe.` : 'A rede não confirmou o envio. Confira na publicação antes de repetir.');
+  if (promised) await closePromise(client, company.id, network, row.comment_id, userId);
 }
 export async function setMetaCommentAside({ client, company, userId }: Who, network: MetaCommentNetwork, id: unknown, aside: boolean) {
   const { message, draftRun } = await one(client, company.id, network, id);

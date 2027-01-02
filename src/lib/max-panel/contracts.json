@@ -3877,6 +3877,9 @@
      "postId",
      "title"
     ],
+    "promise-done": [
+     "id"
+    ],
     "suggest": [
      "id",
      "agentId"

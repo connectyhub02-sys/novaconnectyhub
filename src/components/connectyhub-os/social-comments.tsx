@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, CheckCheck, CornerDownRight, EyeOff, ExternalLink, Loader2, MessageCircle, Power, RefreshCw, RotateCcw, Send, Settings2, Sparkles, TriangleAlert, Undo2 } from 'lucide-react';
+import { BellRing, Check, CheckCheck, CornerDownRight, EyeOff, ExternalLink, Loader2, MessageCircle, Power, RefreshCw, RotateCcw, Send, Settings2, Sparkles, TriangleAlert, Undo2 } from 'lucide-react';
 import { commentNetworkNames, commentReplyLimit, isMetaCommentNetwork, type AnyCommentNetwork, type CommentMode, type CommentNetworkView, type CommentRow, type CommentsOverview, type MetaCommentNetwork } from '@/lib/social/comments-model';
 import type { SocialShell } from '@/lib/social/policy';
 import { CommentPromptPanel } from './comment-prompt-panel';
@@ -19,11 +19,11 @@ const modes: { id: CommentMode; label: string; help: string }[] = [
   { id: 'approve', label: 'Com aprovação', help: 'O agente escreve e você confere antes de enviar.' },
   { id: 'auto', label: 'Automático', help: 'O agente escreve e envia sozinho.' },
 ];
-const views = [{ id: 'waiting', label: 'A responder' }, { id: 'done', label: 'Respondidos' }, { id: 'skipped', label: 'Sem resposta' }] as const;
+const views = [{ id: 'waiting', label: 'A responder' }, { id: 'promised', label: 'Prometidos' }, { id: 'done', label: 'Respondidos' }, { id: 'skipped', label: 'Sem resposta' }] as const;
 type View = typeof views[number]['id'];
 const tabs = [{ id: 'inbox', label: 'Caixa de entrada', short: 'Caixa' }, { id: 'auto', label: 'Resposta automática', short: 'Respostas' }, { id: 'rules', label: 'Comentário com automação', short: 'Automação' }, { id: 'direct', label: 'Direct', short: 'Direct' }] as const;
 type Tab = typeof tabs[number]['id'];
-const viewOf = (c: CommentRow): View => c.state === 'answered' ? 'done' : c.state === 'skipped' ? 'skipped' : 'waiting';
+const viewOf = (c: CommentRow): View => c.state === 'answered' ? c.promise ? 'promised' : 'done' : c.state === 'skipped' ? 'skipped' : 'waiting';
 
 export function SocialComments({ companyId, shell }: { companyId: string; shell: SocialShell }) {
   const [data, setData] = useState<CommentsOverview | null>(null), [error, setError] = useState(''), [busy, setBusy] = useState('');
@@ -67,7 +67,7 @@ export function SocialCommentsView({ data, busy, error, act, shell, companyId, a
 function Inbox({ data, busy, act }: { data: CommentsOverview; busy: string; act: Act }) {
   const [chosen, setChosen] = useState<AnyCommentNetwork | 'all'>('all'), [view, setView] = useState<View>('waiting'), [byPost, setByPost] = useState(false);
   const networks = data.networks.filter(n => n.status === 'ready'), net = networks.find(n => n.network === chosen), mine = data.comments.filter(c => !net || c.network === net.network), shown = mine.filter(c => viewOf(c) === view);
-  const waiting = (n?: AnyCommentNetwork) => data.comments.filter(c => (!n || c.network === n) && viewOf(c) === 'waiting').length, read = networks.filter(n => !isMetaCommentNetwork(n.network) && (!net || n === net)), problems = networks.filter(n => n.error && (!net || n === net));
+  const waiting = (n?: AnyCommentNetwork) => data.comments.filter(c => (!n || c.network === n) && ['waiting', 'promised'].includes(viewOf(c))).length, read = networks.filter(n => !isMetaCommentNetwork(n.network) && (!net || n === net)), problems = networks.filter(n => n.error && (!net || n === net));
   const chip = (id: AnyCommentNetwork | 'all', label: string, mark: React.ReactNode, n: number) => <button key={id} type="button" aria-pressed={(net?.network ?? 'all') === id} aria-label={label} onClick={() => { setChosen(id); setByPost(false); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium sm:px-3 ${(net?.network ?? 'all') === id ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600'}`}>{mark}<span className={id === 'all' ? '' : 'hidden sm:inline'}>{label}</span>{n > 0 && <span className="rounded-full bg-rose-600 px-1.5 text-[11px] leading-[18px] text-white">{n}</span>}</button>;
   if (!networks.length) return <p className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">Conecte uma rede em Contas conectadas para receber os comentários aqui.</p>;
   return <>
@@ -77,8 +77,8 @@ function Inbox({ data, busy, act }: { data: CommentsOverview; busy: string; act:
     </div>
     {problems.map(n => <p key={n.network} className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><TriangleAlert size={16} className="mt-0.5 shrink-0"/>{commentNetworkNames[n.network]}: {n.error}</p>)}
     {byPost ? <MetaPublishedPosts/> : <>
-      <div className="flex items-center gap-4 border-b border-slate-200" role="tablist" aria-label="Situação dos comentários">{views.map(v => <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`-mb-px min-h-10 border-b-2 text-[13px] font-medium ${view === v.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}>{v.label} <span className="text-slate-400">{mine.filter(c => viewOf(c) === v.id).length}</span></button>)}</div>
-      {!shown.length ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500"><MessageCircle size={30} className="mx-auto mb-2 text-slate-300"/>{view === 'waiting' ? 'Nenhum comentário esperando resposta.' : 'Nada por aqui ainda.'}</div>
+      <div className="flex items-center gap-4 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist" aria-label="Situação dos comentários">{views.map(v => <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} className={`-mb-px min-h-10 shrink-0 whitespace-nowrap border-b-2 text-[13px] font-medium ${view === v.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}>{v.label} <span className="text-slate-400">{mine.filter(c => viewOf(c) === v.id).length}</span></button>)}</div>
+      {!shown.length ? <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500"><MessageCircle size={30} className="mx-auto mb-2 text-slate-300"/>{view === 'waiting' ? 'Nenhum comentário esperando resposta.' : view === 'promised' ? 'Nenhuma promessa em aberto. O que o agente combinar e depender de você aparece aqui.' : 'Nada por aqui ainda.'}</div>
         : <ul className="space-y-2">{shown.map(c => <Comment key={`${c.network}:${c.comment_id}`} comment={c} canManage={data.canManage} canSuggest={data.agents.length > 0} canStop={data.networks.some(n => n.network === c.network && n.mode !== 'off') && Boolean(c.post_id) && !data.off.some(o => o.network === c.network && o.postId === c.post_id)} busy={busy} act={act}/>)}</ul>}
       <p className="text-xs text-slate-500">Instagram e Facebook: últimos 90 dias. YouTube e Threads: últimos 30 dias. Até 200 comentários por rede.</p>
     </>}
@@ -116,9 +116,9 @@ function AgentSetup({ net, agents, busy, act, onDone }: { net: CommentNetworkVie
 }
 
 function Comment({ comment: c, canManage, canSuggest, canStop, busy, act }: { comment: CommentRow; canManage: boolean; canSuggest: boolean; canStop: boolean; busy: string; act: Act }) {
-  const draft = c.state === 'draft' || c.state === 'failed';
+  const draft = c.state === 'draft' || c.state === 'failed', promised = c.state === 'answered' && Boolean(c.promise);
   const [typed, setTyped] = useState<string | null>(null), text = typed ?? (draft ? c.reply_text ?? '' : null), id = c.comment_id, base = { network: c.network, id };
-  const working = c.state === 'writing' || c.state === 'sending', editable = canManage && c.can_reply && ['open', 'draft', 'failed'].includes(c.state) && !(c.private && c.state === 'failed');
+  const working = c.state === 'writing' || c.state === 'sending', editable = canManage && c.can_reply && (promised || ['open', 'draft', 'failed'].includes(c.state)) && !(c.private && c.state === 'failed');
   const [requestId] = useState(() => crypto.randomUUID()), mark = (action: string) => busy === `${action}:${id}`;
   return <li className="rounded-xl border border-slate-200 bg-white p-3">
     <div className="flex flex-wrap items-center gap-x-2 text-[13px]"><SocialBrandMark brand={c.network} size={17}/><b className="min-w-0 truncate">{c.author_name || 'Pessoa'}</b><span className="text-xs text-slate-500">{when.format(new Date(c.published_at))}{c.parent_id ? ' · em uma conversa' : ''}</span>
@@ -129,6 +129,7 @@ function Comment({ comment: c, canManage, canSuggest, canStop, busy, act }: { co
     {c.direct_text && <p className="mt-2 rounded-lg bg-blue-50 p-2.5 text-[13px] text-blue-950"><b className="font-medium">Enviado no direct:</b> {c.direct_text}</p>}
     {c.private && <p className="mt-1.5 text-xs font-medium text-blue-700">Esta mensagem vai no direct da pessoa.</p>}
     {c.state === 'answered' && c.reply_text && <div className="mt-2 flex gap-2 rounded-lg bg-emerald-50 p-2.5 text-[13px] text-emerald-950"><CornerDownRight size={15} className="mt-0.5 shrink-0 text-emerald-600"/><div className="min-w-0"><p className="whitespace-pre-wrap break-words">{c.reply_text}</p><p className="mt-0.5 flex items-center gap-1 text-[11px] text-emerald-700"><CheckCheck size={12}/>{c.reply_by === 'agent' ? 'Agente' : c.reply_by === 'person' ? 'Pelo painel' : 'Direto na rede'}{c.replied_at ? ` · ${when.format(new Date(c.replied_at))}` : ''}</p></div></div>}
+    {c.promise && <div className="mt-2 flex gap-2 rounded-lg bg-amber-50 p-2.5 text-[13px] text-amber-950"><BellRing size={15} className="mt-0.5 shrink-0 text-amber-600"/><div className="min-w-0"><p className="break-words"><b className="font-medium">Combinado:</b> {c.promise.text}</p><p className="mt-0.5 text-[11px] text-amber-800">{[c.promise.via === 'direct' ? 'Pessoa chamada no privado' : c.promise.via === 'whatsapp' ? 'Pessoa convidada para o WhatsApp' : '', c.promise.notice === 'sent' ? 'Responsável avisado' : c.promise.notice === 'none' ? 'Ninguém foi avisado: veja o responsável no agente' : c.promise.notice === 'failed' ? 'O aviso ao responsável não saiu' : 'Aviso a caminho'].filter(Boolean).join(' · ')}</p></div></div>}
     {c.state === 'uncertain' && <p className="mt-2 rounded-lg bg-amber-50 p-2.5 text-[13px] text-amber-900">{c.note || 'A rede não confirmou o envio.'}{c.reply_text ? ` Texto: “${c.reply_text}”` : ''}</p>}
     {c.state !== 'uncertain' && c.note && <p className={`mt-1.5 text-xs ${c.state === 'failed' ? 'text-rose-700' : 'text-slate-500'}`}>{c.note}</p>}
     {working && <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-500"><Loader2 size={13} className="animate-spin"/>{c.state === 'writing' ? 'O agente está escrevendo…' : 'Enviando…'}</p>}
@@ -137,6 +138,7 @@ function Comment({ comment: c, canManage, canSuggest, canStop, busy, act }: { co
     {canManage && <div className="mt-2 flex flex-wrap gap-2">
       {editable && (text === null ? <button type="button" className={small} onClick={() => setTyped('')}><MessageCircle size={14} className="text-blue-600"/>Responder</button>
         : <button type="button" className={primary} disabled={Boolean(busy) || !text.trim()} onClick={async () => { if (await act('reply', { ...base, text, requestId })) setTyped(null); }}>{mark('reply') ? <Loader2 size={14} className="animate-spin"/> : <Send size={14}/>}{draft && typed === null ? 'Aprovar e enviar' : 'Enviar'}</button>)}
+      {promised && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => void act('promise-done', base)}>{mark('promise-done') ? <Loader2 size={14} className="animate-spin"/> : <Check size={14} className="text-emerald-600"/>}Resolvido</button>}
       {editable && canSuggest && !c.private && <button type="button" className={small} disabled={Boolean(busy)} onClick={async () => { const b = await act('suggest', base); if (typeof b?.text === 'string') setTyped(b.text); }}>{mark('suggest') ? <Loader2 size={14} className="animate-spin"/> : <Sparkles size={14} className="text-violet-600"/>}Sugerir</button>}
       {['open', 'draft', 'failed', 'uncertain'].includes(c.state) && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => void act('skip', base)}><EyeOff size={14} className="text-slate-400"/>{c.state === 'uncertain' ? 'Já conferi' : 'Ignorar'}</button>}
       {c.state === 'skipped' && <button type="button" className={small} disabled={Boolean(busy)} onClick={() => void act('reopen', base)}><Undo2 size={14} className="text-blue-600"/>Voltar para a fila</button>}

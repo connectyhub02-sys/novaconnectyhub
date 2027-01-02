@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Link2, Loader2, LockKeyhole, MousePointerClick, Play, Save, Send, TriangleAlert } from 'lucide-react';
+import { BellRing, Check, Link2, MessagesSquare, Loader2, LockKeyhole, MousePointerClick, Play, Save, Send, TriangleAlert } from 'lucide-react';
 import { commentLinkHelp, commentLinkModes, commentPromptLimits, commentPromptStyles, commentProtections, type CommentLinkMode, type CommentPromptConfig } from '@/lib/social/comment-prompt';
 import type { CommentPromptView } from '@/lib/social/comment-prompt-view';
 import { allCommentNetworks, commentNetworkNames, type AnyCommentNetwork } from '@/lib/social/comments-model';
@@ -11,7 +11,7 @@ const small = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-l
 const primary = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 text-[13px] font-medium text-white hover:bg-blue-700 disabled:opacity-50';
 const card = 'rounded-xl border border-slate-200 bg-white p-3', field = 'mt-1 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 font-normal', chip = (on: boolean) => `inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-[13px] font-medium ${on ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`;
 const linkLabel = (mode: CommentLinkMode, network: AnyCommentNetwork) => mode === 'never' ? 'Sem link' : mode === 'interest' ? 'No comentário' : network === 'facebook' ? 'No Messenger' : 'No Direct';
-type Tried = { answer: false; reason: string } | { answer: true; text: string; strange: boolean; direct: { text: string; label: string; url: string } | null };
+type Tried = { answer: false; reason: string } | { answer: true; text: string; strange: boolean; direct: { text: string; label: string; url: string } | null; pending: string | null };
 
 /** How the agent answers comments: the text the owner controls, the link of each network, and a test that publishes nothing. */
 export function CommentPromptPanel({ shell, companyId, agentId }: { shell: SocialShell; companyId?: string; /** Fixed when opened from the agent itself. */ agentId?: string }) {
@@ -70,12 +70,21 @@ export function CommentPromptPanel({ shell, companyId, agentId }: { shell: Socia
             {anyDirect && <label className="block text-xs text-slate-600">Mensagem no privado, com o link em um botão<textarea className={`${field} min-h-16 resize-y py-2 text-sm`} maxLength={commentPromptLimits.direct} readOnly={locked} value={config.directText} onChange={e => change({ directText: e.target.value })}/></label>}
           </div>}
         </section>
+        <section className={card} aria-label="Quando o comentário não basta">
+          <h3 className="font-semibold">Quando o comentário não basta</h3>
+          <p className="text-xs text-slate-500">O agente resolve na hora o que já sabe. O resto ele não deixa parado.</p>
+          <label className="mt-2 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={config.care.talk} disabled={locked} onChange={e => change({ care: { ...config.care, talk: e.target.checked } })}/><span><span className="flex items-center gap-1.5 font-medium"><MessagesSquare size={14} className="shrink-0 text-blue-600"/>Chamar a pessoa para conversar</span>
+            <span className="block text-xs text-slate-500">{view.care.direct[network] ? `No ${commentNetworkNames[network]}, ${network === 'facebook' ? 'pelo Messenger' : 'pelo Direct'}.` : view.care.whatsapp ? `No ${commentNetworkNames[network]}, com o WhatsApp deste agente na resposta: ${view.care.whatsapp}.` : `No ${commentNetworkNames[network]}, ainda não dá: conecte um WhatsApp a este agente${network === 'instagram' || network === 'facebook' ? ' ou ligue o atendimento no privado' : ''}.`}</span></span></label>
+          <label className="mt-2 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={config.care.warn} disabled={locked} onChange={e => change({ care: { ...config.care, warn: e.target.checked } })}/><span><span className="flex items-center gap-1.5 font-medium"><BellRing size={14} className="shrink-0 text-amber-600"/>Avisar o responsável do que foi prometido</span>
+            <span className="block text-xs text-slate-500">{view.care.responsible.length ? `Pelo WhatsApp: ${view.care.responsible.join('; ')}.` : 'Nenhum responsável cadastrado neste agente. Por enquanto, a pendência só aparece na Caixa de entrada.'}</span></span></label>
+        </section>
         {!locked && <section className={card} aria-label="Testar">
           <h3 className="font-semibold">Testar no {commentNetworkNames[network]}</h3>
           <p className="text-xs text-slate-500">Usa o texto que está na tela. Nada é publicado, mas a resposta consome créditos.</p>
           <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); void test(); }}><input aria-label="Comentário de exemplo" className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5" maxLength={1000} value={comment} onChange={e => setComment(e.target.value)}/><button type="submit" className={small} disabled={Boolean(busy) || !comment.trim()}>{busy === 'test' ? <Loader2 size={15} className="animate-spin"/> : <Play size={15} className="text-emerald-600"/>}Testar</button></form>
           <div aria-live="polite">{tried && (tried.answer ? <div className="mt-2 space-y-2"><div className="rounded-lg bg-slate-100 p-2.5"><p className="text-xs font-medium text-slate-500">Resposta no comentário</p><p className="whitespace-pre-wrap break-words">{tried.text}</p></div>
-            {tried.direct && <div className="rounded-lg bg-blue-50 p-2.5"><p className="flex items-center gap-1 text-xs font-medium text-blue-800"><Send size={12}/>Também iria no privado</p><p className="whitespace-pre-wrap break-words">{tried.direct.text}</p><span className="mt-1.5 inline-block rounded-md border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700">{tried.direct.label}</span></div>}
+            {tried.direct && <div className="rounded-lg bg-blue-50 p-2.5"><p className="flex items-center gap-1 text-xs font-medium text-blue-800"><Send size={12}/>Também iria no privado</p><p className="whitespace-pre-wrap break-words">{tried.direct.text}</p>{tried.direct.label && <span className="mt-1.5 inline-block rounded-md border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-700">{tried.direct.label}</span>}</div>}
+            {tried.pending && <div className="rounded-lg bg-amber-50 p-2.5"><p className="flex items-center gap-1 text-xs font-medium text-amber-800"><BellRing size={12}/>{config.care.warn && view.care.responsible.length ? 'O responsável seria avisado' : 'Ficaria como pendência'}</p><p className="break-words">{tried.pending}</p></div>}
             {tried.strange && <p className="text-xs text-amber-800">A resposta tem um link que não é o seu. Na rede, ela esperaria a sua aprovação.</p>}</div>
             : <p className="mt-2 rounded-lg bg-slate-100 p-2.5 text-slate-700">O agente não responderia: {tried.reason}</p>)}</div>
         </section>}

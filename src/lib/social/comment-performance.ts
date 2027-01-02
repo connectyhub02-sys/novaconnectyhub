@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { commentRules } from './comment-rules';
 import { commentNetworks, metaCommentNetworks, type AnyCommentNetwork, type MetaCommentNetwork } from './comments-model';
 import type { CommentAutomationResult, CommentPerformance } from './comment-performance-model';
+import { isCareRule } from './comment-prompt';
 import { commentLinkTag } from './comment-links';
 import { networkDay, shiftDay } from './performance-collect';
 
@@ -66,7 +67,7 @@ export async function commentPerformance(client: SupabaseClient, org: string, da
   for (const r of [...current.rules, ...current.links]) if (r.action === 'private_message') row(r.id, r.platform, r.name || 'Automação', r.enabled);
   for (const r of sent) {
     const rule = obj(r.rule); if (r.kind !== 'private_comment_reply' || typeof rule.id !== 'string') continue;
-    const to = row(rule.id, networkOf(r.channel), String(rule.name || 'Automação'), false); to.sent++;
+    const to = row(rule.id, networkOf(r.channel), String(rule.name || 'Automação'), isCareRule({ id: rule.id })); to.sent++;
     if (r.recipient && after(personWrote.get(`${to.network}:${r.recipient}`), r.sent_at)) to.answered.add(r.recipient);
   }
   for (const c of clicks) { const to = c.automation ? rules.get(c.automation) : undefined; if (!to) continue; to.clicks++; to.taps.add(c.lead ?? c.visitor ?? c.ip ?? 'desconhecido'); }

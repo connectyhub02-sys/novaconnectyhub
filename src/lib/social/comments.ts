@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertOrganicPublishingAccess } from '@/lib/meta/organic-publishing-access';
 import { commentAgents, writeCommentReply } from './comment-agent';
+import { closePromise, isPromised, keepPromise, talkWay } from './comment-care';
 import { CommentNetworkError, readNetworkComments, sendCommentReply, youtubeOpensLinks } from './comment-networks';
 import { agentMayAnswer, cleanReply, commentDailyLimit, commentNetworks, commentPlatformLimit, commentReadMinutes, type CommentMode, type CommentNetwork, type CommentNetworkView, type CommentRow, type CommentsOverview, type CommentState } from './comments-model';
 import { missingSocialCommentScopes, socialProviderLabels } from './policy';
@@ -124,8 +125,9 @@ async function answerNew(client: SupabaseClient, org: string, network: CommentNe
     if (settings.mode === 'auto' && (await sentToday(client, network, org) >= commentDailyLimit[network] || await sentToday(client, network) >= commentPlatformLimit[network])) break;
     if (!await take(client, org, network, id, ['open'], 'writing')) continue;
     let answer;
-    try { answer = await writeCommentReply({ client, org, agentId: settings.agent_id, network, instruction: settings.instruction, comment: { id, author: comment.author_name, text: comment.text_content, post: comment.post_title }, canLink: () => opensLinks(client, org, network, comment.post_id) }); }
+    try { answer = await writeCommentReply({ client, org, agentId: settings.agent_id, network, instruction: settings.instruction, comment: { id, author: comment.author_name, text: comment.text_content, post: comment.post_title }, canLink: () => opensLinks(client, org, network, comment.post_id), talk: () => talkWay(client, org, settings.agent_id!, network, false) }); }
     catch (error) { await put(client, org, network, id, 'writing', { state: 'open', note: message(error) }); throw error; }
+    if (answer.answer && answer.pending) await keepPromise(client, { org, network, agentId: settings.agent_id, comment: { id, author: comment.author_name, text: comment.text_content }, promise: answer.pending, via: answer.via ?? null });
     if (!answer.answer) { await put(client, org, network, id, 'writing', { state: 'skipped', note: answer.reason }); continue; }
     const link = answer.strange === true;
     await put(client, org, network, id, 'writing', { state: 'draft', reply_text: answer.text, reply_by: null, note: link && settings.mode === 'auto' ? 'A resposta tem um link que não é o seu: confira antes de enviar.' : null });
@@ -212,12 +214,13 @@ export async function suggestReply(client: SupabaseClient, org: string, network:
   const answer = await writeCommentReply({ client, org, agentId: agent, network, instruction: settings?.instruction ?? '', forced: true, comment: { id: comment.comment_id, author: comment.author_name, text: comment.text_content, post: comment.post_title }, canLink: () => opensLinks(client, org, network, comment.post_id) });
   return answer.answer ? answer.text : '';
 }
-export async function replyAsPerson(client: SupabaseClient, org: string, network: CommentNetwork, id: unknown, value: unknown) {
-  const reply = cleanReply(value), comment = await one(client, org, network, id);
+export async function replyAsPerson(client: SupabaseClient, org: string, network: CommentNetwork, id: unknown, value: unknown, user: string) {
+  const reply = cleanReply(value), comment = await one(client, org, network, id), promised = comment.state === 'answered' && await isPromised(client, org, network, comment.comment_id);
   if (!comment.can_reply) throw Error('A rede não permite responder este comentário.');
   // An unconfirmed answer may already be there: it is checked on the network, never sent again from here.
   if (comment.state === 'uncertain') throw Error('Uma resposta já pode ter saído. Confira na rede antes.');
-  await deliver(client, org, comment, ['open', 'draft', 'skipped', 'failed'], reply, 'person', 'draft');
+  await deliver(client, org, comment, promised ? ['answered'] : ['open', 'draft', 'skipped', 'failed'], reply, 'person', promised ? 'answered' : 'draft');
+  if (promised) await closePromise(client, org, network, comment.comment_id, user);
 }
 export async function setCommentAside(client: SupabaseClient, org: string, network: CommentNetwork, id: unknown, aside: boolean) {
   const comment = await one(client, org, network, id);

@@ -54,6 +54,14 @@ describe('a resposta escrita', () => {
     expect(await writer(meta, {}).ask('instagram')).toMatchObject({ text: 'Arr, custa pouco!', interested: true });
     expect(await writer(meta, { reply: 'Veja www.outro.com' }).ask('instagram')).toMatchObject({ strange: true });
   });
+  it('chama para conversar só por onde dá, e conta o que prometeu', async () => {
+    const said = { talk: true, message: 'Oi, Ana! Para qual cidade?', pending: 'Confirmar a entrega', link: false }, direct = async () => ({ kind: 'direct' as const }), whatsapp = async () => ({ kind: 'whatsapp' as const, number: '(47) 98888-7777' });
+    expect(await writer({}, said).ask('instagram', { talk: direct })).toMatchObject({ text: 'Arr, custa pouco!', message: 'Oi, Ana! Para qual cidade?', via: 'direct', pending: 'Confirmar a entrega' });
+    const tube = await writer({}, said).ask('youtube', { talk: whatsapp }); expect(tube).toMatchObject({ text: 'Arr, custa pouco!\nWhatsApp: (47) 98888-7777', via: 'whatsapp' }); expect(tube).not.toHaveProperty('message');
+    for (const talk of [undefined, async () => null, async () => { throw Error('rede'); }]) { const r = await writer({}, said).ask('youtube', { talk }); expect(r).toMatchObject({ text: 'Arr, custa pouco!', pending: 'Confirmar a entrega' }); expect(r).not.toHaveProperty('via'); }
+    expect(await writer({ comment_prompt_config: config({}, { care: { talk: false } }) }, said).ask('youtube', { talk: whatsapp })).toMatchObject({ text: 'Arr, custa pouco!' });
+    expect(await writer({}, { ...said, message: 'Veja www.golpe.com' }).ask('instagram', { talk: direct })).toMatchObject({ strange: true });
+  });
   it('testar usa a tela, sem guardar nada', async () => {
     const w = writer({}, {}); expect(await w.ask('facebook', { draft: config({ facebook: { link: 'interest' } }) })).toMatchObject({ text: `Arr, custa pouco!\n${url}` }); expect(w.saved).not.toHaveBeenCalled();
   });

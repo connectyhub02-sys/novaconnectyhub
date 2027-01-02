@@ -605,7 +605,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "94d7c59aac"
+      "stamp": "5825619a4e"
     },
     "/admin/redes-sociais": {
       "removed": false,
@@ -767,7 +767,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "e339312d59"
+      "stamp": "ce5298b6b5"
     },
     "/admin/whatsapp/atendimento/contatos": {
       "removed": false,
@@ -1426,7 +1426,7 @@
         "/api/dashboard/social/whatsapp-targets",
         "/api/dashboard/voice-pilot"
       ],
-      "stamp": "876741ecbc"
+      "stamp": "910d7f9fb2"
     },
     "/dashboard/redes-sociais": {
       "removed": false,
@@ -1563,7 +1563,7 @@
         "/api/dashboard/whatsapp/links",
         "/api/dashboard/whatsapp/prompt-assistant"
       ],
-      "stamp": "b0750d220f"
+      "stamp": "6bd795e3b2"
     }
   },
   "routes": {

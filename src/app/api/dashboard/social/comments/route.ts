@@ -5,6 +5,7 @@ import { validatePublicWriteRequest } from '@/lib/security/public-request-guard'
 import { socialAccess } from '@/lib/social/access';
 import { commentsOverview, replyAsPerson, saveCommentSettings, setCommentAside, suggestReply, syncComments } from '@/lib/social/comments';
 import { commentAgents } from '@/lib/social/comment-agent';
+import { closePromise, promisesOf } from '@/lib/social/comment-care';
 import { commentRules, deleteCommentRule, saveCommentRule, saveNetworkMode } from '@/lib/social/comment-rules';
 import { isCommentNetwork, isMetaCommentNetwork, type CommentsOverview } from '@/lib/social/comments-model';
 import { metaCommentRows, pickablePosts, replyMetaComment, setMetaCommentAside, suggestMetaReply } from '@/lib/social/meta-comments';
@@ -16,8 +17,8 @@ const fresh = { headers: { 'Cache-Control': 'private, no-store' } };
 type Access = Awaited<ReturnType<typeof socialAccess>>;
 /** The four networks together. */
 async function overview({ client, organizationId: org, canManage }: Access): Promise<CommentsOverview> {
-  const [read, rules, delivered, posts] = await Promise.all([commentsOverview(client, org, canManage), commentRules(client, org), metaCommentRows(client, org), postCommentsView(client, org)]);
-  return { ...read, networks: [...rules.networks, ...read.networks], comments: [...delivered, ...read.comments].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)), rules: rules.rules, off: posts.off, problems: posts.problems };
+  const [read, rules, delivered, posts, promises] = await Promise.all([commentsOverview(client, org, canManage), commentRules(client, org), metaCommentRows(client, org), postCommentsView(client, org), promisesOf(client, org)]);
+  return { ...read, networks: [...rules.networks, ...read.networks], comments: [...delivered, ...read.comments].map(c => ({ ...c, promise: promises.get(`${c.network}:${c.comment_id}`) ?? null })).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)), rules: rules.rules, off: posts.off, problems: posts.problems };
 }
 /** Comments kept from Instagram, Facebook, YouTube and Threads. Opening it asks nothing to the networks. */
 export async function GET(request: NextRequest) {
@@ -45,6 +46,7 @@ export async function POST(request: NextRequest) {
     const a = await socialAccess(body.shell, body.companyId, true, body.network), org = a.organizationId, network = body.network;
     await assertOrganicPublishingAccess(a.client, org);
     if (body.action === 'post-off' || body.action === 'post-on') { await setPostComments(a.client, org, network, body.postId, body.title, body.action === 'post-off'); return NextResponse.json(await overview(a), fresh); }
+    if (body.action === 'promise-done') { await closePromise(a.client, org, network, body.id, a.workspace.user.id); return NextResponse.json(await overview(a), fresh); }
     if (isMetaCommentNetwork(network)) {
       const who = { client: a.client, company: a.company, userId: a.workspace.user.id };
       if (body.action === 'suggest') { const mine = (await commentRules(a.client, org)).networks.find(n => n.network === network); return NextResponse.json({ text: await suggestMetaReply(who, network, body.id, mine?.agentId ?? null, mine?.instruction ?? '') }, fresh); }
@@ -59,7 +61,7 @@ export async function POST(request: NextRequest) {
     if (body.action === 'suggest') return NextResponse.json({ text: await suggestReply(a.client, org, network, body.id, body.agentId) }, fresh);
     if (body.action === 'sync') await syncComments(a.client, org, network);
     else if (body.action === 'settings') await saveCommentSettings(a.client, org, a.workspace.user.id, network, { mode: body.mode, agentId: body.agentId, instruction: body.instruction, consent: body.consent });
-    else if (body.action === 'reply') await replyAsPerson(a.client, org, network, body.id, body.text);
+    else if (body.action === 'reply') await replyAsPerson(a.client, org, network, body.id, body.text, a.workspace.user.id);
     else if (body.action === 'skip') await setCommentAside(a.client, org, network, body.id, true);
     else if (body.action === 'reopen') await setCommentAside(a.client, org, network, body.id, false);
     else throw Error('Ação inválida.');

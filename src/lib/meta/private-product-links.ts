@@ -15,7 +15,7 @@ export async function privateProductLinks(client:SupabaseClient, {org,conversati
   if (!Array.isArray(ids) || !ids.length || ids.length>3 || new Set(ids).size!==ids.length ||
     !ids.every(id=>typeof id==="string" && uuid.test(id)) || typeof leadId!=="string" || !leadId ||
     (channel!=="instagram_direct" && channel!=="facebook_messenger") || meta.comment_automation ||
-    meta.social_follow_up || meta.requiresHumanApproval || meta.handoff_requested) return [];
+    meta.social_follow_up || meta.requiresHumanApproval) return [];
 
   const [thread,store,catalog,available,rules]=await Promise.all([
     client.from("conversations").select("lead_id").eq("organization_id",org).eq("id",conversationId).maybeSingle(),

@@ -21,7 +21,8 @@ describe("Onda 4 — Direct/Messenger Parity, Qualificação, Arquivo do Lead e 
 
       expect(socialGenSource).toContain("buildActivityProfileInstruction");
       expect(socialGenSource).toContain("aiDisclosureMode");
-      expect(socialGenSource).toContain("isHumanHandoffRequest");
+      expect(socialGenSource).toContain("social_pending");
+      expect(socialGenSource).not.toContain("isHumanHandoffRequest");
       expect(socialGenSource).toContain("BASE DE CONHECIMENTO DA EMPRESA");
       expect(socialGenSource).toContain("CATÁLOGO ATIVO DA EMPRESA");
       expect(socialGenSource).toContain("social_reply_bubbles");
