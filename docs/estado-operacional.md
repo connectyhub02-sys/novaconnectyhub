@@ -1,5 +1,14 @@
 # Estado operacional da ConnectyHub
 
+## 01/01/2027 — Prompt dos comentários, com link por rede e teste
+
+- **No ar: `c0f3afa4` no slot b. Volta: slot a (`d6044bc0`).** Sem migração. A primeira preparação caiu na exportação da imagem por sobrecarga do servidor; a segunda passou.
+- Um prompt por agente em `agent_registry.metadata.comment_prompt_config`, editado na aba Comentários do agente e em Redes sociais › Comentários › Resposta automática › Prompt e links. Sem prompt salvo, vale o texto padrão e nenhum link é enviado.
+- Instagram e Facebook passaram a usar a mesma escrita de YouTube e Threads (`writeCommentReply`); a IA pode deixar sem resposta, com o motivo na caixa.
+- Link: Instagram só no Direct; Facebook no comentário ou Messenger; YouTube só em vídeo longo; Threads no comentário. Endereço que o dono não escolheu espera aprovação.
+- Conferido em produção com oito respostas reais pelo botão Testar (agente Eliane), sem publicar e sem salvar. Uma delas, no YouTube, prometeu "confirmar com a equipe" o preço.
+- Pendente: comentário real de outra conta em cada rede, envio real do link no Direct, clique contado e se o link abre na resposta do Threads. Nenhum agente tem prompt ou link salvo ainda.
+
 ## 01/01/2027 — Escrita pública no banco fechada, cópias criptografadas e entrada em duas etapas
 
 - **Brecha fechada no ar (migração 0394, com ok do titular).** Pela API pública do banco, um usuário cadastrado podia se inserir como dono de outra empresa e trocar o próprio plano; sem login dava para chamar funções de crédito e pagamento. Causa: privilégios padrão reabriram mais de 80 funções que migrações antigas tinham fechado, e regras de linha permitiam escrita. Provado com transação desfeita antes e repetido depois: tudo recusado. Não houve indício de uso: os créditos dos últimos 60 dias têm autor, os 26 vínculos são do dono ou da conta de avaliação do LinkedIn, e as estatísticas do banco desde 29/12 só mostram a chamada do teste. Antes de 29/12 não há registro para conferir.
@@ -15,7 +24,7 @@
 - Enviados: novas permissões do app TikTok for Business (em análise; o que estava aprovado continua valendo) e o formulário de revisão de segurança para o direct. Questionário previsto em até 10 dias úteis, por e-mail. [Detalhes](mapa-permissoes-redes-2026-12-31.md).
 - Pendente antes do questionário: duas etapas para administradores, criptografia das cópias de segurança e políticas publicadas.
 - Logotipos e cores de Meta, Google e TikTok Ads publicados na mesma versão `e422ae5f` e conferidos no navegador.
-- Ícones do menu no mesmo padrão dos logotipos publicados depois. **No ar: `d6044bc0` no slot a. Volta: slot b (`e422ae5f`).**
+- Ícones do menu no mesmo padrão dos logotipos publicados depois. Versão `d6044bc0`.
 
 ## TikTok Ads, só para a ConnectyHub — 01/01/2027 (conta conectada; nenhum anúncio publicado ainda)
 
